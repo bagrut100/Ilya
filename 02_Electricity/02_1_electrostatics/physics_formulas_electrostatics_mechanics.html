@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דף נוסחאות מפורט: אלקטרוסטטיקה ועבודה, אנרגייה והספק (בגרות 5 יח"ל)</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0f766e;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --accent-bg: #eff6ff;
+            --const-bg: #f0fdf4;
+            --const-border: #bbf7d0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(30, 58, 138, 0.2);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 1.05rem;
+            opacity: 0.95;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            background: var(--accent-bg);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);
+        }
+
+        .search-box {
+            width: 100%;
+            max-width: 550px;
+            margin: 0 auto 30px auto;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+            text-align: right;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary-light);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 1.6rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .page-badge {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: normal;
+            background: #e2e8f0;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .constants-box {
+            background-color: var(--const-bg);
+            border: 1px solid var(--const-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .constants-box h3 {
+            color: var(--secondary);
+            margin-bottom: 15px;
+            font-size: 1.25rem;
+        }
+
+        .const-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .const-item {
+            background: white;
+            padding: 14px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--const-border);
+        }
+
+        .const-item .const-val {
+            color: var(--secondary);
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 550px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .formula-display {
+            background: var(--accent-bg);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            font-size: 1.35rem;
+            margin-bottom: 16px;
+            border: 1px solid #dbeafe;
+            overflow-x: auto;
+            direction: ltr;
+        }
+
+        .note-badge {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 0.9rem;
+            padding: 5px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .vars-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            margin-top: auto;
+        }
+
+        .vars-table th {
+            text-align: right;
+            padding: 8px;
+            background: #f8fafc;
+            border-bottom: 2px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .vars-table td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        .vars-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .var-symbol {
+            font-weight: 600;
+            color: var(--primary);
+            white-space: nowrap;
+            width: 18%;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .var-unit {
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        .prefixes-section {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .prefixes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .prefix-item {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>מדריך נוסחאות מפורט בפיזיקה (5 יח"ל)</h1>
+        <p>פירוט מלא של הנוסחאות, משמעות כל אות, יחידות מידה וקבועים (לפי דף הנוסחאות החל מקיץ תשפ"ז)</p>
+    </header>
+
+    <div class="controls">
+        <button class="tab-btn active" onclick="showTab('all', this)">כל הפרקים</button>
+        <button class="tab-btn" onclick="showTab('electrostatics', this)">אלקטרוסטטיקה</button>
+        <button class="tab-btn" onclick="showTab('work-energy', this)">עבודה, אנרגייה והספק</button>
+        <button class="tab-btn" onclick="showTab('constants', this)">קידומות וקשרים בין יחידות</button>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" onkeyup="filterCards()" placeholder="חיפוש לפי שם נוסחה, אות או יחידת מידה (לדוגמה: קולון, פוטנציאל, קפיץ, J)...">
+    </div>
+
+    <!-- פרק 1: אלקטרוסטטיקה -->
+    <div id="electrostatics" class="section active">
+        <div class="section-title">
+            <span>1. אלקטרוסטטיקה</span>
+            <span class="page-badge">עמוד 5 בדף הנוסחאות</span>
+        </div>
+
+        <div class="constants-box">
+            <h3>קבועים בסיסיים בשימוש באלקטרוסטטיקה (עמוד 7)</h3>
+            <div class="const-grid">
+                <div class="const-item">
+                    <div class="const-val">$k = 9 \cdot 10^9 \text{ N}\cdot\text{m}^2\cdot\text{C}^{-2}$</div>
+                    <strong>המקדם בחוק קולון</strong>
+                </div>
+                <div class="const-item">
+                    <div class="const-val">$\varepsilon_0 = 8.85 \cdot 10^{-12} \text{ C}^2\cdot\text{N}^{-1}\cdot\text{m}^{-2}$</div>
+                    <strong>דיאלקטריות הריק</strong> (קבוע הדיאלקטריות של הריק)
+                </div>
+                <div class="const-item">
+                    <div class="const-val">$e = 1.60 \cdot 10^{-19} \text{ C}$</div>
+                    <strong>המטען החשמלי היסודי</strong> (מטען הפרוטון / גודל מטען האלקטרון)
+                </div>
+            </div>
+        </div>
+
+        <div class="cards-grid">
+            <!-- 1. חוק קולון -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">חוק קולון (בריק)</div>
+                </div>
+                <div class="formula-display">
+                    $$F = k \frac{q_1 q_2}{r^2}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$F$</td><td>גודל הכוח החשמלי הפועל בין שני המטענים</td><td><span class="var-unit">N</span> (ניוטון)</td></tr>
+                        <tr><td class="var-symbol">$k$</td><td>המקדם בחוק קולון ($9 \cdot 10^9$)</td><td><span class="var-unit">N·m²/C²</span></td></tr>
+                        <tr><td class="var-symbol">$q_1, q_2$</td><td>גודלי המטענים החשמליים הנקודתיים</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$r$</td><td>המרחק בין מרכזי המטענים</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 2. כוח על מטען בשדה חשמלי -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">כוח על מטען בשדה חשמלי</div>
+                </div>
+                <div class="formula-display">
+                    $$\vec{F} = q\vec{E}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$\vec{F}$</td><td>וקטור הכוח החשמלי הפועל על המטען</td><td><span class="var-unit">N</span> (ניוטון)</td></tr>
+                        <tr><td class="var-symbol">$q$</td><td>המטען החשמלי (מציבים עם סימן + או -)</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$\vec{E}$</td><td>וקטור עוצמת השדה החשמלי בנקודה</td><td><span class="var-unit">N/C</span> או <span class="var-unit">V/m</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 3. גודל שדה חשמלי סביב מטען נקודתי -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">גודל שדה חשמלי סביב מטען נקודתי</div>
+                </div>
+                <div class="formula-display">
+                    $$E = k \frac{q}{r^2}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$E$</td><td>גודל עוצמת השדה החשמלי</td><td><span class="var-unit">N/C</span> או <span class="var-unit">V/m</span></td></tr>
+                        <tr><td class="var-symbol">$k$</td><td>המקדם בחוק קולון ($9 \cdot 10^9$)</td><td><span class="var-unit">N·m²/C²</span></td></tr>
+                        <tr><td class="var-symbol">$q$</td><td>גודל המטען הנקודתי היוצר את השדה</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$r$</td><td>המרחק מן המטען עד לנקודה הנבדקת</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 4. גודל שדה חשמלי הנוצר על ידי לוח טעון -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">גודל שדה חשמלי הנוצר על ידי לוח טעון (אינסופי)</div>
+                </div>
+                <div class="formula-display">
+                    $$E = 2\pi k \sigma = \frac{\sigma}{2\varepsilon_0} \qquad \text{כאשר} \qquad \sigma = \frac{Q}{A}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$E$</td><td>גודל השדה החשמלי האחיד בקרבת הלוח</td><td><span class="var-unit">N/C</span> או <span class="var-unit">V/m</span></td></tr>
+                        <tr><td class="var-symbol">$\sigma$</td><td>צפיפות מטען משטחית</td><td><span class="var-unit">C/m²</span></td></tr>
+                        <tr><td class="var-symbol">$Q$</td><td>סך המטען החשמלי שעל הלוח</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$A$</td><td>שטח פני הלוח הטעון</td><td><span class="var-unit">m²</span> (מטר רבוע)</td></tr>
+                        <tr><td class="var-symbol">$\varepsilon_0$</td><td>דיאלקטריות הריק ($8.85 \cdot 10^{-12}$)</td><td><span class="var-unit">C²/(N·m²)</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 5. אנרגייה פוטנציאלית חשמלית של מערכת שני מטענים -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">אנרגייה פוטנציאלית חשמלית של מערכת שני מטענים נקודתיים</div>
+                </div>
+                <span class="note-badge">נקודת ייחוס: $U_{E(r \to \infty)} = 0$</span>
+                <div class="formula-display">
+                    $$U_E = k \frac{q_1 q_2}{r}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$U_E$</td><td>האנרגייה הפוטנציאלית החשמלית של המערכת (גודל סקלרי, כולל סימן)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$k$</td><td>המקדם בחוק קולון ($9 \cdot 10^9$)</td><td><span class="var-unit">N·m²/C²</span></td></tr>
+                        <tr><td class="var-symbol">$q_1, q_2$</td><td>המטענים הנקודתיים (מציבים כולל סימן + או -)</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$r$</td><td>המרחק בין שני המטענים</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 6. אנרגייה פוטנציאלית חשמלית -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">אנרגייה פוטנציאלית חשמלית</div>
+                </div>
+                <div class="formula-display">
+                    $$U_E = qV$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$U_E$</td><td>האנרגייה הפוטנציאלית החשמלית של מטען הנמצא בנקודה בשדה</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$q$</td><td>המטען החשמלי (מציבים כולל סימן)</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$V$</td><td>הפוטנציאל החשמלי בנקודה שבה נמצא המטען</td><td><span class="var-unit">V</span> (וולט = J/C)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 7. פוטנציאל חשמלי סביב מטען נקודתי -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">פוטנציאל חשמלי סביב מטען נקודתי</div>
+                </div>
+                <span class="note-badge">נקודת ייחוס: $V_{(r \to \infty)} = 0$</span>
+                <div class="formula-display">
+                    $$V = k \frac{q}{r}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$V$</td><td>הפוטנציאל החשמלי בנקודה (סקלר, כולל סימן)</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                        <tr><td class="var-symbol">$k$</td><td>המקדם בחוק קולון ($9 \cdot 10^9$)</td><td><span class="var-unit">N·m²/C²</span></td></tr>
+                        <tr><td class="var-symbol">$q$</td><td>המטען הנקודתי היוצר את הפוטנציאל (מציבים כולל סימן)</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$r$</td><td>המרחק מן המטען עד לנקודה הנבדקת</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 8. מתח חשמלי והשינוי בפוטנציאל -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">פוטנציאל בנקודה A ביחס ל-B (מתח חשמלי) והשינוי בפוטנציאל</div>
+                </div>
+                <div class="formula-display">
+                    $$V_{AB} = V_A - V_B \qquad \qquad \Delta V = V_B - V_A$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$V_{AB}$</td><td>המתח החשמלי (הפוטנציאל בנקודה $A$ ביחס לפוטנציאל בנקודה $B$)</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                        <tr><td class="var-symbol">$\Delta V$</td><td>השינוי בפוטנציאל במעבר מנקודה $A$ לנקודה $B$</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                        <tr><td class="var-symbol">$V_A, V_B$</td><td>הפוטנציאלים החשמליים בנקודות $A$ ו-$B$ בהתאמה</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 9. עבודת כוח חשמלי -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">עבודת כוח חשמלי</div>
+                </div>
+                <div class="formula-display">
+                    $$W_{A \to B} = q V_{AB} = q(V_A - V_B) = -\Delta U_E$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W_{A \to B}$</td><td>העבודה שמבצע הכוח החשמלי בהעברת מטען מנקודה $A$ לנקודה $B$</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$q$</td><td>המטען המועבר (מציבים כולל סימן)</td><td><span class="var-unit">C</span> (קולון)</td></tr>
+                        <tr><td class="var-symbol">$V_{AB}$</td><td>המתח החשמלי בין נקודת ההתחלה $A$ לנקודת הסיום $B$</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 10. הקשר בין שדה חשמלי אחיד לבין הפרש פוטנציאלים -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">הקשר בין שדה חשמלי אחיד לבין הפרש פוטנציאלים</div>
+                </div>
+                <div class="formula-display">
+                    $$E = -\frac{\Delta V}{\Delta x}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$E$</td><td>רכיב השדה החשמלי האחיד לאורך ציר $x$</td><td><span class="var-unit">V/m</span> או <span class="var-unit">N/C</span></td></tr>
+                        <tr><td class="var-symbol">$\Delta V$</td><td>השינוי בפוטנציאל החשמלי ($V_{\text{סוף}} - V_{\text{התחלה}}$)</td><td><span class="var-unit">V</span> (וולט)</td></tr>
+                        <tr><td class="var-symbol">$\Delta x$</td><td>ההעתק לאורך קו השדה (ציר $x$)</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- פרק 2: עבודה, אנרגייה והספק -->
+    <div id="work-energy" class="section active">
+        <div class="section-title">
+            <span>2. עבודה, אנרגייה והספק (מכניקה)</span>
+            <span class="page-badge">עמוד 2 בדף הנוסחאות</span>
+        </div>
+
+        <div class="constants-box">
+            <h3>קבועים בשימוש בפרק עבודה ואנרגייה (עמודים 4, 7)</h3>
+            <div class="const-grid">
+                <div class="const-item">
+                    <div class="const-val">$g \approx 10 \text{ m}\cdot\text{s}^{-2}$ (או $9.8 \text{ m}\cdot\text{s}^{-2}$)</div>
+                    <strong>תאוצת הנפילה החופשית</strong> בקרבת פני כדור הארץ
+                </div>
+                <div class="const-item">
+                    <div class="const-val">$G = 6.67 \cdot 10^{-11} \text{ N}\cdot\text{m}^2\cdot\text{kg}^{-2}$</div>
+                    <strong>קבוע הגרביטציה</strong> (עבור אנרגייה פוטנציאלית כובדית כללית בעמוד 3)
+                </div>
+            </div>
+        </div>
+
+        <div class="cards-grid">
+            <!-- 1. עבודה של כוח הקבוע בגודלו ובכיוונו -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">עבודה של כוח הקבוע בגודלו ובכיוונו</div>
+                </div>
+                <div class="formula-display">
+                    $$W = F_x \Delta x = F \cos\theta \, \Delta s \qquad (\Delta s = |\Delta x|)$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W$</td><td>העבודה המכנית שמבצע הכוח</td><td><span class="var-unit">J</span> (ג'ול = N·m)</td></tr>
+                        <tr><td class="var-symbol">$F$</td><td>גודל הכוח הקבוע</td><td><span class="var-unit">N</span> (ניוטון)</td></tr>
+                        <tr><td class="var-symbol">$F_x$</td><td>רכיב הכוח בכיוון ציר התנועה $x$</td><td><span class="var-unit">N</span> (ניוטון)</td></tr>
+                        <tr><td class="var-symbol">$\Delta x, \Delta s$</td><td>ההעתק והדרך לאורך קו ישר</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                        <tr><td class="var-symbol">$\theta$</td><td>הזווית בין כיוון הכוח $\vec{F}$ לבין כיוון ההעתק $\Delta\vec{s}$</td><td><span class="var-unit">deg (°)</span> או <span class="var-unit">rad</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 2. עבודה של כוח משתנה -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">עבודה הנעשית על גוף הנע לאורך ציר x על ידי כוח משתנה</div>
+                </div>
+                <div class="formula-display">
+                    $$W = \int_{x_1}^{x_2} F_x(x)\,dx$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W$</td><td>עבודת הכוח (מבחינה גרפית: השטח הכלוא מתחת לגרף $F_x(x)$)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$F_x(x)$</td><td>רכיב הכוח בציר $x$ כפונקציה של המיקום $x$</td><td><span class="var-unit">N</span> (ניוטון)</td></tr>
+                        <tr><td class="var-symbol">$x_1, x_2$</td><td>מיקום ההתחלה ומיקום הסיום של הגוף</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 3. אנרגייה קינטית -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">אנרגייה קינטית</div>
+                </div>
+                <div class="formula-display">
+                    $$E_k = \frac{1}{2} m v^2$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$E_k$</td><td>האנרגייה הקינטית (אנרגיית התנועה) של הגוף</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$m$</td><td>מסת הגוף</td><td><span class="var-unit">kg</span> (קילוגרם)</td></tr>
+                        <tr><td class="var-symbol">$v$</td><td>גודל המהירות הרגעית של הגוף</td><td><span class="var-unit">m/s</span> (מטר לשנייה)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 4. אנרגייה פוטנציאלית כובדית -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">אנרגייה פוטנציאלית כובדית (שדה אחיד)</div>
+                </div>
+                <span class="note-badge">מישור ייחוס: $U_{G(h=0)} = 0$</span>
+                <div class="formula-display">
+                    $$U_G = mgh$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$U_G$</td><td>האנרגייה הפוטנציאלית הכובדית של הגוף</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$m$</td><td>מסת הגוף</td><td><span class="var-unit">kg</span> (קילוגרם)</td></tr>
+                        <tr><td class="var-symbol">$g$</td><td>תאוצת הנפילה החופשית ($10\text{ m/s}^2$)</td><td><span class="var-unit">m/s²</span></td></tr>
+                        <tr><td class="var-symbol">$h$</td><td>גובה הגוף ביחס למישור הייחוס שנבחר</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 5. אנרגייה פוטנציאלית אלסטית -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">אנרגייה פוטנציאלית אלסטית (קפיץ)</div>
+                </div>
+                <span class="note-badge">במצב רפוי: $U_{sp} = 0$</span>
+                <div class="formula-display">
+                    $$U_{sp} = \frac{1}{2} k (\Delta l)^2$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$U_{sp}$</td><td>האנרגייה הפוטנציאלית האלסטית האגורה בקפיץ</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$k$</td><td>קבוע הקפיץ (קשיחות הקפיץ)</td><td><span class="var-unit">N/m</span> (ניוטון למטר)</td></tr>
+                        <tr><td class="var-symbol">$\Delta l$</td><td>שינוי אורך הקפיץ ביחס למצבו הרפוי ($|l - l_0|$)</td><td><span class="var-unit">m</span> (מטר)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 6. משפט עבודה-אנרגייה -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">משפט עבודה-אנרגייה</div>
+                </div>
+                <div class="formula-display">
+                    $$W_{\text{שקול}} = \Delta E_k = E_{k,\text{סוף}} - E_{k,\text{התחלה}}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W_{\text{שקול}}$</td><td>העבודה של שקול כל הכוחות הפועלים על הגוף</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$\Delta E_k$</td><td>השינוי באנרגייה הקינטית של הגוף</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 7. עבודת שקול הכוחות הלא-משמרים -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">עבודת שקול הכוחות הלא־משמרים</div>
+                </div>
+                <div class="formula-display">
+                    $$W_{\text{לא משמרים}} = \Delta E = E_{\text{סוף}} - E_{\text{התחלה}}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W_{\text{לא משמרים}}$</td><td>סך העבודה של הכוחות הלא־משמרים (כגון חיכוך, מתיחות חוט, כוח חיצוני)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$E$</td><td>האנרגייה המכנית הכוללת של המערכת ($E = E_k + U$)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$\Delta E$</td><td>השינוי באנרגייה המכנית הכוללת</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 8. עבודה של כוח משמר -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">עבודה של כוח משמר</div>
+                </div>
+                <div class="formula-display">
+                    $$W_{\text{כוח משמר}} = -\Delta U = -(U_{\text{סוף}} - U_{\text{התחלה}})$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$W_{\text{כוח משמר}}$</td><td>העבודה שמבצע כוח משמר (כוח הכובד, כוח אלסטי של קפיץ, כוח חשמלי)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$U$</td><td>האנרגייה הפוטנציאלית המתאימה לכוח המשמר</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$\Delta U$</td><td>השינוי באנרגייה הפוטנציאלית</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 9. הספק ממוצע -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">הספק ממוצע</div>
+                </div>
+                <div class="formula-display">
+                    $$\overline{P} = \frac{W}{\Delta t}$$
+                </div>
+                <table class="vars-table">
+                    <thead><tr><th>אות</th><th>משמעות</th><th>יחידות (SI)</th></tr></thead>
+                    <tbody>
+                        <tr><td class="var-symbol">$\overline{P}$</td><td>ההספק הממוצע (קצב ביצוע העבודה או העברת האנרגייה)</td><td><span class="var-unit">W</span> (ואט = J/s)</td></tr>
+                        <tr><td class="var-symbol">$W$</td><td>העבודה שבוצעה (או האנרגייה שהועברה)</td><td><span class="var-unit">J</span> (ג'ול)</td></tr>
+                        <tr><td class="var-symbol">$\Delta t$</td><td>פרק הזמן שבו בוצעה העבודה</td><td><span class="var-unit">s</span> (שנייה)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- פרק 3: קידומות וקשרים בין יחידות -->
+    <div id="constants" class="section active">
+        <div class="section-title">
+            <span>3. קידומות במערכת היחידות וקשרים בין יחידות</span>
+            <span class="page-badge">עמודים 7, 9 בדף הנוסחאות</span>
+        </div>
+
+        <div class="prefixes-section">
+            <h3>קידומות במערכת היחידות (חיוני להמרת מטענים $\mu\text{C}, \text{nC}$ ומרחקים $\text{cm}, \text{mm}$)</h3>
+            <div class="prefixes-grid">
+                <div class="prefix-item"><strong>T (טרה)</strong><br><span dir="ltr">$10^{12}$</span></div>
+                <div class="prefix-item"><strong>G (ג'יגה)</strong><br><span dir="ltr">$10^{9}$</span></div>
+                <div class="prefix-item"><strong>M (מגה)</strong><br><span dir="ltr">$10^{6}$</span></div>
+                <div class="prefix-item"><strong>k (קילו)</strong><br><span dir="ltr">$10^{3}$</span></div>
+                <div class="prefix-item"><strong>m (מילי)</strong><br><span dir="ltr">$10^{-3}$</span></div>
+                <div class="prefix-item"><strong>$\mu$ (מיקרו)</strong><br><span dir="ltr">$10^{-6}$</span></div>
+                <div class="prefix-item"><strong>n (ננו)</strong><br><span dir="ltr">$10^{-9}$</span></div>
+                <div class="prefix-item"><strong>p (פיקו)</strong><br><span dir="ltr">$10^{-12}$</span></div>
+            </div>
+
+            <h3 style="margin-top: 24px;">קשרים שימושיים בין יחידות (עמוד 9)</h3>
+            <div class="const-grid" style="margin-top: 12px;">
+                <div class="const-item">
+                    <strong>אנרגייה (אלקטרון-וולט):</strong><br>
+                    <span dir="ltr">$1\text{ eV} = 1.6 \cdot 10^{-19}\text{ J}$</span>
+                </div>
+                <div class="const-item">
+                    <strong>אורך (אנגסטרם):</strong><br>
+                    <span dir="ltr">$1\text{ \AA} = 10^{-10}\text{ m}$</span>
+                </div>
+                <div class="const-item">
+                    <strong>שדה חשמלי:</strong><br>
+                    <span dir="ltr">$1\text{ N/C} = 1\text{ V/m}$</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        נערך על פי נספח הנוסחאות והנתונים בפיזיקה של משרד החינוך — רמת 5 יח"ל (החל מקיץ תשפ"ז).
+    </footer>
+</div>
+
+<script>
+    function showTab(tabName, btnElement) {
+        const buttons = document.querySelectorAll('.tab-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        btnElement.classList.add('active');
+
+        const sections = document.querySelectorAll('.section');
+        if (tabName === 'all') {
+            sections.forEach(sec => sec.classList.add('active'));
+        } else {
+            sections.forEach(sec => {
+                if (sec.id === tabName) {
+                    sec.classList.add('active');
+                } else {
+                    sec.classList.remove('active');
+                }
+            });
+        }
+    }
+
+    function filterCards() {
+        const input = document.getElementById('searchInput').value.toLowerCase();
+        const cards = document.querySelectorAll('.card');
+        
+        cards.forEach(card => {
+            const text = card.innerText.toLowerCase();
+            if (text.includes(input)) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
