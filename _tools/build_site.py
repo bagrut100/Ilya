@@ -346,8 +346,28 @@ def main():
         page('כל החומרים | איליה וינוקור', top, 'כל החומרים', 'סינון לפי נושא ושנה', tchips + year_chips(items),
              sections_html(items, lambda i: i['folder'] + '/' + i['file'], True)))
     parent_pages(items)
+    units_page(items)
     print('items:', len(items), '| sections written:', sum(os.path.isdir(f) for f in SECTIONS))
     print('files without description (add to META):', missing or 'none')
+
+
+def units_page(items):
+    """units.html: every *_learning_unit.html in the site, grouped by subject.
+    A new unit appears here automatically after this script runs."""
+    its = [i for i in items if i['kind'] == 'path']
+    groups = []
+    for parent in dict.fromkeys(v[2] for v in SECTIONS.values()):
+        g = [i for i in its if SECTIONS[i['folder']][2] == parent]
+        if g:
+            cards = '\n'.join(card(i, i['folder'] + '/' + i['file'], SECTIONS[i['folder']][0]) for i in g)
+            groups.append('<section class="grp"><h2 style="color:#713F12;border-color:#CA8A04">%s <span class="cnt">(%d)</span></h2>\n'
+                          '<div class="grid">\n%s\n</div></section>' % (esc(parent), len(g), cards))
+    top = '<div class="top"><a href="index.html">← חזרה לעמוד הראשי</a><span>יחידות לימוד</span><a href="catalog.html">כל החומרים</a></div>'
+    sub = ('כל נושא ביחידה אחת של שישה שלבים: מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. '
+           'עוברים בין השלבים בחופשיות, וההתקדמות נשמרת.')
+    open('units.html', 'w', encoding='utf-8').write(
+        page('יחידות לימוד | איליה וינוקור', top, 'יחידות לימוד', sub, '', '\n'.join(groups) or
+             '<div class="empty">יחידות לימוד יתווספו בקרוב.</div>', '#CA8A04'))
 
 
 if __name__ == '__main__':
