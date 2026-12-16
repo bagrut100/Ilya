@@ -39,6 +39,15 @@ button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
 .sol{background:#f6f7fb;border-radius:10px;padding:10px 14px;margin-top:8px;line-height:1.75}
 .hide{display:none!important}
 .help{font-size:13px;color:var(--mute)}
+svg.gr{display:block;max-width:100%;margin:8px auto 12px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px}
+svg.gr text{direction:ltr;unicode-bidi:isolate;font:500 12px Heebo,sans-serif;fill:#5b6478}
+svg.gr .gl{font-weight:700;fill:#1d2433}svg.gr .gn{font-weight:800;font-size:14px}
+svg.gr .ga{stroke:#1d2433;stroke-width:1.4}svg.gr .gg{stroke:#e5e7eb;stroke-width:1}
+.gx{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 12px}
+.gx figure{margin:0;text-align:center}.gx figcaption{font-weight:700;font-size:14px}.gx svg.gr{margin:2px auto}
+table.dt{border-collapse:collapse;margin:10px auto 14px;direction:ltr;font-size:15px}
+table.dt th,table.dt td{border:1px solid #cbd5e1;padding:5px 12px;text-align:center}
+table.dt th{background:#f1f5f9;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -61,6 +70,26 @@ button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
 </div>
 <script>
 'use strict';
+/* ===== עזרים: גרפים וטבלאות ===== */
+function G(o){
+  const W=o.w||300,H=o.h||190,L=o.mini?14:42,R=o.mini?8:14,T=o.mini?8:14,B=o.mini?14:30;
+  const x0=o.x0||0,x1=o.x1,y0=o.y0||0,y1=o.y1;
+  const X=t=>+(L+(t-x0)/(x1-x0)*(W-L-R)).toFixed(1),Y=v=>+(T+(y1-v)/(y1-y0)*(H-T-B)).toFixed(1);
+  const ya=(y0<=0&&y1>=0)?Y(0):Y(y0);
+  let s=`<svg class="gr" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" direction="ltr" role="img">`;
+  (o.xt||[]).forEach(t=>{s+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" class="gg"/><text x="${X(t)}" y="${H-B+14}" text-anchor="middle">${String(t).replace('-','−')}</text>`;});
+  (o.yt||[]).forEach(v=>{s+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" class="gg"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${String(v).replace('-','−')}</text>`;});
+  s+=`<line x1="${L}" y1="${ya}" x2="${W-R+4}" y2="${ya}" class="ga"/><line x1="${L}" y1="${H-B+(o.mini?6:0)}" x2="${L}" y2="${T-6}" class="ga"/>`;
+  s+=`<text x="${W-R}" y="${ya-5}" text-anchor="end" class="gl">${o.xl||'t (s)'}</text><text x="${L+5}" y="${T+4}" class="gl">${o.yl||''}</text>`;
+  (o.s||[]).forEach(q=>{let p=q.p;if(q.f){p=[];const n=60;for(let i=0;i<=n;i++){const t=q.a+(q.b-q.a)*i/n;p.push([t,q.f(t)]);}}
+    const c=q.c||'#2563eb';
+    if(q.dot){p.forEach(([t,v])=>{s+=`<circle cx="${X(t)}" cy="${Y(v)}" r="3.5" fill="${c}"/>`;});}
+    else s+=`<polyline points="${p.map(([t,v])=>X(t)+','+Y(v)).join(' ')}" fill="none" stroke="${c}" stroke-width="${o.mini?2.5:3}" stroke-linejoin="round"${q.d?' stroke-dasharray="6 4"':''}/>`;
+    if(q.lab){const [t,v]=q.lp||p[p.length-1],[dx,dy]=q.lo||[6,-6];s+=`<text x="${X(t)+dx}" y="${Y(v)+dy}" class="gn" style="fill:${c}">${q.lab}</text>`;}});
+  return s+'</svg>';
+}
+function M(gs){return '<div class="gx">'+gs.map((g,i)=>`<figure><figcaption>גרף ${i+1}</figcaption>${G(Object.assign({w:150,h:104,mini:1},g))}</figure>`).join('')+'</div>';}
+function TB(rows){return '<table class="dt">'+rows.map(r=>'<tr>'+r.map((c,j)=>j?`<td>${String(c).replace(/^-/,'−')}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table>';}
 const T={A:'תנועה קצובה ומהירות ממוצעת',B:'תנועה שוות תאוצה',C:'גרפים ותנועה בקטעים',D:'נפילה חופשית וזריקה אנכית',E:'זריקה אופקית ומשופעת'};
 const X=[
 {id:'a1',tp:'A',lv:1,txt:'מכונית נוסעת במהירות קבועה של 72 קמ"ש. כמה מטרים היא עוברת ב-15 שניות?',
@@ -80,6 +109,15 @@ const X=[
 {id:'a6',tp:'A',lv:3,txt:'רוכב אופניים יוצא מ-x = 0 במהירות 6 m/s. אחרי 20 s יוצא אחריו מאותה נקודה אופנוע במהירות 18 m/s. באיזה מרחק מנקודת היציאה ישיג האופנוע את האופניים?',
  ans:180,u:'m',h:['זמן האופנוע: (t − 20).','<span class="eq">6t = 18(t − 20)</span>'],
  s:'<span class="eq">6t = 18t − 360</span> ⇒ <span class="eq">t = 30 s</span>. <span class="eq">x = 6·30 = 180 m</span>.'},
+{id:'ag1',tp:'A',lv:1,txt:'לפי גרף המיקום-זמן, מה המהירות של הגוף?'+G({x1:11,y0:-25,y1:35,xt:[2,4,6,8,10],yt:[-20,-10,10,20,30],yl:'x (m)',s:[{p:[[0,-20],[10,30]]}]}),
+ ans:5,u:'m/s',h:['מהירות = שיפוע הגרף: <span class="eq">Δx/Δt</span>.','קראו שתי נקודות: ב-t = 0 המיקום −20 m, וב-t = 10 s המיקום 30 m.'],
+ s:'<span class="eq">v = (30 − (−20))/10 = 50/10 = 5 m/s</span>. 🪤 30/10 = 3 m/s שוכח שהגוף התחיל ב-x₀ = −20 m.'},
+{id:'ag2',tp:'A',lv:2,txt:'בגרף המיקום-זמן של שני גופים, A ו-B, בשש השניות הראשונות. הם ממשיכים לנוע באותן מהירויות. באיזה מקום ייפגשו?'+G({x1:7,y0:0,y1:65,xt:[1,2,3,4,5,6],yt:[12,24,36,48,60],yl:'x (m)',s:[{p:[[0,0],[6,24]],lab:'A'},{p:[[0,60],[6,48]],c:'#dc2626',lab:'B',lp:[5.4,49.2],lo:[6,-8]}]}),
+ ans:40,u:'m',h:['מהגרף: <span class="eq">v<sub>A</sub> = 24/6 = 4 m/s</span>, <span class="eq">v<sub>B</sub> = (48 − 60)/6 = −2 m/s</span>.','<span class="eq">x<sub>A</sub> = 4t</span>, <span class="eq">x<sub>B</sub> = 60 − 2t</span>. במפגש <span class="eq">x<sub>A</sub> = x<sub>B</sub></span>.'],
+ s:'<span class="eq">4t = 60 − 2t</span> ⇒ <span class="eq">t = 10 s</span>, <span class="eq">x = 4·10 = 40 m</span>. בגרף: הקווים נחתכים מחוץ לחלק המצויר.'},
+{id:'ag3',tp:'A',lv:2,txt:'בטבלה מיקומים של רוכב אופניים. מה המהירות שלו (עם סימן)?'+TB([['t (s)',0,5,10,15,20],['x (m)',100,75,50,25,0]]),
+ ans:-5,u:'m/s',h:['בדקו את השינוי ב-x בכל 5 s. האם הוא קבוע?','השינוי שלילי: הרוכב נע לכיוון הראשית.'],
+ s:'בכל 5 s המיקום קטן ב-25 m, ולכן התנועה קצובה: <span class="eq">v = −25/5 = −5 m/s</span>. משוואת התנועה: <span class="eq">x = 100 − 5t</span>.'},
 {id:'b1',tp:'B',lv:1,txt:'מכונית מאיצה ממנוחה בתאוצה קבועה של 2.5 m/s². מה מהירותה אחרי 8 s?',
  ans:20,u:'m/s',h:['<span class="eq">v = v₀ + at</span>'],s:'<span class="eq">v = 0 + 2.5·8 = 20 m/s</span>.'},
 {id:'b2',tp:'B',lv:1,txt:'אותה מכונית (ממנוחה, 2.5 m/s²): איזו דרך עברה ב-8 s?',
@@ -99,6 +137,16 @@ const X=[
 {id:'b8',tp:'B',lv:3,txt:'שוטר על אופנוע עומד. מכונית חולפת על פניו במהירות קבועה 30 m/s, ובאותו רגע השוטר מתחיל לנסוע אחריה בתאוצה 3 m/s². כעבור כמה זמן ישיג אותה?',
  ans:20,u:'s',h:['<span class="eq">x<sub>car</sub> = 30t</span>, <span class="eq">x<sub>police</sub> = 1.5t²</span>.','משווים ומחלקים ב-t (t ≠ 0).'],
  s:'<span class="eq">30t = 1.5t²</span> ⇒ <span class="eq">t = 20 s</span>. מקום: 600 m. מהירות השוטר אז: 60 m/s, כפולה ממהירות המכונית.'},
+{id:'bg1',tp:'B',lv:1,txt:'בטבלה מהירויות של מכונית. מה התאוצה שלה?'+TB([['t (s)',0,2,4,6],['v (m/s)',4,7,10,13]]),
+ ans:1.5,u:'m/s²',h:['בכמה גדלה המהירות בכל 2 שניות?','<span class="eq">a = Δv/Δt</span>'],
+ s:'המהירות גדלה ב-3 m/s בכל 2 s: <span class="eq">a = 3/2 = 1.5 m/s²</span>. 🪤 13/6 ≈ 2.17 שוכח שהמהירות ההתחלתית 4 m/s.'},
+{id:'bg2',tp:'B',lv:2,txt:'גוף מתחיל ממנוחה ב-x = 0. בטבלה המיקומים שלו. מה המהירות שלו ב-t = 3 s?'+TB([['t (s)',0,1,2,3],['x (m)',0,2,8,18]]),
+ ans:12,u:'m/s',h:['הנתונים מתאימים ל-<span class="eq">x = 2t²</span>. השוו ל-<span class="eq">x = ½at²</span>.','<span class="eq">a = 4 m/s²</span>, ואז <span class="eq">v = at</span>.'],
+ s:'<span class="eq">½a = 2</span> ⇒ <span class="eq">a = 4 m/s²</span>. <span class="eq">v = 4·3 = 12 m/s</span>. 🪤 18/3 = 6 m/s היא המהירות <b>הממוצעת</b>, לא הרגעית.'},
+{id:'bg3',tp:'B',lv:3,txt:'בניסוי עגלה מתחילה ממנוחה ומתגלגלת במורד מסילה. מדדו את הדרך x שעברה עד זמנים שונים t. שרטטו גרף של x כפונקציה של <span class="eq">t²</span> ומצאו מהשיפוע את התאוצה.'+TB([['t (s)',0.5,1.0,1.5,2.0,2.5],['x (m)',0.10,0.41,0.90,1.62,2.50]]),
+ ans:0.8,u:'m/s²',h:['הוסיפו שורה של <span class="eq">t²</span>: 0.25, 1, 2.25, 4, 6.25.','<span class="eq">x = ½a·t²</span>: השיפוע של x מול t² הוא <span class="eq">½a</span>.'],
+ s:'הנקודות על קו ישר דרך הראשית. השיפוע: <span class="eq">2.50/6.25 = 0.40 m/s²</span> (קו מגמה נותן 0.40). <span class="eq">½a = 0.40</span> ⇒ <span class="eq">a = 0.8 m/s²</span>. כך עונים על סעיף ניסוי בבגרות: גרף שהוא קו ישר, ואז משווים את השיפוע לנוסחה.'
+ +G({x1:7,y0:0,y1:3,xl:'t² (s²)',xt:[1,2,3,4,5,6],yt:[0.5,1,1.5,2,2.5],yl:'x (m)',s:[{p:[[0,0],[6.6,2.64]],c:'#64748b',d:1},{p:[[0.25,0.10],[1,0.41],[2.25,0.90],[4,1.62],[6.25,2.50]],dot:1}]})},
 {id:'c1',tp:'C',lv:1,txt:'בגרף v-t המהירות גדלה בקו ישר מ-4 m/s ב-t = 0 ל-16 m/s ב-t = 6 s. מה התאוצה?',
  ans:2,u:'m/s²',h:['תאוצה = שיפוע גרף v-t.'],s:'<span class="eq">a = (16 − 4)/6 = 2 m/s²</span>.'},
 {id:'c2',tp:'C',lv:1,txt:'אותו גרף (4 → 16 m/s ב-6 s): מה ההעתק ב-6 השניות?',
@@ -119,6 +167,15 @@ const X=[
 {id:'c8',tp:'C',lv:3,txt:'שתי מכוניות יוצאות ממנוחה מאותה נקודה באותו רגע. א׳ מאיצה ב-2 m/s², ב׳ ב-3 m/s² אבל יוצאת 2 s אחרי א׳. מתי (מיציאת א׳) ב׳ תשיג את א׳?',
  ans:10.9,u:'s',h:['<span class="eq">t² = 1.5(t − 2)²</span>','הוציאו שורש: <span class="eq">t = √1.5·(t − 2)</span>.'],
  s:'<span class="eq">t = 1.2247(t − 2)</span> ⇒ <span class="eq">t = 2.449/0.2247 ≈ 10.9 s</span>.'},
+{id:'cg1',tp:'C',lv:1,txt:'לפי גרף המהירות-זמן, מה ההעתק של הגוף ב-10 השניות?'+G({x1:11,y0:0,y1:10,xt:[2,4,6,8,10],yt:[2,4,6,8],yl:'v (m/s)',s:[{p:[[0,0],[4,8],[10,8]]}]}),
+ ans:64,u:'m',h:['העתק = שטח מתחת לגרף v-t.','חלקו לשני חלקים: משולש (0 עד 4 s) ומלבן (4 עד 10 s).'],
+ s:'משולש: <span class="eq">½·4·8 = 16 m</span>. מלבן: <span class="eq">8·6 = 48 m</span>. סך הכול <span class="eq">64 m</span>.'},
+{id:'cg2',tp:'C',lv:2,txt:'לפי גרף המיקום-זמן, מה המהירות הממוצעת (עם סימן) מ-t = 0 עד t = 10 s?'+G({x1:11,y0:-15,y1:25,xt:[2,4,6,8,10],yt:[-10,10,20],yl:'x (m)',s:[{p:[[0,0],[4,20],[7,20],[10,-10]]}]}),
+ ans:-1,u:'m/s',h:['מהירות ממוצעת = העתק כולל / זמן כולל.','המיקום ההתחלתי 0 והמיקום הסופי −10 m.'],
+ s:'<span class="eq">v̄ = (−10 − 0)/10 = −1 m/s</span>. 🪤 הדרך היא 20 + 30 = 50 m, ו-50/10 = 5 m/s הוא "דרך חלקי זמן", לא מהירות ממוצעת.'},
+{id:'cg3',tp:'C',lv:3,txt:'לפי גרף התאוצה-זמן, גוף מתחיל ממנוחה ב-x = 0. איפה הוא נמצא ב-t = 8 s?'+G({x1:9,y0:-4,y1:3,xt:[1,2,3,4,5,6,7,8],yt:[-3,-2,-1,1,2],yl:'a (m/s²)',s:[{p:[[0,2],[3,2]]},{p:[[3,0],[6,0]]},{p:[[6,-3],[8,-3]]}]}),
+ ans:33,u:'m',h:['שטח מתחת לגרף a-t = שינוי המהירות. מצאו את המהירות בסוף כל קטע: 6 m/s ב-3 s, 6 m/s ב-6 s, 0 ב-8 s.','שרטטו גרף v-t וחשבו את השטח, או חשבו כל קטע בנפרד.'],
+ s:'קטע 1: <span class="eq">x₁ = ½·2·3² = 9 m</span>, <span class="eq">v = 6 m/s</span>. קטע 2: <span class="eq">6·3 = 18 m</span>. קטע 3: <span class="eq">6·2 − ½·3·2² = 6 m</span>, ובסופו <span class="eq">v = 0</span>. <span class="eq">x = 9 + 18 + 6 = 33 m</span>.'},
 {id:'d1',tp:'D',lv:1,txt:'אבן משוחררת ממנוחה מגובה 80 m. כמה זמן תיפול?',
  ans:4,u:'s',h:['<span class="eq">h = ½gt²</span>'],s:'<span class="eq">80 = 5t²</span> ⇒ <span class="eq">t = 4 s</span>.'},
 {id:'d2',tp:'D',lv:1,txt:'אותה אבן (80 m): מה גודל מהירותה בפגיעה?',
@@ -136,6 +193,15 @@ const X=[
 {id:'d7',tp:'D',lv:3,txt:'אבן משוחררת מכדור פורח שעולה במהירות קבועה 5 m/s, בגובה 30 m. כעבור כמה זמן תגיע לקרקע?',
  ans:3,u:'s',h:['🪤 המהירות ההתחלתית של האבן היא +5 m/s, כמו של הכדור הפורח.','<span class="eq">0 = 30 + 5t − 5t²</span>'],
  s:'<span class="eq">t² − t − 6 = 0</span> ⇒ <span class="eq">(t − 3)(t + 2) = 0</span> ⇒ <span class="eq">t = 3 s</span>.'},
+{id:'dg1',tp:'D',lv:1,txt:'גרף המהירות-זמן של כדור שנזרק אנכית כלפי מעלה (הציר כלפי מעלה). מה הגובה המרבי מעל נקודת הזריקה?'+G({x1:3.5,y0:-20,y1:20,xt:[0.5,1,1.5,2,2.5,3],yt:[-15,-10,-5,5,10,15],yl:'v (m/s)',s:[{p:[[0,15],[3,-15]]}]}),
+ ans:11.25,u:'m',h:['מתי הכדור בשיא? כשהגרף חוצה את ציר הזמן.','הגובה = שטח המשולש מעל הציר.'],
+ s:'השיא ב-t = 1.5 s. <span class="eq">H = ½·1.5·15 = 11.25 m</span>. בדיקה: <span class="eq">v₀²/(2g) = 225/20 = 11.25 m</span>.'},
+{id:'dg2',tp:'D',lv:2,txt:'כדור נזרק אנכית מעלה מגג בניין. בטבלה הגובה שלו מעל הקרקע. מה מהירות הזריקה?'+TB([['t (s)',0,1,2,3,4],['y (m)',25,40,45,40,25]]),
+ ans:20,u:'m/s',h:['מצאו בטבלה את רגע השיא: הגבהים סימטריים סביבו.','בשיא v = 0: <span class="eq">0 = v₀ − g·t<sub>up</sub></span>.'],
+ s:'הגבהים סימטריים סביב t = 2 s, ולכן זה השיא. <span class="eq">v₀ = g·t<sub>up</sub> = 10·2 = 20 m/s</span>. בדיקה: <span class="eq">y = 25 + 20t − 5t²</span> נותן את כל הטבלה.'},
+{id:'dg3',tp:'D',lv:3,txt:'אותו כדור (הטבלה בתרגיל הקודם): כעבור כמה זמן מהזריקה יפגע בקרקע?',
+ ans:5,u:'s',h:['משוואת התנועה מהטבלה: <span class="eq">y = 25 + 20t − 5t²</span>.','בקרקע y = 0: <span class="eq">t² − 4t − 5 = 0</span>.'],
+ s:'<span class="eq">(t − 5)(t + 1) = 0</span> ⇒ <span class="eq">t = 5 s</span>. בדיקה בסימטריה: ב-t = 4 s הכדור שוב בגובה הגג, 25 m, ויורד במהירות 20 m/s.'},
 {id:'e1',tp:'E',lv:1,txt:'כדור נזרק אופקית במהירות 12 m/s משולחן בגובה 1.25 m. באיזה מרחק אופקי מהשולחן יפגע ברצפה?',
  ans:6,u:'m',h:['זמן הנפילה מהתנועה האנכית: <span class="eq">1.25 = 5t²</span>.','<span class="eq">x = v₀t</span>'],s:'<span class="eq">t = 0.5 s</span>, <span class="eq">x = 12·0.5 = 6 m</span>.'},
 {id:'e2',tp:'E',lv:2,txt:'אבן נזרקת אופקית במהירות 15 m/s מצוק בגובה 20 m. מה גודל מהירותה בפגיעה?',
@@ -152,6 +218,18 @@ const X=[
  s:'<span class="eq">t = (1 + √13)/2 ≈ 2.30 s</span>. מרחק אופקי: <span class="eq">8.66·2.30 ≈ 19.9 m</span>.'},
 {id:'e7',tp:'E',lv:3,txt:'מטוס טס אופקית בגובה 500 m במהירות 60 m/s ומשחרר חבילה. באיזה מרחק אופקי לפני המטרה צריך לשחרר אותה?',
  ans:600,u:'m',h:['לחבילה יש מהירות אופקית של המטוס.','<span class="eq">500 = 5t²</span> ⇒ t = 10 s.'],s:'<span class="eq">x = 60·10 = 600 m</span>. ברגע הפגיעה המטוס נמצא בדיוק מעל החבילה.'},
+{id:'eg1',tp:'E',lv:1,txt:'בצילום סטרובוסקופי של כדור שנזרק אופקית מדדו את המרחק האופקי שלו. מה מהירות הזריקה?'+TB([['t (s)',0,0.1,0.2,0.3],['x (m)',0,0.25,0.50,0.75]]),
+ ans:2.5,u:'m/s',h:['בתנועה האופקית אין תאוצה. בכמה גדל x בכל 0.1 s?'],
+ s:'<span class="eq">v₀ = 0.25/0.1 = 2.5 m/s</span>. המרחק האופקי גדל באותה מידה בכל מרווח: תנועה קצובה.'},
+{id:'eg2',tp:'E',lv:2,txt:'גרף רכיב המהירות האנכי <span class="eq">v<sub>y</sub></span> של כדור שנזרק אופקית מצוק (הציר כלפי מעלה). הכדור פוגע בים ב-t = 3 s. מה גובה הצוק?'+G({x1:3.5,y0:-35,y1:5,xt:[1,2,3],yt:[-30,-20,-10],yl:'vᵧ (m/s)',s:[{p:[[0,0],[3,-30]]}]}),
+ ans:45,u:'m',h:['השטח בין גרף v<sub>y</sub> לציר הזמן הוא ההעתק האנכי.'],
+ s:'שטח המשולש: <span class="eq">½·3·30 = 45 m</span> (מתחת לציר: הכדור ירד). בדיקה: <span class="eq">h = ½gt² = 5·9 = 45 m</span>.'},
+{id:'eg3',tp:'E',lv:2,txt:'גרפי רכיבי המהירות של כדור בזריקה משופעת מהקרקע: <span class="eq">v<sub>x</sub></span> (אדום) ו-<span class="eq">v<sub>y</sub></span> (כחול). הכדור נוחת בגובה הזריקה ב-t = 2.4 s. מה הטווח?'+G({x1:2.8,y0:-15,y1:15,xt:[0.6,1.2,1.8,2.4],yt:[-12,-6,6,9,12],yl:'v (m/s)',s:[{p:[[0,12],[2.4,-12]],lab:'vᵧ',lp:[1.3,-1],lo:[4,16]},{p:[[0,9],[2.4,9]],c:'#dc2626',lab:'vₓ',lp:[1.9,9]}]}),
+ ans:21.6,u:'m',h:['הטווח הוא שטח מתחת לגרף <span class="eq">v<sub>x</sub></span>.','<span class="eq">v<sub>x</sub></span> קבוע.'],
+ s:'<span class="eq">R = v<sub>x</sub>·t = 9·2.4 = 21.6 m</span>. 🪤 השטח מתחת לגרף v<sub>y</sub> הוא אפס: הכדור חזר לגובה הזריקה.'},
+{id:'eg4',tp:'E',lv:3,txt:'בניסוי זרקו כדור מאותה נקודה ובאותה מהירות, בזוויות שונות, ומדדו את הטווח R (נחיתה בגובה הזריקה). מה מהירות הזריקה?'+TB([['α (°)',15,30,45,60,75],['R (m)',1.80,3.12,3.60,3.12,1.80]]),
+ ans:6,u:'m/s',h:['באיזו זווית הטווח מרבי?','<span class="eq">R<sub>max</sub> = v₀²/g</span>'],
+ s:'הטווח המרבי ב-45°: <span class="eq">3.6 = v₀²/10</span> ⇒ <span class="eq">v₀ = 6 m/s</span>. בדיקה: <span class="eq">R(30°) = 36·sin60°/10 ≈ 3.12 m</span>. הסימטריה בטבלה (30° ו-60°, 15° ו-75°) מאשרת: זוויות משלימות ל-90° נותנות אותו טווח.'},
 ];
 const KEY='kin-practice-v1';
 let solved=JSON.parse(localStorage.getItem(KEY)||'{}'),lvF=0;

@@ -128,6 +128,17 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
 .sum pre { direction: rtl; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 400 15px/1.7 var(--font-ui); margin: 10px 0; user-select: all; }
 .foot { color: var(--muted); font-size: 13px; margin-top: 18px; }
 .scene text { direction: ltr; unicode-bidi: isolate; }
+svg.gr { display: block; max-width: 100%; height: auto; margin: 8px auto 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+svg.gr text { direction: ltr; unicode-bidi: isolate; font: 500 12px var(--font-ui); fill: var(--muted); }
+svg.gr .gl { font-weight: 700; fill: var(--ink); } svg.gr .gn { font-weight: 800; font-size: 14px; }
+svg.gr .ga { stroke: var(--ink); stroke-width: 1.4; } svg.gr .gg { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.gx { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.gx figure { margin: 0; text-align: center; } .gx figcaption { font-weight: 700; font-size: 14px; } .gx svg.gr { margin: 2px auto; }
+.tw { overflow-x: auto; margin: 10px 0; }
+table.dt { border-collapse: collapse; margin: 0 auto; direction: ltr; font-family: var(--font-math); font-size: 16px; }
+table.dt th, table.dt td { border: 1px solid var(--line); padding: 5px 10px; text-align: center; white-space: nowrap; }
+table.dt th { background: var(--accent-soft); font-family: var(--font-ui); font-size: 14px; }
+div.ask { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -172,6 +183,37 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
   function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
   function fmt(x) { return String(+x.toPrecision(6)); }
   function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = +(x / Math.pow(10, e)).toPrecision(3); if (e === 0) return String(m); return m + '·10' + sup(e); }
+  /* ---------- גרפים וטבלאות ---------- */
+  function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function nf(x) { return String(+(+x).toFixed(2)).replace('-', '−'); }
+  function GB(o) {
+    var W = o.w || 320, H = o.h || 200, mini = o.mini, L = mini ? 14 : 44, R = mini ? 8 : 14, T = mini ? 8 : 14, B = mini ? 14 : 30;
+    var x0 = o.x0 || 0, x1 = o.x1, y0 = o.y0 || 0, y1 = o.y1;
+    function X(t) { return +(L + (t - x0) / (x1 - x0) * (W - L - R)).toFixed(1); }
+    function Y(v) { return +(T + (y1 - v) / (y1 - y0) * (H - T - B)).toFixed(1); }
+    var ya = (y0 <= 0 && y1 >= 0) ? Y(0) : Y(y0);
+    var s = '<svg class="gr" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img">';
+    (o.xt || []).forEach(function (t) { s += '<line x1="' + X(t) + '" y1="' + T + '" x2="' + X(t) + '" y2="' + (H - B) + '" class="gg"/><text x="' + X(t) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + nf(t) + '</text>'; });
+    (o.yt || []).forEach(function (v) { s += '<line x1="' + L + '" y1="' + Y(v) + '" x2="' + (W - R) + '" y2="' + Y(v) + '" class="gg"/><text x="' + (L - 5) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + nf(v) + '</text>'; });
+    s += '<line x1="' + L + '" y1="' + ya + '" x2="' + (W - R + 4) + '" y2="' + ya + '" class="ga"/><line x1="' + L + '" y1="' + (H - B + (mini ? 6 : 0)) + '" x2="' + L + '" y2="' + (T - 6) + '" class="ga"/>';
+    s += '<text x="' + (W - R) + '" y="' + (ya - 5) + '" text-anchor="end" class="gl">' + (o.xl || 't (s)') + '</text><text x="' + (L + 5) + '" y="' + (T + 4) + '" class="gl">' + (o.yl || '') + '</text>';
+    (o.s || []).forEach(function (q) {
+      var p = q.p;
+      if (q.f) { p = []; for (var i = 0; i <= 60; i++) { var t = q.a + (q.b - q.a) * i / 60; p.push([t, q.f(t)]); } }
+      var c = q.c || 'var(--accent)';
+      if (q.dot) p.forEach(function (pt) { s += '<circle cx="' + X(pt[0]) + '" cy="' + Y(pt[1]) + '" r="3.5" style="fill:' + c + '"/>'; });
+      else s += '<polyline points="' + p.map(function (pt) { return X(pt[0]) + ',' + Y(pt[1]); }).join(' ') + '" style="fill:none;stroke:' + c + ';stroke-width:' + (mini ? 2.5 : 3) + ';stroke-linejoin:round"' + (q.d ? ' stroke-dasharray="6 4"' : '') + '/>';
+      if (q.lab) { var lp = q.lp || p[p.length - 1], lo = q.lo || [6, -6]; s += '<text x="' + (X(lp[0]) + lo[0]) + '" y="' + (Y(lp[1]) + lo[1]) + '" class="gn" style="fill:' + c + '">' + q.lab + '</text>'; }
+    });
+    return s + '</svg>';
+  }
+  function MB(gs) { return '<div class="gx">' + gs.map(function (g, i) { var o = {}; for (var k in g) o[k] = g[k]; o.w = 150; o.h = 104; o.mini = 1; return '<figure><figcaption>גרף ' + (i + 1) + '</figcaption>' + GB(o) + '</figure>'; }).join('') + '</div>'; }
+  function TBB(rows) { return '<div class="tw"><table class="dt">' + rows.map(function (r) { return '<tr>' + r.map(function (c, j) { return j ? '<td>' + (typeof c === 'number' ? nf(c) : c) + '</td>' : '<th>' + c + '</th>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; }
+  /* graph-choice: gs = [{g:graph, ok:true} | {g:graph, why:'...'}] → shuffled graphs + choice list */
+  function graphChoice(gs) {
+    var order = shuf(gs.slice());
+    return { html: MB(order.map(function (o) { return o.g; })), choice: order.map(function (o, i) { return o.ok ? { t: 'גרף ' + (i + 1), ok: true } : { t: 'גרף ' + (i + 1), why: o.why }; }) };
+  }
   var S;
   function resetState() {
     S = { dOk: false, dVal: '', dMsg: null, copied: false, parts: [] };
@@ -253,7 +295,9 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
         { t: 'פרבולה', why: 'פרבולה מתאימה לשלבים עם תאוצה, לא לשלב של מהירות קבועה.' },
         { t: 'קו ישר יורד', why: 'החתול נע בכיוון החיובי, ולכן x גדל.' }
       ],
-      hints: { pick: 'מהירות קבועה = שיפוע קבוע בגרף x-t.' } }
+      hints: { pick: 'מהירות קבועה = שיפוע קבוע בגרף x-t.' } },
+    { badge: 'ח׳', title: 'גרף התאוצה', ask: '', choice: [], hints: { pick: 'בכל שלב התאוצה קבועה: קו אופקי. מה הסימן שלה בכל שלב?' } },
+    { badge: 'ט׳', title: 'טבלת מיקומים', ask: '', choice: [], hints: { pick: 'מהירות = שינוי המיקום חלקי שינוי הזמן. קחו שתי עמודות סמוכות.' } }
   ];
   var UNITS = ['m', 's', 'm/s', 'm/s²'];
   function applyConfig() {
@@ -266,9 +310,28 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
     PARTS[3].value = a3; PARTS[3].need = 'v מסעיף א׳ ,  t₃ = ' + t3 + ' s';
     PARTS[4].value = x3; PARTS[4].need = 'v מסעיף א׳ ,  t₃ = ' + t3 + ' s';
     PARTS[5].value = L / T; PARTS[5].need = 'L = x₁ + x₂ + x₃ ,  T = ' + T + ' s';
+    var ga = { x1: T * 1.08, y0: -Math.max(a1, a3) * 1.3, y1: Math.max(a1, a3) * 1.3, xl: 't', yl: 'a' };
+    function gg(s) { var o = {}; for (var k in ga) o[k] = ga[k]; o.s = s; return o; }
+    var gc = graphChoice([
+      { g: gg([{ p: [[0, a1], [t1, a1]] }, { p: [[t1, 0], [t1 + t2, 0]] }, { p: [[t1 + t2, -a3], [T, -a3]] }]), ok: true },
+      { g: gg([{ p: [[0, 0], [t1, a1], [t1 + t2, a1], [T, 0]] }]), why: 'זה בעצם גרף v-t. בגרף a-t כל שלב של תאוצה קבועה הוא קו אופקי.' },
+      { g: gg([{ p: [[0, a1], [t1, a1]] }, { p: [[t1, 0], [t1 + t2, 0]] }, { p: [[t1 + t2, a3], [T, a3]] }]), why: 'בשלב 3 החתול מאט: התאוצה נגד כיוון התנועה, ולכן שלילית.' },
+      { g: gg([{ p: [[0, a1], [t1 + t2, a1]] }, { p: [[t1 + t2, -a3], [T, -a3]] }]), why: 'בשלב 2 המהירות קבועה, ולכן התאוצה אפס.' }
+    ]);
+    PARTS[7].ask = 'איזה גרף תאוצה-זמן מתאים לתנועת החתול?' + gc.html;
+    PARTS[7].choice = gc.choice;
+    var tt = [], xx = [];
+    for (var q = 0; q <= 3; q++) { tt.push(t1 + q); xx.push(x1 + v * q); }
+    PARTS[8].ask = 'בטבלה מיקום החתול ברגעים שונים בשלב השני (מנקודת היציאה). מה מהירות החתול בשלב הזה?' + TBB([['t (s)'].concat(tt), ['x (m)'].concat(xx)]);
+    PARTS[8].choice = shuf([
+      { t: nf(v) + ' m/s', ok: true },
+      { t: nf(xx[3] / tt[3]) + ' m/s', why: 'זו המהירות הממוצעת מתחילת התנועה, כולל שלב ההאצה. בשלב 2 מחשבים מההפרשים בטבלה: Δx/Δt.' },
+      { t: nf(x1 / t1) + ' m/s', why: 'זו המהירות הממוצעת בשלב ההאצה, לא בשלב 2.' },
+      { t: nf(xx[1]) + ' m/s', why: 'זה מיקום (במטרים), לא מהירות. מהירות היא שינוי המיקום חלקי שינוי הזמן.' }
+    ]);
     document.getElementById('ptext1').innerHTML =
       '<p>חתול מתחיל לרוץ ממנוחה לאורך קו ישר. הוא מאיץ בתאוצה קבועה <span class="math">a₁ = ' + a1 + ' m/s²</span> במשך <span class="math">t₁ = ' + t1 + ' s</span>, ממשיך במהירות קבועה במשך <span class="math">t₂ = ' + t2 + ' s</span>, ואז מאט בקצב קבוע ונעצר תוך <span class="math">t₃ = ' + t3 + ' s</span>. (כמו בבגרות 2016 שאלה 1.)</p>' +
-      '<ul class="qlist"><li><b>א.</b>המהירות המרבית</li><li><b>ב.</b>הדרך בשלב 1</li><li><b>ג.</b>הדרך בשלב 2</li><li><b>ד.</b>תאוצת הבלימה</li><li><b>ה.</b>הדרך בשלב 3</li><li><b>ו.</b>המהירות הממוצעת</li><li><b>ז.</b>גרף x-t בשלב 2</li></ul>';
+      '<ul class="qlist"><li><b>א.</b>המהירות המרבית</li><li><b>ב.</b>הדרך בשלב 1</li><li><b>ג.</b>הדרך בשלב 2</li><li><b>ד.</b>תאוצת הבלימה</li><li><b>ה.</b>הדרך בשלב 3</li><li><b>ו.</b>המהירות הממוצעת</li><li><b>ז.</b>גרף x-t בשלב 2</li><li><b>ח.</b>גרף a-t</li><li><b>ט.</b>טבלה: המהירות בשלב 2</li></ul>';
   }
   function DATA() { var c = CFG; return [['תאוצה בשלב 1', 'a₁ = ' + c.a1 + ' m/s²'], ['זמן שלב 1', 't₁ = ' + c.t1 + ' s'], ['זמן שלב 2', 't₂ = ' + c.t2 + ' s'], ['זמן שלב 3', 't₃ = ' + c.t3 + ' s'], ['התחלה וסוף', 'ממנוחה ועד עצירה']]; }
   function SUMLINE() { var c = CFG; return 'a₁ = ' + c.a1 + ' m/s², t₁ = ' + c.t1 + ' s, t₂ = ' + c.t2 + ' s, t₃ = ' + c.t3 + ' s'; }
@@ -320,7 +383,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); ou
 
   function renderPart(i) {
     var p = PARTS[i], st = S.parts[i];
-    var h = '<section class="card part" id="part-' + i + '" data-pidx="' + i + '"><h2><span class="badge">' + p.badge + '</span>' + p.title + '</h2><p class="ask">' + p.ask + '</p>';
+    var h = '<section class="card part" id="part-' + i + '" data-pidx="' + i + '"><h2><span class="badge">' + p.badge + '</span>' + p.title + '</h2><div class="ask">' + p.ask + '</div>';
     if (p.choice) return h + renderChoice(i) + '</section>';
     var f = formulaById(p, p.fid);
     if (st.step > 0) h += '<div class="line"><span class="ok">✓</span><span class="lab">נוסחה</span><span class="math">' + f.m + '</span></div>';
