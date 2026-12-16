@@ -28,7 +28,7 @@ TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on 
 }
 # kind: (section heading, tint bg, dark text, strong colour, open label)
 KINDS = [
- ('path',    'מסלול לימוד',          '#FEF6D8', '#713F12', '#CA8A04', 'למסלול'),
+ ('path',    'יחידת לימוד מלאה',     '#FEF6D8', '#713F12', '#CA8A04', 'כניסה ליחידה'),
  ('sim',     'סימולציות',            '#E6F1FB', '#0C447C', '#1D4ED8', 'הפעל סימולציה'),
  ('unit',    'יחידות לימוד',          '#E1F5EE', '#085041', '#0F6E56', 'פתח יחידה'),
  ('bagrut',  'פתרונות מלאים לבגרות', '#FCEBEB', '#791F1F', '#B91C1C', 'לפתרון המלא'),
@@ -51,8 +51,8 @@ META = {
  'momentum-conservation.html': ('שימור תנע בהתנגשויות', 'התנגשות אלסטית, לא אלסטית ופלסטית על מסילה ללא חיכוך.'),
  'gravity_simulation.html': ('מעבדת כבידה', 'חוקי קפלר, חוק הכבידה העולמי ואנרגיה של לוויין.'),
  'electrostatics_simulation.html': ('שדה, פוטנציאל ומטען בין לוחות', 'מזיזים מטענים, רואים קווי שדה ושווי פוטנציאל, ושולחים אלקטרון בין לוחות. עם 3 שאלות.'),
- # learning path, test, practice
- 'electrostatics_path.html': ('אלקטרוסטטיקה בחמישה שלבים', 'מבינים, משחקים, בודקים, פותרים יחד ולבד: כל החומרים לפי הסדר.'),
+ # full learning unit, test, practice
+ 'electrostatics_learning_unit.html': ('אלקטרוסטטיקה: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. יחידה אחת, מעבר חופשי בין השלבים.'),
  'electrostatics_test.html': ('מבחן בזמן: שאלות מלכודת', '18 שאלות אמריקאיות ב-25 דקות, עם ציון והסבר לכל שאלה.'),
  'electrostatics_practice.html': ('תרגול עצמי באלקטרוסטטיקה', '19 תרגילים בשלוש רמות, עם בדיקת תשובה, רמזים ופתרון מלא.'),
  # study units
@@ -121,7 +121,7 @@ esc = html.escape
 def kind_of(name, title):
     if name.endswith('.pdf'):
         return 'pdf'
-    if name.endswith('_path.html'):
+    if name.endswith('_learning_unit.html'):
         return 'path'
     if name.endswith('_test.html'):
         return 'test'
@@ -168,7 +168,7 @@ def pill(it):
         return 'בגרות %s · שאלה %s' % (it['year'], it['q'])
     if k == 'builder':
         return 'בונה פתרון' + (' · בגרות %s · שאלה %s' % (it['year'], it['q']) if it['year'] else '')
-    return {'sim': 'סימולציה', 'unit': 'יחידת לימוד', 'pdf': 'סיכום PDF', 'path': 'מסלול לימוד',
+    return {'sim': 'סימולציה', 'unit': 'יחידת לימוד', 'pdf': 'סיכום PDF', 'path': 'יחידה מלאה · 6 שלבים',
             'test': 'מבחן בזמן', 'practice': 'תרגול עצמי'}[k]
 
 
