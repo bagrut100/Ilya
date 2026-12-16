@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לבד: תרגול עצמי בקינמטיקה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#CA8A04;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.intro{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;line-height:1.65;margin-bottom:12px}
+.bar{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{background:#fff;border:1px solid #cbd5e1;border-radius:999px;padding:5px 12px;font:700 .85rem Heebo;cursor:pointer}
+.chips button.on{background:#1d2433;color:#fff;border-color:#1d2433}
+h2.topic{font-size:19px;margin:22px 4px 8px;border-right:5px solid var(--acc);padding-right:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.card.solved{border-color:#86efac;box-shadow:inset 4px 0 0 var(--ok)}
+.head{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.num{background:var(--acc);color:#fff;border-radius:8px;padding:0 9px;font-weight:800}
+.lv{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+.lv1{background:#dcfce7;color:#166534}.lv2{background:#dbeafe;color:#1e40af}.lv3{background:#fce7f3;color:#9d174d}
+.txt{line-height:1.7;margin:4px 0 10px}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.ansrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ansrow input{direction:ltr;width:150px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:600 16px Heebo}
+.unit{font-weight:700;color:var(--mute);direction:ltr;unicode-bidi:isolate}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 13px;font:inherit;font-weight:700;cursor:pointer}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+.fb{margin-top:8px;padding:8px 12px;border-radius:10px;line-height:1.55}
+.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}
+.hint{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin-top:8px;line-height:1.6}
+.sol{background:#f6f7fb;border-radius:10px;padding:10px 14px;margin-top:8px;line-height:1.75}
+.hide{display:none!important}
+.help{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>לבד: תרגול עצמי בקינמטיקה</h1>
+  <a href="index.html">← חזרה לקינמטיקה</a>
+</header>
+<div class="wrap">
+  <div class="intro">
+    <b>איך עובדים:</b> פותרים במחברת, מקלידים את התוצאה הסופית ולוחצים "בדיקה". נתקעתם? קודם רמז, ורק אחר כך הפתרון המלא.
+    רמות: <span class="lv lv1">בסיסי</span> <span class="lv lv2">רגיל</span> <span class="lv lv3">רמת בגרות</span>.
+    <div class="help">אפשר לכתוב מספר כמו <span class="eq">1.5</span>, <span class="eq">2e-6</span> או <span class="eq">2*10^-6</span>. התשובה נחשבת נכונה בסטייה של עד 3%. קבועים: <span class="eq">k = 9·10⁹ N·m²/C²</span>, <span class="eq">e = 1.6·10⁻¹⁹ C</span>, <span class="eq">mₑ = 9.11·10⁻³¹ kg</span>, <span class="eq">mₚ = 1.67·10⁻²⁷ kg</span>, <span class="eq">g = 10 m/s²</span>.</div>
+    <div style="margin-top:8px"><b id="prog"></b><div class="bar"><i id="barI"></i></div></div>
+    <div class="chips" id="lvChips">
+      <button class="on" data-lv="0">כל הרמות</button><button data-lv="1">בסיסי</button><button data-lv="2">רגיל</button><button data-lv="3">רמת בגרות</button>
+      <button id="reset" style="margin-inline-start:auto">אפס התקדמות</button>
+    </div>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+'use strict';
+const T={A:'תנועה קצובה ומהירות ממוצעת',B:'תנועה שוות תאוצה',C:'גרפים ותנועה בקטעים',D:'נפילה חופשית וזריקה אנכית',E:'זריקה אופקית ומשופעת'};
+const X=[
+{id:'a1',tp:'A',lv:1,txt:'מכונית נוסעת במהירות קבועה של 72 קמ"ש. כמה מטרים היא עוברת ב-15 שניות?',
+ ans:300,u:'m',h:['המירו קודם: 72 קמ"ש = ? m/s (מחלקים ב-3.6).','<span class="eq">x = v·t</span>'],
+ s:'<span class="eq">v = 72/3.6 = 20 m/s</span>, <span class="eq">x = 20·15 = 300 m</span>.'},
+{id:'a2',tp:'A',lv:1,txt:'גוף נע לפי המשוואה <span class="eq">x = −12 + 4t</span> (ביחידות SI). מתי הוא עובר בראשית הצירים?',
+ ans:3,u:'s',h:['בראשית x = 0.'],s:'<span class="eq">0 = −12 + 4t</span> ⇒ <span class="eq">t = 3 s</span>.'},
+{id:'a3',tp:'A',lv:1,txt:'הולך רגל הלך 300 m מזרחה ב-200 s, ואחר כך 100 m מערבה ב-100 s. מה גודל המהירות הממוצעת שלו?',
+ ans:0.667,u:'m/s',h:['מהירות ממוצעת = העתק כולל / זמן כולל.','העתק כולל: 300 − 100 = 200 m מזרחה.'],
+ s:'<span class="eq">v̄ = 200/300 ≈ 0.67 m/s</span> מזרחה. 🪤 לא 400/300: זו "דרך חלקי זמן".'},
+{id:'a4',tp:'A',lv:2,txt:'מכונית נסעה חצי מהדרך ב-40 קמ"ש ואת החצי השני ב-60 קמ"ש (באותו כיוון). מה המהירות הממוצעת שלה בקמ"ש?',
+ ans:48,u:'km/h',h:['בחרו אורך דרך נוח, למשל 120 km, וחשבו את הזמן של כל חצי.','זמן כולל: 60/40 + 60/60 = 2.5 h.'],
+ s:'<span class="eq">v̄ = 120/2.5 = 48 km/h</span>. 🪤 לא 50: הממוצע לפי זמן, לא לפי דרך.'},
+{id:'a5',tp:'A',lv:2,txt:'אוטובוס יוצא מתחנה A במהירות 15 m/s. באותו רגע יוצאת מכונית מתחנה B, שנמצאת 1200 m מ-A, לקראתו במהירות 25 m/s. כמה זמן עד שייפגשו?',
+ ans:30,u:'s',h:['ציר מ-A ל-B: <span class="eq">x<sub>1</sub> = 15t</span>, <span class="eq">x<sub>2</sub> = 1200 − 25t</span>.','במפגש <span class="eq">x<sub>1</sub> = x<sub>2</sub></span>.'],
+ s:'<span class="eq">15t = 1200 − 25t</span> ⇒ <span class="eq">t = 30 s</span>. מקום המפגש: <span class="eq">x = 450 m</span> מ-A.'},
+{id:'a6',tp:'A',lv:3,txt:'רוכב אופניים יוצא מ-x = 0 במהירות 6 m/s. אחרי 20 s יוצא אחריו מאותה נקודה אופנוע במהירות 18 m/s. באיזה מרחק מנקודת היציאה ישיג האופנוע את האופניים?',
+ ans:180,u:'m',h:['זמן האופנוע: (t − 20).','<span class="eq">6t = 18(t − 20)</span>'],
+ s:'<span class="eq">6t = 18t − 360</span> ⇒ <span class="eq">t = 30 s</span>. <span class="eq">x = 6·30 = 180 m</span>.'},
+{id:'b1',tp:'B',lv:1,txt:'מכונית מאיצה ממנוחה בתאוצה קבועה של 2.5 m/s². מה מהירותה אחרי 8 s?',
+ ans:20,u:'m/s',h:['<span class="eq">v = v₀ + at</span>'],s:'<span class="eq">v = 0 + 2.5·8 = 20 m/s</span>.'},
+{id:'b2',tp:'B',lv:1,txt:'אותה מכונית (ממנוחה, 2.5 m/s²): איזו דרך עברה ב-8 s?',
+ ans:80,u:'m',h:['<span class="eq">x = ½at²</span>'],s:'<span class="eq">x = ½·2.5·64 = 80 m</span>. בדיקה: <span class="eq">v̄ = (0+20)/2 = 10 m/s</span>, <span class="eq">10·8 = 80 m</span>.'},
+{id:'b3',tp:'B',lv:1,txt:'מכונית נוסעת ב-108 קמ"ש ובולמת עד עצירה ב-6 s בתאוצה קבועה. מה גודל התאוצה?',
+ ans:5,u:'m/s²',h:['108 קמ"ש = 30 m/s.','<span class="eq">a = Δv/Δt</span>'],s:'<span class="eq">|a| = 30/6 = 5 m/s²</span>, נגד כיוון התנועה.'},
+{id:'b4',tp:'B',lv:2,txt:'מכונית נוסעת ב-25 m/s ובולמת בתאוצה קבועה שגודלה 5 m/s². מה מרחק הבלימה?',
+ ans:62.5,u:'m',h:['אין זמן בנתונים ואין בשאלה: <span class="eq">v² = v₀² + 2aΔx</span>.'],s:'<span class="eq">0 = 625 − 10Δx</span> ⇒ <span class="eq">Δx = 62.5 m</span>.'},
+{id:'b5',tp:'B',lv:2,txt:'נהג רואה מכשול ולוחץ על הבלם אחרי זמן תגובה של 0.8 s. מהירותו 20 m/s ותאוצת הבלימה 4 m/s². מה המרחק הכולל מהרגע שראה את המכשול ועד העצירה?',
+ ans:66,u:'m',h:['בזמן התגובה המכונית עוד נוסעת במהירות קבועה.','מרחק תגובה: 20·0.8. מרחק בלימה: <span class="eq">v₀²/(2|a|)</span>.'],
+ s:'תגובה: <span class="eq">16 m</span>. בלימה: <span class="eq">400/8 = 50 m</span>. סך הכול <span class="eq">66 m</span>.'},
+{id:'b6',tp:'B',lv:2,txt:'גוף מתחיל ב-x₀ = 0 עם מהירות <span class="eq">v₀ = +12 m/s</span> ותאוצה <span class="eq">a = −3 m/s²</span>. מה המיקום המרבי שאליו יגיע (לפני שיחזור)?',
+ ans:24,u:'m',h:['במיקום המרבי v = 0.','<span class="eq">v² = v₀² + 2aΔx</span>'],s:'<span class="eq">0 = 144 − 6x</span> ⇒ <span class="eq">x = 24 m</span>, ב-<span class="eq">t = 4 s</span>.'},
+{id:'b7',tp:'B',lv:3,txt:'אותו גוף (<span class="eq">v₀ = +12</span>, <span class="eq">a = −3</span>, x₀ = 0): איזו <b>דרך</b> עבר מ-t = 0 עד t = 6 s?',
+ ans:30,u:'m',h:['הגוף מחליף כיוון ב-t = 4 s. חשבו דרך לכל חלק בנפרד.','ב-t = 6 s: <span class="eq">x = 12·6 − 1.5·36 = 18 m</span>.'],
+ s:'עד t = 4 s הגיע ל-24 m, ואז חזר ל-18 m: חזר 6 m. דרך: <span class="eq">24 + 6 = 30 m</span>. ההעתק רק 18 m.'},
+{id:'b8',tp:'B',lv:3,txt:'שוטר על אופנוע עומד. מכונית חולפת על פניו במהירות קבועה 30 m/s, ובאותו רגע השוטר מתחיל לנסוע אחריה בתאוצה 3 m/s². כעבור כמה זמן ישיג אותה?',
+ ans:20,u:'s',h:['<span class="eq">x<sub>car</sub> = 30t</span>, <span class="eq">x<sub>police</sub> = 1.5t²</span>.','משווים ומחלקים ב-t (t ≠ 0).'],
+ s:'<span class="eq">30t = 1.5t²</span> ⇒ <span class="eq">t = 20 s</span>. מקום: 600 m. מהירות השוטר אז: 60 m/s, כפולה ממהירות המכונית.'},
+{id:'c1',tp:'C',lv:1,txt:'בגרף v-t המהירות גדלה בקו ישר מ-4 m/s ב-t = 0 ל-16 m/s ב-t = 6 s. מה התאוצה?',
+ ans:2,u:'m/s²',h:['תאוצה = שיפוע גרף v-t.'],s:'<span class="eq">a = (16 − 4)/6 = 2 m/s²</span>.'},
+{id:'c2',tp:'C',lv:1,txt:'אותו גרף (4 → 16 m/s ב-6 s): מה ההעתק ב-6 השניות?',
+ ans:60,u:'m',h:['העתק = שטח מתחת לגרף v-t (טרפז).'],s:'<span class="eq">Δx = (4 + 16)/2 · 6 = 60 m</span>.'},
+{id:'c3',tp:'C',lv:2,txt:'מעלית עולה ממנוחה: 2 s בתאוצה 1.5 m/s², אחר כך 5 s במהירות קבועה, ואחר כך מאטה עד עצירה ב-3 s. לאיזה גובה עלתה?',
+ ans:22.5,u:'m',h:['המהירות המרבית: 1.5·2 = 3 m/s.','שטח טרפז בגרף v-t: <span class="eq">½·3·2 + 3·5 + ½·3·3</span>.'],
+ s:'<span class="eq">3 + 15 + 4.5 = 22.5 m</span>.'},
+{id:'c4',tp:'C',lv:2,txt:'גרף v-t: המהירות 10 m/s ב-t = 0, יורדת בקו ישר ל-0 ב-t = 5 s וממשיכה באותו שיפוע עד −6 m/s ב-t = 8 s. מה <b>ההעתק</b> מ-0 עד 8 s?',
+ ans:16,u:'m',h:['השטח מעל הציר: ½·5·10. השטח מתחת לציר: ½·3·6.','בהעתק השטח מתחת לציר נספר במינוס.'],
+ s:'<span class="eq">25 − 9 = 16 m</span>. הדרך: <span class="eq">25 + 9 = 34 m</span>.'},
+{id:'c5',tp:'C',lv:2,txt:'אותו גרף (10 → −6 m/s ב-8 s): מה <b>הדרך</b> מ-0 עד 8 s?',
+ ans:34,u:'m',h:['בדרך מחברים ערכים מוחלטים של השטחים.'],s:'<span class="eq">25 + 9 = 34 m</span>.'},
+{id:'c6',tp:'C',lv:2,txt:'גרף a-t: התאוצה 3 m/s² מ-0 עד 4 s, ואחר כך −2 m/s² מ-4 עד 7 s. הגוף התחיל ממנוחה. מה מהירותו ב-t = 7 s?',
+ ans:6,u:'m/s',h:['השטח מתחת לגרף a-t הוא שינוי המהירות.'],s:'<span class="eq">Δv = 3·4 + (−2)·3 = 12 − 6 = 6 m/s</span>, ולכן <span class="eq">v = 6 m/s</span>.'},
+{id:'c7',tp:'C',lv:3,txt:'גוף מתחיל ממנוחה ב-x = 0 ומאיץ ב-2 m/s² במשך 5 s. אחר כך הוא מאט ב-1 m/s². איפה יהיה ב-t = 9 s?',
+ ans:57,u:'m',h:['קטע 1: x₁ = 25 m, v₁ = 10 m/s.','קטע 2: הזמן מתחילת הקטע הוא 4 s, לא 9!'],
+ s:'<span class="eq">x = 25 + 10·4 − ½·1·4² = 25 + 40 − 8 = 57 m</span>. 🪤 מי שמציב t = 9 בקטע השני מקבל תשובה שגויה.'},
+{id:'c8',tp:'C',lv:3,txt:'שתי מכוניות יוצאות ממנוחה מאותה נקודה באותו רגע. א׳ מאיצה ב-2 m/s², ב׳ ב-3 m/s² אבל יוצאת 2 s אחרי א׳. מתי (מיציאת א׳) ב׳ תשיג את א׳?',
+ ans:10.9,u:'s',h:['<span class="eq">t² = 1.5(t − 2)²</span>','הוציאו שורש: <span class="eq">t = √1.5·(t − 2)</span>.'],
+ s:'<span class="eq">t = 1.2247(t − 2)</span> ⇒ <span class="eq">t = 2.449/0.2247 ≈ 10.9 s</span>.'},
+{id:'d1',tp:'D',lv:1,txt:'אבן משוחררת ממנוחה מגובה 80 m. כמה זמן תיפול?',
+ ans:4,u:'s',h:['<span class="eq">h = ½gt²</span>'],s:'<span class="eq">80 = 5t²</span> ⇒ <span class="eq">t = 4 s</span>.'},
+{id:'d2',tp:'D',lv:1,txt:'אותה אבן (80 m): מה גודל מהירותה בפגיעה?',
+ ans:40,u:'m/s',h:['<span class="eq">v = gt</span> או <span class="eq">v² = 2gh</span>.'],s:'<span class="eq">v = 10·4 = 40 m/s</span>.'},
+{id:'d3',tp:'D',lv:1,txt:'כדור נזרק אנכית מעלה מהקרקע במהירות 25 m/s. מה הגובה המרבי?',
+ ans:31.25,u:'m',h:['בשיא v = 0: <span class="eq">H = v₀²/(2g)</span>.'],s:'<span class="eq">H = 625/20 = 31.25 m</span>.'},
+{id:'d4',tp:'D',lv:2,txt:'כדור נזרק מעלה במהירות 10 m/s מגג בניין בגובה 15 m. כעבור כמה זמן יפגע בקרקע?',
+ ans:3,u:'s',h:['ציר כלפי מעלה, ראשית בקרקע: <span class="eq">0 = 15 + 10t − 5t²</span>.','<span class="eq">t² − 2t − 3 = 0</span>'],
+ s:'<span class="eq">(t − 3)(t + 1) = 0</span> ⇒ <span class="eq">t = 3 s</span> (הפתרון השלילי לא פיזיקלי).'},
+{id:'d5',tp:'D',lv:2,txt:'אותו כדור (מגג 15 m, 10 m/s מעלה): מה גודל מהירותו בפגיעה בקרקע?',
+ ans:20,u:'m/s',h:['<span class="eq">v = v₀ − gt</span> עם t = 3 s.'],s:'<span class="eq">v = 10 − 30 = −20 m/s</span>: גודל 20 m/s, כלפי מטה.'},
+{id:'d6',tp:'D',lv:3,txt:'כדור א׳ משוחרר מגובה 80 m. באותו רגע כדור ב׳ נזרק מהקרקע מעלה, ישר מתחתיו, במהירות 40 m/s. באיזה גובה ייפגשו?',
+ ans:60,u:'m',h:['<span class="eq">y<sub>A</sub> = 80 − 5t²</span>, <span class="eq">y<sub>B</sub> = 40t − 5t²</span>.','ה-5t² מתבטל!'],
+ s:'<span class="eq">80 = 40t</span> ⇒ <span class="eq">t = 2 s</span>. <span class="eq">y = 80 − 20 = 60 m</span>.'},
+{id:'d7',tp:'D',lv:3,txt:'אבן משוחררת מכדור פורח שעולה במהירות קבועה 5 m/s, בגובה 30 m. כעבור כמה זמן תגיע לקרקע?',
+ ans:3,u:'s',h:['🪤 המהירות ההתחלתית של האבן היא +5 m/s, כמו של הכדור הפורח.','<span class="eq">0 = 30 + 5t − 5t²</span>'],
+ s:'<span class="eq">t² − t − 6 = 0</span> ⇒ <span class="eq">(t − 3)(t + 2) = 0</span> ⇒ <span class="eq">t = 3 s</span>.'},
+{id:'e1',tp:'E',lv:1,txt:'כדור נזרק אופקית במהירות 12 m/s משולחן בגובה 1.25 m. באיזה מרחק אופקי מהשולחן יפגע ברצפה?',
+ ans:6,u:'m',h:['זמן הנפילה מהתנועה האנכית: <span class="eq">1.25 = 5t²</span>.','<span class="eq">x = v₀t</span>'],s:'<span class="eq">t = 0.5 s</span>, <span class="eq">x = 12·0.5 = 6 m</span>.'},
+{id:'e2',tp:'E',lv:2,txt:'אבן נזרקת אופקית במהירות 15 m/s מצוק בגובה 20 m. מה גודל מהירותה בפגיעה?',
+ ans:25,u:'m/s',h:['<span class="eq">t = 2 s</span>, <span class="eq">v<sub>y</sub> = −20 m/s</span>.','פיתגורס.'],
+ s:'<span class="eq">v = √(15² + 20²) = 25 m/s</span>, בזווית <span class="eq">tanθ = 20/15</span> ⇒ <span class="eq">θ ≈ 53°</span> מתחת לאופק.'},
+{id:'e3',tp:'E',lv:2,txt:'אותה אבן (15 m/s מגובה 20 m): מה הזווית של מהירות הפגיעה מתחת לאופק, במעלות?',
+ ans:53.1,u:'°',h:['<span class="eq">tanθ = |v<sub>y</sub>|/v<sub>x</sub></span>'],s:'<span class="eq">tanθ = 20/15 = 1.333</span> ⇒ <span class="eq">θ ≈ 53.1°</span>.'},
+{id:'e4',tp:'E',lv:2,txt:'כדור נבעט במהירות 20 m/s בזווית 30° מעל האופק, מהקרקע. מה הגובה המרבי?',
+ ans:5,u:'m',h:['<span class="eq">v<sub>0y</sub> = 20sin30° = 10 m/s</span>.','<span class="eq">H = v<sub>0y</sub>²/(2g)</span>'],s:'<span class="eq">H = 100/20 = 5 m</span>.'},
+{id:'e5',tp:'E',lv:2,txt:'אותו כדור (20 m/s, 30°): מה הטווח, כשהוא נוחת בגובה הבעיטה?',
+ ans:34.6,u:'m',h:['זמן באוויר: <span class="eq">2v<sub>0y</sub>/g = 2 s</span>.','<span class="eq">x = v₀cos30°·t</span>'],s:'<span class="eq">R = 17.32·2 ≈ 34.6 m</span>. בדיקה: <span class="eq">R = v₀²sin60°/g = 400·0.866/10</span>.'},
+{id:'e6',tp:'E',lv:3,txt:'כדור נזרק מגובה 15 m במהירות 10 m/s בזווית 30° מעל האופק. כעבור כמה זמן יפגע בקרקע?',
+ ans:2.3,u:'s',h:['<span class="eq">v<sub>0y</sub> = 5 m/s</span>: <span class="eq">0 = 15 + 5t − 5t²</span>.','<span class="eq">t² − t − 3 = 0</span>'],
+ s:'<span class="eq">t = (1 + √13)/2 ≈ 2.30 s</span>. מרחק אופקי: <span class="eq">8.66·2.30 ≈ 19.9 m</span>.'},
+{id:'e7',tp:'E',lv:3,txt:'מטוס טס אופקית בגובה 500 m במהירות 60 m/s ומשחרר חבילה. באיזה מרחק אופקי לפני המטרה צריך לשחרר אותה?',
+ ans:600,u:'m',h:['לחבילה יש מהירות אופקית של המטוס.','<span class="eq">500 = 5t²</span> ⇒ t = 10 s.'],s:'<span class="eq">x = 60·10 = 600 m</span>. ברגע הפגיעה המטוס נמצא בדיוק מעל החבילה.'},
+];
+const KEY='kin-practice-v1';
+let solved=JSON.parse(localStorage.getItem(KEY)||'{}'),lvF=0;
+const $=id=>document.getElementById(id);
+function parse(s){s=String(s).trim().replace(/\s/g,'').replace(',','.').replace('−','-');
+  const m=s.match(/^([-+]?\d*\.?\d+)(?:[*·x×]10\^?\(?([-+]?\d+)\)?)?$/);if(m)return parseFloat(m[1])*(m[2]!==undefined?Math.pow(10,+m[2]):1);
+  const n=Number(s);return isNaN(n)?null:n;}
+function render(){
+  let h='',n=0;
+  for(const tp of Object.keys(T)){
+    const xs=X.filter(x=>x.tp===tp&&(!lvF||x.lv===lvF));if(!xs.length)continue;
+    h+=`<h2 class="topic">${T[tp]}</h2>`;
+    for(const x of xs){const i=X.indexOf(x);
+      h+=`<div class="card ${solved[x.id]?'solved':''}" id="c_${x.id}"><div class="head"><span class="num">${i+1}</span><span class="lv lv${x.lv}">${['','בסיסי','רגיל','רמת בגרות'][x.lv]}</span>${solved[x.id]?'<span style="color:var(--ok);font-weight:700">✔ נפתר</span>':''}</div>
+      <div class="txt">${x.txt}</div>
+      <div class="ansrow"><input id="in_${x.id}" placeholder="תשובה" inputmode="decimal"><span class="unit">${x.u}</span>
+      <button class="b main" data-c="${x.id}">בדיקה</button><button class="b" data-h="${x.id}">💡 רמז</button><button class="b" data-s="${x.id}">פתרון מלא</button></div>
+      <div id="fb_${x.id}"></div><div id="h_${x.id}"></div><div class="sol hide" id="s_${x.id}">${x.s}</div></div>`;}
+  }
+  $('list').innerHTML=h;
+  const done=X.filter(x=>solved[x.id]).length;$('prog').textContent=`נפתרו ${done} מתוך ${X.length} תרגילים`;$('barI').style.width=(100*done/X.length)+'%';
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>check(b.dataset.c));
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>hint(b.dataset.h));
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>$('s_'+b.dataset.s).classList.toggle('hide'));
+  document.querySelectorAll('.ansrow input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')check(inp.id.slice(3));});
+}
+function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$('fb_'+id);
+  if(v===null){fb.className='fb no';fb.textContent='לא הצלחתי לקרוא את המספר. נסו למשל 1.5 או 2e-6.';return;}
+  const ok=x.ans===0?Math.abs(v)<1e-9:Math.abs(v-x.ans)/Math.abs(x.ans)<=0.03;
+  if(ok){solved[id]=1;localStorage.setItem(KEY,JSON.stringify(solved));fb.className='fb ok';fb.innerHTML='✔ נכון! כל הכבוד.';
+    const c=$('c_'+id);c.classList.add('solved');const done=X.filter(q=>solved[q.id]).length;$('prog').textContent=`נפתרו ${done} מתוך ${X.length} תרגילים`;$('barI').style.width=(100*done/X.length)+'%';}
+  else{let t='✘ עדיין לא. ';if(x.ans!==0){const r=v/x.ans;
+      if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='המספר נכון אבל הסדר גודל לא. בדקו המרת יחידות. ';
+      else if(Math.abs(r+1)<0.03)t+='הגודל נכון, אבל הסימן לא. ';}
+    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';}
+}
+const hc={};
+function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
+  $('h_'+id).insertAdjacentHTML('beforeend',`<div class="hint">רמז ${hc[id]+1}: ${x.h[hc[id]]}</div>`);hc[id]++;}
+$('lvChips').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lvF=+b.dataset.lv;$('lvChips').querySelectorAll('[data-lv]').forEach(z=>z.classList.toggle('on',z===b));render();});
+$('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
+render();
+</script>
+</body>
+</html>

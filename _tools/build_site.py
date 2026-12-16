@@ -52,6 +52,18 @@ META = {
  'gravity_simulation.html': ('מעבדת כבידה', 'חוקי קפלר, חוק הכבידה העולמי ואנרגיה של לוויין.'),
  'electrostatics_simulation.html': ('שדה, פוטנציאל ומטען בין לוחות', 'מזיזים מטענים, רואים קווי שדה ושווי פוטנציאל, ושולחים אלקטרון בין לוחות. עם 8 שאלות.'),
  # full learning unit, test, practice
+ 'kinematics_learning_unit.html': ('קינמטיקה: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. יחידה אחת, מעבר חופשי בין השלבים.'),
+ 'kinematics_bagrut_solutions.html': ('בגרות: פתרונות מלאים בקינמטיקה', 'כל 40 שאלות הבגרות בקינמטיקה 1990–2026 עם הדף המקורי, פתרון מלא לכל סעיף ובוני פתרון.'),
+ 'kinematics_concepts.html': ('מושגי יסוד בקינמטיקה', 'כל ההגדרות והכללים: תנועה קצובה, תאוצה, גרפים, זריקה אנכית וזריקות במישור, עם בדיקה עצמית.'),
+ 'kinematics_test.html': ('מבחן מלכודות בקינמטיקה', '55 שאלות בזמן מוגבל, בחירת חלק או מבחן מלא, ציון לכל חלק והסבר לכל שאלה.'),
+ 'kinematics_practice.html': ('תרגול עצמי בקינמטיקה', '36 תרגילים בשלוש רמות עם בדיקה אוטומטית, רמזים ופתרון מלא.'),
+ 'kinematics_builder_chase.html': ('בונה פתרון: מרדף ופגישה', 'גוף במהירות קבועה וגוף מאיץ ממנוחה: מתי ואיפה נפגשים. כמו בבגרות 2002, 2008.'),
+ 'kinematics_builder_segments.html': ('בונה פתרון: תנועה בקטעים', 'האצה, מהירות קבועה והאטה: גרף v-t, מרחקים ומהירות ממוצעת. כמו בבגרות 2016, 2006.'),
+ 'kinematics_builder_vertical.html': ('בונה פתרון: זריקה אנכית', 'שני כדורים, גובה מרבי, זמן פגישה ומהירות בקרקע. כמו בבגרות 2000, 2009, 2018.'),
+ 'kinematics_builder_horizontal.html': ('בונה פתרון: זריקה אופקית', 'זמן נפילה, טווח ומהירות פגיעה בגודל ובכיוון. כמו בבגרות 1990, 2023.'),
+ 'kinematics_builder_oblique.html': ('בונה פתרון: זריקה משופעת', 'רכיבי מהירות, גובה מרבי וטווח. כמו בבגרות 2007, 2017.'),
+ 'formulas_mechanics.pdf': ('דף נוסחאות: מכניקה', 'דף הנוסחאות הרשמי לבגרות 5 יח"ל (מקיץ תשפ"ז), עמודי המכניקה.'),
+ '01_1_acceleration.pdf': ('סיכום: תנועה שוות תאוצה', 'סיכום מילולי של תנועה שוות תאוצה בקו ישר, עמוד אחד.'),
  'electrostatics_learning_unit.html': ('אלקטרוסטטיקה: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. יחידה אחת, מעבר חופשי בין השלבים.'),
  'electrostatics_bagrut_solutions.html': ('בגרות: פתרונות מלאים באלקטרוסטטיקה', 'כל 34 שאלות הבגרות באלקטרוסטטיקה 1990–2026 עם פתרון מלא לכל סעיף, סרטוני פתרון ובוני פתרון.'),
  'electrostatics_concepts.html': ('מושגי יסוד באלקטרוסטטיקה', 'כל ההגדרות והכללים: מטען, חוק קולון, שדה, פוטנציאל, מתח ואנרגיה, עם בדיקה עצמית.'),
@@ -334,8 +346,28 @@ def main():
         page('כל החומרים | איליה וינוקור', top, 'כל החומרים', 'סינון לפי נושא ושנה', tchips + year_chips(items),
              sections_html(items, lambda i: i['folder'] + '/' + i['file'], True)))
     parent_pages(items)
+    units_page(items)
     print('items:', len(items), '| sections written:', sum(os.path.isdir(f) for f in SECTIONS))
     print('files without description (add to META):', missing or 'none')
+
+
+def units_page(items):
+    """units.html: every *_learning_unit.html in the site, grouped by subject.
+    A new unit appears here automatically after this script runs."""
+    its = [i for i in items if i['kind'] == 'path']
+    groups = []
+    for parent in dict.fromkeys(v[2] for v in SECTIONS.values()):
+        g = [i for i in its if SECTIONS[i['folder']][2] == parent]
+        if g:
+            cards = '\n'.join(card(i, i['folder'] + '/' + i['file'], SECTIONS[i['folder']][0]) for i in g)
+            groups.append('<section class="grp"><h2 style="color:#713F12;border-color:#CA8A04">%s <span class="cnt">(%d)</span></h2>\n'
+                          '<div class="grid">\n%s\n</div></section>' % (esc(parent), len(g), cards))
+    top = '<div class="top"><a href="index.html">← חזרה לעמוד הראשי</a><span>יחידות לימוד</span><a href="catalog.html">כל החומרים</a></div>'
+    sub = ('כל נושא ביחידה אחת של שישה שלבים: מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. '
+           'עוברים בין השלבים בחופשיות, וההתקדמות נשמרת.')
+    open('units.html', 'w', encoding='utf-8').write(
+        page('יחידות לימוד | איליה וינוקור', top, 'יחידות לימוד', sub, '', '\n'.join(groups) or
+             '<div class="empty">יחידות לימוד יתווספו בקרוב.</div>', '#CA8A04'))
 
 
 if __name__ == '__main__':

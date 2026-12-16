@@ -1073,5 +1073,69 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 }
 </script>
+<!-- ============ QUESTIONS (יחידת לימוד) ============ -->
+<style>
+.sqwrap{max-width:1450px;margin:0 auto;padding:0 12px 40px;font-family:Heebo,system-ui,sans-serif}
+.sqwrap>h2{font-size:20px;margin:18px 4px 4px}
+.sqwrap>p{margin:0 4px 12px;color:#5b6478}
+.sqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sq{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:12px 14px}
+.sq h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+.sq .sqn{display:inline-block;background:#1D4ED8;color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.sqo{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid #e3e6ee;border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4;font-size:15px}
+.sqo input{margin-top:4px}
+.sqo.good{background:#dcfce7;border-color:#86efac}
+.sqo.badc{background:#fee2e2;border-color:#fca5a5}
+.sqb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sqb button{border:1px solid #e3e6ee;background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+.sqb button.m{background:#1d2433;color:#fff;border-color:#1d2433}
+.sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
+.sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
+</style>
+<section class="sqwrap" dir="rtl">
+  <h2>שאלות לסימולציה</h2>
+  <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה" ובדקו.</p>
+  <div class="sqgrid" id="sqlist"></div>
+</section>
+<script>
+function renderSQ(Q){
+  const el=document.getElementById('sqlist');
+  el.innerHTML=Q.map((q,i)=>`<div class="sq"><h3><span class="sqn">${i+1}</span>${q.txt}</h3>
+  ${q.o.map((o,j)=>`<label class="sqo"><input type="radio" name="sq${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="sqb"><button class="m" data-sqc="${i}">בדיקה</button><button data-sqt="${i}">🔬 נסו בסימולציה</button></div>
+  <div class="sqfb h" id="sqfb${i}"></div></div>`).join('');
+  el.querySelectorAll('[data-sqc]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.sqc,q=Q[i],s=el.querySelector(`input[name=sq${i}]:checked`),fb=document.getElementById('sqfb'+i);
+    if(!s){fb.className='sqfb no';fb.textContent='בחרו תשובה קודם.';return;}
+    el.querySelectorAll(`input[name=sq${i}]`).forEach(r=>{const l=r.parentNode;l.classList.remove('good','badc');
+      if(+r.value===q.c)l.classList.add('good');else if(r.checked)l.classList.add('badc');});
+    const ok=+s.value===q.c;fb.className='sqfb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ נכון! ':'✘ לא נכון. ')+q.ex;});
+  el.querySelectorAll('[data-sqt]').forEach(b=>b.onclick=()=>{Q[+b.dataset.sqt].go();window.scrollTo({top:0,behavior:'smooth'});});
+}
+function PS(o){const sel=document.getElementById('scenario');if(sel)sel.value='';setParams(o,false);}
+renderSQ([
+ {txt:'זורקים במהירות 20 m/s מהקרקע לקרקע. איזו זווית נותנת את הטווח הגדול ביותר?',
+  o:['30°','45°','60°','75°'],c:1,
+  ex:'<span class="eq">R = v₀²sin2α/g</span> מרבי ב-45°: <span class="eq">R = 40 m</span>. בסימולציה: שנו את הזווית ובדקו את R.',
+  go:()=>PS({v0:20,alpha:45,h0:0,hEnd:0})},
+ {txt:'זריקה ב-20 m/s בזווית 30° מגיעה לטווח מסוים. באיזו זווית נוספת מגיעים לאותו טווח?',
+  o:['45°','60°','15°','אין כזו'],c:1,
+  ex:'זוויות סימטריות ביחס ל-45°: 30° ו-60° נותנות <span class="eq">R ≈ 34.6 m</span>. בזווית 60° הכדור עולה גבוה יותר ונמצא באוויר יותר זמן, אבל הרכיב האופקי קטן יותר.',
+  go:()=>PS({v0:20,alpha:30,h0:0,hEnd:0})},
+ {txt:'זריקה אופקית ב-10 m/s מגובה 20 m. כמה זמן הכדור באוויר?',
+  o:['1 s','2 s','4 s','תלוי במהירות'],c:1,
+  ex:'<span class="eq">20 = 5t²</span> ⇒ <span class="eq">t = 2 s</span>, בלי קשר למהירות האופקית. בסימולציה: שנו את v₀ ובדקו שהזמן לא משתנה, רק הטווח.',
+  go:()=>PS({v0:10,alpha:0,h0:20,hEnd:0})},
+ {txt:'זריקה ב-20 m/s בזווית 60°. מה גודל המהירות בשיא המסלול?',
+  o:['0','10 m/s','17.3 m/s','20 m/s'],c:1,
+  ex:'בשיא נשאר רק הרכיב האופקי: <span class="eq">v₀cos60° = 10 m/s</span>. בסימולציה: עצרו בשיא והסתכלו על החצים.',
+  go:()=>PS({v0:20,alpha:60,h0:0,hEnd:0})},
+ {txt:'זורקים ב-15 m/s מראש מצוק בגובה 30 m. איזו זווית נותנת את המרחק האופקי הגדול ביותר?',
+  o:['45° בדיוק','פחות מ-45°','יותר מ-45°','0°'],c:1,
+  ex:'45° נותנת טווח מרבי רק כשהזריקה והנחיתה באותו גובה. כאן הזווית הטובה ביותר היא בערך 28°: R ≈ 43 m, לעומת R ≈ 39.5 m ב-45°. בסימולציה: השוו את R בשתי הזוויות.',
+  go:()=>PS({v0:15,alpha:45,h0:30,hEnd:0})},
+]);
+</script>
+
 </body>
 </html>

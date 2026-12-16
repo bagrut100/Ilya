@@ -347,5 +347,74 @@ function render(){readouts();drawTrack();drawGraphs();meaning()}
 window.addEventListener('resize',render);
 setMode('accel');
 </script>
+<!-- ============ QUESTIONS (יחידת לימוד) ============ -->
+<style>
+.sqwrap{max-width:1450px;margin:0 auto;padding:0 12px 40px;font-family:Heebo,system-ui,sans-serif}
+.sqwrap>h2{font-size:20px;margin:18px 4px 4px}
+.sqwrap>p{margin:0 4px 12px;color:#5b6478}
+.sqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sq{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:12px 14px}
+.sq h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+.sq .sqn{display:inline-block;background:#1D4ED8;color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.sqo{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid #e3e6ee;border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4;font-size:15px}
+.sqo input{margin-top:4px}
+.sqo.good{background:#dcfce7;border-color:#86efac}
+.sqo.badc{background:#fee2e2;border-color:#fca5a5}
+.sqb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sqb button{border:1px solid #e3e6ee;background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+.sqb button.m{background:#1d2433;color:#fff;border-color:#1d2433}
+.sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
+.sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
+</style>
+<section class="sqwrap" dir="rtl">
+  <h2>שאלות לסימולציה</h2>
+  <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה" ובדקו.</p>
+  <div class="sqgrid" id="sqlist"></div>
+</section>
+<script>
+function renderSQ(Q){
+  const el=document.getElementById('sqlist');
+  el.innerHTML=Q.map((q,i)=>`<div class="sq"><h3><span class="sqn">${i+1}</span>${q.txt}</h3>
+  ${q.o.map((o,j)=>`<label class="sqo"><input type="radio" name="sq${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="sqb"><button class="m" data-sqc="${i}">בדיקה</button><button data-sqt="${i}">🔬 נסו בסימולציה</button></div>
+  <div class="sqfb h" id="sqfb${i}"></div></div>`).join('');
+  el.querySelectorAll('[data-sqc]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.sqc,q=Q[i],s=el.querySelector(`input[name=sq${i}]:checked`),fb=document.getElementById('sqfb'+i);
+    if(!s){fb.className='sqfb no';fb.textContent='בחרו תשובה קודם.';return;}
+    el.querySelectorAll(`input[name=sq${i}]`).forEach(r=>{const l=r.parentNode;l.classList.remove('good','badc');
+      if(+r.value===q.c)l.classList.add('good');else if(r.checked)l.classList.add('badc');});
+    const ok=+s.value===q.c;fb.className='sqfb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ נכון! ':'✘ לא נכון. ')+q.ex;});
+  el.querySelectorAll('[data-sqt]').forEach(b=>b.onclick=()=>{Q[+b.dataset.sqt].go();window.scrollTo({top:0,behavior:'smooth'});});
+}
+function KS(mode,o){setMode(mode);for(const k in o){S[k]=o[k];const s=document.getElementById('s-'+k);if(s)s.value=o[k];}
+  computeT();syncAvg();S.t=0;buildFormulas();render();}
+renderSQ([
+ {txt:'גוף מתחיל עם <span class="eq">v₀ = −6 m/s</span> ותאוצה <span class="eq">a = +3 m/s²</span>. מה קורה ברגע t = 2 s?',
+  o:['הגוף מגיע לראשית','הגוף נעצר לרגע ומחליף כיוון','התאוצה מתאפסת','שום דבר מיוחד'],c:1,
+  ex:'<span class="eq">v = −6 + 3t = 0</span> ב-t = 2 s: זה הקודקוד של פרבולת x-t והחיתוך של גרף v-t עם ציר הזמן. התאוצה לא משתנה. בסימולציה: הפעילו וראו את הגוף עוצר וחוזר.',
+  go:()=>KS('accel',{x0:0,v0:-6,a:3,T:8})},
+ {txt:'אותו גוף (<span class="eq">v₀ = −6</span>, <span class="eq">a = 3</span>). האם הוא מאט או מאיץ בשתי השניות הראשונות?',
+  o:['מאיץ, כי התאוצה חיובית','מאט, כי המהירות והתאוצה בכיוונים מנוגדים','מאיץ, כי המהירות שלילית','נע במהירות קבועה'],c:1,
+  ex:'מאטים כשהסימנים של v ו-a הפוכים. אחרי t = 2 s שניהם חיוביים, והגוף מאיץ. בסימולציה: הסתכלו על אורך חץ המהירות.',
+  go:()=>KS('accel',{x0:0,v0:-6,a:3,T:8})},
+ {txt:'בגרף v-t של גוף עם <span class="eq">v₀ = 10 m/s</span> ו-<span class="eq">a = −2 m/s²</span> במשך 8 s, מה ההעתק?',
+  o:['34 m','16 m','25 m','40 m'],c:1,
+  ex:'השטח מעל הציר (0–5 s) הוא 25 m, והשטח מתחת לציר (5–8 s) הוא 9 m. בהעתק השטח מתחת לציר נספר במינוס: <span class="eq">25 − 9 = 16 m</span>. בדיקה: <span class="eq">x = 10·8 − 8² = 16 m</span>. 34 m היא הדרך, לא ההעתק.',
+  go:()=>KS('accel',{x0:0,v0:10,a:-2,T:8})},
+ {txt:'גוף בתנועה קצובה: <span class="eq">x₀ = −20 m</span>, <span class="eq">v = 8 m/s</span>. מתי הגרף x-t חותך את ציר הזמן?',
+  o:['t = 8 s','t = 2.5 s','t = 20 s','הוא לא חותך'],c:1,
+  ex:'<span class="eq">0 = −20 + 8t</span> ⇒ <span class="eq">t = 2.5 s</span>: הגוף עובר בראשית הצירים. בסימולציה: עצרו את הזמן ב-2.5 s.',
+  go:()=>KS('uniform',{x0:-20,v0:8,T:6})},
+ {txt:'כדור נזרק מעלה ב-20 m/s מהקרקע. מה התאוצה שלו בשיא הגובה?',
+  o:['0','−10 m/s²','+10 m/s²','−20 m/s²'],c:1,
+  ex:'גרף v-t של זריקה אנכית הוא קו ישר אחד עם שיפוע −10 לאורך כל התנועה, גם בשיא (t = 2 s). רק המהירות שם אפס.',
+  go:()=>KS('throw',{x0:0,v0:20})},
+ {txt:'אבן נופלת ממנוחה מגובה 45 m. מה רואים בעקבות (סטרובוסקופ) בכל פרק זמן שווה?',
+  o:['המרחקים שווים','המרחקים גדלים: 1 : 3 : 5 …','המרחקים קטנים','המרחקים גדלים פי 2 כל פעם'],c:1,
+  ex:'<span class="eq">y = 5t²</span>: בשניות הראשונה, השנייה והשלישית עוברים 5, 15, 25 m. זמן הנפילה <span class="eq">√(2h/g) = 3 s</span>.',
+  go:()=>KS('free',{x0:45})},
+]);
+</script>
+
 </body>
 </html>
