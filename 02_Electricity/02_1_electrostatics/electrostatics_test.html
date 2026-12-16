@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מבחן בזמן: אלקטרוסטטיקה – שאלות מלכודת</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#CA8A04;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+#clock{font:800 22px Heebo;direction:ltr;background:#2f3950;border-radius:10px;padding:4px 14px;min-width:96px;text-align:center}
+#clock.low{background:#b91c1c;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.big{font-size:18px;line-height:1.6}
+ul.rules{line-height:1.8;padding-inline-start:20px}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+button.b.warn{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.strip button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font:700 14px Heebo;cursor:pointer}
+.strip button.done{background:#e0e7ff;border-color:#a5b4fc}
+.strip button.cur{outline:3px solid var(--acc)}
+.qn{color:var(--mute);font-size:14px;margin-bottom:6px}
+.qt{font-size:18px;line-height:1.6;margin:0 0 12px;font-weight:500}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;line-height:1.5}
+.opt:hover{background:#f8fafc}
+.opt input{margin-top:5px}
+.opt.sel{border-color:#6366f1;background:#eef2ff}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.hide{display:none!important}
+.score{font-size:42px;font-weight:800;text-align:center;margin:6px 0}
+.sub{text-align:center;color:var(--mute)}
+.res{border-right:5px solid var(--line)}
+.res.ok{border-right-color:var(--ok)}
+.res.no{border-right-color:var(--bad)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin-inline-start:6px}
+.tag.trap{background:#fef3c7;color:#92400e}
+.tag.ok{background:#dcfce7;color:var(--ok)}
+.tag.no{background:#fee2e2;color:var(--bad)}
+.ans{margin:6px 0;line-height:1.55}
+.exp{background:#f6f7fb;border-radius:10px;padding:10px 12px;line-height:1.6;margin-top:8px}
+.confirm{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;margin-top:12px}
+svg{display:block;margin:6px auto 12px;max-width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>בודקים: מבחן בזמן באלקטרוסטטיקה</h1>
+  <div id="clock">--:--</div>
+  <a href="index.html">← חזרה לאלקטרוסטטיקה</a>
+</header>
+<div class="wrap">
+
+<!-- start -->
+<div id="start" class="card">
+  <h2 style="margin-top:0">לפני שמתחילים</h2>
+  <ul class="rules">
+    <li><b id="nQ"></b> שאלות אמריקאיות, ולכל אחת תשובה נכונה אחת.</li>
+    <li>זמן: <b id="nMin"></b> דקות. כשהזמן נגמר, המבחן נשלח אוטומטית.</li>
+    <li>רוב השאלות הן <b>שאלות מלכודת</b>: התשובה ש"נראית מובנת מאליה" היא בדרך כלל השגויה. קראו כל מילה.</li>
+    <li>אפשר לדלג ולחזור לשאלה דרך המספרים שבראש העמוד.</li>
+    <li>מותר להשתמש בדף הנוסחאות. מחשבון לא נדרש כמעט.</li>
+    <li>בסוף תקבלו ציון והסבר לכל שאלה.</li>
+  </ul>
+  <button class="b main" id="go">התחל מבחן ▶</button>
+</div>
+
+<!-- test -->
+<div id="test" class="hide">
+  <div class="strip" id="strip"></div>
+  <div class="card" id="qbox"></div>
+  <div class="btns">
+    <div style="display:flex;gap:8px"><button class="b" id="prev">→ הקודמת</button><button class="b main" id="next">הבאה ←</button></div>
+    <button class="b warn" id="finish">סיום והגשה</button>
+  </div>
+  <div id="conf" class="confirm hide">
+    <div id="confTxt" style="margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px"><button class="b warn" id="yes">כן, להגיש</button><button class="b" id="no">חזרה למבחן</button></div>
+  </div>
+</div>
+
+<!-- results -->
+<div id="result" class="hide">
+  <div class="card">
+    <div class="score" id="score"></div>
+    <div class="sub" id="scoreSub"></div>
+    <div class="btns" style="justify-content:center;margin-top:12px"><button class="b main" onclick="location.reload()">מבחן חדש (סדר אחר)</button></div>
+  </div>
+  <div id="review"></div>
+</div>
+</div>
+
+<script>
+'use strict';
+const MIN=+(new URLSearchParams(location.search).get('min')||25);
+const QS=[
+{t:'מקרבים מוט טעון חיובית לפיסת נייר <b>נייטרלית</b>, בלי לגעת בה. מה יקרה?',
+ o:['לא יקרה כלום, כי הנייר נייטרלי ואין עליו כוח','הנייר יימשך אל המוט','הנייר יידחה מהמוט','הנייר יימשך רק אם הוא עשוי ממתכת'],c:1,trap:1,
+ e:'המוט מקטב את הנייר: הצד הקרוב נטען שלילית, והרחוק חיובית. המשיכה לצד הקרוב חזקה מהדחייה של הצד הרחוק, כי הוא קרוב יותר. גם מבודד מתקטב, ולכן גם נייר נמשך.'},
+{t:'מטען <span class="eq">5q</span> ומטען <span class="eq">q</span> נמצאים במרחק r. נסמן ב-F₁ את הכוח שמפעיל 5q על q, וב-F₂ את הכוח שמפעיל q על 5q. מה נכון?',
+ o:['F₁ = 5F₂','F₂ = 5F₁','F₁ = F₂','F₁ = F₂ = 0, כי המטענים נמשכים זה לזה'],c:2,trap:1,
+ e:'לפי חוק קולון <span class="eq">F = k·5q·q/r²</span> לשני המטענים, וזה גם החוק השלישי של ניוטון: כוח ותגובה שווים בגודלם.'},
+{t:'מכפילים פי 2 את המרחק ממטען נקודתי. מה קורה לגודל השדה E ולפוטנציאל V?',
+ o:['E קטן פי 4, V קטן פי 4','E קטן פי 2, V קטן פי 2','E קטן פי 4, V קטן פי 2','E קטן פי 2, V קטן פי 4'],c:2,trap:1,
+ e:'<span class="eq">E = kq/r²</span> ולכן קטן פי 4. <span class="eq">V = kq/r</span> ולכן קטן רק פי 2.'},
+{t:'שני מטענים חיוביים שווים <span class="eq">+q</span> נמצאים במרחק d זה מזה. מה נכון לגבי הנקודה שבאמצע ביניהם?',
+ o:['E = 0 וגם V = 0','E = 0, V ≠ 0','E ≠ 0, V = 0','E ≠ 0, V ≠ 0'],c:1,trap:1,
+ e:'השדות מתבטלים (וקטורים הפוכים), אבל הפוטנציאלים מתחברים (סקלרים): <span class="eq">V = 2·kq/(d/2) = 4kq/d ≠ 0</span>.'},
+{t:'דיפול: מטען <span class="eq">+q</span> ומטען <span class="eq">−q</span>. מה נכון לגבי הנקודה שבאמצע ביניהם?',
+ o:['E = 0 וגם V = 0','E = 0, V ≠ 0','E ≠ 0 ומכוון אל <span class="eq">−q</span>, V = 0','E ≠ 0 ומכוון אל <span class="eq">+q</span>, V = 0'],c:2,trap:1,
+ e:'הפוטנציאלים kq/r ו-(−kq/r) מתבטלים, לכן V = 0. אבל שני השדות באמצע מכוונים לאותו כיוון, מ-<span class="eq">+q</span> אל <span class="eq">−q</span>, ולכן מתחברים. V = 0 לא אומר E = 0.'},
+{t:'משחררים אלקטרון ממנוחה בשדה חשמלי. לאן הוא ינוע?',
+ o:['לכיוון קווי השדה, לפוטנציאל נמוך יותר','נגד כיוון קווי השדה, לפוטנציאל גבוה יותר','נגד כיוון קווי השדה, לפוטנציאל נמוך יותר','הוא יישאר במנוחה, כי מטען שלילי לא מושפע מקווי שדה'],c:1,trap:1,
+ e:'על מטען שלילי הכוח <span class="eq">F = qE</span> הפוך לשדה. השדה מכוון לפוטנציאל נמוך, ולכן האלקטרון נע לפוטנציאל גבוה. בשני המקרים (חיובי ושלילי) האנרגיה הפוטנציאלית שלו קטנה.'},
+{t:'חלקיק טעון נכנס לשדה חשמלי לא אחיד במהירות התחלתית שאינה בכיוון השדה. האם מסלולו לאורך קו שדה?',
+ o:['כן, מטען נע תמיד לאורך קו שדה','כן, אבל רק אם המטען חיובי','לא בהכרח: הכוח משיק לקו השדה, אבל המהירות לא חייבת להיות','לא, מטען נע תמיד בניצב לקווי השדה'],c:2,trap:1,
+ e:'קו שדה מראה את כיוון <b>הכוח</b> (והתאוצה), לא את כיוון המהירות. המסלול מתלכד עם קו שדה רק כשקו השדה ישר והמהירות ההתחלתית אפס או בכיוון הקו.'},
+{t:'מעבירים מטען q לאורך דרך ארוכה ומפותלת, שכולה על משטח שווה פוטנציאל. מהי העבודה של הכוח החשמלי?',
+ o:['גדולה, כי הדרך ארוכה','תלויה בצורת הדרך','אפס','שווה ל-qEd, כאשר d אורך הדרך'],c:2,trap:1,
+ e:'<span class="eq">W = q(V<sub>A</sub> − V<sub>B</sub>)</span>, ועל משטח שווה פוטנציאל V<sub>A</sub> = V<sub>B</sub>. הכוח החשמלי משמר, ולכן העבודה לא תלויה בדרך.'},
+{t:'כדור מתכת ברדיוס R טעון במטען Q. מה נכון לגבי <b>מרכז</b> הכדור?',
+ o:['E = 0 וגם V = 0','E = 0 ו-V = kQ/R','E = kQ/R² ו-V = kQ/R','E = 0, והפוטנציאל לא מוגדר שם'],c:1,trap:1,
+ e:'במוליך בשיווי משקל המטען נמצא על פני השטח והשדה בתוכו אפס. כיוון שאין שדה, הפוטנציאל לא משתנה בתוך הכדור, ושווה לפוטנציאל השפה: <span class="eq">kQ/R</span>.'},
+{t:'מהו אלקטרון-וולט (eV)?',
+ o:['יחידה של מתח','יחידה של אנרגיה','יחידה של מטען','יחידה של שדה חשמלי'],c:1,trap:1,
+ e:'1 eV היא האנרגיה שמטען יסודי מקבל כשהוא עובר הפרש פוטנציאלים של 1 V: <span class="eq">1 eV = 1.6·10⁻¹⁹ J</span>. זו יחידה של אנרגיה, למרות המילה "וולט" בשמה.'},
+{t:'נקודה A נמצאת במרחק 2 ס"מ מלוח אינסופי טעון, ונקודה B במרחק 4 ס"מ ממנו. מה היחס E<sub>A</sub>/E<sub>B</sub>?',
+ o:['4','2','1','½'],c:2,trap:1,
+ e:'השדה של לוח אינסופי אחיד: <span class="eq">E = 2πkσ = σ/(2ε₀)</span>, ואינו תלוי במרחק מהלוח.'},
+{t:'שני לוחות מקבילים גדולים טעונים בצפיפויות +σ ו-−σ. מהו השדה <b>מחוץ</b> ללוחות?',
+ o:['σ/ε₀','σ/(2ε₀)','אפס','תלוי במרחק מהלוחות'],c:2,
+ e:'כל לוח יוצר שדה σ/(2ε₀). בין הלוחות השדות באותו כיוון ומתחברים ל-σ/ε₀. מחוץ ללוחות הם הפוכים ומתבטלים.'},
+{t:'שני כדורי מתכת, ברדיוסים R ו-2R, רחוקים זה מזה ומחוברים בתיל דק. המערכת טעונה. מה נכון?',
+ o:['המטען מתחלק שווה, והשדה על פני שני הכדורים שווה','לשני הכדורים אותו פוטנציאל, ועל הכדור הגדול פי 2 מטען','לשני הכדורים אותו פוטנציאל, ועל הכדור הגדול פי 4 מטען','לכדור הגדול פוטנציאל גבוה פי 2'],c:1,trap:1,
+ e:'המוליכים המחוברים הם גוף אחד, ולכן הפוטנציאל שווה: <span class="eq">kQ₁/R = kQ₂/(2R)</span>, כלומר Q₂ = 2Q₁. השדה על הפנים <span class="eq">kQ/R²</span> חזק פי 2 דווקא על הכדור הקטן.'},
+{t:'פרוטון ואלקטרון מואצים ממנוחה דרך אותו הפרש פוטנציאלים של 100 V. מה נכון?',
+ o:['לפרוטון אנרגיה קינטית גדולה יותר, כי הוא כבד יותר','לשניהם אותה אנרגיה קינטית, 100 eV, אבל לאלקטרון מהירות גדולה יותר','לשניהם אותה מהירות','לאלקטרון אנרגיה קינטית גדולה יותר, כי הוא קל יותר'],c:1,trap:1,
+ e:'<span class="eq">ΔK = |q|ΔV</span> לא תלוי במסה, ולשניהם אותו |q| = e. לכן ΔK = 100 eV לשניהם. מ-<span class="eq">½mv² = eV</span> המהירות גדולה יותר לחלקיק הקל.'},
+{t:'מטענים <span class="eq">+4q</span> ו-<span class="eq">−q</span> נמצאים על ציר x במרחק d זה מזה. היכן על הציר השדה השקול מתאפס?',
+ o:['בין המטענים, קרוב יותר ל-<span class="eq">−q</span>','מחוץ לקטע, מעבר ל-<span class="eq">−q</span>, במרחק d ממנו','מחוץ לקטע, מעבר ל-<span class="eq">+4q</span>','אין נקודה כזו, כי המטענים בסימנים הפוכים'],c:1,trap:1,
+ e:'בין המטענים שני השדות באותו כיוון ולא מתבטלים. הנקודה חייבת להיות ליד המטען הקטן בגודלו (<span class="eq">−q</span>): <span class="eq">4/(d+x)² = 1/x²</span>, ומכאן 2x = d + x, כלומר x = d.'},
+{t:'שלושה מטענים שווים <span class="eq">+q</span> נמצאים בקודקודי משולש שווה צלעות שצלעו a. מהי האנרגיה הפוטנציאלית החשמלית של המערכת?',
+ o:['kq²/a','3kq²/a','3kq²/a²','אפס, כי המערכת סימטרית'],c:1,
+ e:'סוכמים את האנרגיה של כל <b>זוג</b> מטענים: יש 3 זוגות, וכל אחד תורם <span class="eq">kq²/a</span>. סך הכול <span class="eq">3kq²/a</span>. זו העבודה הדרושה כדי להרכיב את המערכת מאינסוף.'},
+{t:'נקודה A נמצאת על קו שדה, ונקודה B נמצאת על אותו קו, "במורד" השדה (בכיוון החץ). מה נכון?',
+ o:['V<sub>A</sub> &gt; V<sub>B</sub> תמיד','V<sub>A</sub> &lt; V<sub>B</sub> תמיד','V<sub>A</sub> &gt; V<sub>B</sub> רק אם המטען שיוצר את השדה חיובי','אי אפשר לדעת בלי לדעת את סימן מטען הבוחן'],c:0,trap:1,
+ e:'השדה מכוון תמיד מפוטנציאל גבוה לנמוך: <span class="eq">E = −ΔV/Δx</span>. הפוטנציאל הוא תכונה של השדה בנקודה ולא תלוי במטען הבוחן.'},
+{t:'אלקטרון ופרוטון נמצאים במרחק r. מה הסימן של האנרגיה הפוטנציאלית של המערכת ומה המשמעות שלו?',
+ o:['חיובי: צריך להשקיע עבודה כדי לקרב אותם','שלילי: צריך להשקיע עבודה כדי להרחיק אותם לאינסוף','אפס: המטענים שווים בגודלם','שלילי: המערכת תתפרק מעצמה'],c:1,
+ e:'<span class="eq">U = kq₁q₂/r</span> עם מטענים בסימנים הפוכים, ולכן U &lt; 0. ב-r → ∞ האנרגיה אפס, לכן כדי להפריד אותם צריך להשקיע עבודה חיובית (זו מערכת "קשורה").'},
+];
+const N=QS.length;
+document.getElementById('nQ').textContent=N;document.getElementById('nMin').textContent=MIN;
+// shuffle order and options
+const rnd=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const order=rnd([...Array(N).keys()]);
+const items=order.map(k=>{const q=QS[k];const perm=rnd([...q.o.keys()]);return {q,perm,ans:-1};});
+let cur=0,timer=null,left=MIN*60,done=false;
+const $=id=>document.getElementById(id);
+function clock(){const m=Math.floor(left/60),s=left%60;$('clock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');$('clock').classList.toggle('low',left<=120&&!done);}
+clock();
+$('go').onclick=()=>{$('start').classList.add('hide');$('test').classList.remove('hide');render();
+  timer=setInterval(()=>{left--;clock();if(left<=0){clearInterval(timer);submit(true);}},1000);};
+function render(){
+  $('strip').innerHTML=items.map((it,i)=>`<button class="${it.ans>=0?'done':''} ${i===cur?'cur':''}" data-i="${i}">${i+1}</button>`).join('');
+  $('strip').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;render();});
+  const it=items[cur];
+  $('qbox').innerHTML=`<div class="qn">שאלה ${cur+1} מתוך ${N}</div><p class="qt">${it.q.t}</p>`+
+    it.perm.map((oi,j)=>`<label class="opt ${it.ans===oi?'sel':''}"><input type="radio" name="o" value="${oi}" ${it.ans===oi?'checked':''}><span>${'אבגד'[j]}. ${it.q.o[oi]}</span></label>`).join('');
+  $('qbox').querySelectorAll('input').forEach(r=>r.onchange=()=>{it.ans=+r.value;render();});
+  $('prev').disabled=cur===0;$('next').disabled=cur===N-1;$('conf').classList.add('hide');
+}
+$('prev').onclick=()=>{if(cur>0){cur--;render();}};
+$('next').onclick=()=>{if(cur<N-1){cur++;render();}};
+$('finish').onclick=()=>{const un=items.filter(i=>i.ans<0).length;
+  $('confTxt').textContent=un?`נשארו ${un} שאלות בלי תשובה. להגיש בכל זאת?`:'עניתם על כל השאלות. להגיש?';$('conf').classList.remove('hide');};
+$('no').onclick=()=>$('conf').classList.add('hide');
+$('yes').onclick=()=>submit(false);
+function submit(auto){
+  if(done)return;done=true;clearInterval(timer);clock();
+  $('test').classList.add('hide');$('result').classList.remove('hide');
+  const good=items.filter(i=>i.ans===i.q.c).length;const used=MIN*60-left;
+  $('score').textContent=Math.round(100*good/N);
+  $('scoreSub').innerHTML=`${good} תשובות נכונות מתוך ${N} · זמן: ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')} דקות`+(auto?'<br><b>הזמן נגמר, המבחן נשלח אוטומטית.</b>':'');
+  $('review').innerHTML=items.map((it,i)=>{const ok=it.ans===it.q.c;
+    return `<div class="card res ${ok?'ok':'no'}"><div class="qn">שאלה ${i+1}<span class="tag ${ok?'ok':'no'}">${ok?'נכון':(it.ans<0?'לא נענתה':'לא נכון')}</span>${it.q.trap?'<span class="tag trap">🪤 מלכודת</span>':''}</div>
+    <p class="qt">${it.q.t}</p>
+    ${it.ans>=0&&!ok?`<div class="ans">✘ התשובה שלך: ${it.q.o[it.ans]}</div>`:''}
+    <div class="ans">✔ התשובה הנכונה: <b>${it.q.o[it.q.c]}</b></div>
+    <div class="exp">${it.q.e}</div></div>`;}).join('');
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>

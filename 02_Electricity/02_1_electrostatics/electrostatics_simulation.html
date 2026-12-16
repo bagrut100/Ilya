@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סימולציית אלקטרוסטטיקה – שדה, פוטנציאל ומטען בין לוחות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--pos:#dc2626;--neg:#2563eb;--acc:#CA8A04;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;padding:8px 14px;border-radius:999px;background:#2f3950;color:#cfd6e6;font:inherit;font-weight:500;cursor:pointer}
+.tab.on{background:#fff;color:#1d2433;font-weight:700}
+main{max-width:1450px;margin:0 auto;padding:12px;display:grid;grid-template-columns:340px 1fr;gap:12px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-size:16px;margin:0 0 8px}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;font-weight:500}
+.row input[type=range]{width:100%}
+.val{direction:ltr;font-weight:700;unicode-bidi:isolate}
+.note{color:var(--mute);font-size:13px;line-height:1.5}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+button.b.p{color:var(--pos);border-color:#fecaca}
+button.b.n{color:var(--neg);border-color:#bfdbfe}
+.checks{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+canvas{width:100%;display:block;direction:ltr;border-radius:10px;touch-action:none}
+#cv1{height:540px;cursor:crosshair;background:#fff}
+#cv2{height:420px;background:#fff}
+@media(max-width:700px){#cv1{height:420px}#cv2{height:320px}}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+@media(max-width:700px){.read{grid-template-columns:repeat(2,1fr)}}
+.read div{background:#f6f7fb;border-radius:10px;padding:6px;text-align:center}
+.read b{display:block;direction:ltr;font-size:16px}
+.read span{font-size:12px;color:var(--mute)}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;font-size:16px;white-space:nowrap}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:7px 10px;font-size:13.5px;margin-top:8px;line-height:1.5}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:6px 8px;font:inherit;cursor:pointer}
+.seg button.on{background:#1d2433;color:#fff;font-weight:700}
+.hide{display:none!important}
+/* questions */
+.qwrap{max-width:1450px;margin:0 auto;padding:0 12px 40px}
+.qwrap>h2{font-size:20px;margin:18px 4px 4px}
+.qwrap>p{margin:0 4px 12px;color:var(--mute)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.q h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+.q .num{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4}
+.opt input{margin-top:4px}
+.opt.good{background:#dcfce7;border-color:#86efac}
+.opt.badc{background:#fee2e2;border-color:#fca5a5}
+.fb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
+.fb.ok{background:#dcfce7}
+.fb.no{background:#fee2e2}
+</style>
+</head>
+<body>
+<header>
+  <h1>אלקטרוסטטיקה – מעבדה וירטואלית</h1>
+  <div class="tabs">
+    <button class="tab on" data-t="1">שדה ופוטנציאל של מטענים</button>
+    <button class="tab" data-t="2">מטען בין לוחות טעונים</button>
+  </div>
+  <a href="index.html">← חזרה לאלקטרוסטטיקה</a>
+</header>
+
+<!-- ============ TAB 1 ============ -->
+<main id="t1">
+  <div class="col">
+    <div class="card">
+      <h2>מצבים מוכנים</h2>
+      <div class="btns">
+        <button class="b" data-preset="single">מטען יחיד</button>
+        <button class="b" data-preset="two">שני מטענים שווים</button>
+        <button class="b" data-preset="dipole">דיפול</button>
+        <button class="b" data-preset="unequal"><bdi>+4q</bdi> ו-<bdi>−q</bdi></button>
+        <button class="b" data-preset="tri">משולש</button>
+        <button class="b" data-preset="empty">ריק</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>מטענים</h2>
+      <div class="btns">
+        <button class="b p" id="addP">+ הוסף מטען חיובי</button>
+        <button class="b n" id="addN">− הוסף מטען שלילי</button>
+      </div>
+      <div id="selBox" class="hide">
+        <div class="row"><label>מטען נבחר <span class="val" id="qv"></span></label>
+          <input type="range" id="qs" min="-10" max="10" step="1"></div>
+        <button class="b" id="del">מחק מטען נבחר</button>
+      </div>
+      <p class="note">גוררים מטען בעכבר או באצבע. לחיצה על מקום ריק מזיזה את נקודת המדידה P.</p>
+    </div>
+    <div class="card">
+      <h2>תצוגה</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="cLines" checked> קווי שדה</label>
+        <label><input type="checkbox" id="cVec"> וקטורי שדה ברשת</label>
+        <label><input type="checkbox" id="cEq" checked> קווים שווי פוטנציאל</label>
+        <label><input type="checkbox" id="cMap"> מפת פוטנציאל בצבע (אדום: V&gt;0, כחול: V&lt;0)</label>
+        <label><input type="checkbox" id="cGrid" checked> רשת (משבצת = 10 ס"מ)</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>מטען בוחן</h2>
+      <p class="note">משחררים מטען קטן מהנקודה P ורואים את מסלולו. מטען בוחן: 1 nC, מסה 1 מיליגרם.</p>
+      <div class="seg" style="margin:6px 0"><button id="tqP" class="on">חיובי +</button><button id="tqN">שלילי −</button></div>
+      <div class="row"><label>מהירות התחלתית (כלפי מעלה) <span class="val" id="v0v">0 m/s</span></label>
+        <input type="range" id="v0s" min="0" max="1" step="0.05" value="0"></div>
+      <div class="btns"><button class="b main" id="go">▶ שחרר</button><button class="b" id="clr">נקה מסלולים</button></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <canvas id="cv1"></canvas>
+      <div class="read">
+        <div><b id="rE">–</b><span>|E| בנקודה P (N/C)</span></div>
+        <div><b id="rA">–</b><span>כיוון E (מעלות מציר x)</span></div>
+        <div><b id="rV">–</b><span>פוטנציאל V בנקודה P (V)</span></div>
+        <div><b id="rU">–</b><span>U של מטען +1 nC ב-P (J)</span></div>
+      </div>
+      <div class="warn" id="trapNote">💡 שימו לב: כששולחים מטען בוחן עם מהירות התחלתית, המסלול <b>אינו</b> קו שדה. הכוח משיק לקו השדה, אבל המהירות לא חייבת להיות.</div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ TAB 2 ============ -->
+<main id="t2" class="hide">
+  <div class="col">
+    <div class="card">
+      <h2>מצב</h2>
+      <div class="seg"><button id="mDef" class="on">כניסה במקביל ללוחות</button><button id="mAcc">האצה מלוח ללוח</button></div>
+    </div>
+    <div class="card">
+      <h2>חלקיק</h2>
+      <div class="seg"><button id="pE" class="on">אלקטרון</button><button id="pP">פרוטון</button></div>
+      <div class="row" id="v0row"><label>מהירות כניסה v₀ <span class="val" id="pv0"></span></label>
+        <input type="range" id="sv0" min="1" max="30" step="0.5" value="10"></div>
+    </div>
+    <div class="card">
+      <h2>לוחות</h2>
+      <div class="row"><label>מתח בין הלוחות V <span class="val" id="pV"></span></label>
+        <input type="range" id="sV" min="0" max="1000" step="10" value="50"></div>
+      <div class="row"><label>מרחק בין הלוחות d <span class="val" id="pd"></span></label>
+        <input type="range" id="sd" min="1" max="8" step="0.5" value="4"></div>
+      <div class="row" id="Lrow"><label>אורך הלוחות L <span class="val" id="pL"></span></label>
+        <input type="range" id="sL" min="4" max="20" step="1" value="10"></div>
+      <div class="btns"><button class="b" id="flip">⇅ החלף קוטביות</button><span class="note" id="polTxt"></span></div>
+      <div class="btns" style="margin-top:8px"><button class="b main" id="go2">▶ הפעל</button></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <canvas id="cv2"></canvas>
+      <div class="read" id="read2"></div>
+      <div class="warn" id="note2"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ QUESTIONS ============ -->
+<section class="qwrap">
+  <h2>שאלות לסימולציה</h2>
+  <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה" ובדקו.</p>
+  <div class="qgrid" id="qlist"></div>
+</section>
+
+<script>
+'use strict';
+const K=9e9, NC=1e-9;
+const $=id=>document.getElementById(id);
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const fmt=(x,d=3)=>{if(!isFinite(x))return '∞';if(x===0)return '0';const a=Math.abs(x);if(a>=1e4||a<1e-2){const [m,e]=x.toExponential(2).split('e');return m+'·10'+e.replace('+','').split('').map(c=>SUP[c]).join('');}return (+x.toPrecision(d)).toString();};
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  $('t1').classList.toggle('hide',t!=='1');$('t2').classList.toggle('hide',t!=='2');
+  resize1();resize2();
+}
+
+/* ================= TAB 1: field & potential ================= */
+const cv=$('cv1'),cx=cv.getContext('2d');
+let W=0,H=0,S=1;            // css px, scale px per metre
+const WORLD=1.2;            // metres across
+let charges=[],sel=-1,probe={x:0.6,y:0.4},parts=[],trails=[],drag=-1,tqSign=1;
+let bg=null,dirty=true;
+
+function resize1(){
+  const r=cv.getBoundingClientRect(); if(!r.width)return;
+  const dpr=window.devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+  S=W/WORLD;dirty=true;
+}
+const toPx=p=>({x:p.x*S,y:H-p.y*S});
+const toW=(px,py)=>({x:px/S,y:(H-py)/S});
+const Hm=()=>H/S;
+
+function field(x,y){
+  let ex=0,ey=0,v=0;
+  for(const c of charges){const dx=x-c.x,dy=y-c.y;let r2=dx*dx+dy*dy;if(r2<1e-8)r2=1e-8;const r=Math.sqrt(r2);
+    const q=c.q*NC;v+=K*q/r;const e=K*q/r2;ex+=e*dx/r;ey+=e*dy/r;}
+  return {ex,ey,v};
+}
+
+function preset(name){
+  const h=Hm(),cy=h/2;parts=[];trails=[];sel=-1;
+  if(name==='single'){charges=[{x:0.6,y:cy,q:4}];probe={x:0.85,y:cy};}
+  if(name==='two'){charges=[{x:0.4,y:cy,q:4},{x:0.8,y:cy,q:4}];probe={x:0.6,y:cy};}
+  if(name==='dipole'){charges=[{x:0.4,y:cy,q:4},{x:0.8,y:cy,q:-4}];probe={x:0.6,y:cy};}
+  if(name==='unequal'){charges=[{x:0.45,y:cy,q:4},{x:0.75,y:cy,q:-1}];probe={x:1.05,y:cy};}
+  if(name==='tri'){const L=0.4;charges=[{x:0.6-L/2,y:cy-0.12,q:3},{x:0.6+L/2,y:cy-0.12,q:3}];probe={x:0.6,y:cy-0.12+L*Math.sqrt(3)/2};}
+  if(name==='empty'){charges=[];probe={x:0.6,y:cy};}
+  dirty=true;updSel();
+}
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>preset(b.dataset.preset));
+$('addP').onclick=()=>{charges.push({x:0.3+Math.random()*0.6,y:Hm()*(0.3+Math.random()*0.4),q:2});sel=charges.length-1;dirty=true;updSel();};
+$('addN').onclick=()=>{charges.push({x:0.3+Math.random()*0.6,y:Hm()*(0.3+Math.random()*0.4),q:-2});sel=charges.length-1;dirty=true;updSel();};
+$('del').onclick=()=>{if(sel>=0){charges.splice(sel,1);sel=-1;dirty=true;updSel();}};
+$('qs').oninput=e=>{if(sel>=0){let q=+e.target.value;if(q===0)q=e.target.value>=0?1:-1;charges[sel].q=q;dirty=true;updSel();}};
+function updSel(){
+  $('selBox').classList.toggle('hide',sel<0);
+  if(sel>=0){$('qs').value=charges[sel].q;$('qv').textContent=(charges[sel].q>0?'+':'')+charges[sel].q+' nC';}
+}
+['cLines','cVec','cEq','cMap','cGrid'].forEach(id=>$(id).onchange=()=>dirty=true);
+$('tqP').onclick=()=>{tqSign=1;$('tqP').classList.add('on');$('tqN').classList.remove('on');};
+$('tqN').onclick=()=>{tqSign=-1;$('tqN').classList.add('on');$('tqP').classList.remove('on');};
+$('v0s').oninput=e=>$('v0v').textContent=(+e.target.value).toFixed(2)+' m/s';
+$('go').onclick=()=>{parts.push({x:probe.x,y:probe.y,vx:0,vy:+$('v0s').value,s:tqSign,alive:true,tr:[]});};
+$('clr').onclick=()=>{parts=[];trails=[];};
+
+function hit(px,py){for(let i=charges.length-1;i>=0;i--){const p=toPx(charges[i]);if((p.x-px)**2+(p.y-py)**2<18*18)return i;}return -1;}
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  const i=hit(px,py);
+  if(i>=0){drag=i;sel=i;updSel();cv.setPointerCapture(e.pointerId);}
+  else{probe=toW(px,py);drag=-2;cv.setPointerCapture(e.pointerId);}
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag===-1)return;const r=cv.getBoundingClientRect();
+  const w=toW(Math.min(Math.max(e.clientX-r.left,0),W),Math.min(Math.max(e.clientY-r.top,0),H));
+  if(drag>=0){charges[drag].x=w.x;charges[drag].y=w.y;dirty=true;}else probe=w;
+});
+cv.addEventListener('pointerup',()=>drag=-1);
+
+/* background layer: map, equipotentials, field lines, vectors */
+function buildBg(){
+  const dpr=window.devicePixelRatio||1;
+  bg=document.createElement('canvas');bg.width=W*dpr;bg.height=H*dpr;
+  const g=bg.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  // grid
+  if($('cGrid').checked){g.strokeStyle='#eef0f5';g.lineWidth=1;g.beginPath();
+    for(let x=0;x<=WORLD+1e-9;x+=0.1){const X=x*S;g.moveTo(X,0);g.lineTo(X,H);}
+    for(let y=0;y<=Hm();y+=0.1){const Y=H-y*S;g.moveTo(0,Y);g.lineTo(W,Y);}g.stroke();}
+  if(!charges.length){dirty=false;return;}
+  const st=6,nx=Math.ceil(W/st)+1,ny=Math.ceil(H/st)+1,V=new Float32Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const w=toW(i*st,j*st);V[j*nx+i]=field(w.x,w.y).v;}
+  // potential map
+  if($('cMap').checked){
+    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const v=V[j*nx+i];const t=Math.min(1,Math.log10(1+Math.abs(v))/3.2);
+      g.fillStyle=v>0?`rgba(220,38,38,${t*0.55})`:`rgba(37,99,235,${t*0.55})`;g.fillRect(i*st,j*st,st,st);}
+  }
+  // equipotentials (marching squares)
+  if($('cEq').checked){
+    const lv=[];for(const b of [10,20,40,80,160,320,640,1280]){lv.push(b,-b);}lv.push(0);
+    g.lineWidth=1.3;
+    for(const L of lv){
+      g.strokeStyle=L>0?'rgba(220,38,38,.75)':L<0?'rgba(37,99,235,.75)':'rgba(17,24,39,.75)';
+      g.setLineDash(L===0?[5,4]:[]);g.beginPath();
+      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+        const a=V[j*nx+i]-L,b=V[j*nx+i+1]-L,c=V[(j+1)*nx+i+1]-L,d=V[(j+1)*nx+i]-L;
+        const pts=[];const x0=i*st,y0=j*st;
+        if((a>0)!==(b>0))pts.push([x0+st*a/(a-b),y0]);
+        if((b>0)!==(c>0))pts.push([x0+st,y0+st*b/(b-c)]);
+        if((c>0)!==(d>0))pts.push([x0+st*(1-c/(c-d)),y0+st]);
+        if((d>0)!==(a>0))pts.push([x0,y0+st*(1-d/(d-a))]);
+        if(pts.length>=2){g.moveTo(pts[0][0],pts[0][1]);g.lineTo(pts[1][0],pts[1][1]);}
+        if(pts.length===4){g.moveTo(pts[2][0],pts[2][1]);g.lineTo(pts[3][0],pts[3][1]);}
+      }
+      g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  // field lines
+  if($('cLines').checked){
+    const pos=charges.filter(c=>c.q>0),src=pos.length?pos:charges,dir=pos.length?1:-1;
+    g.strokeStyle='rgba(17,24,39,.7)';g.lineWidth=1.2;
+    for(const c of src){
+      const n=Math.max(6,Math.min(24,Math.round(3*Math.abs(c.q))));
+      for(let k=0;k<n;k++){
+        const ang=2*Math.PI*(k+0.5)/n;let x=c.x+0.02*Math.cos(ang),y=c.y+0.02*Math.sin(ang);
+        g.beginPath();let p=toPx({x,y});g.moveTo(p.x,p.y);let arrowDone=false,len=0;
+        for(let s=0;s<1500;s++){
+          const f=field(x,y),m=Math.hypot(f.ex,f.ey);if(m===0)break;
+          const h=0.004;x+=dir*h*f.ex/m;y+=dir*h*f.ey/m;len+=h;
+          p=toPx({x,y});g.lineTo(p.x,p.y);
+          if(!arrowDone&&len>0.12){arrowDone=true;g.stroke();arrow(g,p.x,p.y,dir*f.ex,-dir*f.ey);g.beginPath();g.moveTo(p.x,p.y);}
+          if(x<-0.05||x>WORLD+0.05||y<-0.05||y>Hm()+0.05)break;
+          let stop=false;for(const o of charges)if(o!==c&&Math.hypot(x-o.x,y-o.y)<0.015){stop=true;break;}if(stop)break;
+        }
+        g.stroke();
+      }
+    }
+  }
+  // vector grid
+  if($('cVec').checked){
+    const step=0.06;
+    for(let x=step/2;x<WORLD;x+=step)for(let y=step/2;y<Hm();y+=step){
+      const f=field(x,y),m=Math.hypot(f.ex,f.ey);if(!m)continue;
+      let near=false;for(const c of charges)if(Math.hypot(x-c.x,y-c.y)<0.035)near=true;if(near)continue;
+      const t=Math.min(1,Math.log10(1+m)/4.5),len=8+14*t,p=toPx({x,y});
+      const ux=f.ex/m,uy=-f.ey/m;g.strokeStyle=`rgba(202,138,4,${0.35+0.65*t})`;g.lineWidth=1.6;
+      g.beginPath();g.moveTo(p.x-ux*len/2,p.y-uy*len/2);g.lineTo(p.x+ux*len/2,p.y+uy*len/2);g.stroke();
+      arrow(g,p.x+ux*len/2,p.y+uy*len/2,ux,uy,5);
+    }
+  }
+  dirty=false;
+}
+function arrow(g,x,y,dx,dy,s=6){const m=Math.hypot(dx,dy);if(!m)return;dx/=m;dy/=m;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x-s*dx+s*0.5*dy,y-s*dy-s*0.5*dx);g.lineTo(x-s*dx-s*0.5*dy,y-s*dy+s*0.5*dx);g.closePath();g.fillStyle=g.strokeStyle;g.fill();}
+
+function step1(dt){
+  const m=1e-6,q0=1e-9;   // 1 mg, 1 nC
+  for(const p of parts){if(!p.alive)continue;
+    for(let k=0;k<20;k++){const h=dt/20,f=field(p.x,p.y);
+      p.vx+=p.s*q0*f.ex/m*h;p.vy+=p.s*q0*f.ey/m*h;p.x+=p.vx*h;p.y+=p.vy*h;
+      for(const c of charges)if(Math.hypot(p.x-c.x,p.y-c.y)<0.02)p.alive=false;
+      if(p.x<-0.1||p.x>WORLD+0.1||p.y<-0.1||p.y>Hm()+0.1)p.alive=false;
+      if(!p.alive)break;}
+    p.tr.push([p.x,p.y]);if(p.tr.length>4000)p.tr.shift();
+  }
+}
+function draw1(){
+  if(!W)return;
+  if(dirty||!bg)buildBg();
+  cx.clearRect(0,0,W,H);cx.drawImage(bg,0,0,W,H);
+  // trails
+  for(const p of parts){cx.strokeStyle=p.s>0?'#be123c':'#1d4ed8';cx.lineWidth=2.2;cx.beginPath();
+    p.tr.forEach((t,i)=>{const q=toPx({x:t[0],y:t[1]});i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y);});cx.stroke();
+    const q=toPx(p);cx.fillStyle=p.s>0?'#be123c':'#1d4ed8';cx.beginPath();cx.arc(q.x,q.y,5,0,7);cx.fill();}
+  // charges
+  charges.forEach((c,i)=>{const p=toPx(c),r=10+Math.min(8,Math.abs(c.q));
+    cx.fillStyle=c.q>0?'#dc2626':'#2563eb';cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fill();
+    if(i===sel){cx.strokeStyle='#CA8A04';cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,r+4,0,7);cx.stroke();}
+    cx.fillStyle='#fff';cx.font='bold 15px Heebo';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(c.q>0?'+':'−',p.x,p.y+1);
+    cx.fillStyle='#111827';cx.font='12px Heebo';cx.fillText((c.q>0?'+':'')+c.q+' nC',p.x,p.y+r+11);});
+  // probe
+  const f=field(probe.x,probe.y),m=Math.hypot(f.ex,f.ey),pp=toPx(probe);
+  cx.strokeStyle='#CA8A04';cx.lineWidth=2;cx.beginPath();cx.arc(pp.x,pp.y,7,0,7);cx.stroke();
+  cx.beginPath();cx.moveTo(pp.x-11,pp.y);cx.lineTo(pp.x+11,pp.y);cx.moveTo(pp.x,pp.y-11);cx.lineTo(pp.x,pp.y+11);cx.stroke();
+  cx.fillStyle='#92400e';cx.font='bold 14px Heebo';cx.textAlign='left';cx.fillText('P',pp.x+9,pp.y-11);
+  if(m>0){const len=Math.min(70,12+10*Math.log10(1+m));const ux=f.ex/m,uy=-f.ey/m;
+    cx.strokeStyle='#CA8A04';cx.lineWidth=3;cx.beginPath();cx.moveTo(pp.x,pp.y);cx.lineTo(pp.x+ux*len,pp.y+uy*len);cx.stroke();arrow(cx,pp.x+ux*len,pp.y+uy*len,ux,uy,9);}
+  $('rE').textContent=charges.length&&m>1e-3?fmt(m):'0';
+  $('rA').textContent=m>1e-3?(Math.atan2(f.ey,f.ex)*180/Math.PI).toFixed(0)+'°':'–';
+  $('rV').textContent=charges.length&&Math.abs(f.v)>1e-6?fmt(f.v):'0';
+  $('rU').textContent=charges.length&&Math.abs(f.v)>1e-6?fmt(f.v*1e-9):'0';
+}
+
+/* ================= TAB 2: plates ================= */
+const cv2=$('cv2'),c2=cv2.getContext('2d');
+let W2=0,H2=0,mode='def',ptype='e',topPos=true,run=null;
+const PART={e:{q:-1.6e-19,m:9.11e-31,name:'אלקטרון',vexp:6},p:{q:1.6e-19,m:1.67e-27,name:'פרוטון',vexp:5}};
+function resize2(){const r=cv2.getBoundingClientRect();if(!r.width)return;const dpr=window.devicePixelRatio||1;
+  W2=r.width;H2=r.height;cv2.width=W2*dpr;cv2.height=H2*dpr;c2.setTransform(dpr,0,0,dpr,0,0);}
+function seg(a,b,on){$(a).classList.toggle('on',on);$(b).classList.toggle('on',!on);}
+$('mDef').onclick=()=>{mode='def';seg('mDef','mAcc',true);run=null;upd2();};
+$('mAcc').onclick=()=>{mode='acc';seg('mDef','mAcc',false);run=null;upd2();};
+$('pE').onclick=()=>{ptype='e';seg('pE','pP',true);run=null;upd2();};
+$('pP').onclick=()=>{ptype='p';seg('pE','pP',false);run=null;upd2();};
+$('flip').onclick=()=>{topPos=!topPos;run=null;upd2();};
+['sv0','sV','sd','sL'].forEach(id=>$(id).oninput=()=>{run=null;upd2();});
+$('go2').onclick=()=>{const P=calc();run={t0:performance.now(),P};};
+
+function calc(){
+  const pt=PART[ptype],V=+$('sV').value,d=+$('sd').value/100,L=+$('sL').value/100;
+  const v0=+$('sv0').value*Math.pow(10,pt.vexp);
+  const E=V/d;
+  // y axis up; top plate at +d/2. Field points from + plate to − plate.
+  const Ey=topPos?-E:E;                         // field y-component
+  const ay=pt.q*Ey/pt.m;                        // acceleration (signed)
+  const P={pt,V,d,L,v0,E,ay,a:Math.abs(ay)};
+  if(mode==='def'){
+    const tL=L/v0;let yL=0.5*ay*tL*tL;
+    const tHit=Math.abs(ay)>0?Math.sqrt(d/Math.abs(ay)):Infinity; // reach plate (start at y=0, half gap)
+    P.hits=tHit<tL;P.T=P.hits?tHit:tL;P.yEnd=P.hits?Math.sign(ay)*d/2:yL;P.xEnd=v0*P.T;P.vy=ay*P.T;
+    P.ang=Math.atan2(Math.abs(P.vy),v0)*180/Math.PI;
+  }else{
+    // start at the plate that repels: force direction sign(ay); start at -sign*d/2
+    const s=Math.sign(ay)||1;P.s=s;P.T=Math.abs(ay)>0?Math.sqrt(2*d/Math.abs(ay)):Infinity;
+    P.vf=Math.sqrt(2*Math.abs(pt.q)*V/pt.m);P.dK=Math.abs(pt.q)*V;
+  }
+  return P;
+}
+function upd2(){
+  const pt=PART[ptype];
+  $('pv0').textContent=$('sv0').value+'·10'+SUP[pt.vexp]+' m/s';
+  $('pV').textContent=$('sV').value+' V';$('pd').textContent=$('sd').value+' cm';$('pL').textContent=$('sL').value+' cm';
+  $('polTxt').textContent=topPos?'הלוח העליון חיובי':'הלוח העליון שלילי';
+  $('v0row').classList.toggle('hide',mode==='acc');$('Lrow').classList.toggle('hide',mode==='acc');
+  const P=calc();let h='';
+  const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  h+=box(fmt(P.E),'E = V/d (N/C)')+box(fmt(P.a),'תאוצה a = |q|E/m (m/s²)');
+  if(mode==='def'){
+    h+=box(fmt(P.T*1e9)+' ns',P.hits?'זמן עד הפגיעה בלוח':'זמן בין הלוחות t = L/v₀');
+    h+=box(P.hits?'פוגע בלוח':fmt(Math.abs(P.yEnd)*100)+' cm',P.hits?'ב-x = '+fmt(P.xEnd*100)+' cm':'הסטה ביציאה y = ½at²');
+    h+=box(fmt(Math.abs(P.vy)),'|v_y| ביציאה (m/s)')+box(P.ang.toFixed(1)+'°','זווית הסטה');
+    h+=box(P.ay>0?'כלפי מעלה':P.ay<0?'כלפי מטה':'–','כיוון הכוח החשמלי')+box(fmt(Math.abs(P.pt.q*P.E*P.yEnd)/1.6e-19)+' eV','עבודת הכוח החשמלי');
+    $('note2').innerHTML='💡 בכיוון הלוחות אין כוח, לכן v<sub>x</sub> = v₀ קבועה. בכיוון הניצב התאוצה קבועה. המסלול הוא פרבולה, בדיוק כמו זריקה אופקית בשדה הכובד. נסו להכפיל את v₀ ולראות מה קורה להסטה.';
+  }else{
+    h+=box(fmt(P.T*1e9)+' ns','זמן המעבר')+box(fmt(P.vf),'מהירות סופית (m/s)');
+    h+=box(fmt(P.dK/1.6e-19)+' eV','אנרגיה קינטית סופית = |q|V')+box(fmt(P.dK),'אותה אנרגיה בג\'אול');
+    h+=box(P.ay>0?'כלפי מעלה':'כלפי מטה','כיוון התנועה')+box(P.pt.q>0?'לפוטנציאל נמוך יותר':'לפוטנציאל גבוה יותר','לאן נע החלקיק');
+    $('note2').innerHTML='💡 המהירות הסופית תלויה רק במתח V, לא במרחק d: <span class="eq">½mv² = |q|V</span>. שנו את d ובדקו. אלקטרון (מטען שלילי) נע תמיד לכיוון פוטנציאל <b>גבוה</b> יותר.';
+  }
+  $('read2').innerHTML=h;
+}
+function draw2(now){
+  if(!W2)return;const P=run?run.P:calc();
+  c2.clearRect(0,0,W2,H2);
+  const margin=40;
+  // geometry: in def mode map x: [−0.15L, 1.25L]; plates gap maps to 55% of height
+  const gapPx=H2*0.55,sc=gapPx/P.d,midY=H2/2;
+  const Lw=mode==='def'?P.L:0.12;const scX=Math.min(sc,(W2-2*margin)/(Lw*1.35));
+  const x0=W2/2-Lw*scX/2;
+  const yTop=midY-gapPx/2,yBot=midY+gapPx/2;
+  // field arrows
+  c2.strokeStyle='rgba(202,138,4,.45)';c2.lineWidth=1.5;
+  for(let i=1;i<10;i++){const x=x0+Lw*scX*i/10;const dn=topPos?1:-1;
+    const a=topPos?yTop+12:yBot-12,b=topPos?yBot-12:yTop+12;c2.beginPath();c2.moveTo(x,a);c2.lineTo(x,b);c2.stroke();arrow(c2,x,b,0,dn,6);}
+  // plates
+  c2.fillStyle=topPos?'#dc2626':'#2563eb';c2.fillRect(x0,yTop-8,Lw*scX,8);
+  c2.fillStyle=topPos?'#2563eb':'#dc2626';c2.fillRect(x0,yBot,Lw*scX,8);
+  c2.fillStyle='#111827';c2.font='bold 16px Heebo';c2.textAlign='center';
+  c2.fillText(topPos?'+ + + + + + +':'− − − − − − −',x0+Lw*scX/2,yTop-14);
+  c2.fillText(topPos?'− − − − − − −':'+ + + + + + +',x0+Lw*scX/2,yBot+26);
+  c2.font='13px Heebo';c2.fillStyle='#5b6478';c2.textAlign='left';c2.fillText('E',x0+Lw*scX+8,midY);
+  // trajectory
+  const col=P.pt.q<0?'#1d4ed8':'#be123c';
+  let frac=1;if(run){frac=Math.min(1,(now-run.t0)/2200);}
+  c2.strokeStyle=col;c2.lineWidth=2.5;c2.setLineDash(run?[]:[6,5]);c2.beginPath();
+  const N=120;let last=null;
+  if(mode==='def'){
+    const tEnd=P.T*frac;
+    // entry line
+    c2.moveTo(margin/2,midY);
+    for(let i=0;i<=N;i++){const t=tEnd*i/N;const x=x0+P.v0*t*scX,y=midY-0.5*P.ay*t*t*sc;c2.lineTo(x,y);last={x,y};}
+    if(frac>=1&&!P.hits){const vy=P.ay*P.T;const dx=W2-last.x;c2.lineTo(W2,last.y-vy/P.v0*dx*(sc/scX));}
+  }else{
+    const s=P.s,xm=x0+Lw*scX/2,y0=midY+s*gapPx/2;const tEnd=P.T*frac;
+    c2.moveTo(xm,y0);for(let i=0;i<=N;i++){const t=tEnd*i/N;const y=y0-s*0.5*P.a*t*t*sc;c2.lineTo(xm,y);last={x:xm,y};}
+  }
+  c2.stroke();c2.setLineDash([]);
+  if(last){c2.fillStyle=col;c2.beginPath();c2.arc(last.x,last.y,6,0,7);c2.fill();c2.fillStyle='#fff';c2.font='bold 10px Heebo';c2.textAlign='center';c2.fillText(P.pt.q<0?'−':'+',last.x,last.y+3);}
+  // labels
+  c2.fillStyle='#5b6478';c2.font='12px Heebo';c2.textAlign='center';
+  c2.fillText('d = '+$('sd').value+' cm',x0-30,midY-gapPx/4);
+  if(mode==='def')c2.fillText('L = '+$('sL').value+' cm',x0+Lw*scX/2,H2-8);
+  if(!run)c2.fillText('קו מקווקו: המסלול הצפוי. לחצו "הפעל".',W2/2,16);
+}
+
+/* ---------------- loop ---------------- */
+let lt=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-lt)/1000);lt=now;
+  if(!$('t1').classList.contains('hide')){step1(dt);draw1();}else draw2(now);
+  requestAnimationFrame(loop);}
+window.addEventListener('resize',()=>{resize1();resize2();});
+
+/* ================= QUESTIONS ================= */
+const Q=[
+ {t:'1',txt:'שני מטענים חיוביים שווים נמצאים במרחק מסוים זה מזה. מה נכון לגבי הנקודה שבדיוק באמצע ביניהם?',
+  o:['E = 0 וגם V = 0','E = 0 אבל V ≠ 0','E ≠ 0 אבל V = 0','E ≠ 0 וגם V ≠ 0'],c:1,
+  ex:'השדות של שני המטענים שווים בגודלם והפוכים בכיוונם, ולכן מתבטלים: E = 0. אבל פוטנציאל הוא סקלר, והוא מתחבר: V = 2kq/(d/2) &gt; 0. בסימולציה: P באמצע, הקריאה של |E| היא 0 והקריאה של V חיובית.',
+  try:()=>{showTab('1');preset('two');}},
+ {t:'1',txt:'דיפול: מטען +q ומטען −q. משחררים אלקטרון ממנוחה בנקודה שבאמצע ביניהם (שם V = 0). מה יקרה?',
+  o:['האלקטרון יישאר במקום, כי V = 0 בנקודה','האלקטרון ינוע לכיוון −q, לפוטנציאל נמוך יותר','האלקטרון ינוע לכיוון +q, לפוטנציאל גבוה יותר','האלקטרון ינוע בניצב לקו המחבר את המטענים'],c:2,
+  ex:'V = 0 לא אומר ש-E = 0. באמצע הדיפול השדה מכוון מ-+q אל −q, והכוח על אלקטרון הפוך לשדה, כלומר לכיוון +q. מטען שלילי שמשוחרר ממנוחה נע תמיד לכיוון פוטנציאל גבוה יותר. בסימולציה: בחרו מטען בוחן שלילי ולחצו "שחרר".',
+  try:()=>{showTab('1');preset('dipole');tqSign=-1;$('tqN').classList.add('on');$('tqP').classList.remove('on');$('v0s').value=0;$('v0v').textContent='0.00 m/s';}},
+ {t:'2',txt:'אלקטרון נכנס במהירות v₀ במקביל ללוחות ויוצא מהם בלי לפגוע. מכפילים את מהירות הכניסה פי 2, ושאר הנתונים לא משתנים. מה קורה להסטה האנכית ביציאה?',
+  o:['קטנה פי 2','קטנה פי 4','לא משתנה, כי השדה לא השתנה','גדלה פי 2'],c:1,
+  ex:'הזמן בין הלוחות t = L/v₀ קטן פי 2. ההסטה y = ½at², ו-a לא השתנתה, לכן y קטנה פי 2² = 4. בסימולציה: רשמו את ההסטה ב-v₀ = 10, ואז העבירו ל-20.',
+  try:()=>{showTab('2');$('mDef').click();$('pE').click();$('sv0').value=10;$('sV').value=50;$('sd').value=4;$('sL').value=10;run=null;upd2();}}
+];
+$('qlist').innerHTML=Q.map((q,i)=>`<div class="card q"><h3><span class="num">${i+1}</span>${q.txt}</h3>
+  ${q.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="btns" style="margin-top:8px"><button class="b main" data-chk="${i}">בדיקה</button><button class="b" data-try="${i}">🔬 נסו בסימולציה</button></div>
+  <div class="fb hide" id="fb${i}"></div></div>`).join('');
+document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.chk,q=Q[i],s=document.querySelector(`input[name=q${i}]:checked`),fb=$('fb'+i);
+  if(!s){fb.className='fb no';fb.textContent='בחרו תשובה קודם.';return;}
+  document.querySelectorAll(`input[name=q${i}]`).forEach(r=>{const l=r.parentNode;l.classList.remove('good','badc');
+    if(+r.value===q.c)l.classList.add('good');else if(r.checked)l.classList.add('badc');});
+  const ok=+s.value===q.c;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ נכון! ':'✘ לא נכון. ')+q.ex;});
+document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{Q[+b.dataset.try].try();window.scrollTo({top:0,behavior:'smooth'});});
+
+resize1();resize2();preset('two');upd2();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

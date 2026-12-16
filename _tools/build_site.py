@@ -28,10 +28,13 @@ TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on 
 }
 # kind: (section heading, tint bg, dark text, strong colour, open label)
 KINDS = [
+ ('path',    'מסלול לימוד',          '#FEF6D8', '#713F12', '#CA8A04', 'למסלול'),
  ('sim',     'סימולציות',            '#E6F1FB', '#0C447C', '#1D4ED8', 'הפעל סימולציה'),
  ('unit',    'יחידות לימוד',          '#E1F5EE', '#085041', '#0F6E56', 'פתח יחידה'),
  ('bagrut',  'פתרונות מלאים לבגרות', '#FCEBEB', '#791F1F', '#B91C1C', 'לפתרון המלא'),
  ('builder', 'בונה פתרון',           '#EEEDFE', '#3C3489', '#6D28D9', 'כנסו לבונה הפתרון'),
+ ('test',    'מבחנים בזמן',          '#FDECEC', '#7F1D1D', '#B91C1C', 'התחל מבחן'),
+ ('practice','תרגול עצמי',           '#FEF3C7', '#78350F', '#CA8A04', 'לתרגול'),
  ('pdf',     'סיכומים PDF',          '#FAEEDA', '#633806', '#B45309', 'פתח PDF'),
 ]
 K = {k[0]: k for k in KINDS}
@@ -47,6 +50,11 @@ META = {
  'work_energy_simulation.html': ('עבודה ואנרגיה', 'המרות אנרגיה קינטית ופוטנציאלית ועבודת כוחות לא משמרים.'),
  'momentum-conservation.html': ('שימור תנע בהתנגשויות', 'התנגשות אלסטית, לא אלסטית ופלסטית על מסילה ללא חיכוך.'),
  'gravity_simulation.html': ('מעבדת כבידה', 'חוקי קפלר, חוק הכבידה העולמי ואנרגיה של לוויין.'),
+ 'electrostatics_simulation.html': ('שדה, פוטנציאל ומטען בין לוחות', 'מזיזים מטענים, רואים קווי שדה ושווי פוטנציאל, ושולחים אלקטרון בין לוחות. עם 3 שאלות.'),
+ # learning path, test, practice
+ 'electrostatics_path.html': ('אלקטרוסטטיקה בחמישה שלבים', 'מבינים, משחקים, בודקים, פותרים יחד ולבד: כל החומרים לפי הסדר.'),
+ 'electrostatics_test.html': ('מבחן בזמן: שאלות מלכודת', '18 שאלות אמריקאיות ב-25 דקות, עם ציון והסבר לכל שאלה.'),
+ 'electrostatics_practice.html': ('תרגול עצמי באלקטרוסטטיקה', '19 תרגילים בשלוש רמות, עם בדיקת תשובה, רמזים ופתרון מלא.'),
  # study units
  'linear_motion.html': ('תנועה בקו ישר', 'יחידת לימוד בקינמטיקה, 5 יח"ל: נושאים, נוסחאות והדגמות.'),
  'newton_laws.html': ('כוחות וחוקי ניוטון', 'יחידת לימוד בדינמיקה, 5 יח"ל: נושאים, נוסחאות והדגמות.'),
@@ -55,12 +63,15 @@ META = {
  'electrostatics_field_potential.html': ('מטען, שדה ופוטנציאל', 'יחידת לימוד באלקטרוסטטיקה, 5 יח"ל: נושאים ונוסחאות.'),
  'current_circuits.html': ('זרם חשמלי ומעגלים', 'יחידת לימוד במעגלי זרם ישר, 5 יח"ל: נושאים ונוסחאות.'),
  # PDFs
+ '02_1_coulomb_field.pdf': ('מטען, חוק קולון ושדה חשמלי', 'סיכום שיעור 1 באלקטרוסטטיקה.'),
+ '02_2_potential_energy.pdf': ('פוטנציאל, אנרגיה ותנועת מטען', 'סיכום שיעור 2 באלקטרוסטטיקה.'),
  '01_0_uniform_motion.pdf': ('תנועה קצובה', 'סיכום שיעור בקובץ PDF.'),
  '01_2_vertical_motion.pdf': ('תנועה אנכית', 'סיכום שיעור בקובץ PDF.'),
  '01_3_projective_motion.pdf': ('זריקה אופקית ומשופעת', 'סיכום שיעור בקובץ PDF.'),
  '01_4_newton_laws.pdf': ('חוקי ניוטון', 'סיכום שיעור: שלושת חוקי ניוטון, כוח נורמלי וחיכוך.'),
  '01_7_circular_motion.pdf': ('תנועה מעגלית', 'סיכום שיעור בקובץ PDF.'),
  # builders
+ 'electrostatics_two_charges_builder.html': ('שני מטענים במשולש', 'שדה ופוטנציאל של שני מטענים וגרף V(x). מספרים חדשים בכל פעם. מומלץ להתחיל כאן.'),
  'kinematics_2014_q1.html': ('צניחה חופשית ומצנח', 'צניחה חופשית ופתיחת מצנח: מהירות סופית.'),
  'kinematics_2015_q1.html': ('שתי משאיות ומעקב GPS', 'מעקב GPS אחר שתי משאיות A ו-B לאורך קטע ישר.'),
  'kinematics_2018_q1.html': ('שלושה כדורים ממגדל', 'שלושה כדורים הנזרקים אנכית ממגדל.'),
@@ -110,6 +121,12 @@ esc = html.escape
 def kind_of(name, title):
     if name.endswith('.pdf'):
         return 'pdf'
+    if name.endswith('_path.html'):
+        return 'path'
+    if name.endswith('_test.html'):
+        return 'test'
+    if 'practice' in name:
+        return 'practice'
     if name in SIMS or 'simulation' in name:
         return 'sim'
     if 'בונה הפתרון' in title or 'builder' in name:
@@ -151,7 +168,8 @@ def pill(it):
         return 'בגרות %s · שאלה %s' % (it['year'], it['q'])
     if k == 'builder':
         return 'בונה פתרון' + (' · בגרות %s · שאלה %s' % (it['year'], it['q']) if it['year'] else '')
-    return {'sim': 'סימולציה', 'unit': 'יחידת לימוד', 'pdf': 'סיכום PDF'}[k]
+    return {'sim': 'סימולציה', 'unit': 'יחידת לימוד', 'pdf': 'סיכום PDF', 'path': 'מסלול לימוד',
+            'test': 'מבחן בזמן', 'practice': 'תרגול עצמי'}[k]
 
 
 def card(it, href, topic=''):
