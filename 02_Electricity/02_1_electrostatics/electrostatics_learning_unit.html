@@ -52,7 +52,12 @@ button.b:disabled{opacity:.35;cursor:default}
 .vid .t{padding:8px 12px;font-weight:700}
 .vid iframe{width:100%;aspect-ratio:16/9;border:0;display:block;min-height:0}
 .vid .soon{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:.95rem;background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 10px,#e2e8f0 10px,#e2e8f0 20px)}
-.vid a.go{display:flex;aspect-ratio:16/9;align-items:center;justify-content:center;font-size:2.4rem;text-decoration:none;background:#0f172a;color:#fff}
+.vid a.go{position:relative;display:flex;aspect-ratio:16/9;align-items:center;justify-content:center;font-size:2.4rem;text-decoration:none;background:#0f172a;color:#fff;overflow:hidden}
+.vid a.go img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vid a.go .play{position:relative;background:rgba(220,38,38,.92);border-radius:14px;padding:2px 18px;font-size:1.8rem}
+.vid .len{float:left;font-weight:500;color:var(--mute);font-size:.85rem}
+.vg{margin:18px 2px 8px;font-size:1.05rem}.vg:first-child{margin-top:0}
+.ext a.yt{color:#dc2626;font-weight:700}
 /* welcome */
 .welcome{max-width:820px;margin:0 auto;line-height:1.7}
 .welcome ol{padding-inline-start:22px}
@@ -81,15 +86,36 @@ button.b:disabled{opacity:.35;cursor:default}
 
 <script>
 'use strict';
-/* ===== סרטונים: הדביקו קישור (YouTube או אחר) בשדה url. סרטון בלי קישור מוצג כ"בקרוב". ===== */
+/* ===== סרטונים מהערוץ youtube.com/@IlyaVinokur. אפשר להוסיף או להחליף: g = קבוצה, title = שם, url = קישור, len = אורך. ===== */
 const VIDEOS = [
-  {title: 'מטען חשמלי ודרכי טעינה', url: ''},
-  {title: 'חוק קולון', url: ''},
-  {title: 'שדה חשמלי וקווי שדה', url: ''},
-  {title: 'שדה של לוח טעון ושל שני לוחות', url: ''},
-  {title: 'אנרגיה פוטנציאלית ופוטנציאל', url: ''},
-  {title: 'תנועת מטען בשדה אחיד', url: ''},
-  {title: 'מוליכים וחיבור כדורים', url: ''},
+  {g:'מושגי יסוד', title:'מטען חשמלי', url:'https://www.youtube.com/watch?v=lltX6SEE16I', len:'19:25'},
+  {g:'מושגי יסוד', title:'חוק קולון: חזרה קצרה ותרגיל', url:'https://www.youtube.com/watch?v=tj2cnK3padM', len:'37:22'},
+  {g:'מושגי יסוד', title:'חוק קולון ושדה חשמלי', url:'https://www.youtube.com/watch?v=Ca8ZpQv2uo8', len:'21:46'},
+  {g:'מושגי יסוד', title:'שדה חשמלי', url:'https://www.youtube.com/watch?v=EfjyV6cyym0', len:'19:13'},
+  {g:'מושגי יסוד', title:'שדה של לוח אינסופי', url:'https://www.youtube.com/watch?v=wnWAmA4OrCk', len:'8:31'},
+  {g:'מושגי יסוד', title:'שדה בין לוחות', url:'https://www.youtube.com/watch?v=q3ctyG2wi18', len:'3:25'},
+  {g:'מושגי יסוד', title:'הבנה של קווי שדה ופוטנציאל', url:'https://www.youtube.com/watch?v=PG6Yn6ivkuk', len:'31:31'},
+  {g:'מושגי יסוד', title:'פוטנציאל', url:'https://www.youtube.com/watch?v=TzJsD9gMBPY', len:'21:07'},
+  {g:'מושגי יסוד', title:'אנרגיה פוטנציאלית חשמלית', url:'https://www.youtube.com/watch?v=uCWDq_5EP8E', len:'32:26'},
+  {g:'מושגי יסוד', title:'אנרגיית מערכת מטענים', url:'https://www.youtube.com/watch?v=HkhbBKjtOhU', len:'8:13'},
+  {g:'מושגי יסוד', title:'משטחי שווה פוטנציאל', url:'https://www.youtube.com/watch?v=ra9DKSgA4sk', len:'10:16'},
+  {g:'מושגי יסוד', title:'תנועת חלקיק בין לוחות', url:'https://www.youtube.com/watch?v=WQ9LTY4oxGA', len:'58:58'},
+  {g:'תרגול וחזרה', title:'כוח ושדה: תרגילים פשוטים', url:'https://www.youtube.com/watch?v=Bha1lZkEnhc', len:'57:44'},
+  {g:'תרגול וחזרה', title:'תרגילי שדה, אנרגיה ופוטנציאל', url:'https://www.youtube.com/watch?v=7x-jSwZLgVg', len:'1:17:18'},
+  {g:'תרגול וחזרה', title:'משטחי שווי פוטנציאל: שיעור מלא', url:'https://www.youtube.com/watch?v=d2t_6mJRIlA', len:'55:58'},
+  {g:'תרגול וחזרה', title:'אלקטרוסטטיקה בשעה: חזרה מהירה', url:'https://www.youtube.com/watch?v=jp6DUTPUTnM', len:'42:51'},
+  {g:'תרגול וחזרה', title:'דגשים לבגרות 2026', url:'https://www.youtube.com/watch?v=aHGpZE9H0MA', len:'49:39'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 1991 שאלה 1', url:'https://www.youtube.com/watch?v=V6fVkHYqF0M', len:'1:03:35'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 1993 שאלה 1 (משושה)', url:'https://www.youtube.com/watch?v=3MsIM9Af9Gw', len:'30:03'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 1994', url:'https://www.youtube.com/watch?v=EJxs8o5kXb4', len:'32:15'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 1996 שאלה 1', url:'https://www.youtube.com/watch?v=23hpWN-k9H8', len:'15:17'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 1997 שאלה 1', url:'https://www.youtube.com/watch?v=0bT1EC5xECw', len:'19:21'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2005 שאלה 1', url:'https://www.youtube.com/watch?v=SDpDFXq86mU', len:'13:51'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2010', url:'https://www.youtube.com/watch?v=DqE55Q1D3NQ', len:'22:50'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2011 שאלה 1', url:'https://www.youtube.com/watch?v=ioT32hUBaLw', len:'17:57'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2020 שאלה 1', url:'https://www.youtube.com/watch?v=oJrWxs4kH-Q', len:'38:43'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2022 שאלה 1', url:'https://www.youtube.com/watch?v=eUS5cAzP_r0', len:'22:01'},
+  {g:'פתרונות שאלות בגרות', title:'בגרות 2023 שאלה 1', url:'https://www.youtube.com/watch?v=BSWwdO9yh2w', len:'32:41'},
 ];
 
 const STEPS = [
@@ -119,11 +145,11 @@ const STEPS = [
   desc:'31 תרגילים בשלוש רמות. פותרים במחברת, מקלידים תשובה ובודקים. יש רמזים ופתרון מלא. ההתקדמות נשמרת.',
   subs:[{l:'תרגילים',src:'electrostatics_practice.html'}]},
  {key:'bagrut',name:'בגרות',hint:'שאלות בגרות',c:'#0F172A',
-  desc:'שאלות בגרות אמיתיות עם בונה הפתרון. מומלץ לפי הסדר: מהקלה לקשה.',
-  subs:[{l:'2022 · מטען ולוח אינסופי',src:'electrostatics_2022_q1.html'},
+  desc:'שאלות בגרות אמיתיות עם בונה הפתרון. מומלץ לפי הסדר: מהקלה לקשה. ליד חלק מהשאלות יש קישור לפתרון בסרטון, ועוד פתרונות בגרות בסרטונים נמצאים בשלב 1, בלשונית "סרטונים".',
+  subs:[{l:'2022 · מטען ולוח אינסופי',src:'electrostatics_2022_q1.html',vid:'eUS5cAzP_r0'},
         {l:'2024 · שני מטענים על ציר y',src:'electrostatics_2024_q2.html'},
-        {l:'2023 · כדור מוליך',src:'electrostatics_2023_q1.html'},
-        {l:'1991 · מטענים וכדור במשולש',src:'electrostatics_1991_q1.html'},
+        {l:'2023 · כדור מוליך',src:'electrostatics_2023_q1.html',vid:'BSWwdO9yh2w'},
+        {l:'1991 · מטענים וכדור במשולש',src:'electrostatics_1991_q1.html',vid:'V6fVkHYqF0M'},
         {l:'2026 · שתי מעטפות כדוריות',src:'electrostatics_2026_q2.html'}]},
 ];
 
@@ -166,10 +192,11 @@ function go(i,sub){
   $('subs').innerHTML=s.subs.length>1?s.subs.map((x,j)=>`<button class="${j===sub?'on':''} ${i===5&&j===0?'first':''}" data-j="${j}">${x.l}</button>`).join(''):'';
   $('subs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(i,+b.dataset.j));
   const x=s.subs[sub];
-  if(x.videos){$('frame').innerHTML='<div class="pane"><div class="vids">'+VIDEOS.map(videoCard).join('')+'</div></div>';$('ext').innerHTML='';}
+  if(x.videos){const gs=[...new Set(VIDEOS.map(v=>v.g||''))];
+    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+VIDEOS.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
     $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
-    $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">פתיחה בחלון נפרד ↗</a>`;
+    $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">פתיחה בחלון נפרד ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ פתרון השאלה בסרטון</a>`:'');
     const f=$('frame').querySelector('iframe');
     f.onload=()=>{try{const d=f.contentDocument;if(!d)return;const sty=d.createElement('style');
       sty.textContent='a[href="index.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);}catch(e){}};
@@ -180,11 +207,13 @@ function go(i,sub){
 }
 
 function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null;}
+const CAN_EMBED=location.protocol==='https:'&&/github\.io$/.test(location.hostname);
 function videoCard(v){
   if(!v.url)return `<div class="vid"><div class="soon">🎬 סרטון בקרוב</div><div class="t">${v.title}</div></div>`;
-  const id=ytId(v.url);
-  if(id)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}</div></div>`;
-  return `<div class="vid"><a class="go" href="${v.url}" target="_blank" rel="noopener">▶</a><div class="t">${v.title}</div></div>`;
+  const id=ytId(v.url),len=v.len?`<span class="len">${v.len}</span>`:'';
+  if(id&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}${len}</div></div>`;
+  const img=id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:'';
+  return `<div class="vid"><a class="go" href="${v.url}" target="_blank" rel="noopener">${img}<span class="play">▶</span></a><div class="t">${v.title}${len}</div></div>`;
 }
 
 $('prev').onclick=()=>{if(cur>0)go(cur-1);};
