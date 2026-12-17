@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת התנועה ההרמונית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לתנועה הרמונית</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="harmonic_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+<div>נכונות: <span id="score">0 מתוך 10</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[
+{t:'מכפילים את המשרעת A של גוף על קפיץ אופקי (מ-5 cm ל-10 cm). מה קורה לזמן המחזור?',
+ tr:'לשונית "קפיץ אופקי". שחררו עם A = 0.05 m וחכו לזמן מחזור נמדד. אפסו, שנו ל-A = 0.10 m ושחררו שוב.',
+ o:['לא משתנה','גדל פי 2','גדל פי √2'],c:0,e:'<span class="eq">T = 2π√(m/k)</span> לא תלוי במשרעת. במשרעת כפולה הגוף עובר דרך כפולה, אבל גם המהירות שלו כפולה.'},
+{t:'מגדילים את המסה פי 4 (מ-0.5 kg ל-2 kg) ומשאירים את הקפיץ. מה קורה לזמן המחזור?',
+ tr:'קפיץ אופקי, k = 50 N/m. מדדו T עם m = 0.5 kg ואחר כך עם m = 2 kg.',
+ o:['גדל פי 2','גדל פי 4','קטן פי 2'],c:0,e:'<span class="eq">T ∝ √m</span>: מסה פי 4 נותנת T פי 2 (מ-0.63 s ל-1.26 s).'},
+{t:'איפה חץ הכוח השקול (האדום) הכי ארוך, ואיפה הוא נעלם?',
+ tr:'קפיץ אופקי, מצב איטי ×0.25. עקבו אחרי החץ האדום.',
+ o:['הכי ארוך בקצוות, נעלם ב-O','הכי ארוך ב-O, נעלם בקצוות','באותו אורך כל הזמן'],c:0,e:'<span class="eq">ΣF = −kx</span>: הכוח מרבי כש-|x| = A ואפס בנקודת שיווי המשקל. חץ המהירות (הסגול) מתנהג הפוך.'},
+{t:'הגוף נמצא מימין ל-O ונע ימינה (מתרחק). מה כיוון התאוצה?',
+ tr:'קפיץ אופקי, מצב איטי. עצרו ברגע שהגוף בין O ל-+A ונע ימינה, והסתכלו על החץ האדום.',
+ o:['שמאלה, לעבר O: הגוף מאט','ימינה, עם התנועה','אין תאוצה, כי הגוף עוד לא בקצה'],c:0,e:'כיוון התאוצה נקבע רק לפי המקום: תמיד לעבר O. כשהגוף מתרחק מ-O המהירות והתאוצה הפוכות, והוא מאט.'},
+{t:'בגרפים x(t), v(t) ו-a(t): כשהמקום בשיא החיובי, מה המהירות ומה התאוצה?',
+ tr:'עצרו את הסימולציה בשיא של העקומה הכחולה והסתכלו על העקומות הסגולה והאדומה באותו רגע.',
+ o:['v = 0, והתאוצה מרבית ושלילית','v מרבית, והתאוצה אפס','שתיהן אפס'],c:0,e:'<span class="eq">a = −ω²x</span>: גרף התאוצה הוא תמונת ראי של גרף המקום. גרף המהירות מוזז ברבע מחזור.'},
+{t:'בוחרים "a כפונקציה של x". איזה גרף מתקבל?',
+ tr:'סמנו "a כפונקציה של x" ושחררו.',
+ o:['קו ישר דרך הראשית עם שיפוע שלילי','פרבולה','מעגל'],c:0,e:'<span class="eq">a = −ω²x</span>: קו ישר עם שיפוע <span class="eq">−ω²</span>. זה סימן ההיכר של תה"פ.'},
+{t:'בקפיץ האנכי, מה כוח הקפיץ כשהמשקולת עוברת דרך נקודת שיווי המשקל O?',
+ tr:'לשונית "קפיץ אנכי", הפעילו "כוחות". עצרו כשהמשקולת על הקו הירוק והשוו את החץ הכחול לחץ של mg.',
+ o:['שווה ל-mg (ולא אפס)','אפס, כי זו נקודת שיווי משקל','גדול מ-mg'],c:0,e:'ב-O הקפיץ מתוח ב-<span class="eq">Δℓ = mg/k</span>, ולכן כוח הקפיץ <span class="eq">kΔℓ = mg</span>. הכוח <b>השקול</b> הוא שאפס.'},
+{t:'מעבירים את הקפיץ האנכי לירח (g = 1.6). מה קורה לזמן המחזור ולנקודת שיווי המשקל?',
+ tr:'קפיץ אנכי: מדדו T על כדור הארץ, ואז בחרו "הירח" ומדדו שוב. שימו לב גם ל-Δℓ בטבלה.',
+ o:['T לא משתנה; הקפיץ מתארך פחות (Δℓ קטן)','T גדל; Δℓ לא משתנה','שניהם לא משתנים'],c:0,e:'<span class="eq">T = 2π√(m/k)</span> לא תלוי ב-g. רק מקום שיווי המשקל זז: <span class="eq">Δℓ = mg/k</span>.'},
+{t:'מטוטלת באורך 1 m. מה קורה ל-T כשמגדילים את המסה פי 4?',
+ tr:'לשונית "מטוטלת". מדדו T עם m = 0.5 kg ואז עם m = 2 kg.',
+ o:['לא משתנה','גדל פי 2','קטן פי 2'],c:0,e:'<span class="eq">T = 2π√(L/g)</span>: המסה לא מופיעה בנוסחה.'},
+{t:'מגדילים את זווית ההתחלה של המטוטלת מ-5° ל-60°. מה רואים בזמן המחזור הנמדד?',
+ tr:'מטוטלת, L = 1 m. מדדו את T עם θ₀ = 5° ואז עם θ₀ = 60°, והשוו לשורה "לפי הנוסחה".',
+ o:['ב-60° T הנמדד גדול מהנוסחה בכ-7%; הנוסחה נכונה רק בזוויות קטנות','T זהה בשתי הזוויות','ב-60° T קטן מהנוסחה'],c:0,e:'הנוסחה מתבססת על <span class="eq">sinθ ≈ θ</span>, שנכון רק בזוויות קטנות. בזוויות גדולות הכוח המחזיר קטן מ-<span class="eq">mgθ</span>, והתנודה איטית יותר.'},
+];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>
