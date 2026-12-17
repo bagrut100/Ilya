@@ -58,8 +58,6 @@ button.b:disabled{opacity:.35;cursor:default}
 .vid .len{float:left;font-weight:500;color:var(--mute);font-size:.85rem}
 .vg{margin:18px 2px 8px;font-size:1.05rem}.vg:first-child{margin-top:0}
 .ext a.yt{color:#dc2626;font-weight:700}
-.vids.tt{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-.vids.tt .vid iframe,.vids.tt .vid a.go{aspect-ratio:9/16}
 /* welcome */
 .welcome{max-width:820px;margin:0 auto;line-height:1.7}
 .welcome ol{padding-inline-start:22px}
@@ -254,7 +252,7 @@ function go(i,sub){
   $('subs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(i,+b.dataset.j));
   const x=s.subs[sub];
   if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
-    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids'+(x.videos==='tt'?' tt':'')+'">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
+    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
     $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
     $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">פתיחה בחלון נפרד ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ פתרון השאלה בסרטון</a>`:'');
@@ -271,8 +269,6 @@ function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})
 const CAN_EMBED=location.protocol==='https:'&&/github\.io$/.test(location.hostname);
 function videoCard(v){
   if(!v.url)return `<div class="vid"><div class="soon">🎬 סרטון בקרוב</div><div class="t">${v.title}</div></div>`;
-  const tt=v.url.match(/tiktok\.com\/[^?]*\/video\/(\d+)/);
-  if(tt&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.tiktok.com/player/v1/${tt[1]}?description=0&music_info=0&rel=0" title="${v.title}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe><div class="t"><a href="${v.url}" target="_blank" rel="noopener">${v.title} ↗</a></div></div>`;
   const id=ytId(v.url),len=v.len?`<span class="len">${v.len}</span>`:'';
   if(id&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}${len}</div></div>`;
   const img=id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:'';
