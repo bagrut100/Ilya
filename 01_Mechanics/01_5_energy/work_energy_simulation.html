@@ -1030,10 +1030,95 @@ if (typeof module !== 'undefined') module.exports = Phys;
   setTab(start);
   window.addEventListener('resize', function () { if (G.tab !== 'work') fitView(); });
   window.addEventListener('load', function () { lastUi = 0; ['eq', 'weq'].forEach(function (id) { Array.prototype.forEach.call($(id).children, function (c) { c._tex = null; }); }); if (G.tab === 'work') updateWorkEq(); });
+  window.__goPreset = function (t, i) { setTab(t); var s = $('preset'); s.value = String(i); s.dispatchEvent(new Event('change')); };
   window.__sim = function () { return { sim: sim, track: track, P: cur(), G: G, Wk: Wk, workCalc: workCalc }; };
   requestAnimationFrame(frame);
 })();
 
+</script>
+<!-- ============ QUESTIONS (יחידת לימוד) ============ -->
+<style>
+.sqwrap{max-width:1450px;margin:0 auto;padding:0 12px 40px;font-family:Heebo,system-ui,sans-serif}
+.sqwrap>h2{font-size:20px;margin:18px 4px 4px}
+.sqwrap>p{margin:0 4px 12px;color:#5b6478}
+.sqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sq{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:12px 14px}
+.sq h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+.sq .sqn{display:inline-block;background:#1D4ED8;color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.sqo{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid #e3e6ee;border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4;font-size:15px}
+.sqo input{margin-top:4px}
+.sqo.good{background:#dcfce7;border-color:#86efac}
+.sqo.badc{background:#fee2e2;border-color:#fca5a5}
+.sqb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sqb button{border:1px solid #e3e6ee;background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+.sqb button.m{background:#1d2433;color:#fff;border-color:#1d2433}
+.sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
+.sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
+.sq .eq{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;background:#f3f5fa;padding:0 4px;border-radius:5px}
+</style>
+<section class="sqwrap" dir="rtl">
+  <h2>שאלות לסימולציה</h2>
+  <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה": הסימולציה תיפתח בלשונית המתאימה עם הנתונים של השאלה. לחצו ▶ והסתכלו על עמודות האנרגיה.</p>
+  <div class="sqgrid" id="sqlist"></div>
+</section>
+<script>
+function renderSQ(Q){
+  const el=document.getElementById('sqlist');
+  el.innerHTML=Q.map((q,i)=>`<div class="sq"><h3><span class="sqn">${i+1}</span>${q.txt}</h3>
+  ${q.o.map((o,j)=>`<label class="sqo"><input type="radio" name="sq${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="sqb"><button class="m" data-sqc="${i}">בדיקה</button><button data-sqt="${i}">🔬 נסו בסימולציה</button></div>
+  <div class="sqfb h" id="sqfb${i}"></div></div>`).join('');
+  el.querySelectorAll('[data-sqc]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.sqc,q=Q[i],s=el.querySelector(`input[name=sq${i}]:checked`),fb=document.getElementById('sqfb'+i);
+    if(!s){fb.className='sqfb no';fb.textContent='בחרו תשובה קודם.';return;}
+    el.querySelectorAll(`input[name=sq${i}]`).forEach(r=>{const l=r.parentNode;l.classList.remove('good','badc');
+      if(+r.value===q.c)l.classList.add('good');else if(r.checked)l.classList.add('badc');});
+    const ok=+s.value===q.c;fb.className='sqfb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ נכון! ':'✘ לא נכון. ')+q.ex;});
+  el.querySelectorAll('[data-sqt]').forEach(b=>b.onclick=()=>{Q[+b.dataset.sqt].go();window.scrollTo({top:0,behavior:'smooth'});});
+}
+const SQ=[
+ {txt:`כוח <span class='eq'>F = 10 N</span> ניצב לכיוון התנועה, והגוף עובר <span class='eq'>5 m</span>. מהי עבודת הכוח?`,
+  o:[`50 J`,`25 J`,`0`,`−50 J`],c:2,
+  ex:`<span class='eq'>W = F·d·cos90° = 0</span>. כוח ניצב לתנועה (כמו הכוח הנורמלי או המתיחות בתנועה מעגלית) לא משנה את האנרגיה הקינטית.`,
+  go:()=>__goPreset('work',1)},
+ {txt:`כוח <span class='eq'>8 N</span> פועל נגד כיוון התנועה לאורך <span class='eq'>3 m</span>. מה סימן העבודה ומה משמעותו?`,
+  o:[`חיובית: הכוח מוסיף אנרגיה`,`שלילית: הכוח לוקח אנרגיה מהגוף`,`אפס: הכוח והתנועה מתקזזים`,`תלוי במסת הגוף`],c:1,
+  ex:`<span class='eq'>W = 8·3·cos180° = −24 J</span>. עבודה שלילית מקטינה את האנרגיה הקינטית (כך פועל החיכוך).`,
+  go:()=>__goPreset('work',2)},
+ {txt:`גוף מחליק ממנוחה מגובה <span class='eq'>5 m</span> על מישור חלק. אם נגדיל את זווית המישור (אותו גובה), מהירותו בתחתית:`,
+  o:[`תגדל`,`תקטן`,`לא תשתנה`,`תלויה במסה`],c:2,
+  ex:`בלי חיכוך <span class='eq'>mgh = ½mv²</span> ⇒ <span class='eq'>v = √(2gh) = 10 m/s</span> בכל זווית ולכל מסה. רק הזמן משתנה. בסימולציה: שנו את הזווית והשוו.`,
+  go:()=>__goPreset('incline',0)},
+ {txt:`גוף <span class='eq'>1 kg</span> מחליק מגובה <span class='eq'>2 m</span> ופוגע בקפיץ <span class='eq'>k = 400 N/m</span>. אם נחליף את הקפיץ לקפיץ קשיח פי 4, הכיווץ המרבי:`,
+  o:[`יקטן פי 4`,`יקטן פי 2`,`יגדל פי 2`,`לא ישתנה`],c:1,
+  ex:`<span class='eq'>mgh = ½kx²</span> ⇒ <span class='eq'>x ∝ 1/√k</span>. פי 4 ב-k נותן חצי מהכיווץ: מ-0.316 m ל-0.158 m.`,
+  go:()=>__goPreset('incline',3)},
+ {txt:`גוף מחליק מגובה <span class='eq'>5 m</span> למשטח אופקי מחוספס עם <span class='eq'>μ = 0.5</span>. אם נכפיל את מסת הגוף, המרחק עד לעצירה:`,
+  o:[`יוכפל`,`יקטן פי 2`,`לא ישתנה (10 m)`,`יגדל פי 4`],c:2,
+  ex:`<span class='eq'>mgh = μmg·d</span> ⇒ <span class='eq'>d = h/μ = 10 m</span>. המסה מצטמצמת. בסימולציה: שנו את המסה וראו שהגוף נעצר באותו מקום.`,
+  go:()=>__goPreset('incline',4)},
+ {txt:`מהו הגובה המינימלי שממנו יש לשחרר קרונית כדי שתשלים לולאה חלקה ברדיוס <span class='eq'>R</span>?`,
+  o:[`2R`,`2.5R`,`3R`,`R`],c:1,
+  ex:`בשיא הלולאה (גובה 2R) הכוח הנורמלי לפחות אפס: <span class='eq'>mg = mv²/R</span> ⇒ <span class='eq'>v² = gR</span>. שימור אנרגיה: <span class='eq'>mgH = mg·2R + ½mgR</span> ⇒ <span class='eq'>H = 2.5R</span>.`,
+  go:()=>__goPreset('coaster',0)},
+ {txt:`קרונית משוחררת מגובה <span class='eq'>H = 2.4R</span> (קצת פחות מהמינימום). מה יקרה?`,
+  o:[`תשלים את הלולאה לאט`,`תיעצר בשיא ותיפול אנכית`,`תתנתק מהמסילה לפני השיא ותנוע במסלול זריקה`,`תחזור אחורה בדיוק מהשיא`],c:2,
+  ex:`הגובה מספיק כדי לעלות מעל R אבל לא מספיק לשמור על <span class='eq'>N ≥ 0</span> עד השיא. הקרונית מתנתקת כש-N = 0 (כאן בגובה ≈ 3.87 m) כשיש לה עדיין מהירות, ונעה כגוף בזריקה.`,
+  go:()=>__goPreset('coaster',1)},
+ {txt:`קרונית משוחררת מגובה <span class='eq'>5 m</span> על מסילה חלקה. היא עוברת גבעה בגובה <span class='eq'>3.5 m</span>, ואחריה גבעה בגובה <span class='eq'>5.5 m</span>. מה יקרה בגבעה השנייה?`,
+  o:[`תעבור את הגבעה לאט`,`תגיע בדיוק לגובה 5 m ותחזור`,`תגיע ל-5.5 m ותיעצר`,`תיעצר בתחתית`],c:1,
+  ex:`בלי חיכוך האנרגיה המכנית נשמרת: הקרונית יכולה לעלות רק עד הגובה ההתחלתי. היא מתנודדת בין שני גבהים של 5 m.`,
+  go:()=>__goPreset('coaster',3)},
+ {txt:`קרונית מתנודדת בעמק שבתחתיתו רצועה מחוספסת. מה קורה לאנרגיה המכנית בכל מעבר ברצועה?`,
+  o:[`נשמרת`,`קטנה בשיעור העבודה של החיכוך, והופכת לחום Q`,`גדלה`,`הופכת כולה לחום במעבר הראשון`],c:1,
+  ex:`<span class='eq'>E₂ = E₁ + W_f</span>, ו-<span class='eq'>W_f = −μmg·d</span> בכל מעבר. בסימולציה עמודת Q גדלה בכל מעבר והגובה המרבי יורד.`,
+  go:()=>__goPreset('coaster',4)},
+ {txt:`גוף <span class='eq'>0.5 kg</span> נדחף על ידי קפיץ שכווץ <span class='eq'>0.1 m</span> ומקבל <span class='eq'>2 m/s</span>. אם נכווץ את הקפיץ פי 2, המהירות:`,
+  o:[`תוכפל`,`תגדל פי 4`,`תגדל פי √2`,`לא תשתנה`],c:0,
+  ex:`<span class='eq'>½kx² = ½mv²</span> ⇒ <span class='eq'>v = x·√(k/m)</span>, כלומר v יחסי ל-x. כיווץ כפול: <span class='eq'>4 m/s</span> (והאנרגיה פי 4).`,
+  go:()=>__goPreset('free',1)}
+];
+renderSQ(SQ);
 </script>
 </body>
 </html>
