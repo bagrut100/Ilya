@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות לסימולציה של תנועה מעגלית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לתנועה מעגלית</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="circular_motion_dynamics.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+<div>נכונות: <span id="score">0 מתוך 8</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[
+{t:'מגדילים את המהירות הזוויתית ω פי 2 (באותו רדיוס). פי כמה גדלה התאוצה הרדיאלית?',
+ tr:'לשונית "סיבוב על דיסק". שימו R = 1 m ו-ω = 2 rad/s, רשמו את a<sub>R</sub>, ואז ω = 4 rad/s.',
+ o:['פי 4','פי 2','לא משתנה'],c:0,e:'<span class="eq">a = ω²R</span>: ω בריבוע, ולכן פי 4 (מ-4 ל-16 m/s²).'},
+{t:'על הדיסק, מה כיוון כוח החיכוך על הגוף כשהוא לא מחליק?',
+ tr:'לשונית "סיבוב על דיסק". הסתכלו על החץ הכתום של החיכוך בכמה נקודות במעגל.',
+ o:['אל מרכז הדיסק','בכיוון המהירות','החוצה מהמרכז'],c:0,e:'החיכוך הוא הכוח האופקי היחיד, והוא ממלא את תפקיד הכוח הצנטריפטלי: אל המרכז.'},
+{t:'על הדיסק, מגדילים לאט את ω. מה קובע מתי הגוף מתחיל להחליק?',
+ tr:'לשונית "סיבוב על דיסק". שנו את μ ואת R ומצאו את ה-ω שבו הגוף מחליק. נסו גם מסות שונות.',
+ o:['μ ו-R בלבד, המסה לא משנה','רק המסה','רק R'],c:0,e:'<span class="eq">μmg = mω²R</span> ⇒ <span class="eq">ω<sub>max</sub> = √(μg/R)</span>. המסה מצטמצמת.'},
+{t:'במטוטלת חרוטית מגדילים את ω. מה קורה לזווית α של החוט מהאנך?',
+ tr:'לשונית "מטוטלת חרוטית", מצב "מהירות זוויתית ω". הגדילו את ω ועקבו אחרי α.',
+ o:['α גדלה, אבל לעולם לא מגיעה ל-90°','α קטנה','α לא משתנה'],c:0,e:'<span class="eq">cosα = g/(ω²L)</span>: ω גדלה ⇒ cosα קטן ⇒ α גדלה. החוט לא נהיה אופקי, כי צריך רכיב אנכי שיאזן את mg.'},
+{t:'במטוטלת חרוטית משנים רק את המסה. מה קורה לזווית α ולמתיחות T?',
+ tr:'לשונית "מטוטלת חרוטית", מצב "זווית α". שנו את המסה בלבד.',
+ o:['α לא משתנה, T גדלה ביחס ישר למסה','α גדלה, T לא משתנה','שתיהן לא משתנות'],c:0,e:'<span class="eq">tanα = ω²R/g</span> לא תלוי במסה. <span class="eq">T = mg/cosα</span> יחסי למסה.'},
+{t:'בכביש מוגבה בלי חיכוך, מה הכיוון של הכוח השקול על המכונית?',
+ tr:'לשונית "כביש מוגבה", בלי "עם חיכוך". הסתכלו על החץ השחור ΣF.',
+ o:['אופקי, אל מרכז המעגל','לאורך המדרון, למטה','מאונך לכביש'],c:0,e:'המעגל אופקי, ולכן התאוצה והכוח השקול אופקיים. השקול של N ו-mg הוא הכוח הצנטריפטלי.'},
+{t:'בכביש מוגבה עם חיכוך, מקטינים את המהירות מתחת למהירות המתוכננת. לאן פונה החיכוך?',
+ tr:'לשונית "כביש מוגבה", סמנו "עם חיכוך". שנו את v ועקבו אחרי חץ החיכוך.',
+ o:['במעלה המדרון','במורד המדרון','החיכוך מתאפס'],c:0,e:'במהירות נמוכה הרכיב האופקי של N גדול מהנדרש, והחיכוך פועל במעלה המדרון כדי להקטין את השקול.'},
+{t:'במעגל אנכי בתוך מסילה, מאיזה גובה שחרור מזערי הגוף משלים את הלולאה?',
+ tr:'לשונית "מעגל אנכי", מצב "בתוך מסילה". נסו את הכפתורים h = 2R, h = 2.5R, h = 3R.',
+ o:['h = 2.5R','h = 2R','h = R'],c:0,e:'בשיא צריך <span class="eq">v ≥ √(gR)</span>. משימור אנרגיה: <span class="eq">mgh = mg·2R + ½m·gR</span> ⇒ <span class="eq">h = 2.5R</span>.'}
+];
+const box=document.getElementById('qs');let good=0;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>
