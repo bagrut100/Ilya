@@ -55,6 +55,8 @@ button.b:disabled{opacity:.35;cursor:default}
 .vid a.go{position:relative;display:flex;aspect-ratio:16/9;align-items:center;justify-content:center;font-size:2.4rem;text-decoration:none;background:#0f172a;color:#fff;overflow:hidden}
 .vid a.go img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vid a.go .play{position:relative;background:rgba(220,38,38,.92);border-radius:14px;padding:2px 18px;font-size:1.8rem}
+.vids:has(.vid.tt){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.vid.tt a.go{aspect-ratio:9/16}
 .vid .len{float:left;font-weight:500;color:var(--mute);font-size:.85rem}
 .vg{margin:18px 2px 8px;font-size:1.05rem}.vg:first-child{margin-top:0}
 .ext a.yt{color:#dc2626;font-weight:700}
@@ -252,6 +254,8 @@ function go(i,sub){
 function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null;}
 const CAN_EMBED=location.protocol==='https:'&&/github\.io$/.test(location.hostname);
 function videoCard(v){
+  const tt=(v.url||'').match(/tiktok\.com\/.*\/(?:video|photo)\/(\d+)/);
+  if(tt)return `<div class="vid tt"><a class="go" href="${v.url}" target="_blank" rel="noopener"><img src="../../thumbs/${tt[1]}.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="play">▶</span></a><div class="t">${v.title}${v.len?`<span class="len">${v.len}</span>`:''}</div></div>`;
   if(!v.url)return `<div class="vid"><div class="soon">🎬 סרטון בקרוב</div><div class="t">${v.title}</div></div>`;
   const id=ytId(v.url),len=v.len?`<span class="len">${v.len}</span>`:'';
   if(id&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}${len}</div></div>`;
