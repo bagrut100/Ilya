@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות לסימולציה של שימור תנע</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לתנע</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="momentum-conservation.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+<div>נכונות: <span id="score">0 מתוך 8</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[
+{t:'שני גופים במסות שוות מתנגשים התנגשות אלסטית, וגוף 2 במנוחה. מה קורה אחרי ההתנגשות?',
+ tr:'לשונית "התנגשות אלסטית לחלוטין", מצב מוכן "מסות שוות, גוף 2 במנוחה". הפעילו והסתכלו על גרף המהירות.',
+ o:['גוף 1 נעצר וגוף 2 ממשיך במהירות של גוף 1','שני הגופים נעים יחד בחצי מהמהירות','גוף 1 חוזר אחורה במהירות ההתחלתית'],c:0,e:'במסות שוות באלסטית הגופים <b>מחליפים מהירויות</b>: <span class="eq">u₁ = 0</span>, <span class="eq">u₂ = v₁</span>.'},
+{t:'גוף קל פוגע אלסטית בגוף כבד מאוד שעומד. מה קורה לגוף הקל?',
+ tr:'מצב מוכן "גוף קל פוגע בגוף כבד". השוו את המהירות של גוף 1 לפני ואחרי.',
+ o:['חוזר אחורה כמעט באותה מהירות','נעצר','ממשיך קדימה לאט'],c:0,e:'<span class="eq">u₁ = v₁(m₁ − m₂)/(m₁ + m₂)</span>. כש-m₂ ≫ m₁ מקבלים <span class="eq">u₁ ≈ −v₁</span>, כמו כדור שקופץ מקיר.'},
+{t:'גוף כבד פוגע אלסטית בגוף קל שעומד. מה המהירות של הגוף הקל אחרי ההתנגשות?',
+ tr:'מצב מוכן "גוף כבד פוגע בגוף קל". השוו את u₂ ל-v₁.',
+ o:['כמעט פי 2 מ-v₁','שווה ל-v₁','קטנה מ-v₁'],c:0,e:'<span class="eq">u₂ = 2m₁v₁/(m₁ + m₂)</span>. כש-m₁ ≫ m₂ מקבלים <span class="eq">u₂ ≈ 2v₁</span>.'},
+{t:'בגרף הכוחות בזמן ההתנגשות, איך נראים הכוח על גוף 1 והכוח על גוף 2?',
+ tr:'בחרו מצב כלשהו עם מסות שונות, לחצו "זום על ההתנגשות" והסתכלו על גרף הכוח.',
+ o:['תמונת ראי: שווים בגודלם והפוכים בכיוונם בכל רגע','הכוח על הגוף הקל גדול יותר','הכוח על הגוף הכבד גדול יותר'],c:0,e:'החוק השלישי של ניוטון: <span class="eq">F₁₂ = −F₂₁</span> בכל רגע, בלי קשר למסות. לכן גם המתקפים שווים והפוכים.'},
+{t:'בהתנגשות פלסטית לחלוטין, מה קורה לתנע הכולל ולאנרגיה הקינטית הכוללת?',
+ tr:'לשונית "התנגשות פלסטית לחלוטין". הסתכלו על גרפי התנע והאנרגיה הכוללים לפני ואחרי.',
+ o:['התנע נשמר, האנרגיה הקינטית קטנה','שניהם נשמרים','שניהם קטנים'],c:0,e:'התנע נשמר כי אין כוח חיצוני אופקי. אנרגיה קינטית הופכת לחום ולעיוות, וההפסד מרבי כשהגופים נצמדים.'},
+{t:'שני גופים נעים זה לקראת זה עם תנע כולל אפס, ונצמדים. מה המהירות המשותפת?',
+ tr:'לשונית "התנגשות פלסטית לחלוטין". שימו m₁ = 1, v₁ = 3, m₂ = 3, v₂ = −1 והפעילו.',
+ o:['אפס: הגופים נעצרים','1 m/s','2 m/s'],c:0,e:'<span class="eq">P = 1·3 + 3·(−1) = 0</span> ⇒ <span class="eq">u = 0</span>. כל האנרגיה הקינטית (6 J) הופכת לחום.'},
+{t:'קליע חודר לגוש עץ. מה קורה לחלק האנרגיה שאבדה כשמגדילים את מסת הגוש?',
+ tr:'לשונית "קליע חודר גוש עץ". השוו את המצבים המוכנים "קליע חודר גוש כבד" ו"קליע חודר גוש קל" (אם הקליע נתקע).',
+ o:['החלק שאבד גדל','החלק שאבד קטן','לא משתנה'],c:0,e:'כשהקליע נתקע: <span class="eq">E<sub>אחרי</sub>/E<sub>לפני</sub> = m/(m + M)</span>. גוש כבד יותר ⇒ נשאר פחות אנרגיה קינטית, ואבד חלק גדול יותר.'},
+{t:'גוף מהיר משיג גוף איטי ופוגע בו. האם יכול להיות שאחרי התנגשות אלסטית הגוף הראשון נע מהר יותר מהשני?',
+ tr:'מצב מוכן "גוף מהיר משיג גוף איטי". השוו את u₁ ו-u₂ אחרי ההתנגשות.',
+ o:['לא: אחרי התנגשות הגוף השני תמיד נע מהר יותר או באותה מהירות','כן, אם הראשון כבד','כן, תמיד'],c:0,e:'אחרי ההתנגשות הגופים מתרחקים, ולכן <span class="eq">u₂ ≥ u₁</span>. באלסטית המהירות היחסית מתהפכת: <span class="eq">u₂ − u₁ = v₁ − v₂</span>.'}
+];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>
