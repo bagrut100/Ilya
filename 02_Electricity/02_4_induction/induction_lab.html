@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: השראה אלקטרומגנטית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#4F46E5;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #c7d2fe;background:#fff;color:#3730a3;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#eef2ff;font-weight:800;color:#3730a3;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: השראה אלקטרומגנטית</h1><a href="index.html">← חזרה להשראה</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a" class="on">מוט על מסילות</button>
+ <button data-m="b">מסגרת נכנסת לאזור שדה</button>
+ <button data-m="c">שדה משתנה בזמן</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="420"></canvas>
+ <div class="lg" id="lg"></div>
+ <canvas id="gr" width="640" height="330"></canvas>
+ <div class="btns">
+  <button class="pri" id="go">▶ הפעלה</button>
+  <button id="pause">⏸ עצירה</button>
+  <button id="stepb">צעד אחד</button>
+  <button id="reset">↺ איפוס</button>
+  <button id="slow">איטי ×0.25</button>
+ </div>
+ <div class="chks">
+  <label><input type="checkbox" id="showI" checked> חצי זרם</label>
+  <label><input type="checkbox" id="showF" checked> חצי כוח</label>
+  <label><input type="checkbox" id="showV" checked> חץ מהירות</label>
+  <label><input type="checkbox" id="showInd" checked> השדה המושרה</label>
+  <label><input type="checkbox" id="full"> הגרף המלא מראש</label>
+ </div>
+ <div class="ctl" id="ctl"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table>
+ <div class="note">שומרים מדידה, משנים גודל אחד בלבד, שומרים שוב ומשווים.</div>
+</div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const G10=10;
+// ---------- parameters ----------
+const DEF={
+ a:{drive:'v',B:1,dir:-1,L:0.5,R:1,v:2,away:1,m:0.05,F:0.5,v0:4},
+ b:{a:20,h:10,D:40,v:0.5,B:0.5,dir:1,R:0.5},
+ c:{pre:'up',B0:200,Tu:1,dir:1,shape:'circle',s:10,N:1,R:1}
+};
+const P=JSON.parse(JSON.stringify(DEF));
+const NUM=['dir','away'];
+let mode='a',run=false,t=0,speed=1,lastT=0,TEND=1,TS=1,saved=[],SM=null,ACC={t:0,Q:0};
+const R=(k,lab,mn,mx,st,u,show)=>({t:'r',k,lab,mn,mx,st,u,show});
+const S=(k,lab,opts,show)=>({t:'s',k,lab,opts,show});
+const dirOpts=[[-1,'⊗ לתוך הדף'],[1,'⊙ מתוך הדף']];
+const driveOpts=[['v','מהירות קבועה'],['F','כוח קבוע F (מתחיל ממנוחה)'],['push','דחיפה אחת (מהירות התחלתית)'],['fall','נפילה (מסילות אנכיות)']];
+const PRE={
+ up:['עלייה ואחר כך קבוע',[[0,0],[1,0],[2,1],[4,1]]],
+ down:['קבוע ואחר כך ירידה',[[0,1],[1,1],[2,0],[4,0]]],
+ trap:['עלייה, קבוע, ירידה איטית',[[0,0],[1,1],[2,1],[4,0],[5,0]]],
+ rev:['היפוך כיוון השדה',[[0,1],[1,1],[3,-1],[4,-1]]],
+ sin:['סינוס (זמן מחזור 2Δt)',null],
+ cst:['שדה קבוע',[[0,1],[4,1]]]
+};
+const CTL={
+ a:[S('drive','איך המוט נע',driveOpts),R('B','שדה מגנטי B',0.1,2,0.1,'T'),S('dir','כיוון השדה',dirOpts),
+  R('L','אורך המוט L',0.1,1,0.05,'m'),R('R','התנגדות R',0.5,10,0.5,'Ω'),
+  R('v','מהירות v',0.5,10,0.5,'m/s',p=>p.drive==='v'),S('away','כיוון התנועה',[[1,'מתרחק מהנגד'],[-1,'מתקרב לנגד']],p=>p.drive==='v'),
+  R('m','מסת המוט m',0.01,0.5,0.01,'kg',p=>p.drive!=='v'),R('F','כוח חיצוני F',0.1,5,0.1,'N',p=>p.drive==='F'),
+  R('v0','מהירות התחלתית v₀',0.5,10,0.5,'m/s',p=>p.drive==='push')],
+ b:[R('a','אורך המסגרת a (בכיוון התנועה)',5,40,1,'cm'),R('h','רוחב המסגרת h',5,40,1,'cm'),R('D','רוחב אזור השדה D',10,80,1,'cm'),
+  R('v','מהירות v',0.1,2,0.1,'m/s'),R('B','שדה מגנטי B',0.1,2,0.1,'T'),S('dir','כיוון השדה',dirOpts),R('R','התנגדות המסגרת R',0.1,10,0.1,'Ω')],
+ c:[S('pre','גרף השדה B(t)',Object.keys(PRE).map(k=>[k,PRE[k][0]])),R('B0','שדה מרבי B₀',10,1000,10,'mT'),R('Tu','יחידת זמן Δt',0.2,5,0.1,'s'),
+  S('dir','כיוון השדה (כש-B > 0)',dirOpts),S('shape','צורת הלולאה',[['circle','עיגול'],['square','ריבוע']]),
+  R('s','רדיוס / צלע',2,20,1,'cm'),R('N','מספר כריכות N',1,100,1,''),R('R','התנגדות R',0.1,10,0.1,'Ω')]
+};
+const HINT={
+ a:'מוט מוליך מחליק בלי חיכוך על שתי מסילות מוליכות, והנגד R סוגר את המעגל. כשהמוט נע, שטח המעגל והשטף דרכו משתנים, ונוצר כא"מ ε = BLv. הזרם במוט יוצר עליו כוח מגנטי F = BIL שתמיד מתנגד לתנועה (חוק לנץ). בחרו איך מניעים את המוט: במהירות קבועה, בכוח קבוע, בדחיפה אחת או בנפילה במסילות אנכיות. בגרפים מוצגים גדלים (בלי סימן).',
+ b:'מסגרת מלבנית נעה ימינה במהירות קבועה ועוברת דרך אזור עם שדה מגנטי אחיד (האזור הכחול). כא"מ נוצר רק כשהשטף דרך המסגרת משתנה: בזמן הכניסה ובזמן היציאה. הסימנים בגרפים: Φ חיובי = שדה ⊙ מתוך הדף; ε ו-I חיוביים = זרם נגד כיוון השעון.',
+ c:'לולאה מוליכה נמצאת במקום קבוע, והשדה המגנטי דרכה משתנה עם הזמן לפי הגרף שבוחרים. הכא"מ המושרה שווה בגודלו לשיפוע גרף השטף: ε = −N·A·ΔB/Δt. הסימנים בגרפים: B ו-Φ חיוביים = ⊙ מתוך הדף; ε ו-I חיוביים = זרם נגד כיוון השעון.'
+};
+const LEG={
+ a:[['var(--cur)','זרם I'],['var(--v)','מהירות v'],['var(--fb)','כוח מגנטי BIL'],['var(--fe)','כוח חיצוני / כובד']],
+ b:[['var(--cur)','זרם I'],['var(--v)','מהירות v'],['var(--fb)','כוח מגנטי על המסגרת'],['#0d9488','שדה מושרה']],
+ c:[['var(--cur)','זרם I'],['#0d9488','שדה מושרה']]
+};
+// ---------- formatting ----------
+const SUPD={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(n){return String(n).split('').map(c=>SUPD[c]||c).join('');}
+function sci(x,d){d=d||3;if(!isFinite(x))return '∞';if(Math.abs(x)<1e-12)return '0';let e=Math.floor(Math.log10(Math.abs(x)));
+ if(e>=-2&&e<=4)return String(+x.toPrecision(d));let m=+(x/Math.pow(10,e)).toPrecision(d);if(Math.abs(m)>=10){m=+(m/10).toPrecision(d);e++;}return m+'·10'+sup(e);}
+// value with SI prefix: fU(0.025,'V') -> '25 mV'
+function fU(x,u){if(!isFinite(x))return '∞';if(Math.abs(x)<1e-12)return '0 '+u;x=+x.toPrecision(3);const a=Math.abs(x);
+ if(a<1e-3)return +(x*1e6).toPrecision(3)+' μ'+u;if(a<1)return +(x*1e3).toPrecision(3)+' m'+u;if(a<1e4)return +x.toPrecision(3)+' '+u;return sci(x)+' '+u;}
+function fS(x){return +x.toPrecision(3)+' s';}
+function dirTxt(ccw,I){return Math.abs(I)<1e-12?'אין זרם':(ccw?'נגד כיוון השעון':'עם כיוון השעון');}
+// ---------- physics ----------
+// mode a: rod on rails. s = distance of rod from the resistor, u>0 = moving away from the resistor.
+function aParams(p){p=p||P.a;const k=p.B*p.B*p.L*p.L/p.R;let Fa=0,tau=Infinity,vt=NaN;
+ if(p.drive==='F')Fa=p.F;else if(p.drive==='fall')Fa=p.m*G10;
+ if(p.drive!=='v'){tau=p.m/k;}
+ if(p.drive==='F'||p.drive==='fall')vt=Fa/k;
+ return{k,Fa,tau,vt};}
+function aTend(p){p=p||P.a;if(p.drive==='v')return 3;const q=aParams(p);return Math.min(20,Math.max(1,5*q.tau));}
+function aS0(p){p=p||P.a;return p.drive==='v'&&p.away<0?0.3+p.v*aTend(p):0.3;}
+function calcA(tt,p){p=p||P.a;const q=aParams(p),s0=aS0(p);let u,s,acc;
+ if(p.drive==='v'){u=p.away*p.v;s=s0+u*tt;acc=0;}
+ else if(p.drive==='push'){const e=Math.exp(-tt/q.tau);u=p.v0*e;s=s0+p.v0*q.tau*(1-e);acc=-u/q.tau;}
+ else{const e=Math.exp(-tt/q.tau);u=q.vt*(1-e);s=s0+q.vt*(tt-q.tau*(1-e));acc=q.vt/q.tau*e;}
+ const sp=Math.abs(u),eps=p.B*p.L*sp,I=eps/p.R,FB=p.B*I*p.L;
+ const ccw=p.dir*u<0; // ⊗ and moving away -> counter-clockwise (flux into the page grows, induced field out of the page)
+ const Fext=p.drive==='v'?FB:q.Fa;
+ return{u,sp,s,acc,eps,I,FB,Fext,ccw,Pext:Fext*sp,PR:I*I*p.R,KE:p.drive==='v'?NaN:0.5*p.m*u*u,
+  W:p.drive==='v'?FB*Math.abs(s-s0):p.drive==='push'?0:q.Fa*(s-s0),dist:Math.abs(s-s0),k:q.k,tau:q.tau,vt:q.vt,Fa:q.Fa};}
+// mode b: frame crossing a field strip 0 < x < D. xf = position of the leading (right) edge
+function bGeo(p){p=p||P.b;const a=p.a/100,h=p.h/100,D=p.D/100;const x0=-0.05,x1=D+a+0.05;return{a,h,D,x0,x1,T:(x1-x0)/p.v};}
+function calcB(tt,p){p=p||P.b;const g=bGeo(p),xf=g.x0+p.v*tt,xb=xf-g.a,Bz=p.dir*p.B;
+ const ov=Math.max(0,Math.min(xf,g.D)-Math.max(xb,0));
+ const lead=xf>0&&xf<g.D,trail=xb>0&&xb<g.D;
+ const dl=(lead?p.v:0)-(trail?p.v:0); // d(overlap)/dt
+ const Phi=Bz*g.h*ov,dPhi=Bz*g.h*dl,eps=-dPhi,I=eps/p.R;
+ const n=(lead?1:0)+(trail?1:0);
+ const FB=(n===1)?p.B*Math.abs(I)*g.h:0; // only one vertical side inside the field carries a net force
+ let st;if(xf<=0)st='לפני הכניסה לשדה';else if(xb>=g.D)st='אחרי היציאה מהשדה';
+ else if(lead&&!trail&&xb<=0)st='כניסה: השטף גדל';else if(!lead&&trail&&xf>=g.D)st='יציאה: השטף קטן';
+ else if(lead&&trail)st='כל המסגרת בתוך השדה: השטף קבוע';else st='המסגרת מכסה את כל רוחב השדה: השטף קבוע';
+ return{xf,xb,ov,Phi,dPhi,eps,I,FB,ccw:eps>0,st,A:g.a*g.h};}
+// mode c: loop in a field B(t)
+function cArea(p){p=p||P.c;const s=p.s/100;return p.shape==='circle'?Math.PI*s*s:s*s;}
+function cTend(p){p=p||P.c;const pr=PRE[p.pre][1];return(pr?pr[pr.length-1][0]:4)*p.Tu;}
+function Bof(tt,p){p=p||P.c;const B0=p.B0/1000,pr=PRE[p.pre][1];
+ if(!pr){const w=Math.PI/p.Tu;return[B0*Math.sin(w*tt),B0*w*Math.cos(w*tt)];}
+ const x=tt/p.Tu;for(let i=1;i<pr.length;i++){if(x<pr[i][0]||i===pr.length-1){const a=pr[i-1],b=pr[i];const sl=(b[1]-a[1])/(b[0]-a[0]);
+   const xx=Math.min(Math.max(x,a[0]),b[0]);return[B0*(a[1]+sl*(xx-a[0])),x>b[0]?0:B0*sl/p.Tu];}}
+ return[0,0];}
+function calcC(tt,p){p=p||P.c;const A=cArea(p),bd=Bof(tt,p),Bz=p.dir*bd[0],dB=p.dir*bd[1];
+ const Phi=Bz*A,eps=-p.N*A*dB,I=eps/p.R,q=-p.N*(Phi-p.dir*Bof(0,p)[0]*A)/p.R;
+ return{A,Bz,dB,Phi,eps,I,ccw:eps>0,q};}
+function calc(tt){return mode==='a'?calcA(tt):mode==='b'?calcB(tt):calcC(tt);}
+function tEnd(){return mode==='a'?aTend():mode==='b'?bGeo().T:cTend();}
+// heat Q = ∫I²R dt (numeric)
+function Rnow(){return(mode==='a'?P.a:mode==='b'?P.b:P.c).R;}
+function accTo(tt){if(tt<ACC.t){ACC={t:0,Q:0};}
+ const R0=Rnow(),hm=TEND/4000;let a=ACC.t;while(a<tt-1e-15){const h=Math.min(hm,tt-a);const i1=calc(a).I,i2=calc(a+h/2).I,i3=calc(a+h).I;
+  ACC.Q+=R0*h*(i1*i1+4*i2*i2+i3*i3)/6;a+=h;}ACC.t=tt;return ACC.Q;}
+// samples for the graphs
+const NS=800;
+function sampleAll(){const pts=[];for(let i=0;i<=NS;i++){const tt=TEND*i/NS;pts.push([tt,calc(tt)]);}
+ // put exact break points in the graphs of b and c (jumps of ε and I)
+ return pts;}
+const CCWN='חיובי = זרם נגד כיוון השעון';
+function panels(){
+ if(mode==='a')return[{k:'sp',lab:'v',nt:'מהירות המוט',u:'m/s',sg:false,col:'#7c3aed'},{k:'I',lab:'I',nt:'זרם',u:'A',sg:false,col:'#15803d'},{k:'FB',lab:'F',nt:'כוח מגנטי מעכב BIL',u:'N',sg:false,col:'#be123c'}];
+ if(mode==='b')return[{k:'Phi',lab:'Φ',nt:'שטף; חיובי = ⊙',u:'Wb',sg:true,col:'#1d4ed8'},{k:'eps',lab:'ε',nt:'כא"מ; '+CCWN,u:'V',sg:true,col:'#b45309'},{k:'I',lab:'I',nt:'זרם; '+CCWN,u:'A',sg:true,col:'#15803d'}];
+ return[{k:'Bz',lab:'B',nt:'שדה; חיובי = ⊙',u:'T',sg:true,col:'#0369a1'},{k:'Phi',lab:'Φ',nt:'שטף דרך כריכה אחת; חיובי = ⊙',u:'Wb',sg:true,col:'#1d4ed8'},{k:'eps',lab:'ε',nt:'כא"מ; '+CCWN,u:'V',sg:true,col:'#b45309'},{k:'I',lab:'I',nt:'זרם; '+CCWN,u:'A',sg:true,col:'#15803d'}];
+}
+function maxOf(k){let m=0;SM.forEach(x=>{m=Math.max(m,Math.abs(x[1][k]));});return m;}
+function setT(tt){t=Math.min(Math.max(0,tt),TEND);accTo(t);if(t>=TEND-1e-12)run=false;}
+function reset(){run=false;t=0;ACC={t:0,Q:0};TEND=tEnd();TS=TEND/8;SM=sampleAll();draw();read();}
+// ---------- controls ----------
+let rows=[];
+function curP(){return P[mode];}
+function outTxt(it,p){const v=p[it.k];return(Number.isInteger(v)?v:+v.toFixed(2))+(it.u?' '+it.u:'');}
+function buildCtl(){
+ const c=$('ctl');c.innerHTML='';rows=[];const p=curP();
+ CTL[mode].forEach(it=>{
+  const row=document.createElement('div');row.className='row';
+  const l=document.createElement('label');l.textContent=it.lab;let inp,o=document.createElement('output');
+  if(it.t==='r'){inp=document.createElement('input');inp.type='range';inp.min=it.mn;inp.max=it.mx;inp.step=it.st;inp.value=p[it.k];
+   o.textContent=outTxt(it,p);
+   inp.oninput=()=>{p[it.k]=+inp.value;o.textContent=outTxt(it,p);reset();};}
+  else{inp=document.createElement('select');it.opts.forEach(([v,txt])=>{const op=document.createElement('option');op.value=v;op.textContent=txt;inp.append(op);});
+   inp.value=String(p[it.k]);
+   inp.onchange=()=>{p[it.k]=NUM.includes(it.k)?+inp.value:inp.value;vis();reset();};}
+  inp.id='i_'+it.k;o.id='o_'+it.k;row.append(l,inp,o);c.append(row);rows.push([row,it]);
+ });
+ vis();$('hint').textContent=HINT[mode];
+ $('lg').innerHTML=LEG[mode].map(x=>'<span style="color:'+x[0]+'">'+x[1]+'</span>').join('');
+}
+function vis(){const p=curP();rows.forEach(([row,it])=>{row.style.display=(!it.show||it.show(p))?'contents':'none';});}
+// ---------- drawing ----------
+const cv=$('cv'),gr=$('gr');let cx=null,gx=null;
+try{cx=cv.getContext?cv.getContext('2d'):null;gx=gr.getContext?gr.getContext('2d'):null;}catch(e){cx=null;gx=null;}
+function arrow(c,x1,y1,x2,y2,col,w){if(Math.hypot(x2-x1,y2-y1)<3)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w||3;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const an=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-10*Math.cos(an-0.4),y2-10*Math.sin(an-0.4));c.lineTo(x2-10*Math.cos(an+0.4),y2-10*Math.sin(an+0.4));c.fill();}
+// small arrow head centred at (x,y) pointing along angle an
+function head(c,x,y,an,col,sz){sz=sz||9;c.fillStyle=col;c.beginPath();c.moveTo(x+sz*Math.cos(an),y+sz*Math.sin(an));c.lineTo(x-sz*Math.cos(an-0.55),y-sz*Math.sin(an-0.55));c.lineTo(x-sz*Math.cos(an+0.55),y-sz*Math.sin(an+0.55));c.fill();}
+function txt(c,s,x,y,col,al,f){c.fillStyle=col||'#1d2433';c.font=f||'600 14px Heebo,sans-serif';c.textAlign=al||'center';c.fillText(s,x,y);}
+// field symbols in a screen rectangle; sgn = +1 (⊙) / -1 (⊗); k = relative size 0..1
+function fieldSyms(X1,Y1,X2,Y2,sgn,k,fill){
+ if(fill){cx.fillStyle=fill;cx.fillRect(X1,Y1,X2-X1,Y2-Y1);}
+ if(!sgn||k<0.02)return;const sp=40,r=Math.max(2.5,6*k);cx.strokeStyle='#60a5fa';cx.lineWidth=1.3;
+ for(let X=X1+sp/2;X<X2;X+=sp)for(let Y=Y1+sp/2;Y<Y2;Y+=sp){cx.beginPath();cx.arc(X,Y,r,0,7);cx.stroke();
+  if(sgn<0){const d=r*0.68;cx.beginPath();cx.moveTo(X-d,Y-d);cx.lineTo(X+d,Y+d);cx.moveTo(X+d,Y-d);cx.lineTo(X-d,Y+d);cx.stroke();}
+  else{cx.fillStyle='#60a5fa';cx.beginPath();cx.arc(X,Y,Math.max(1.2,r/3),0,7);cx.fill();}}
+}
+function indSym(X,Y,ccw){ // induced field inside a loop: CCW current -> ⊙ , CW -> ⊗
+ const col='#0d9488';cx.strokeStyle=col;cx.lineWidth=2.5;cx.beginPath();cx.arc(X,Y,11,0,7);cx.stroke();
+ if(ccw){cx.fillStyle=col;cx.beginPath();cx.arc(X,Y,3.5,0,7);cx.fill();}else{cx.beginPath();cx.moveTo(X-7,Y-7);cx.lineTo(X+7,Y+7);cx.moveTo(X+7,Y-7);cx.lineTo(X-7,Y+7);cx.stroke();}
+ txt(cx,'B מושרה',X,Y+28,col,'center','700 12px Heebo,sans-serif');}
+// current arrows along a closed polygon given in counter-clockwise order (screen points)
+function loopArrows(pts,ccw,col){const n=pts.length;for(let i=0;i<n;i++){let a=pts[i],b=pts[(i+1)%n];if(!ccw){const tmp=a;a=b;b=tmp;}
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(Math.hypot(b[0]-a[0],b[1]-a[1])<14)continue;head(cx,mx,my,Math.atan2(b[1]-a[1],b[0]-a[0]),col,10);}}
+function draw(){if(!cx)return;cx.clearRect(0,0,cv.width,cv.height);if(mode==='a')drawA();else if(mode==='b')drawB();else drawC();drawGraphs();}
+function drawA(){
+ const p=P.a,W=cv.width,H=cv.height,c=calcA(t),vert=p.drive==='fall';
+ // s range to show
+ const sMax=Math.max(1.2,Math.max(aS0(),calcA(TEND).s)*1.12);
+ const ku=(vert?300:280)*1; // px per metre across the rails
+ let ks,map;
+ if(!vert){ks=(W-140)/sMax;const X0=100,Yc=H/2;map=(s,u)=>[X0+s*ks,Yc-u*ku];}
+ else{ks=(H-150)/sMax;const Y0=70,Xc=W/2;map=(s,u)=>[Xc+u*ku,Y0+s*ks];}
+ fieldSyms(0,0,W,H,p.dir,1,'rgba(96,165,250,0.10)');
+ const L2=p.L/2;
+ // rails
+ cx.strokeStyle='#64748b';cx.lineWidth=5;
+ [[-L2],[L2]].forEach(([u])=>{const a=map(0,u),b=map(sMax,u);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();});
+ // distance ticks on the lower/left rail
+ const step=[0.1,0.2,0.5,1,2,5,10,20,50,100,200,500,1000].find(d=>d*ks>=60)||1000;
+ cx.strokeStyle='#94a3b8';cx.lineWidth=1;
+ for(let s=0;s<=sMax+1e-9;s+=step){const a=map(s,-L2);const off=vert?[-10,0]:[0,10];cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(a[0]+off[0],a[1]+off[1]);cx.stroke();
+  txt(cx,+s.toFixed(2)+'',a[0]+off[0]*2.2,a[1]+off[1]*2+4,'#64748b',vert?'right':'center','500 11px Heebo,sans-serif');}
+ // resistor at s=0
+ const r1=map(0,-L2),r2=map(0,L2);cx.strokeStyle='#1d2433';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(r1[0],r1[1]);
+ const n=8;for(let i=1;i<n;i++){const f=0.15+0.7*i/n,q=map(0,-L2+f*p.L);const off=(i%2?1:-1)*8;cx.lineTo(q[0]+(vert?0:off),q[1]+(vert?off:0));}
+ cx.lineTo(r2[0],r2[1]);cx.stroke();
+ const rm=map(0,0);txt(cx,'R',rm[0]+(vert?0:-20),rm[1]+(vert?-14:5),'#1d2433','center','800 15px Heebo,sans-serif');
+ // rod
+ const b1=map(c.s,-L2-0.04),b2=map(c.s,L2+0.04);cx.strokeStyle='#b45309';cx.lineWidth=9;cx.lineCap='round';cx.beginPath();cx.moveTo(b1[0],b1[1]);cx.lineTo(b2[0],b2[1]);cx.stroke();cx.lineCap='butt';
+ txt(cx,'B = '+p.B+' T '+(p.dir<0?'⊗':'⊙'),W-12,20,'#1d4ed8','right');
+ // + and - ends of the rod (current inside the rod flows towards +)
+ if(c.I>1e-12){const top=map(c.s,L2+0.07*(vert?1:1)),bot=map(c.s,-L2-0.07);const pe=c.ccw?top:bot,ne=c.ccw?bot:top;
+  const sh=vert?[0,-14]:[16,4];txt(cx,'+',pe[0]+sh[0],pe[1]+sh[1],'#dc2626','center','800 18px Heebo,sans-serif');txt(cx,'−',ne[0]+sh[0],ne[1]+sh[1],'#2563eb','center','800 18px Heebo,sans-serif');}
+ // current arrows on the loop (ccw order in (s,u) maps to ccw on screen in both layouts)
+ const poly=[map(0,-L2),map(c.s,-L2),map(c.s,L2),map(0,L2)];
+ if($('showI').checked&&c.I>1e-12){loopArrows(poly,c.ccw,'#15803d');const m=map(c.s,0);txt(cx,'I = '+fU(c.I,'A'),m[0]+(vert?0:-14),m[1]+(vert?-14:-4),'#15803d',vert?'center':'right','700 13px Heebo,sans-serif');}
+ if($('showInd').checked&&c.I>1e-12){const m=map(c.s/2,0);indSym(m[0],m[1],c.ccw);}
+ const m=map(c.s,0),dirS=vert?[0,1]:[1,0],sg=c.u>=0?1:-1;
+ if($('showV').checked&&c.sp>1e-9){const ref=Math.max(c.sp,isFinite(c.vt)?c.vt:0,p.drive==='push'?p.v0:0,p.drive==='v'?p.v:0)||1;const Lv=20+45*c.sp/ref;
+  const o=vert?[30,0]:[0,30];arrow(cx,m[0]+o[0],m[1]+o[1],m[0]+o[0]+sg*dirS[0]*Lv,m[1]+o[1]+sg*dirS[1]*Lv,'#7c3aed',3);txt(cx,'v',m[0]+o[0]+sg*dirS[0]*(Lv+12),m[1]+o[1]+sg*dirS[1]*(Lv+12)+5,'#7c3aed');}
+ if($('showF').checked){const ref=Math.max(c.FB,c.Fext,1e-12);const o=vert?[-30,0]:[0,-30];
+  if(c.FB>1e-12){const Lf=60*c.FB/ref;arrow(cx,m[0]+o[0],m[1]+o[1],m[0]+o[0]-sg*dirS[0]*Lf,m[1]+o[1]-sg*dirS[1]*Lf,'#be123c',4);txt(cx,'F = BIL',m[0]+o[0]-sg*dirS[0]*(Lf+10),m[1]+o[1]-sg*dirS[1]*(Lf+10)-8,'#be123c',vert?'right':'center','700 12px Heebo,sans-serif');}
+  if(c.Fext>1e-12){const Lf=60*c.Fext/ref,o2=vert?[-60,0]:[0,-60];const lab=p.drive==='fall'?'mg':p.drive==='F'?'F':'F חיצוני';
+   arrow(cx,m[0]+o2[0],m[1]+o2[1],m[0]+o2[0]+dirS[0]*Lf*(p.drive==='v'?sg:1),m[1]+o2[1]+dirS[1]*Lf*(p.drive==='v'?sg:1),'#d97706',4);
+   txt(cx,lab,m[0]+o2[0]+dirS[0]*(Lf+14)*(p.drive==='v'?sg:1),m[1]+o2[1]+dirS[1]*(Lf+14)*(p.drive==='v'?sg:1)+5,'#d97706','center','700 12px Heebo,sans-serif');}}
+ txt(cx,'t = '+fS(t),W-12,H-10,'#1d2433','right');txt(cx,'1 s במסך = '+fS(TS*speed),W-12,H-28,'#5b6478','right','600 12px Heebo,sans-serif');
+ txt(cx,'מרחק מהנגד (m)',vert?W-12:100,vert?44:H-12,'#64748b',vert?'right':'left','500 11px Heebo,sans-serif');
+}
+function bScale(){const g=bGeo(),span=(g.D+g.a+0.2)+g.a;return Math.min((cv.width-40)/span,(cv.height-150)/g.h);}
+function drawB(){
+ const p=P.b,g=bGeo(),W=cv.width,H=cv.height,c=calcB(t),k=bScale();const xmin=-g.a-0.1;
+ const X=x=>20+(x-xmin)*k,Y=y=>H/2-y*k;
+ fieldSyms(X(0),0,X(g.D),H,p.dir,1,'rgba(96,165,250,0.16)');
+ cx.setLineDash([6,4]);cx.strokeStyle='#3b82f6';cx.lineWidth=1.5;[0,g.D].forEach(x=>{cx.beginPath();cx.moveTo(X(x),0);cx.lineTo(X(x),H);cx.stroke();});cx.setLineDash([]);
+ txt(cx,'B = '+p.B+' T '+(p.dir<0?'⊗':'⊙'),X(g.D/2),20,'#1d4ed8');txt(cx,'D = '+p.D+' cm',X(g.D/2),H-12,'#1d4ed8');
+ // overlap shading
+ if(c.ov>0){const xa=Math.max(c.xb,0),xb2=Math.min(c.xf,g.D);cx.fillStyle='rgba(37,99,235,0.18)';cx.fillRect(X(xa),Y(g.h/2),X(xb2)-X(xa),g.h*k);}
+ cx.strokeStyle='#1d2433';cx.lineWidth=4;cx.strokeRect(X(c.xb),Y(g.h/2),g.a*k,g.h*k);
+ const poly=[[X(c.xb),Y(-g.h/2)],[X(c.xf),Y(-g.h/2)],[X(c.xf),Y(g.h/2)],[X(c.xb),Y(g.h/2)]]; // ccw on screen
+ if($('showI').checked&&Math.abs(c.I)>1e-12){loopArrows(poly,c.ccw,'#15803d');txt(cx,'I = '+fU(Math.abs(c.I),'A'),X(c.xf-g.a/2),Y(g.h/2)-12,'#15803d','center','700 13px Heebo,sans-serif');}
+ if($('showInd').checked&&Math.abs(c.I)>1e-12)indSym(X(c.xf-g.a/2),Y(0)-6,c.ccw);
+ if($('showV').checked){const xm=X(c.xf-g.a/2),yv=Y(-g.h/2)+20;arrow(cx,xm-25,yv,xm+25,yv,'#7c3aed',3);txt(cx,'v',xm+36,yv+5,'#7c3aed');}
+ if($('showF').checked&&c.FB>1e-12){const side=(c.xf>0&&c.xf<g.D)?c.xf:c.xb;arrow(cx,X(side)-4,Y(0)-28,X(side)-60,Y(0)-28,'#be123c',4);txt(cx,'F',X(side)-70,Y(0)-23,'#be123c');}
+ txt(cx,c.st,W/2,42,'#1d2433','center','700 14px Heebo,sans-serif');
+ txt(cx,'t = '+fS(t),W-12,H-10,'#1d2433','right');txt(cx,'1 s במסך = '+fS(TS*speed),W-12,H-28,'#5b6478','right','600 12px Heebo,sans-serif');
+}
+function drawC(){
+ const p=P.c,W=cv.width,H=cv.height,c=calcC(t),B0=p.B0/1000;
+ const rel=Math.min(1,Math.abs(c.Bz)/B0),sgn=Math.abs(c.Bz)<1e-12?0:Math.sign(c.Bz);
+ fieldSyms(0,0,W,H,sgn,rel,'rgba(96,165,250,'+(0.04+0.14*rel).toFixed(3)+')');
+ const k=850,Xc=W/2,Yc=H/2+6,s=p.s/100*k;let poly;
+ cx.strokeStyle='#1d2433';cx.lineWidth=4;
+ if(p.shape==='circle'){cx.beginPath();cx.arc(Xc,Yc,s,0,7);cx.stroke();poly=[];for(let i=0;i<8;i++){const a=-i*Math.PI/4;poly.push([Xc+s*Math.cos(a),Yc+s*Math.sin(a)]);}}
+ else{cx.strokeRect(Xc-s/2,Yc-s/2,s,s);poly=[[Xc-s/2,Yc+s/2],[Xc+s/2,Yc+s/2],[Xc+s/2,Yc-s/2],[Xc-s/2,Yc-s/2]];}
+ if($('showI').checked&&Math.abs(c.I)>1e-12){
+  if(p.shape==='circle'){ // tangent arrow heads on the circle
+   for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,x=Xc+s*Math.cos(a),y=Yc+s*Math.sin(a);const an=c.ccw?a-Math.PI/2:a+Math.PI/2;head(cx,x,y,an,'#15803d',10);}}
+  else loopArrows(poly,c.ccw,'#15803d');
+  txt(cx,'I = '+fU(Math.abs(c.I),'A')+' ('+dirTxt(c.ccw,c.I)+')',Xc,Math.max(18,Yc-(p.shape==='circle'?s:s/2)-14),'#15803d','center','700 13px Heebo,sans-serif');}
+ if($('showInd').checked&&Math.abs(c.I)>1e-12)indSym(Xc,Yc-8,c.ccw);
+ txt(cx,'B = '+fU(Math.abs(c.Bz),'T')+' '+(sgn>0?'⊙':sgn<0?'⊗':''),12,20,'#1d4ed8','left');
+ txt(cx,'N = '+p.N,12,40,'#1d2433','left');
+ txt(cx,'t = '+fS(t),W-12,H-10,'#1d2433','right');txt(cx,'1 s במסך = '+fS(TS*speed),W-12,H-28,'#5b6478','right','600 12px Heebo,sans-serif');
+}
+function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(x)));for(const m of[1,2,5,10])if(m*e>=x)return m*e;return 10*e;}
+function pref(mx){if(mx<1e-3)return[1e6,'μ'];if(mx<1)return[1e3,'m'];return[1,''];}
+function drawGraphs(){
+ if(!gx)return;const W=gr.width,H=gr.height,ps=panels(),n=ps.length,ph=H/n,L=62,Rm=10;gx.clearRect(0,0,W,H);
+ const full=$('full').checked,ti=Math.round(t/TEND*NS);
+ ps.forEach((pp,j)=>{const y0=j*ph,mx=maxOf(pp.k)||1,top=y0+18,bot=y0+ph-16;const zero=pp.sg?(top+bot)/2:bot,amp=pp.sg?(bot-top)/2:(bot-top);
+  const X=tt=>L+(W-L-Rm)*tt/TEND,Yv=v=>zero-v/(mx*1.1)*amp;
+  gx.strokeStyle='#e5e7eb';gx.lineWidth=1;gx.strokeRect(L,top,W-L-Rm,bot-top);
+  gx.strokeStyle='#94a3b8';gx.beginPath();gx.moveTo(L,zero);gx.lineTo(W-Rm,zero);gx.stroke();
+  const [f,pr]=pref(mx);gx.fillStyle='#475569';gx.font='600 11px Heebo,sans-serif';gx.textAlign='right';
+  gx.fillText(+(mx*f).toPrecision(3)+'',L-4,Yv(mx)+4);if(pp.sg)gx.fillText(-(+(mx*f).toPrecision(3))+'',L-4,Yv(-mx)+4);gx.fillText('0',L-4,zero+4);
+  gx.textAlign='left';gx.fillStyle=pp.col;gx.font='700 12px Heebo,sans-serif';gx.fillText(pp.lab+' ['+pr+pp.u+']',L+6,y0+13);gx.textAlign='right';gx.font='600 11px Heebo,sans-serif';gx.fillText(pp.nt,W-Rm-4,y0+13);
+  // time ticks
+  const st=niceStep(TEND/6);gx.fillStyle='#64748b';gx.font='500 10px Heebo,sans-serif';gx.textAlign='center';
+  for(let tt=0;tt<=TEND+1e-9;tt+=st){gx.strokeStyle='#f1f5f9';gx.beginPath();gx.moveTo(X(tt),top);gx.lineTo(X(tt),bot);gx.stroke();gx.fillText(+tt.toPrecision(3)+'',X(tt),bot+11);}
+  if(j===n-1){gx.textAlign='left';gx.fillText('t (s)',W-34,bot+11);}
+  const draw1=(upto,col,wd)=>{gx.strokeStyle=col;gx.lineWidth=wd;gx.beginPath();for(let i=0;i<=upto;i++){const s=SM[i];const x=X(s[0]),y=Yv(s[1][pp.k]);i?gx.lineTo(x,y):gx.moveTo(x,y);}gx.stroke();};
+  if(full)draw1(NS,'rgba(148,163,184,0.7)',1.5);
+  draw1(Math.min(NS,ti),pp.col,2.2);
+  const cur=calc(t)[pp.k];gx.fillStyle=pp.col;gx.beginPath();gx.arc(X(t),Yv(cur),3.5,0,7);gx.fill();
+ });
+}
+// ---------- readouts ----------
+function readRows(){
+ const rows=[];const sec=s=>rows.push([s,null]);
+ if(mode==='a'){const p=P.a,c=calcA(t),Q=accTo(t);
+  sec('המעגל');rows.push(['אורך המוט L',p.L+' m'],['שדה B',p.B+' T'],['התנגדות R',p.R+' Ω'],['מרחק המוט מהנגד',+c.s.toPrecision(3)+' m'],['שטח המעגל L·x',+(p.L*c.s).toPrecision(3)+' m²'],['שטף Φ = B·L·x',fU(p.B*p.L*c.s,'Wb')]);
+  sec('ברגע t');rows.push(['מהירות v',+c.sp.toPrecision(3)+' m/s'],['כא"מ ε = BLv',fU(c.eps,'V')],['זרם I = ε/R',fU(c.I,'A')],['כיוון הזרם במעגל',dirTxt(c.ccw,c.I)],
+   ['כוח מגנטי F = BIL = B²L²v/R',fU(c.FB,'N')],[p.drive==='v'?'כוח חיצוני (שומר על v קבועה)':p.drive==='fall'?'כוח הכובד mg':p.drive==='F'?'כוח חיצוני F':'כוח חיצוני',fU(p.drive==='push'?0:c.Fext,'N')]);
+  if(p.drive!=='v')rows.push(['תאוצה a',+c.acc.toPrecision(3)+' m/s²']);
+  rows.push(['הספק על הנגד I²R',fU(c.PR,'W')],['הספק הכוח המגנטי F·v',fU(c.FB*c.sp,'W')]);
+  sec('אנרגיה מתחילת התנועה');
+  if(p.drive!=='push')rows.push([p.drive==='fall'?'עבודת הכובד mg·Δx':'עבודת הכוח החיצוני',fU(c.W,'J')]);
+  if(p.drive!=='v')rows.push(['אנרגיה קינטית ½mv²',fU(c.KE,'J')]);
+  rows.push(['חום בנגד Q = ∫I²R dt',fU(Q,'J')],['דרך שעבר המוט',+c.dist.toPrecision(3)+' m']);
+  if(p.drive==='F'||p.drive==='fall'){sec('לפי הנוסחאות');rows.push(['מהירות סופית v = '+(p.drive==='F'?'FR':'mgR')+'/(B²L²)',+c.vt.toPrecision(3)+' m/s'],['קבוע זמן τ = mR/(B²L²)',fS(c.tau)]);}
+  if(p.drive==='push'){sec('לפי הנוסחאות');rows.push(['מרחק עצירה mv₀R/(B²L²)',+(p.m*p.v0*p.R/(p.B*p.B*p.L*p.L)).toPrecision(3)+' m'],['חום כולל = ½mv₀²',fU(0.5*p.m*p.v0*p.v0,'J')]);}
+ }else if(mode==='b'){const p=P.b,g=bGeo(),c=calcB(t),Q=accTo(t);
+  sec('לפי הנוסחאות (מסגרת בכניסה או ביציאה)');rows.push(['כא"מ ε = Bhv',fU(p.B*g.h*p.v,'V')],['זרם I = Bhv/R',fU(p.B*g.h*p.v/p.R,'A')],['כוח F = BIh = B²h²v/R',fU(p.B*p.B*g.h*g.h*p.v/p.R,'N')],
+   ['משך הכניסה min(a, D)/v',fS(Math.min(g.a,g.D)/p.v)],['שטף מרבי B·h·min(a, D)',fU(p.B*g.h*Math.min(g.a,g.D),'Wb')]);
+  sec('ברגע t');rows.push(['שלב',c.st],['מיקום החזית (מגבול השדה)',+(c.xf*100).toPrecision(3)+' cm'],['החלק של המסגרת בתוך השדה',+(c.ov*100).toPrecision(3)+' cm'],
+   ['שטף Φ',fU(c.Phi,'Wb')],['כא"מ ε',fU(c.eps,'V')],['זרם I',fU(c.I,'A')],['כיוון הזרם',dirTxt(c.ccw,c.I)],['השדה המושרה בתוך המסגרת',Math.abs(c.I)<1e-12?'—':(c.ccw?'⊙ מתוך הדף':'⊗ לתוך הדף')],
+   ['כוח מגנטי על המסגרת',fU(c.FB,'N')+(c.FB>0?' (נגד התנועה)':'')],['כוח חיצוני לשמירת v קבועה',fU(c.FB,'N')]);
+  sec('מתחילת התנועה');rows.push(['מטען שעבר q = −ΔΦ/R (+ = נגד השעון)',fU(-(c.Phi-calcB(0).Phi)/p.R,'C')],['חום Q = ∫I²R dt',fU(Q,'J')]);
+ }else{const p=P.c,c=calcC(t),Q=accTo(t);
+  sec('הלולאה');rows.push(['שטח A',sci(c.A)+' m²'],['מספר כריכות N',p.N],['התנגדות R',p.R+' Ω']);
+  sec('ברגע t');rows.push(['שדה B',fU(c.Bz,'T')+(Math.abs(c.Bz)>1e-12?(c.Bz>0?' ⊙':' ⊗'):'')],['קצב שינוי השדה ΔB/Δt (+ = לכיוון ⊙)',fU(c.dB,'T/s')],['שטף דרך כריכה Φ = B·A',fU(c.Phi,'Wb')],
+   ['כא"מ ε = −N·A·ΔB/Δt',fU(c.eps,'V')],['זרם I = ε/R',fU(c.I,'A')],['כיוון הזרם',dirTxt(c.ccw,c.I)],['השדה המושרה בתוך הלולאה',Math.abs(c.I)<1e-12?'—':(c.ccw?'⊙ מתוך הדף':'⊗ לתוך הדף')],['הספק I²R',fU(c.I*c.I*p.R,'W')]);
+  sec('מתחילת התהליך');rows.push(['מטען נטו q = −N·ΔΦ/R (+ = נגד השעון)',fU(c.q,'C')],['חום Q = ∫I²R dt',fU(Q,'J')]);
+ }
+ rows.push(['זמן t',fS(t)]);
+ return rows;
+}
+function resultText(){
+ if(mode==='a'){const p=P.a,c=calcA(t);
+  if(p.drive==='v')return t===0?'לחצו ▶ הפעלה. המוט ינוע במהירות קבועה '+p.v+' m/s.':'המוט נע במהירות קבועה. הכוח החיצוני שווה לכוח המגנטי המעכב.';
+  if(p.drive==='push')return t===0?'המוט מקבל מהירות התחלתית '+p.v0+' m/s, ואין כוח חיצוני.':(c.sp<0.01*p.v0?'המוט כמעט נעצר: כל האנרגיה הקינטית הפכה לחום בנגד.':'הכוח המגנטי מאט את המוט, ולכן גם הזרם קטן.');
+  if(t===0)return 'המוט מתחיל ממנוחה. '+(p.drive==='fall'?'כוח הכובד':'הכוח F')+' מאיץ אותו.';
+  return c.sp>0.99*c.vt?'המוט הגיע כמעט למהירות הסופית: הכוח המגנטי מאזן את '+(p.drive==='fall'?'כוח הכובד.':'הכוח החיצוני.'):'המהירות גדלה, ולכן גם הכוח המגנטי המעכב גדל והתאוצה קטנה.';}
+ if(mode==='b'){const c=calcB(t);return c.st+(Math.abs(c.I)>1e-12?'. הזרם '+dirTxt(c.ccw,c.I)+'.':'. אין זרם.');}
+ const c=calcC(t);return Math.abs(c.I)<1e-12?'השדה לא משתנה כרגע (או שהשיפוע אפס), ולכן אין כא"מ ואין זרם.':'השדה משתנה: הזרם '+dirTxt(c.ccw,c.I)+', והשדה שלו בתוך הלולאה '+(c.ccw?'⊙':'⊗')+' מתנגד לשינוי.';
+}
+function read(){
+ $('rd').innerHTML=readRows().map(r=>r[1]===null?'<tr class="sec"><td colspan="2">'+r[0]+'</td></tr>':'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+ $('res').textContent=resultText();
+}
+// ---------- saved measurements ----------
+const SH={a:['אופן','B (T)','L (m)','R (Ω)','v (m/s)','ε','I','F'],b:['a (cm)','h (cm)','D (cm)','v (m/s)','B (T)','ε מרבי','I מרבי','Q'],c:['B(t)','B₀ (mT)','Δt (s)','A (m²)','N','R (Ω)','ε מרבי','I מרבי']};
+function saveRow(){
+ if(mode==='a'){const p=P.a,c=calcA(t);saved.push([driveOpts.find(x=>x[0]===p.drive)[1].split(' ')[0]+(p.drive==='v'?'':' (t='+fS(t)+')'),p.B,p.L,p.R,+c.sp.toPrecision(3),fU(c.eps,'V'),fU(c.I,'A'),fU(c.FB,'N')]);}
+ else if(mode==='b'){const p=P.b;let Qt=0;const tt=t;Qt=accTo(TEND);accTo(tt);saved.push([p.a,p.h,p.D,p.v,p.B,fU(maxOf('eps'),'V'),fU(maxOf('I'),'A'),fU(Qt,'J')]);}
+ else{const p=P.c;saved.push([PRE[p.pre][0],p.B0,p.Tu,sci(cArea()),p.N,p.R,fU(maxOf('eps'),'V'),fU(maxOf('I'),'A')]);}
+ showSaved();
+}
+function showSaved(){$('saved').innerHTML=saved.length?'<tr>'+SH[mode].map(h=>'<th>'+h+'</th>').join('')+'</tr>'+saved.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'';}
+// ---------- loop ----------
+const raf=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):(f=>setTimeout(()=>f(Date.now()),16));
+function loop(now){
+ const dt=lastT?Math.min(0.05,Math.max(0,(now-lastT)/1000)):0;lastT=now;
+ if(run)setT(t+dt*TS*speed);
+ draw();read();raf(loop);
+}
+$('go').onclick=()=>{if(t>=TEND-1e-12)reset();run=true;};
+$('pause').onclick=()=>{run=false;};
+$('stepb').onclick=()=>{run=false;if(t>=TEND-1e-12)return;setT(t+TEND/100);draw();read();};
+$('reset').onclick=reset;
+$('slow').onclick=()=>{speed=speed===1?0.25:1;$('slow').textContent=speed===1?'איטי ×0.25':'מהירות רגילה';};
+$('save').onclick=saveRow;
+$('clr').onclick=()=>{saved=[];showSaved();};
+['showI','showF','showV','showInd','full'].forEach(id=>$(id).onchange=draw);
+function chkVis(){$('showV').parentElement.style.display=mode==='c'?'none':'';$('showF').parentElement.style.display=mode==='c'?'none':'';}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));
+ saved=[];showSaved();chkVis();buildCtl();reset();};
+const qm=new URLSearchParams(location.search).get('m');if(qm&&CTL[qm]){mode=qm;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x.dataset.m===qm));}
+chkVis();buildCtl();reset();raf(loop);
+</script>
+</body>
+</html>

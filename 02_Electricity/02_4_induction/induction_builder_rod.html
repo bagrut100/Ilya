@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>בונה הפתרון — מוט נע בשדה מגנטי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+:root {
+  --bg: #EEF1F6; --grid: #E0E6F0; --paper: #FFFFFF; --ink: #142039; --muted: #566280; --line: #CBD3E3;
+  --accent: #1B55C4; --accent-ink: #FFFFFF; --accent-soft: #E4ECFB; --good: #13774F; --good-soft: #DDF3E8;
+  --bad: #A8271F; --bad-soft: #FBE4E1; --plus: #C2402F; --minus: #1B55C4;
+  --font-ui: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-math: 'STIX Two Text', 'Cambria Math', 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+    --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+    --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+    --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+  --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+  --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+  --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+h3 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+p { margin: 0 0 10px; }
+.lead { color: var(--muted); margin-bottom: 16px; max-width: 62ch; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.scene { width: 100%; max-width: 360px; height: auto; display: block; margin: 6px auto 12px; }
+.scene .tri { stroke: var(--ink); stroke-width: 2; fill: none; }
+.scene .chg { fill: var(--plus); } .scene .ctxt { fill: #fff; font: 700 13px var(--font-ui); }
+.scene .lbl { fill: var(--ink); font: italic 600 16px var(--font-math); }
+.scene .axis { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.scene .curve { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.scene .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.scene .tick { fill: var(--muted); font: 500 13px var(--font-ui); }
+.scene .kdot { fill: var(--plus); }
+.ahead { fill: var(--ink); }
+.cap { text-align: center; color: var(--muted); font-size: 13px; margin: -6px 0 12px; }
+.math { font-family: var(--font-math); direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.problem p { margin-bottom: 6px; }
+.qlist { margin: 8px 0 14px; padding: 0; list-style: none; }
+.qlist li { margin-bottom: 4px; }
+.qlist b { display: inline-block; min-width: 1.6em; }
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.datum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); font-size: 18px; }
+.datum small { display: block; font: 500 12px var(--font-ui); color: var(--muted); }
+.conv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conv .math { font-size: 20px; }
+input[type="text"], input.num {
+  font: inherit; font-family: var(--font-math); font-size: 20px; min-height: 46px; width: 130px;
+  border: 1.5px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--paper); color: var(--ink); direction: ltr; text-align: center;
+}
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; min-height: 46px; padding: 0 20px; font: 700 16px var(--font-ui); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.link { background: none; border: 0; color: var(--accent); font: 500 15px var(--font-ui); text-decoration: underline; padding: 8px 0; cursor: pointer; min-height: 40px; }
+.badge { display: inline-grid; place-items: center; min-width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 17px; }
+.ask { margin: 8px 0 0; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.line:first-of-type { margin-top: 10px; }
+.line .ok { color: var(--good); font-weight: 700; }
+.line .lab { color: var(--muted); font-size: 14px; min-width: 52px; }
+.line .math { font-size: 20px; }
+.opts { display: grid; gap: 8px; margin-top: 10px; }
+.opt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; text-align: start; width: 100%; background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; min-height: 52px; cursor: pointer; font: inherit; }
+.opt .math { font-size: 22px; }
+.opt .nm { font-size: 13px; color: var(--muted); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.expr { direction: ltr; text-align: left; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 10px; min-height: 84px; padding: 14px; font-family: var(--font-math); font-size: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; overflow-x: auto; cursor: text; }
+.expr .ph { color: var(--muted); font: 400 15px var(--font-ui); direction: rtl; }
+.tk.v { font-style: italic; }
+.tk.op { margin: 0 .22em; }
+.tk.n { margin: 0 .05em; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; margin: 0 5px; vertical-align: middle; }
+.frac .bar { align-self: stretch; height: 2px; background: currentColor; margin: 2px 0; }
+.slot { min-width: 1.1em; min-height: 1.25em; padding: 0 5px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; }
+.slot.on { background: var(--paper); outline: 2px solid var(--accent); }
+.slot.empty::before { content: ''; width: .8em; height: .8em; border: 1.5px dashed var(--muted); border-radius: 3px; }
+.sqrt { display: inline-flex; align-items: stretch; margin: 0 3px; }
+.sqrt .rad { font-size: 1.25em; align-self: center; line-height: 1; }
+.sqrt > .slot { border-top: 2px solid currentColor; border-radius: 0 5px 0 0; padding-top: 3px; }
+.caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); margin: 0 1px; }
+@media (prefers-reduced-motion: no-preference) { .caret { animation: blink 1.1s steps(1) infinite; } }
+@keyframes blink { 50% { opacity: 0; } }
+.keys { direction: ltr; display: grid; gap: 8px; margin-top: 12px; }
+.krow { display: flex; flex-wrap: wrap; gap: 8px; }
+.key { min-width: 48px; min-height: 48px; padding: 0 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 22px; cursor: pointer; }
+.key.var { font-style: italic; font-weight: 600; background: var(--accent-soft); border-color: var(--accent); }
+.key.fn { font-family: var(--font-ui); font-size: 15px; font-weight: 500; }
+.key:active, .opt:active, .chip:active { transform: translateY(1px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.msg { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+.msg.bad { background: var(--bad-soft); color: var(--bad); }
+.msg.good { background: var(--good-soft); color: var(--good); }
+.hint { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; font-size: 15px; }
+.numrow { direction: ltr; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-math); font-size: 22px; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 46px; height: 46px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-size: 24px; cursor: pointer; }
+.stepper output { min-width: 3ch; text-align: center; font-size: 22px; align-self: flex-start; padding-top: 2px; }
+.chips { direction: ltr; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 19px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.need { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.final { background: var(--good-soft); color: var(--good); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 24px; }
+.final.txt { font-size: 17px; font-weight: 500; }
+.sum pre { direction: rtl; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 400 15px/1.7 var(--font-ui); margin: 10px 0; user-select: all; }
+.foot { color: var(--muted); font-size: 13px; margin-top: 18px; }
+.scene text { direction: ltr; unicode-bidi: isolate; }
+svg.gr { display: block; max-width: 100%; height: auto; margin: 8px auto 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+svg.gr text { direction: ltr; unicode-bidi: isolate; font: 500 12px var(--font-ui); fill: var(--muted); }
+svg.gr .gl { font-weight: 700; fill: var(--ink); } svg.gr .gn { font-weight: 800; font-size: 14px; }
+svg.gr .ga { stroke: var(--ink); stroke-width: 1.4; } svg.gr .gg { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.gx { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.gx figure { margin: 0; text-align: center; } .gx figcaption { font-weight: 700; font-size: 14px; } .gx svg.gr { margin: 2px auto; }
+.tw { overflow-x: auto; margin: 10px 0; }
+table.dt { border-collapse: collapse; margin: 0 auto; direction: ltr; font-family: var(--font-math); font-size: 16px; }
+table.dt th, table.dt td { border: 1px solid var(--line); padding: 5px 10px; text-align: center; white-space: nowrap; }
+table.dt th { background: var(--accent-soft); font-family: var(--font-ui); font-size: 14px; }
+div.ask { margin: 8px 0 0; }
+.vpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.vpick .chip { font-family: var(--font-ui); font-size: 15px; }
+.ref { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+.scene .rail { stroke: #475569; stroke-width: 4; }
+.scene .rail2 { stroke: #475569; stroke-width: 2.5; }
+.scene .rod { fill: #b45309; }
+.scene .res { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.scene .vec { stroke: var(--ink); stroke-width: 2.5; }
+.scene .vecb { stroke: var(--accent); stroke-width: 2.5; }
+.scene .vecr { stroke: var(--plus); stroke-width: 2.5; }
+.scene .fsym { fill: var(--muted); }
+.scene .fx { stroke: var(--muted); stroke-width: 1.4; }
+.scene .heb { fill: var(--muted); font: 500 13px var(--font-ui); }
+.scene .frm { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div id="app" dir="rtl" lang="he">
+  <header>
+    <p style="margin:0 0 6px"><a href="index.html" style="color:inherit;font-weight:700;text-decoration:none">← חזרה להשראה</a></p>
+    <h1>מוט נע בשדה מגנטי</h1>
+    <p class="lead">כמו בבגרות: מוט מוליך נע על מסילות בשדה מגנטי. מוצאים את הכא״מ המושרה ε = B·L·v, את הזרם וכיוונו, את הכוח המגנטי המעכב ואת הכוח החיצוני, את ההספק והחום, ואת המהירות הסופית של מוט שנופל או מחליק על מישור משופע. בוחרים סוג תרגיל למטה. בסעיפי החישוב עוברים שלושה שלבים: בוחרים נוסחה, מרכיבים ממנה ביטוי לנעלם, ואז מציבים ועונים עם יחידות. בסעיפי ההבנה בוחרים תשובה. בכל לחיצה על "תרגיל חדש" מקבלים נתונים אחרים.</p>
+    <div id="vpick" class="vpick"></div>
+    <p><button class="btn ghost" id="newtask">תרגיל חדש</button></p>
+  </header>
+
+  <section class="card problem">
+    <div id="scene"></div>
+    <div id="ptext1"></div>
+  </section>
+
+  <section id="data" class="card"></section>
+  <div id="parts"></div>
+  <section id="summary"></section>
+
+  <p class="foot">g = 10 m/s². התנגדות המסילות זניחה, אלא אם נאמר אחרת. הנוסחאות מדף הנוסחאות של משרד החינוך, 5 יח״ל. התשובה נבדקת בדיוק של 2%.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function sup(n) { return String(n).split('').map(function (c) { return SUP[c] || c; }).join(''); }
+  var DEFAULT_WRONG = 'הנוסחה הזאת לא מתאימה לנעלם ולנתונים כאן. בדקו מה מחפשים ומה נתון.';
+  var REG = [];
+  function mk(parent) { var a = []; a.__parent = parent; return a; }
+  function newRoot() { return []; }
+  var MU0 = 4 * Math.PI * 1e-7, G = 10;
+  var NOUNIT = 'ללא יחידות';
+  var CFG = null, CONV = null, CUR = null, PARTS = [], VI = 0;
+  function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function fmt(x) { return String(+x.toPrecision(6)); }
+  function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = +(x / Math.pow(10, e)).toPrecision(3); if (m === 10) { m = 1; e++; } if (e === 0) return String(m); if (e === 1) return String(+(m * 10).toPrecision(3)); if (e === -1) return String(+(m / 10).toPrecision(3)); return m + '·10' + sup(e); }
+  function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function nn(x) { return String(+(+x).toPrecision(3)); }
+  function M_(s) { return '<span class="math">' + s + '</span>'; }
+  function plain(s) { return String(s).replace(/<[^>]+>/g, ''); }
+  function REF(s) { return '<p class="ref">📄 כמו בבגרות: ' + s + '</p>'; }
+  var S;
+  function resetState() {
+    S = { dOk: false, dVal: '', dMsg: null, copied: false, parts: [] };
+    PARTS.forEach(function () {
+      var r = newRoot();
+      S.parts.push({ step: 0, tries: { pick: 0, build: 0, num: 0 }, wrongPicks: [], msg: null, hint: false, root: r, focus: r, mant: '', exp: 0, unit: null, done: false, answer: '' });
+    });
+  }
+  function DATA() { return CUR.data; }
+  function SUMLINE() { return VARIANTS[VI].name + ': ' + plain(CUR.sum); }
+  function renderVariants() {
+    document.getElementById('vpick').innerHTML = '<span class="need" style="align-self:center;margin:0">סוג התרגיל:</span>' + VARIANTS.map(function (v, k) {
+      return '<button class="chip' + (k === VI ? ' on' : '') + '" data-act="variant" data-v="' + k + '">' + v.name + '</button>';
+    }).join('');
+  }
+  function renderData() {
+    var h = '<h2>הנתונים</h2><div class="data-grid">' + DATA().map(function (d) { return '<div class="datum"><small>' + d[0] + '</small><span class="math">' + d[1] + '</span></div>'; }).join('') + '</div>';
+    if (CONV) {
+      h += '<h3>המרה ליחידות SI: ' + CONV.name + '</h3>' +
+        '<div class="conv"><span class="math">' + CONV.sym + ' = ' + CONV.val + ' ' + CONV.from + ' =</span>' +
+        '<input class="num" type="text" id="dconv" inputmode="decimal" autocomplete="off" value="' + S.dVal + '"' + (S.dOk ? ' disabled' : '') + '>' +
+        '<span class="math">' + CONV.to + '</span>' +
+        (S.dOk ? '' : '<button class="btn ghost" data-act="conv">בדיקה</button>') + '</div>' +
+        (S.dMsg ? '<div class="msg ' + S.dMsg.k + '" role="status">' + S.dMsg.t + '</div>' : '');
+    }
+    document.getElementById('data').innerHTML = h;
+  }
+  function checkConv() {
+    var v = parseFloat(String(S.dVal).replace(',', '.')), want = CONV.val / CONV.f;
+    if (isNaN(v)) { S.dMsg = { k: 'bad', t: 'הקלידו מספר.' }; return; }
+    if (Math.abs(v - want) < 1e-9 * Math.max(1, want)) { S.dOk = true; S.dMsg = { k: 'good', t: 'נכון: ' + CONV.sym + ' = ' + fmt(want) + ' ' + CONV.to }; return; }
+    if (v === CONV.val) S.dMsg = { k: 'bad', t: 'זה עדיין המספר ב־' + CONV.from + '. ב־' + CONV.to + ' אחד יש ' + CONV.f + ' ' + CONV.from + '.' };
+    else if (Math.abs(v - CONV.val * CONV.f) < 1e-9 * CONV.val * CONV.f) S.dMsg = { k: 'bad', t: CONV.to + ' היא יחידה גדולה יותר, אז המספר צריך לקטון.' };
+    else S.dMsg = { k: 'bad', t: 'לא מדויק. חלקו את ' + CONV.val + ' ב־' + CONV.f + '.' };
+  }
+  function summaryText() {
+    var lines = ['תרגיל: ' + SUMLINE()];
+    PARTS.forEach(function (p, i) { lines.push(p.badge + ' ' + plain(S.parts[i].answer) + '  (טעויות בדרך: ' + errors(i) + ')'); });
+    return lines.join('\n');
+  }
+  /* ---------- גרפים וטבלאות ---------- */
+  function nf(x) { return String(+(+x).toFixed(2)).replace('-', '−'); }
+  function GB(o) {
+    var W = o.w || 320, H = o.h || 200, mini = o.mini, L = mini ? 14 : 44, R = mini ? 8 : 14, T = mini ? 8 : 14, B = mini ? 14 : 30;
+    var x0 = o.x0 || 0, x1 = o.x1, y0 = o.y0 || 0, y1 = o.y1;
+    function X(t) { return +(L + (t - x0) / (x1 - x0) * (W - L - R)).toFixed(1); }
+    function Y(v) { return +(T + (y1 - v) / (y1 - y0) * (H - T - B)).toFixed(1); }
+    var ya = (y0 <= 0 && y1 >= 0) ? Y(0) : Y(y0);
+    var s = '<svg class="gr" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img">';
+    (o.xt || []).forEach(function (t) { s += '<line x1="' + X(t) + '" y1="' + T + '" x2="' + X(t) + '" y2="' + (H - B) + '" class="gg"/><text x="' + X(t) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + nf(t) + '</text>'; });
+    (o.yt || []).forEach(function (v) { s += '<line x1="' + L + '" y1="' + Y(v) + '" x2="' + (W - R) + '" y2="' + Y(v) + '" class="gg"/><text x="' + (L - 5) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + nf(v) + '</text>'; });
+    s += '<line x1="' + L + '" y1="' + ya + '" x2="' + (W - R + 4) + '" y2="' + ya + '" class="ga"/><line x1="' + L + '" y1="' + (H - B + (mini ? 6 : 0)) + '" x2="' + L + '" y2="' + (T - 6) + '" class="ga"/>';
+    s += '<text x="' + (W - R) + '" y="' + (ya - 5) + '" text-anchor="end" class="gl">' + (o.xl || 't (s)') + '</text><text x="' + (L + 5) + '" y="' + (T + 4) + '" class="gl">' + (o.yl || '') + '</text>';
+    (o.s || []).forEach(function (q) {
+      var p = q.p;
+      if (q.f) { p = []; for (var i = 0; i <= 60; i++) { var t = q.a + (q.b - q.a) * i / 60; p.push([t, q.f(t)]); } }
+      var c = q.c || 'var(--accent)';
+      if (q.dot) p.forEach(function (pt) { s += '<circle cx="' + X(pt[0]) + '" cy="' + Y(pt[1]) + '" r="3.5" style="fill:' + c + '"/>'; });
+      else s += '<polyline points="' + p.map(function (pt) { return X(pt[0]) + ',' + Y(pt[1]); }).join(' ') + '" style="fill:none;stroke:' + c + ';stroke-width:' + (mini ? 2.5 : 3) + ';stroke-linejoin:round"' + (q.d ? ' stroke-dasharray="6 4"' : '') + '/>';
+      if (q.lab) { var lp = q.lp || p[p.length - 1], lo = q.lo || [6, -6]; s += '<text x="' + (X(lp[0]) + lo[0]) + '" y="' + (Y(lp[1]) + lo[1]) + '" class="gn" style="fill:' + c + '">' + q.lab + '</text>'; }
+    });
+    return s + '</svg>';
+  }
+  function MB(gs) { return '<div class="gx">' + gs.map(function (g, i) { var o = {}; for (var k in g) o[k] = g[k]; o.w = 150; o.h = 104; o.mini = 1; return '<figure><figcaption>גרף ' + (i + 1) + '</figcaption>' + GB(o) + '</figure>'; }).join('') + '</div>'; }
+  function TBB(rows) { return '<div class="tw"><table class="dt">' + rows.map(function (r) { return '<tr>' + r.map(function (c, j) { return j ? '<td>' + (typeof c === 'number' ? nf(c) : c) + '</td>' : '<th>' + c + '</th>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; }
+  /* ---------- שרטוטים ---------- */
+  var DEFS = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ahead"/></marker>' +
+    '<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>' +
+    '<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--plus)"/></marker></defs>';
+  function svgW(w, h, label, inner) { return '<svg class="scene" viewBox="0 0 ' + w + ' ' + h + '" dir="ltr" role="img" aria-label="' + label + '">' + DEFS + inner + '</svg>'; }
+  function arr(x1, y1, x2, y2, kind) { var c = kind === 'b' ? 'vecb' : kind === 'r' ? 'vecr' : 'vec', m = kind === 'b' ? 'ahb' : kind === 'r' ? 'ahr' : 'ah'; return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + c + '" marker-end="url(#' + m + ')"/>'; }
+  function tx(x, y, s, cls, anc) { return '<text x="' + x + '" y="' + y + '" class="' + (cls || 'tick') + '" text-anchor="' + (anc || 'middle') + '">' + s + '</text>'; }
+  function fsym(x, y, out) {
+    if (out) return '<circle cx="' + x + '" cy="' + y + '" r="2.6" class="fsym"/>';
+    return '<path d="M' + (x - 3.5) + ' ' + (y - 3.5) + 'L' + (x + 3.5) + ' ' + (y + 3.5) + 'M' + (x + 3.5) + ' ' + (y - 3.5) + 'L' + (x - 3.5) + ' ' + (y + 3.5) + '" class="fx"/>';
+  }
+  function field(x0, y0, x1, y1, step, out) { var s = ''; for (var x = x0; x <= x1; x += step) for (var y = y0; y <= y1; y += step) s += fsym(x, y, out); return s; }
+  function resV(x, y1, y2) { var m = (y1 + y2) / 2; return '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + (m - 18) + '" class="rail2"/><line x1="' + x + '" y1="' + (m + 18) + '" x2="' + x + '" y2="' + y2 + '" class="rail2"/><rect x="' + (x - 7) + '" y="' + (m - 18) + '" width="14" height="36" rx="2" class="res"/>'; }
+  function resH(x1, x2, y) { var m = (x1 + x2) / 2; return '<line x1="' + x1 + '" y1="' + y + '" x2="' + (m - 18) + '" y2="' + y + '" class="rail2"/><line x1="' + (m + 18) + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" class="rail2"/><rect x="' + (m - 18) + '" y="' + (y - 7) + '" width="36" height="14" rx="2" class="res"/>'; }
+  function bw(out) { return out ? 'החוצה מהדף (⊙)' : 'לתוך הדף (⊗)'; }
+  /* ---------- בונה פתרון: מוט נע בשדה מגנטי ---------- */
+  var ID = { 'ε': 'E', 'B': 'B', 'L': 'L', 'v': 'v', 'u': 'u', 'I': 'I', 'R': 'R', 'r': 'r', 'F': 'F', 'P': 'P', 'm': 'm', 'g': 'g', 't': 't', 'Q': 'Q', 'V': 'V',
+    'sinθ': 's', 'I₁': 'I1', 'I₂': 'I2', 'R₁': 'R1', 'R₂': 'R2', 'R₀': 'R0', 'I<sub>EF</sub>': 'IEF' };
+  var FORMULAS = [
+    { id: 'f1', m: 'ε = B·L·v', nm: 'כא״מ מושרה במוט שנע בניצב לשדה' },
+    { id: 'f2', m: 'I = ε / R', nm: 'חוק אוהם (R: ההתנגדות הכוללת של המעגל)' },
+    { id: 'f9', m: 'V = I·R', nm: 'מתח בין קצות נגד' },
+    { id: 'f3', m: 'F = B·I·L', nm: 'כוח מגנטי על מוט נושא זרם (מוט ניצב לשדה)' },
+    { id: 'f4', m: 'P = F·v', nm: 'הספק של כוח (כוח בכיוון המהירות)' },
+    { id: 'f5', m: 'P = I²·R', nm: 'הספק החום בנגד' },
+    { id: 'f7', m: 'Q = P·t', nm: 'אנרגיה (חום) בזמן t, בהספק קבוע' },
+    { id: 'f6', m: 'W = m·g', nm: 'משקל' },
+    { id: 'f8', m: 'ε = ΔΦ / Δt', nm: 'חוק פאראדיי (כריכה אחת)' }
+  ];
+  var UNITS = ['V', 'A', 'N', 'W', 'J', 'm/s', 'Ω', 'T'];
+  function W(base, extra) { var r = {}; for (var k in base) r[k] = base[k]; for (var j in extra) r[j] = extra[j]; return r; }
+  var WR = { f8: 'חוק פאראדיי נכון, אבל כאן נתונים B, L ו-v. במוט נע משתמשים בצורה ε = B·L·v.', f6: 'כאן לא מחפשים משקל.' };
+  function dirw(sx) { return sx > 0 ? 'ימינה' : 'שמאלה'; }
+
+  /* שרטוט: מסילות אופקיות (מבט מלמעלה), מוט אנכי */
+  function railScene(o) {
+    var s = field(24, 34, 300, 146, 28, o.out);
+    s += '<line x1="20" y1="48" x2="304" y2="48" class="rail"/><line x1="20" y1="132" x2="304" y2="132" class="rail"/>';
+    if (o.left) s += resV(20, 48, 132) + tx(8, 94, o.left, 'lbl', 'middle');
+    if (o.right) s += resV(304, 48, 132) + tx(318, 94, o.right, 'lbl', 'middle');
+    (o.rods || []).forEach(function (rd) {
+      s += '<rect x="' + (rd.x - 4) + '" y="40" width="8" height="100" rx="2" class="rod"/>' + tx(rd.x, 32, rd.top, 'lbl') + tx(rd.x, 160, rd.bot, 'lbl');
+      if (rd.v) s += (rd.v > 0 ? arr(rd.x + 8, 90, rd.x + 44, 90, 'r') : arr(rd.x - 8, 90, rd.x - 44, 90, 'r')) + tx(rd.x + (rd.v > 0 ? 30 : -30), 82, rd.vl || 'v', 'lbl');
+    });
+    if (o.Lmark) s += '<line x1="' + o.Lmark + '" y1="52" x2="' + o.Lmark + '" y2="128" class="guide"/>' + tx(o.Lmark - 8, 96, 'L', 'lbl', 'end');
+    if (o.labels) o.labels.forEach(function (l) { s += tx(l[0], l[1], l[2], 'lbl'); });
+    return svgW(330, 170, o.aria || 'מבט מלמעלה על מסילות ומוט', s);
+  }
+
+  var VARIANTS = [
+    /* ===== 1. כא״מ וזרם: מוט ושני נגדים ===== */
+    { name: 'כא״מ וזרם', make: function () {
+      var Lcm = pickOf([10, 20, 25, 40, 50]), B = pickOf([0.1, 0.2, 0.4, 0.5, 0.8]), v = pickOf([2, 4, 5, 8, 10]);
+      var R1 = pickOf([2, 4, 5, 10]), R2; do { R2 = pickOf([4, 5, 10, 20]); } while (R2 === R1);
+      var sx = Math.random() < 0.5 ? 1 : -1, out = Math.random() < 0.5;
+      var L = Lcm / 100, E = B * L * v, I1 = E / R1, I2 = E / R2, I = I1 + I2, F = B * I * L;
+      var up = sx * (out ? 1 : -1) === -1, hi = up ? 'M' : 'N', lo = up ? 'N' : 'M';
+      var scene = railScene({ out: out, left: 'R₁', right: 'R₂', rods: [{ x: 165, top: 'M', bot: 'N', v: sx }], labels: [[30, 26, 'P'], [30, 168, 'K'], [296, 26, 'Q'], [296, 168, 'L']], aria: 'מבט מלמעלה: מוט MN על מסילות, נגד בכל קצה' });
+      return {
+        cfg: { kind: 'twoR', L: L, B: B, v: v, R1: R1, R2: R2, sx: sx, out: out },
+        conv: { name: 'המרחק בין המסילות', sym: 'L', val: Lcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: REF('2018 שאלה 6 (מוט ושני נגדים); גם 1995 שאלה 5 ו-2000 שאלה 5 (ε = BLv, זרם)') +
+          '<p>שתי מסילות מוליכות חלקות מונחות על שולחן אופקי, במרחק ' + M_('L = ' + Lcm + ' cm') + ' זו מזו. נגד ' + M_('R₁ = ' + R1 + ' Ω') + ' מחבר בין הנקודות P ו-K, ונגד ' + M_('R₂ = ' + R2 + ' Ω') + ' מחבר בין הנקודות Q ו-L. מוט מוליך MN נע על המסילות בלי חיכוך, בניצב להן, במהירות קבועה ' + M_('v = ' + v + ' m/s') + ' ' + dirw(sx) + '. התנגדות המוט והמסילות זניחה. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ', ' + bw(out) + '.</p>',
+        data: [['המרחק בין המסילות', 'L = ' + Lcm + ' cm'], ['השדה המגנטי', 'B = ' + B + ' T ' + (out ? '⊙' : '⊗')], ['מהירות המוט', 'v = ' + v + ' m/s, ' + dirw(sx)], ['הנגדים', 'R₁ = ' + R1 + ' Ω ,  R₂ = ' + R2 + ' Ω']],
+        sum: 'L = ' + Lcm + ' cm, B = ' + B + ' T, v = ' + v + ' m/s, R₁ = ' + R1 + ' Ω, R₂ = ' + R2 + ' Ω',
+        parts: [
+          { badge: 'א׳', title: 'איזה קצה בפוטנציאל גבוה', ask: 'לאיזו מהנקודות, M או N, יש פוטנציאל גבוה יותר?',
+            choice: [
+              { t: hi, ok: true },
+              { t: lo, why: 'הפוך. על מטען חיובי במוט פועל כוח לורנץ. כלל יד ימין: האצבעות בכיוון המהירות (' + dirw(sx) + '), השדה ' + bw(out) + ', והכוח על המטענים החיוביים דוחף אותם אל ' + hi + '. שם הם מצטברים, ולכן ל-' + hi + ' פוטנציאל גבוה יותר.' },
+              { t: 'לשתיהן אותו פוטנציאל, כי התנגדות המוט זניחה', why: 'המוט הנע הוא מקור מתח. הכא״מ BLv הוא הפרש הפוטנציאלים בין קצותיו, גם כשהתנגדותו זניחה.' },
+              { t: 'זה תלוי ביחס בין R₁ ל-R₂', why: 'הקצה בפוטנציאל הגבוה נקבע רק מכיוון המהירות ומכיוון השדה, לא מהנגדים.' }
+            ], hints: { pick: 'חשבו על מטען חיובי שנע עם המוט. לאן דוחף אותו הכוח המגנטי F = qvB (כלל יד ימין)?' } },
+          { badge: 'ב׳', title: 'הכא״מ המושרה', ask: 'חשבו את הכא״מ המושרה בין הנקודות M ו-N.',
+            target: 'ε', fid: 'f1', letters: ['ε', 'B', 'L', 'v'], consts: [],
+            expected: function (q) { return q.B * q.L * q.v; }, unit: 'V', value: E,
+            need: 'B = ' + B + ' T ,  L = ' + L + ' m ,  v = ' + v + ' m/s',
+            buildBad: 'המוט ניצב לשדה ולמהירות: ε = B·L·v.',
+            wrong: W(WR, { f2: 'עוד לא. קודם צריך את הכא״מ, ורק אחר כך את הזרם.', f3: 'זה כוח. מחפשים כא״מ.' }),
+            hints: { pick: 'מוט באורך L שנע במהירות v בניצב לשדה: איזו נוסחה נותנת את הכא״מ?', build: 'ε = B·L·v', num: '🪤 L במטרים: ' + Lcm + ' cm = ' + L + ' m.' },
+            sol: ['ε', '=', 'B', 'L', 'v'] },
+          { badge: 'ג׳', title: 'הזרם בנגד R₁', ask: 'חשבו את עוצמת הזרם בנגד R₁.',
+            target: 'I₁', fid: 'f2', letters: ['I₁', 'ε', 'R₁', 'R₂'], consts: [],
+            expected: function (q) { return q.E / q.R1; }, unit: 'A', value: I1,
+            need: 'ε מסעיף ב׳ = ' + nn(E) + ' V ,  R₁ = ' + R1 + ' Ω',
+            buildBad: 'התנגדות המוט והמסילות זניחה, ולכן כל נגד מחובר ישירות בין M ל-N, והמתח עליו הוא ε. לכן I₁ = ε / R₁.',
+            wrong: W(WR, { f1: 'את הכא״מ כבר חישבתם. עכשיו מחפשים זרם.', f3: 'זה כוח. מחפשים זרם.', f9: 'כמעט: V = I·R. כאן המתח ידוע (ε), ומבודדים את הזרם. בחרו את חוק אוהם בצורה I = ε / R.' }),
+            hints: { pick: 'איזה מתח יש על הנגד R₁? המוט חסר התנגדות, ולכן קצות הנגד מחוברים ישירות ל-M ול-N.', build: 'I₁ = ε / R₁', num: '🪤 שני הנגדים מחוברים במקביל למוט. כל אחד מקבל את כל הכא״מ.' },
+            sol: ['I₁', '=', 'frac', 'ε', 'next', 'R₁'] },
+          { badge: 'ד׳', title: 'הזרם בנגד R₂', ask: 'חשבו את עוצמת הזרם בנגד R₂.',
+            target: 'I₂', fid: 'f2', letters: ['I₂', 'ε', 'R₁', 'R₂'], consts: [],
+            expected: function (q) { return q.E / q.R2; }, unit: 'A', value: I2,
+            need: 'ε = ' + nn(E) + ' V ,  R₂ = ' + R2 + ' Ω',
+            buildBad: 'גם על R₂ המתח הוא ε: I₂ = ε / R₂.',
+            wrong: W(WR, { f1: 'את הכא״מ כבר חישבתם.', f3: 'זה כוח. מחפשים זרם.', f9: 'בחרו את חוק אוהם בצורה I = ε / R.' }),
+            hints: { pick: 'כמו בסעיף ג׳, עם R₂.', build: 'I₂ = ε / R₂', num: '🪤 R₂ = ' + R2 + ' Ω.' },
+            sol: ['I₂', '=', 'frac', 'ε', 'next', 'R₂'] },
+          { badge: 'ה׳', title: 'הזרם במוט', ask: 'חשבו את עוצמת הזרם במוט MN.',
+            opts: [
+              { id: 's1', m: 'I = I₁ + I₂', nm: 'הזרם במוט מתפצל לשני הנגדים' },
+              { id: 's2', m: 'I = |I₁ − I₂|', nm: '' },
+              { id: 's3', m: 'I = ε / (R₁ + R₂)', nm: 'הנגדים בטור' },
+              { id: 's4', m: 'I = (I₁ + I₂) / 2', nm: '' }
+            ], optsTitle: 'בחרו את הקשר בין הזרמים',
+            target: 'I', fid: 's1', letters: ['I', 'I₁', 'I₂'], consts: ['2'],
+            expected: function (q) { return q.I1 + q.I2; }, unit: 'A', value: I,
+            need: 'I₁ = ' + nn(I1) + ' A ,  I₂ = ' + nn(I2) + ' A',
+            buildBad: 'כל הזרם שיוצא מהמוט מתחלק בין שני הנגדים: I = I₁ + I₂.',
+            wrong: { s2: 'בצומת M הזרם מהמוט מתפצל לשני ענפים, והזרמים מתחברים.', s3: 'הנגדים לא בטור: כל אחד מחובר ישירות בין M ל-N, כלומר במקביל.', s4: 'אין סיבה לחצי. בצומת הזרמים מתחברים.' },
+            hints: { pick: 'בצומת M (או N): הזרם שנכנס שווה לזרם שיוצא.', build: 'I = I₁ + I₂', num: '🪤 הזרם במוט גדול מהזרם בכל נגד בנפרד.' },
+            sol: ['I', '=', 'I₁', '+', 'I₂'] },
+          { badge: 'ו׳', title: 'הכוח החיצוני', ask: 'המוט נע במהירות קבועה. חשבו את גודל הכוח החיצוני שמופעל עליו.',
+            target: 'F', fid: 'f3', letters: ['F', 'B', 'I', 'L'], consts: [],
+            expected: function (q) { return q.B * q.I * q.L; }, unit: 'N', value: F,
+            need: 'B = ' + B + ' T ,  I = ' + nn(I) + ' A (הזרם במוט) ,  L = ' + L + ' m',
+            buildBad: 'במהירות קבועה הכוח החיצוני שווה בגודלו לכוח המגנטי על המוט: F = B·I·L.',
+            wrong: W(WR, { f4: 'זה הספק. מחפשים כוח.', f1: 'את הכא״מ כבר חישבתם.', f2: 'את הזרם כבר חישבתם. עכשיו מחפשים כוח.' }),
+            hints: { pick: 'במוט עובר זרם, והוא בשדה מגנטי: פועל עליו כוח מגנטי שמעכב את התנועה. במהירות קבועה הכוח החיצוני מאזן אותו.', build: 'F = B·I·L', num: '🪤 I הוא הזרם במוט (סעיף ה׳), לא הזרם בנגד אחד.' },
+            sol: ['F', '=', 'B', 'I', 'L'] },
+          { badge: 'ז׳', title: 'מקור האנרגיה', ask: 'מהו מקור האנרגיה החשמלית שהופכת לחום בנגדים?',
+            choice: [
+              { t: 'העבודה של הכוח החיצוני שמזיז את המוט', ok: true },
+              { t: 'השדה המגנטי', why: 'השדה המגנטי לא עושה עבודה ולא "נגמר". הוא רק מעביר אנרגיה מהעבודה המכנית לזרם.' },
+              { t: 'האנרגיה הקינטית של המוט', why: 'המוט נע במהירות קבועה, ולכן האנרגיה הקינטית שלו לא משתנה.' },
+              { t: 'אין צורך באנרגיה: הזרם נוצר מעצמו', why: 'בנגדים מתפתח חום. לפי חוק שימור האנרגיה, האנרגיה הזאת חייבת להגיע ממקום כלשהו.' }
+            ], hints: { pick: 'מי עושה עבודה על המערכת? המהירות קבועה, והכוח המגנטי מעכב את המוט.' } }
+        ]
+      };
+    } },
+    /* ===== 2. כוח מעכב וכוח חיצוני ===== */
+    { name: 'כוח מעכב וכוח חיצוני', make: function () {
+      var Lcm = pickOf([20, 25, 40, 50]), B = pickOf([0.2, 0.4, 0.5, 0.8, 1]), v = pickOf([2, 3, 4, 5, 6]);
+      var R = pickOf([1, 2, 3, 4, 5]), r = pickOf([0.5, 1]), sx = Math.random() < 0.5 ? 1 : -1, out = Math.random() < 0.5;
+      var L = Lcm / 100, E = B * L * v, I = E / (R + r), VR = I * R, F = B * I * L;
+      var scene = railScene({ out: out, left: 'R', rods: [{ x: 170, top: 'M', bot: 'N', v: sx }], Lmark: 120, aria: 'מבט מלמעלה: מוט על מסילות ונגד בקצה' });
+      return {
+        cfg: { kind: 'drag', L: L, B: B, v: v, R: R, r: r, sx: sx, out: out },
+        conv: { name: 'המרחק בין המסילות', sym: 'L', val: Lcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: REF('1995 שאלה 5 (כוח חיצוני לתנועה קצובה); 2018 שאלה 6 ד׳; 2016 שאלה 5 א׳') +
+          '<p>שתי מסילות מוליכות אופקיות ומקבילות נמצאות במרחק ' + M_('L = ' + Lcm + ' cm') + ' זו מזו, ובקצה אחד הן מחוברות בנגד ' + M_('R = ' + R + ' Ω') + '. מוט מוליך MN שהתנגדותו ' + M_('r = ' + r + ' Ω') + ' נע על המסילות בלי חיכוך, בניצב להן, במהירות קבועה ' + M_('v = ' + v + ' m/s') + ' ' + dirw(sx) + '. התנגדות המסילות זניחה. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ', ' + bw(out) + '.</p>',
+        data: [['המרחק בין המסילות', 'L = ' + Lcm + ' cm'], ['השדה המגנטי', 'B = ' + B + ' T ' + (out ? '⊙' : '⊗')], ['מהירות המוט', 'v = ' + v + ' m/s, ' + dirw(sx)], ['נגד', 'R = ' + R + ' Ω'], ['התנגדות המוט', 'r = ' + r + ' Ω']],
+        sum: 'L = ' + Lcm + ' cm, B = ' + B + ' T, v = ' + v + ' m/s, R = ' + R + ' Ω, r = ' + r + ' Ω',
+        parts: [
+          { badge: 'א׳', title: 'הכא״מ המושרה', ask: 'חשבו את הכא״מ המושרה במוט.',
+            target: 'ε', fid: 'f1', letters: ['ε', 'B', 'L', 'v'], consts: [],
+            expected: function (q) { return q.B * q.L * q.v; }, unit: 'V', value: E,
+            need: 'B = ' + B + ' T ,  L = ' + L + ' m ,  v = ' + v + ' m/s',
+            buildBad: 'ε = B·L·v.',
+            wrong: W(WR, { f2: 'קודם צריך את הכא״מ.', f3: 'זה כוח. מחפשים כא״מ.' }),
+            hints: { pick: 'מוט נע בניצב לשדה הוא מקור מתח. מה הכא״מ שלו?', build: 'ε = B·L·v', num: '🪤 L במטרים.' },
+            sol: ['ε', '=', 'B', 'L', 'v'] },
+          { badge: 'ב׳', title: 'הזרם במעגל', ask: 'חשבו את עוצמת הזרם במעגל.',
+            opts: [
+              { id: 'i1', m: 'I = ε / (R + r)', nm: 'הנגד והמוט מחוברים בטור' },
+              { id: 'i2', m: 'I = ε / R', nm: 'רק הנגד' },
+              { id: 'i3', m: 'I = ε / r', nm: 'רק המוט' },
+              { id: 'i4', m: 'I = ε·(R + r)', nm: '' }
+            ], optsTitle: 'בחרו את חוק אוהם למעגל',
+            target: 'I', fid: 'i1', letters: ['I', 'ε', 'R', 'r'], consts: [],
+            expected: function (q) { return q.E / (q.R + q.r); }, unit: 'A', value: I,
+            need: 'ε = ' + nn(E) + ' V ,  R = ' + R + ' Ω ,  r = ' + r + ' Ω',
+            buildBad: 'הזרם עובר דרך המוט ודרך הנגד, בטור: I = ε / (R + r).',
+            wrong: { i2: 'גם למוט יש התנגדות r, והזרם עובר גם דרכו. זו ההתנגדות הפנימית של המקור.', i3: 'הזרם עובר גם דרך הנגד R.', i4: 'הזרם קטן כשההתנגדות גדלה: מחלקים בהתנגדות, לא כופלים.' },
+            hints: { pick: 'המוט הוא מקור עם התנגדות פנימית r. הזרם עובר דרך המוט ודרך הנגד.', build: 'I = ε / (R + r): בשבר, ובמכנה R + r.', num: '🪤 ההתנגדות הכוללת היא R + r.' },
+            sol: ['I', '=', 'frac', 'ε', 'next', 'R', '+', 'r'] },
+          { badge: 'ג׳', title: 'המתח על הנגד', ask: 'חשבו את המתח בין קצות הנגד R.',
+            target: 'V', fid: 'f9', letters: ['V', 'I', 'R', 'r'], consts: [],
+            expected: function (q) { return q.I * q.R; }, unit: 'V', value: VR,
+            need: 'I = ' + nn(I) + ' A ,  R = ' + R + ' Ω',
+            buildBad: 'V = I·R. (המתח על הנגד קטן מ-ε, כי חלק מהכא״מ "נופל" על התנגדות המוט.)',
+            wrong: W(WR, { f1: 'זה הכא״מ, לא המתח על הנגד. למוט יש התנגדות.', f2: 'את הזרם כבר חישבתם. עכשיו מחפשים מתח.' }),
+            hints: { pick: 'זרם I עובר דרך נגד R. מה המתח עליו?', build: 'V = I·R', num: '🪤 התשובה קטנה מ-ε = ' + nn(E) + ' V.' },
+            sol: ['V', '=', 'I', 'R'] },
+          { badge: 'ד׳', title: 'כיוון הכוח המגנטי', ask: 'מה כיוון הכוח המגנטי שפועל על המוט?',
+            choice: [
+              { t: dirw(-sx) + ', נגד כיוון התנועה', ok: true },
+              { t: dirw(sx) + ', בכיוון התנועה', why: 'אילו הכוח היה בכיוון התנועה, המוט היה מאיץ מעצמו וגם מייצר חום: אנרגיה "מכלום". לפי חוק לנץ הכוח מתנגד לתנועה.' },
+              { t: 'לאורך המוט', why: 'הכוח המגנטי ניצב לזרם, והזרם זורם לאורך המוט.' },
+              { t: 'אין כוח, כי המהירות קבועה', why: 'במוט יש זרם והוא בשדה, ולכן פועל עליו כוח B·I·L. המהירות קבועה כי כוח חיצוני מאזן אותו.' }
+            ], hints: { pick: 'חוק לנץ: התוצאה של הזרם המושרה מתנגדת לשינוי שיצר אותו. מה יצר את הזרם?' } },
+          { badge: 'ה׳', title: 'הכוח המעכב', ask: 'חשבו את גודל הכוח המגנטי שפועל על המוט.',
+            target: 'F', fid: 'f3', letters: ['F', 'B', 'I', 'L'], consts: [],
+            expected: function (q) { return q.B * q.I * q.L; }, unit: 'N', value: F,
+            need: 'B = ' + B + ' T ,  I = ' + nn(I) + ' A ,  L = ' + L + ' m',
+            buildBad: 'F = B·I·L.',
+            wrong: W(WR, { f4: 'זה הספק. מחפשים כוח.', f9: 'זה מתח. מחפשים כוח.' }),
+            hints: { pick: 'כוח על מוט נושא זרם בשדה מגנטי.', build: 'F = B·I·L', num: '🪤 אפשר לבדוק: F = B²L²v / (R + r).' },
+            sol: ['F', '=', 'B', 'I', 'L'] },
+          { badge: 'ו׳', title: 'הכוח החיצוני', ask: 'איזה כוח חיצוני צריך להפעיל על המוט כדי שינוע במהירות קבועה?',
+            choice: [
+              { t: 'F = ' + sci(F) + ' N, ' + dirw(sx) + ' (בכיוון התנועה)', ok: true },
+              { t: 'F = ' + sci(F) + ' N, ' + dirw(-sx) + ' (נגד התנועה)', why: 'הכוח החיצוני צריך לאזן את הכוח המעכב, ולכן הוא בכיוון התנועה.' },
+              { t: 'אין צורך בכוח, כי אין חיכוך', why: 'יש כוח מגנטי מעכב. בלי כוח חיצוני המוט היה מאט.' },
+              { t: 'F = ' + sci(2 * F) + ' N, ' + dirw(sx), why: 'במהירות קבועה הכוח השקול אפס: הכוח החיצוני שווה בגודלו לכוח המגנטי, לא גדול ממנו.' }
+            ], hints: { pick: 'מהירות קבועה ⇒ כוח שקול אפס (החוק הראשון של ניוטון).' } },
+          { badge: 'ז׳', title: 'מהירות כפולה', ask: 'מזיזים את המוט במהירות קבועה 2v. מה קורה לכוח החיצוני הדרוש?',
+            choice: [
+              { t: 'גדל פי 2', ok: true },
+              { t: 'גדל פי 4', why: 'הכא״מ גדל פי 2, ולכן גם הזרם, וגם הכוח F = B·I·L. פי 4 גדל ההספק P = F·v.' },
+              { t: 'לא משתנה', why: 'הכוח המעכב תלוי בזרם, והזרם תלוי במהירות: F = B²L²v / (R + r).' },
+              { t: 'קטן פי 2', why: 'במהירות גדולה יותר הזרם גדול יותר, ולכן גם הכוח המעכב.' }
+            ], hints: { pick: 'כתבו F = B·I·L, הציבו I = B·L·v / (R + r). איך F תלוי ב-v?' } }
+        ]
+      };
+    } },
+    /* ===== 3. הספק ואנרגיה ===== */
+    { name: 'הספק ואנרגיה', make: function () {
+      var Lcm = pickOf([20, 25, 40, 50]), B = pickOf([0.5, 0.8, 1, 1.2]), v = pickOf([2, 4, 5, 8, 10]);
+      var R = pickOf([0.5, 1, 2, 4]), t = pickOf([2, 4, 5, 10]), sx = Math.random() < 0.5 ? 1 : -1, out = Math.random() < 0.5;
+      var L = Lcm / 100, E = B * L * v, I = E / R, F = B * I * L, P = F * v, Q = P * t;
+      var scene = railScene({ out: out, left: 'R', rods: [{ x: 175, top: 'M', bot: 'N', v: sx }], Lmark: 120, aria: 'מבט מלמעלה: מוט על מסילות ונגד בקצה' });
+      return {
+        cfg: { kind: 'power', L: L, B: B, v: v, R: R, t: t },
+        conv: { name: 'המרחק בין המסילות', sym: 'L', val: Lcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: REF('2016 שאלה 5 ב׳ (עבודת הכוח החיצוני וחום בנגד); 2018 שאלה 6 ה׳ (מקור האנרגיה)') +
+          '<p>מוט מוליך נע במהירות קבועה ' + M_('v = ' + v + ' m/s') + ' ' + dirw(sx) + ' על שתי מסילות חלקות ואופקיות, שהמרחק ביניהן ' + M_('L = ' + Lcm + ' cm') + ', ובקצה הן מחוברות בנגד ' + M_('R = ' + R + ' Ω') + '. התנגדות המוט והמסילות זניחה, ואין חיכוך. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ', ' + bw(out) + '. כוח חיצוני F מושך את המוט במשך ' + M_('t = ' + t + ' s') + '.</p>',
+        data: [['המרחק בין המסילות', 'L = ' + Lcm + ' cm'], ['השדה המגנטי', 'B = ' + B + ' T'], ['מהירות המוט', 'v = ' + v + ' m/s'], ['נגד', 'R = ' + R + ' Ω'], ['זמן התנועה', 't = ' + t + ' s']],
+        sum: 'L = ' + Lcm + ' cm, B = ' + B + ' T, v = ' + v + ' m/s, R = ' + R + ' Ω, t = ' + t + ' s',
+        parts: [
+          { badge: 'א׳', title: 'הכא״מ המושרה', ask: 'חשבו את הכא״מ המושרה במוט.',
+            target: 'ε', fid: 'f1', letters: ['ε', 'B', 'L', 'v'], consts: [],
+            expected: function (q) { return q.B * q.L * q.v; }, unit: 'V', value: E,
+            need: 'B = ' + B + ' T ,  L = ' + L + ' m ,  v = ' + v + ' m/s',
+            buildBad: 'ε = B·L·v.', wrong: W(WR, { f2: 'קודם צריך את הכא״מ.', f5: 'להספק נגיע בהמשך.' }),
+            hints: { pick: 'כא״מ של מוט נע.', build: 'ε = B·L·v', num: '🪤 L במטרים.' },
+            sol: ['ε', '=', 'B', 'L', 'v'] },
+          { badge: 'ב׳', title: 'הזרם', ask: 'חשבו את עוצמת הזרם במעגל.',
+            target: 'I', fid: 'f2', letters: ['I', 'ε', 'R'], consts: [],
+            expected: function (q) { return q.E / q.R; }, unit: 'A', value: I,
+            need: 'ε = ' + nn(E) + ' V ,  R = ' + R + ' Ω',
+            buildBad: 'I = ε / R.', wrong: W(WR, { f1: 'את הכא״מ כבר חישבתם.', f9: 'בחרו את חוק אוהם בצורה I = ε / R.', f5: 'להספק נגיע בהמשך.' }),
+            hints: { pick: 'חוק אוהם למעגל: המוט חסר התנגדות, ולכן ההתנגדות הכוללת היא R.', build: 'I = ε / R', num: '🪤 חלקו את ε ב-R.' },
+            sol: ['I', '=', 'frac', 'ε', 'next', 'R'] },
+          { badge: 'ג׳', title: 'הכוח החיצוני', ask: 'חשבו את גודל הכוח החיצוני F.',
+            target: 'F', fid: 'f3', letters: ['F', 'B', 'I', 'L'], consts: [],
+            expected: function (q) { return q.B * q.I * q.L; }, unit: 'N', value: F,
+            need: 'B = ' + B + ' T ,  I = ' + nn(I) + ' A ,  L = ' + L + ' m',
+            buildBad: 'במהירות קבועה F שווה לכוח המגנטי המעכב: F = B·I·L.',
+            wrong: W(WR, { f4: 'זה הספק. מחפשים כוח.' }),
+            hints: { pick: 'במהירות קבועה הכוח החיצוני מאזן את הכוח המגנטי על המוט.', build: 'F = B·I·L', num: '🪤 I מסעיף ב׳.' },
+            sol: ['F', '=', 'B', 'I', 'L'] },
+          { badge: 'ד׳', title: 'ההספק של הכוח החיצוני', ask: 'חשבו את ההספק של הכוח החיצוני.',
+            target: 'P', fid: 'f4', letters: ['P', 'F', 'v'], consts: [],
+            expected: function (q) { return q.F * q.v; }, unit: 'W', value: P,
+            need: 'F = ' + nn(F) + ' N ,  v = ' + v + ' m/s',
+            buildBad: 'P = F·v: הכוח בכיוון המהירות.',
+            wrong: W(WR, { f5: 'זה הספק החום בנגד. כאן מחפשים את ההספק של הכוח המכני. (בסעיף הבא נשווה.)', f7: 'זו אנרגיה בזמן t. מחפשים הספק.' }),
+            hints: { pick: 'הספק של כוח שמזיז גוף במהירות v.', build: 'P = F·v', num: '🪤 ההספק ביחידות W = J/s.' },
+            sol: ['P', '=', 'F', 'v'] },
+          { badge: 'ה׳', title: 'הספק החום בנגד', ask: 'חשבו את הספק החום שמתפתח בנגד.',
+            target: 'P', fid: 'f5', letters: ['P', 'I', 'R'], consts: [],
+            expected: function (q) { return q.I * q.I * q.R; }, unit: 'W', value: I * I * R,
+            need: 'I = ' + nn(I) + ' A ,  R = ' + R + ' Ω',
+            buildBad: 'P = I²·R.',
+            wrong: W(WR, { f4: 'את ההספק המכני כבר חישבתם. עכשיו ההספק בנגד.', f7: 'זו אנרגיה. מחפשים הספק.' }),
+            hints: { pick: 'הספק החום בנגד שעובר בו זרם I.', build: 'P = I²·R: לחצו על "ריבוע ²" אחרי I.', num: '🪤 השוו לתשובה של סעיף ד׳.' },
+            sol: ['P', '=', 'I', 'pow', 'R'] },
+          { badge: 'ו׳', title: 'החום בזמן t', ask: 'חשבו את כמות החום שמתפתחת בנגד במשך ' + M_('t = ' + t + ' s') + '.',
+            target: 'Q', fid: 'f7', letters: ['Q', 'P', 't'], consts: [],
+            expected: function (q) { return q.P * q.t; }, unit: 'J', value: Q,
+            need: 'P = ' + nn(P) + ' W ,  t = ' + t + ' s',
+            buildBad: 'ההספק קבוע: Q = P·t.',
+            wrong: W(WR, { f5: 'את ההספק כבר חישבתם. עכשיו מחפשים אנרגיה.', f4: 'את ההספק כבר חישבתם. עכשיו מחפשים אנרגיה.' }),
+            hints: { pick: 'אנרגיה = הספק × זמן.', build: 'Q = P·t', num: '🪤 התשובה בג׳אולים.' },
+            sol: ['Q', '=', 'P', 't'] },
+          { badge: 'ז׳', title: 'עבודה וחום', ask: 'השוו את העבודה של הכוח החיצוני במשך ' + M_('t = ' + t + ' s') + ' לחום שהתפתח בנגד באותו זמן.',
+            choice: [
+              { t: 'העבודה שווה לחום', ok: true },
+              { t: 'העבודה גדולה מהחום', why: 'המהירות קבועה, ולכן האנרגיה הקינטית לא משתנה, ואין חיכוך. כל העבודה הופכת לאנרגיה חשמלית ואז לחום. (בסעיפים ד׳ ו-ה׳ ההספקים יצאו שווים.)' },
+              { t: 'העבודה קטנה מהחום', why: 'אין מקור אנרגיה נוסף. החום לא יכול להיות גדול מהעבודה שהושקעה.' },
+              { t: 'העבודה אפס, כי המהירות קבועה', why: 'הכוח החיצוני פועל בכיוון התנועה לאורך מסלול, ולכן הוא עושה עבודה W = F·v·t.' }
+            ], hints: { pick: 'השוו את התשובות של סעיפים ד׳ ו-ה׳. מה זה אומר על האנרגיה?' } }
+        ]
+      };
+    } },
+    /* ===== 4. מהירות סופית ===== */
+    { name: 'מהירות סופית', make: function () {
+      var Mg, M, Lcm, L, B, R, s, vt, mode;
+      do {
+        mode = pickOf(['vert', 'vert', 'inc30', 'inc37']);
+        s = mode === 'vert' ? 1 : mode === 'inc30' ? 0.5 : 0.6;
+        Mg = pickOf([20, 50, 100, 200]); M = Mg / 1000; Lcm = pickOf([20, 25, 40, 50]); L = Lcm / 100;
+        B = pickOf([0.5, 0.8, 1]); R = pickOf([0.5, 1, 2]);
+        vt = M * G * R * s / (B * B * L * L);
+      } while (vt < 0.5 || vt > 20);
+      var vert = mode === 'vert', I = M * G * s / (B * L), E = I * R, P = I * I * R;
+      var thetaTxt = mode === 'inc30' ? 'θ = 30° (sinθ = 0.5)' : 'sinθ = 0.6 (θ ≈ 37°)';
+      var scene;
+      if (vert) {
+        var sv = field(44, 30, 236, 166, 28, true);
+        sv += '<line x1="70" y1="20" x2="70" y2="172" class="rail"/><line x1="210" y1="20" x2="210" y2="172" class="rail"/>' + resH(70, 210, 20) + tx(140, 12, 'R', 'lbl') +
+          '<rect x="66" y="96" width="148" height="8" rx="2" class="rod"/>' + arr(140, 110, 140, 150, 'r') + tx(152, 140, 'v', 'lbl', 'start') + tx(268, 100, 'g ↓', 'tick') + tx(268, 60, 'B ⊙', 'tick');
+        scene = svgW(300, 180, 'מסילות אנכיות, מוט נופל, נגד למעלה', sv);
+      } else {
+        var ang = mode === 'inc30' ? 30 : 37, rad = ang * Math.PI / 180, x0 = 20, y0 = 160, len = 120;
+        var si = '<polygon points="' + x0 + ',' + y0 + ' ' + (x0 + len) + ',' + y0 + ' ' + (x0 + len) + ',' + (y0 - len * Math.tan(rad)).toFixed(1) + '" style="fill:var(--accent-soft);stroke:var(--ink);stroke-width:1.5"/>' +
+          tx(x0 + 34, y0 - 6, 'θ', 'lbl') + tx(x0 + 60, y0 + 16, 'מבט מהצד', 'heb');
+        si += field(176, 30, 316, 166, 28, true);
+        si += '<line x1="200" y1="20" x2="200" y2="172" class="rail"/><line x1="296" y1="20" x2="296" y2="172" class="rail"/>' + resH(200, 296, 20) + tx(248, 12, 'R', 'lbl') +
+          '<rect x="196" y="96" width="104" height="8" rx="2" class="rod"/>' + arr(248, 110, 248, 150, 'r') + tx(258, 140, 'v', 'lbl', 'start') + tx(248, 186, 'מבט על מישור המסילות (במורד ↓)', 'heb');
+        scene = svgW(330, 192, 'מסילות על מישור משופע, מוט מחליק במורד', si);
+      }
+      var where = vert ? 'כלפי מעלה' : 'במעלה המדרון, לאורך המסילות';
+      var EQ = vert ? [
+        { id: 'e1', m: 'B·I·L = m·g', nm: 'הכוח המגנטי מאזן את המשקל' },
+        { id: 'e2', m: 'B·I·L = m·a', nm: '' },
+        { id: 'e3', m: 'B·I·L = 0', nm: '' },
+        { id: 'e4', m: 'B·I·L = 2m·g', nm: '' }
+      ] : [
+        { id: 'e1', m: 'B·I·L = m·g·sinθ', nm: 'הכוח המגנטי מאזן את רכיב המשקל לאורך המסילות' },
+        { id: 'e2', m: 'B·I·L = m·g', nm: '' },
+        { id: 'e3', m: 'B·I·L = m·g·cosθ', nm: '' },
+        { id: 'e4', m: 'B·I·L = m·a', nm: '' }
+      ];
+      var eqW = vert ? { e2: 'במהירות הסופית התאוצה אפס.', e3: 'אז לא היה זרם, והמוט היה ממשיך להאיץ.', e4: 'אין סיבה ל-2. הכוח השקול אפס: הכוח המגנטי שווה למשקל.' }
+        : { e2: 'המוט נע לאורך המדרון. רק רכיב המשקל לאורך המסילות, m·g·sinθ, מאזן את הכוח המגנטי.', e3: 'm·g·cosθ הוא הרכיב הניצב למישור. אותו מאזן הכוח הנורמלי.', e4: 'במהירות הסופית התאוצה אפס.' };
+      var ilet = vert ? ['I', 'm', 'g', 'B', 'L'] : ['I', 'm', 'g', 'sinθ', 'B', 'L'];
+      return {
+        cfg: { kind: 'term', mode: mode, M: M, L: L, B: B, R: R },
+        conv: { name: 'מסת המוט', sym: 'm', val: Mg, from: 'g', to: 'kg', f: 1000 },
+        scene: scene,
+        text: REF('2014 שאלה 4 ג׳–ד׳ (מסגרת נופלת: ברגע שהתאוצה מתאפסת מוצאים את הזרם ואת המהירות)') +
+          (vert ? '<p>שתי מסילות מוליכות אנכיות, במרחק ' + M_('L = ' + Lcm + ' cm') + ' זו מזו, מחוברות למעלה בנגד ' + M_('R = ' + R + ' Ω') + '. מוט מוליך אופקי שמסתו ' + M_('m = ' + Mg + ' g') + ' מחליק לאורך המסילות בלי חיכוך, ונשאר במגע איתן. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ' הניצב למישור המסילות. משחררים את המוט ממנוחה. אחרי זמן מה הוא נע במהירות קבועה (מהירות סופית). התנגדות המוט והמסילות והתנגדות האוויר זניחות.</p>'
+            : '<p>שתי מסילות מוליכות מונחות על מישור משופע בזווית ' + M_(thetaTxt) + ' לאופק, במרחק ' + M_('L = ' + Lcm + ' cm') + ' זו מזו, ובקצה העליון הן מחוברות בנגד ' + M_('R = ' + R + ' Ω') + '. מוט מוליך שמסתו ' + M_('m = ' + Mg + ' g') + ' מחליק במורד המסילות בלי חיכוך, בניצב להן. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ' הניצב למישור המסילות. משחררים את המוט ממנוחה, ואחרי זמן מה הוא נע במהירות קבועה (מהירות סופית). התנגדות המוט והמסילות זניחה.</p>'),
+        data: [['מסת המוט', 'm = ' + Mg + ' g'], ['המרחק בין המסילות', 'L = ' + Lcm + ' cm'], ['השדה המגנטי', 'B = ' + B + ' T'], ['נגד', 'R = ' + R + ' Ω']].concat(vert ? [] : [['שיפוע', thetaTxt]]),
+        sum: (vert ? 'מסילות אנכיות' : 'מישור משופע, ' + thetaTxt) + ', m = ' + Mg + ' g, L = ' + Lcm + ' cm, B = ' + B + ' T, R = ' + R + ' Ω',
+        parts: [
+          { badge: 'א׳', title: 'כיוון הכוח המגנטי', ask: 'מה כיוון הכוח המגנטי שפועל על המוט כשהוא נע?',
+            choice: [
+              { t: where, ok: true },
+              { t: vert ? 'כלפי מטה' : 'במורד המדרון', why: 'לפי חוק לנץ הכוח המגנטי מתנגד לתנועה שיוצרת את הזרם. המוט נע ' + (vert ? 'למטה' : 'במורד') + ', ולכן הכוח ' + where + '.' },
+              { t: vert ? 'אופקי, לאורך המוט' : 'ניצב למישור המסילות', why: 'הכוח ניצב לשדה ולזרם. הזרם לאורך המוט והשדה ניצב למישור המסילות, ולכן הכוח לאורך המסילות.' },
+              { t: 'אין כוח מגנטי', why: 'המוט נע, נוצר בו זרם, ועל מוט נושא זרם בשדה פועל כוח.' }
+            ], hints: { pick: 'חוק לנץ: הכוח על המוט מעכב את התנועה.' } },
+          { badge: 'ב׳', title: 'הזרם במהירות הסופית', ask: 'חשבו את עוצמת הזרם כשהמוט נע במהירות הסופית.',
+            opts: EQ, optsTitle: 'בחרו את תנאי שיווי הכוחות במהירות הסופית',
+            target: 'I', fid: 'e1', letters: ilet, consts: [],
+            expected: vert ? function (q) { return q.m * q.g / (q.B * q.L); } : function (q) { return q.m * q.g * q.s / (q.B * q.L); }, unit: 'A', value: I,
+            need: 'm = ' + M + ' kg ,  g = 10 m/s² ,  B = ' + B + ' T ,  L = ' + L + ' m' + (vert ? '' : ' ,  sinθ = ' + s),
+            buildBad: vert ? 'B·I·L = m·g, ולכן I = m·g / (B·L).' : 'B·I·L = m·g·sinθ, ולכן I = m·g·sinθ / (B·L).',
+            wrong: eqW,
+            hints: { pick: 'במהירות קבועה הכוח השקול אפס.', build: 'חלקו את שני האגפים ב-B·L.', num: '🪤 m בקילוגרמים, L במטרים.' },
+            sol: vert ? ['I', '=', 'frac', 'm', 'g', 'next', 'B', 'L'] : ['I', '=', 'frac', 'm', 'g', 'sinθ', 'next', 'B', 'L'] },
+          { badge: 'ג׳', title: 'הכא״מ במהירות הסופית', ask: 'חשבו את הכא״מ המושרה במוט כשהוא נע במהירות הסופית.',
+            target: 'ε', fid: 'f2', letters: ['ε', 'I', 'R'], consts: [],
+            expected: function (q) { return q.I * q.R; }, unit: 'V', value: E,
+            need: 'I = ' + nn(I) + ' A ,  R = ' + R + ' Ω',
+            buildBad: 'מחוק אוהם I = ε / R, ולכן ε = I·R.',
+            wrong: W(WR, { f1: 'עוד לא: המהירות לא ידועה. קודם מוצאים את ε מהזרם, ובסעיף הבא את v.', f9: 'נכון שהמתח על הנגד I·R, אבל כאן ההתנגדות היחידה היא R, ולכן זה גם הכא״מ. בחרו את חוק אוהם I = ε / R ובודדו את ε.', f3: 'את הכוח כבר השתמשנו בו. עכשיו מחפשים כא״מ.' }),
+            hints: { pick: 'הזרם ידוע מסעיף ב׳, וההתנגדות ידועה.', build: 'ε = I·R', num: '🪤 I מסעיף ב׳.' },
+            sol: ['ε', '=', 'I', 'R'] },
+          { badge: 'ד׳', title: 'המהירות הסופית', ask: 'חשבו את המהירות הסופית של המוט.',
+            target: 'v', fid: 'f1', letters: ['v', 'ε', 'B', 'L'], consts: [],
+            expected: function (q) { return q.E / (q.B * q.L); }, unit: 'm/s', value: vt,
+            need: 'ε = ' + nn(E) + ' V ,  B = ' + B + ' T ,  L = ' + L + ' m',
+            buildBad: 'ε = B·L·v, ולכן v = ε / (B·L).',
+            wrong: W(WR, { f4: 'אפשר גם כך (m·g' + (vert ? '' : '·sinθ') + '·v = I²·R), אבל כאן בחרו את הנוסחה לכא״מ של מוט נע.', f2: 'את הכא״מ כבר מצאתם. עכשיו מחפשים מהירות.' }),
+            hints: { pick: 'איזו נוסחה מקשרת בין הכא״מ של המוט למהירות שלו?', build: 'v = ε / (B·L)', num: '🪤 בדיקה: v = m·g·R' + (vert ? '' : '·sinθ') + ' / (B²·L²).' },
+            sol: ['v', '=', 'frac', 'ε', 'next', 'B', 'L'] },
+          { badge: 'ה׳', title: 'התאוצה ברגע השחרור', ask: 'מה תאוצת המוט ברגע שמשחררים אותו ממנוחה?',
+            choice: [
+              { t: vert ? 'g = 10 m/s²' : 'g·sinθ = ' + nn(G * s) + ' m/s²', ok: true },
+              { t: '0', why: 'ברגע השחרור אין עדיין מהירות, ולכן אין כא״מ, אין זרם ואין כוח מגנטי. פועל רק ' + (vert ? 'המשקל' : 'רכיב המשקל לאורך המדרון') + '.' },
+              { t: vert ? 'פחות מ-g, בגלל הכוח המגנטי' : 'פחות מ-g·sinθ, בגלל הכוח המגנטי', why: 'הכוח המגנטי תלוי במהירות. ברגע השחרור v = 0, ולכן הכוח המגנטי אפס.' },
+              { t: vert ? '2g' : 'g', why: vert ? 'פועל רק המשקל, ולכן התאוצה g.' : 'המוט נע לאורך המדרון. רק רכיב המשקל m·g·sinθ מאיץ אותו.' }
+            ], hints: { pick: 'ברגע השחרור v = 0. מה הכא״מ והזרם ברגע הזה?' } },
+          { badge: 'ו׳', title: 'נגד כפול', ask: 'מחליפים את הנגד בנגד 2R. מה תהיה המהירות הסופית?',
+            choice: [
+              { t: 'גדולה פי 2', ok: true },
+              { t: 'קטנה פי 2', why: 'בנגד גדול יותר הזרם קטן יותר באותה מהירות. כדי שהכוח המגנטי יאזן את ' + (vert ? 'המשקל' : 'רכיב המשקל') + ', המוט צריך מהירות גדולה יותר: v = m·g·R' + (vert ? '' : '·sinθ') + ' / (B²L²).' },
+              { t: 'לא משתנה', why: 'הזרם בשיווי הכוחות לא משתנה, אבל ε = I·R גדל פי 2, ולכן גם v.' },
+              { t: 'גדולה פי 4', why: 'v פרופורציונית ל-R בחזקה ראשונה: v = m·g·R' + (vert ? '' : '·sinθ') + ' / (B²L²).' }
+            ], hints: { pick: 'הציבו I = B·L·v / R בתנאי שיווי הכוחות, ובודדו את v.' } },
+          { badge: 'ז׳', title: 'הספק החום', ask: 'חשבו את הספק החום בנגד כשהמוט נע במהירות הסופית.',
+            target: 'P', fid: 'f5', letters: ['P', 'I', 'R'], consts: [],
+            expected: function (q) { return q.I * q.I * q.R; }, unit: 'W', value: P,
+            need: 'I = ' + nn(I) + ' A ,  R = ' + R + ' Ω',
+            buildBad: 'P = I²·R.',
+            wrong: W(WR, { f4: 'גם זה נכון (P = m·g' + (vert ? '' : '·sinθ') + '·v), אבל כאן בחרו את הנוסחה להספק החום בנגד.', f7: 'זו אנרגיה. מחפשים הספק.' }),
+            hints: { pick: 'הספק בנגד שעובר בו זרם I.', build: 'P = I²·R', num: '🪤 בדיקה: זה שווה לקצב הירידה באנרגיה הפוטנציאלית, m·g' + (vert ? '' : '·sinθ') + '·v.' },
+            sol: ['P', '=', 'I', 'pow', 'R'] }
+        ]
+      };
+    } },
+    /* ===== 5. שני מוטות על מסילות ===== */
+    { name: 'שני מוטות', make: function () {
+      var Lcm = pickOf([10, 20, 25, 40]), B = pickOf([0.2, 0.5, 0.8, 1]), v = pickOf([2, 3, 4, 5, 6, 8]), u = pickOf([1, 2, 3, 4, 5]);
+      var r = pickOf([0.5, 1, 2]), R0 = pickOf([1, 2, 4, 5]), out = Math.random() < 0.5;
+      var L = Lcm / 100, E2 = B * L * (v + u), I2 = E2 / (2 * r), E1 = B * L * v, Ir = E1 / (R0 + r / 2), Ief = Ir / 2;
+      /* מוטות: EF משמאל (E למעלה), CD מימין (C למעלה). CD ימינה, EF שמאלה: השטח גדל */
+      var ccw = !out;                       /* שדה לתוך הדף ושטף שגדל ⇒ שדה מושרה החוצה ⇒ נגד כיוון השעון */
+      var efDown = ccw;                     /* נגד כיוון השעון: בצלע השמאלית הזרם יורד, E→F */
+      var scene = railScene({ out: out, rods: [{ x: 110, top: 'E', bot: 'F', v: -1, vl: 'u' }, { x: 220, top: 'C', bot: 'D', v: 1, vl: 'v' }], labels: [[30, 26, 'M'], [30, 168, 'P'], [300, 26, 'N'], [300, 168, 'Q']], aria: 'מבט מלמעלה: שני מוטות על מסילות ארוכות' });
+      return {
+        cfg: { kind: 'two', L: L, B: B, v: v, u: u, r: r, R0: R0, out: out },
+        conv: { name: 'אורך כל מוט (המרחק בין המסילות)', sym: 'L', val: Lcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: REF('1996 שאלה 5 (שני מוטות על מסילות: נעים יחד, נעים בכיוונים מנוגדים, ונגד R₀ בקצה)') +
+          '<p>שני מוטות מוליכים זהים, EF ו-CD, נעים בלי חיכוך לאורך שתי מסילות מוליכות ארוכות מאוד ומקבילות, MN ו-PQ, ונשארים ניצבים להן. אורך כל מוט בין המסילות ' + M_('L = ' + Lcm + ' cm') + ', והתנגדות כל מוט ' + M_('r = ' + r + ' Ω') + '. התנגדות המסילות זניחה. המערכת בשדה מגנטי אחיד ' + M_('B = ' + B + ' T') + ', ' + bw(out) + '. המוט EF נמצא משמאל למוט CD.</p>',
+        data: [['אורך מוט', 'L = ' + Lcm + ' cm'], ['השדה המגנטי', 'B = ' + B + ' T ' + (out ? '⊙' : '⊗')], ['התנגדות כל מוט', 'r = ' + r + ' Ω'], ['מהירויות', 'v = ' + v + ' m/s ,  u = ' + u + ' m/s'], ['הנגד בסעיפים ה׳–ז׳', 'R₀ = ' + R0 + ' Ω']],
+        sum: 'L = ' + Lcm + ' cm, B = ' + B + ' T, r = ' + r + ' Ω, v = ' + v + ' m/s, u = ' + u + ' m/s, R₀ = ' + R0 + ' Ω',
+        parts: [
+          { badge: 'א׳', title: 'שני המוטות נעים יחד', ask: 'שני המוטות נעים ימינה באותה מהירות קבועה v. מה הזרם במוט EF?',
+            choice: [
+              { t: 'אפס', ok: true },
+              { t: 'B·L·v / r', why: 'בכל מוט נוצר כא״מ B·L·v, אבל שני הכא״מים פועלים זה נגד זה סביב המעגל ומתבטלים. במילים אחרות: השטח בין המוטות לא משתנה, ולכן השטף לא משתנה.' },
+              { t: 'B·L·v / (2r)', why: 'שני הכא״מים שווים ומנוגדים סביב המעגל. השטף דרך המעגל לא משתנה, ולכן אין זרם.' },
+              { t: '2B·L·v / r', why: 'הכא״מים לא מתחברים אלא מתבטלים: השטף דרך המעגל לא משתנה.' }
+            ], hints: { pick: 'המעגל הוא המלבן בין שני המוטות. האם השטח שלו משתנה?' } },
+          { badge: 'ב׳', title: 'כא״מ כשהמוטות נעים זה מזה', ask: 'עכשיו CD נע ימינה במהירות v, ו-EF נע שמאלה במהירות u. חשבו את הכא״מ הכולל במעגל.',
+            opts: [
+              { id: 'e1', m: 'ε = B·L·(v + u)', nm: 'הכא״מים של שני המוטות פועלים באותה מגמה סביב המעגל' },
+              { id: 'e2', m: 'ε = B·L·(v − u)', nm: '' },
+              { id: 'e3', m: 'ε = B·L·v', nm: 'רק המוט CD' },
+              { id: 'e4', m: 'ε = 0', nm: '' }
+            ], optsTitle: 'בחרו את הכא״מ הכולל',
+            target: 'ε', fid: 'e1', letters: ['ε', 'B', 'L', 'v', 'u'], consts: [],
+            expected: function (q) { return q.B * q.L * (q.v + q.u); }, unit: 'V', value: E2,
+            need: 'B = ' + B + ' T ,  L = ' + L + ' m ,  v = ' + v + ' m/s ,  u = ' + u + ' m/s',
+            buildBad: 'המעגל מתרחב משני הצדדים: קצב הגידול בשטח L·(v + u). לכן ε = B·L·(v + u).',
+            wrong: { e2: 'המוטות נעים בכיוונים מנוגדים, והמלבן ביניהם מתרחב משני הצדדים. הקצבים מתחברים.', e3: 'גם EF נע וחותך קווי שדה, ולכן גם בו נוצר כא״מ.', e4: 'הכא״מים מתבטלים רק כשהמוטות נעים יחד. כאן השטח בין המוטות גדל.' },
+            hints: { pick: 'בכמה גדל השטח בין המוטות בכל שנייה?', build: 'ε = B·L·(v + u): השתמשו בסוגריים.', num: '🪤 v + u = ' + (v + u) + ' m/s.' },
+            sol: ['ε', '=', 'B', 'L', 'lp', 'v', '+', 'u', 'rp'] },
+          { badge: 'ג׳', title: 'הזרם במעגל', ask: 'חשבו את עוצמת הזרם במוט EF במצב של סעיף ב׳.',
+            opts: [
+              { id: 'i1', m: 'I = ε / (r + r)', nm: 'שני המוטות מחוברים בטור במעגל' },
+              { id: 'i2', m: 'I = ε / r', nm: '' },
+              { id: 'i3', m: 'I = 2ε / r', nm: '' },
+              { id: 'i4', m: 'I = ε·2r', nm: '' }
+            ], optsTitle: 'בחרו את חוק אוהם למעגל',
+            target: 'I', fid: 'i1', letters: ['I', 'ε', 'r'], consts: ['2'],
+            expected: function (q) { return q.E / (2 * q.r); }, unit: 'A', value: I2,
+            need: 'ε = ' + nn(E2) + ' V ,  r = ' + r + ' Ω (לכל מוט)',
+            buildBad: 'הזרם עובר דרך שני המוטות, בטור: I = ε / (2r).',
+            wrong: { i2: 'הזרם עובר דרך שני המוטות, ולכל אחד התנגדות r.', i3: 'ההתנגדות הכוללת 2r, ומחלקים בה.', i4: 'מחלקים בהתנגדות, לא כופלים.' },
+            hints: { pick: 'המעגל: מוט EF, מסילה, מוט CD, מסילה. מה ההתנגדות הכוללת?', build: 'I = ε / (2r)', num: '🪤 ההתנגדות הכוללת 2r = ' + (2 * r) + ' Ω.' },
+            sol: ['I', '=', 'frac', 'ε', 'next', '2', 'r'] },
+          { badge: 'ד׳', title: 'כיוון הזרם ב-EF', ask: 'מה כיוון הזרם במוט EF במצב של סעיף ב׳?',
+            choice: [
+              { t: efDown ? 'מ-E ל-F' : 'מ-F ל-E', ok: true },
+              { t: efDown ? 'מ-F ל-E' : 'מ-E ל-F', why: 'השטח בין המוטות גדל, ולכן השטף ' + bw(out) + ' גדל. לפי חוק לנץ הזרם יוצר בתוך המלבן שדה ' + bw(!out) + ', כלומר זורם ' + (ccw ? 'נגד כיוון השעון' : 'בכיוון השעון') + '. ב-EF, הצלע השמאלית, זה ' + (efDown ? 'מ-E (למעלה) ל-F (למטה).' : 'מ-F (למטה) ל-E (למעלה).') },
+              { t: 'אין זרם', why: 'כאן המוטות נעים בכיוונים מנוגדים, והשטח ביניהם גדל.' }
+            ], hints: { pick: 'השטף ' + bw(out) + ' דרך המלבן גדל. איזה שדה יוצר הזרם המושרה בתוך המלבן? כלל יד ימין לכריכה.' } },
+          { badge: 'ה׳', title: 'כא״מ של כל מוט', ask: 'מחברים נגד ' + M_('R₀ = ' + R0 + ' Ω') + ' בין הנקודות M ו-P (משמאל ל-EF), ושני המוטות נעים ימינה במהירות v. חשבו את הכא״מ שנוצר בכל מוט.',
+            target: 'ε', fid: 'f1', letters: ['ε', 'B', 'L', 'v'], consts: [],
+            expected: function (q) { return q.B * q.L * q.v; }, unit: 'V', value: E1,
+            need: 'B = ' + B + ' T ,  L = ' + L + ' m ,  v = ' + v + ' m/s',
+            buildBad: 'כל מוט נע במהירות v: ε = B·L·v.',
+            wrong: W(WR, { f2: 'קודם צריך את הכא״מ של מוט אחד.', f3: 'זה כוח. מחפשים כא״מ.' }),
+            hints: { pick: 'כל מוט הוא מקור מתח של מוט נע.', build: 'ε = B·L·v', num: '🪤 שני המוטות נעים באותה מהירות, ולכן הכא״מ שלהם שווה.' },
+            sol: ['ε', '=', 'B', 'L', 'v'] },
+          { badge: 'ו׳', title: 'הזרם בנגד R₀', ask: 'חשבו את עוצמת הזרם בנגד R₀.',
+            opts: [
+              { id: 'j1', m: 'I = ε / (R₀ + r/2)', nm: 'שני מקורות זהים במקביל: ההתנגדות הפנימית השקולה r/2' },
+              { id: 'j2', m: 'I = ε / (R₀ + 2r)', nm: 'המוטות בטור' },
+              { id: 'j3', m: 'I = 2ε / (R₀ + 2r)', nm: '' },
+              { id: 'j4', m: 'I = ε / R₀', nm: '' }
+            ], optsTitle: 'בחרו את הקשר המתאים למעגל',
+            target: 'I', fid: 'j1', letters: ['I', 'ε', 'R₀', 'r'], consts: ['2'],
+            expected: function (q) { return q.E / (q.R0 + q.r / 2); }, unit: 'A', value: Ir,
+            need: 'ε = ' + nn(E1) + ' V (לכל מוט) ,  R₀ = ' + R0 + ' Ω ,  r = ' + r + ' Ω',
+            buildBad: 'שני המוטות הם שני מקורות זהים המחוברים במקביל בין המסילות: כא״מ ε והתנגדות פנימית r/2. לכן I = ε / (R₀ + r/2).',
+            wrong: { j2: 'המוטות לא בטור: כל מוט מחבר בין שתי המסילות, ולכן הם במקביל.', j3: 'מקורות במקביל לא מכפילים את הכא״מ.', j4: 'למוטות יש התנגדות פנימית, והזרם עובר גם דרכם.' },
+            hints: { pick: 'שני המוטות מחוברים שניהם בין המסילה העליונה לתחתונה. איך מחוברים שני מקורות כאלה?', build: 'I = ε / (R₀ + r/2): שבר, ובמכנה R₀ + שבר r/2.', num: '🪤 שני נגדים r במקביל: r/2 = ' + (r / 2) + ' Ω.' },
+            sol: ['I', '=', 'frac', 'ε', 'next', 'R₀', '+', 'frac', 'r', 'next', '2'] },
+          { badge: 'ז׳', title: 'הזרם במוט EF', ask: 'חשבו את עוצמת הזרם במוט EF במצב של סעיף ו׳.',
+            opts: [
+              { id: 'k1', m: 'I<sub>EF</sub> = I / 2', nm: 'המוטות זהים, והזרם מתחלק ביניהם שווה בשווה' },
+              { id: 'k2', m: 'I<sub>EF</sub> = I', nm: '' },
+              { id: 'k3', m: 'I<sub>EF</sub> = 2I', nm: '' },
+              { id: 'k4', m: 'I<sub>EF</sub> = 0', nm: '' }
+            ], optsTitle: 'בחרו את הקשר',
+            target: 'I<sub>EF</sub>', fid: 'k1', letters: ['I<sub>EF</sub>', 'I'], consts: ['2'],
+            expected: function (q) { return q.I / 2; }, unit: 'A', value: Ief,
+            need: 'I = ' + nn(Ir) + ' A (הזרם בנגד R₀)',
+            buildBad: 'הזרם בנגד מגיע משני המוטות הזהים, חצי מכל אחד: I<sub>EF</sub> = I / 2.',
+            wrong: { k2: 'הזרם בנגד הוא סכום הזרמים בשני המוטות.', k3: 'הזרם בכל מוט קטן מהזרם בנגד, לא גדול ממנו.', k4: 'הפעם יש נגד R₀ שסוגר מעגל עם כל מוט, ולכן יש זרם.' },
+            hints: { pick: 'בצומת: הזרם בנגד = הזרם ב-EF + הזרם ב-CD.', build: 'I<sub>EF</sub> = I / 2', num: '🪤 חצי מהזרם בנגד.' },
+            sol: ['I<sub>EF</sub>', '=', 'frac', 'I', 'next', '2'] }
+        ]
+      };
+    } }
+  ];
+  function applyConfig() {
+    CUR = VARIANTS[VI].make();
+    CFG = CUR.cfg; CONV = CUR.conv || null; PARTS = CUR.parts;
+    PARTS.forEach(function (p) { if (p.choice) p.choice = shuf(p.choice.slice()); });
+    document.getElementById('scene').innerHTML = CUR.scene;
+    document.getElementById('ptext1').innerHTML = CUR.text + '<ul class="qlist">' + PARTS.map(function (p) { return '<li><b>' + p.badge.replace('׳', '.') + '</b>' + p.title + '</li>'; }).join('') + '</ul>';
+  }
+  /* ---------- rendering ---------- */
+  function renderList(list, focus) {
+    REG.push(list);
+    list.__rid = REG.length - 1;
+    var h = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': h += '<span class="tk v">' + t.s + '</span>'; break;
+        case 'n': h += '<span class="tk n">' + t.s + '</span>'; break;
+        case 'op': h += '<span class="tk op">' + t.s + '</span>'; break;
+        case 'lp': h += '<span class="tk op">(</span>'; break;
+        case 'rp': h += '<span class="tk op">)</span>'; break;
+        case 'pow': h += '<sup class="tk">2</sup>'; break;
+        case 'pow3': h += '<sup class="tk">3</sup>'; break;
+        case 'cbrt': h += '<span class="sqrt"><span class="rad">∛</span>' + slot(t.a, focus) + '</span>'; break;
+        case 'frac': h += '<span class="frac">' + slot(t.n, focus) + '<span class="bar"></span>' + slot(t.d, focus) + '</span>'; break;
+        case 'sqrt': h += '<span class="sqrt"><span class="rad">√</span>' + slot(t.a, focus) + '</span>'; break;
+      }
+    });
+    if (list === focus) h += '<span class="caret"></span>';
+    return h;
+  }
+  function slot(list, focus) {
+    var inner = renderList(list, focus);
+    var cls = 'slot' + (list === focus ? ' on' : '') + ((!list.length && list !== focus) ? ' empty' : '');
+    return '<span class="' + cls + '" data-lid="' + list.__rid + '">' + inner + '</span>';
+  }
+
+  function msgHtml(st) { return st.msg ? '<div class="msg ' + st.msg.k + '" role="status">' + st.msg.t + '</div>' : ''; }
+  function hintHtml(i, stage) {
+    var st = S.parts[i];
+    if (st.tries[stage] < 1) return '';
+    if (!st.hint) return '<button class="link" data-act="hint" data-part="' + i + '">רמז</button>';
+    return '<p class="hint">' + PARTS[i].hints[stage] + '</p>';
+  }
+  function formulaById(p, id) { var L = p.opts || FORMULAS; for (var k = 0; k < L.length; k++) if (L[k].id === id) return L[k]; }
+
+  function renderChoice(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '';
+    if (st.done) return h + '<div class="final txt">✓ ' + st.answer + '</div>';
+    h += '<div class="opts">';
+    p.choice.forEach(function (o, k) {
+      h += '<button class="opt' + (st.wrongPicks.indexOf(k) >= 0 ? ' wrong' : '') + '" data-act="choose" data-part="' + i + '" data-c="' + k + '"><span>' + o.t + '</span></button>';
+    });
+    return h + '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+  }
+
+  function renderPart(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '<section class="card part" id="part-' + i + '" data-pidx="' + i + '"><h2><span class="badge">' + p.badge + '</span>' + p.title + '</h2><div class="ask">' + p.ask + '</div>';
+    if (p.choice) return h + renderChoice(i) + '</section>';
+    var f = formulaById(p, p.fid);
+    if (st.step > 0) h += '<div class="line"><span class="ok">✓</span><span class="lab">נוסחה</span><span class="math">' + f.m + '</span></div>';
+    if (st.step > 1) h += '<div class="line"><span class="ok">✓</span><span class="lab">ביטוי</span><span class="math">' + renderList(st.root, null) + '</span></div>';
+    if (st.step === 0) {
+      h += '<h3>שלב 1 · ' + (p.opts ? (p.optsTitle || 'בחרו איך מחברים את השדות') : 'בחרו נוסחה מדף הנוסחאות') + '</h3><div class="opts">';
+      (p.opts || FORMULAS).forEach(function (o) {
+        h += '<button class="opt' + (st.wrongPicks.indexOf(o.id) >= 0 ? ' wrong' : '') + '" data-act="pick" data-part="' + i + '" data-f="' + o.id + '"><span class="math">' + o.m + '</span><span class="nm">' + o.nm + '</span></button>';
+      });
+      h += '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+    } else if (st.step === 1) {
+      h += '<h3>שלב 2 · בטאו את ' + p.target + ' מתוך הנוסחה</h3>';
+      h += '<p>הנוסחה שבחרתם: <span class="math" style="font-size:20px">' + f.m + '</span>. בצד שמאל צריך להישאר רק <span class="math"><i>' + p.target + '</i></span>.</p>';
+      var inner = renderList(st.root, st.focus);
+      h += '<div class="expr" data-lid="' + st.root.__rid + '" aria-label="הביטוי שנבנה">' + inner + (!st.root.length ? '<span class="ph">הרכיבו כאן את המשוואה</span>' : '') + '</div>';
+      h += '<div class="keys"><div class="krow">';
+      p.letters.forEach(function (L) { h += '<button class="key var" data-act="var" data-part="' + i + '" data-s="' + L + '">' + L + '</button>'; });
+      p.consts.forEach(function (c) { h += '<button class="key" data-act="num" data-part="' + i + '" data-s="' + c + '">' + c + '</button>'; });
+      h += '</div><div class="krow">';
+      [['+', '+'], ['−', '−'], ['×', '×'], ['=', '=']].forEach(function (o) { h += '<button class="key" data-act="op" data-part="' + i + '" data-s="' + o[0] + '">' + o[1] + '</button>'; });
+      h += '<button class="key" data-act="lp" data-part="' + i + '">(</button><button class="key" data-act="rp" data-part="' + i + '">)</button>';
+      h += '</div><div class="krow">';
+      h += '<button class="key fn" data-act="frac" data-part="' + i + '">שבר</button>';
+      h += '<button class="key fn" data-act="sqrt" data-part="' + i + '">שורש √</button>';
+      h += '<button class="key fn" data-act="pow" data-part="' + i + '">ריבוע ²</button>';
+      h += '<button class="key fn" data-act="next" data-part="' + i + '">שדה הבא</button>';
+      h += '<button class="key fn" data-act="del" data-part="' + i + '">⌫</button>';
+      h += '<button class="key fn" data-act="clr" data-part="' + i + '">נקה</button>';
+      h += '</div></div>';
+      h += '<div class="actions"><button class="btn" data-act="build" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'build') + '</div>' + msgHtml(st);
+    } else if (st.step === 2) {
+      h += '<h3>שלב 3 · הציבו וחשבו</h3>';
+      h += '<p class="need">נתונים שנחוצים: <span class="math">' + p.need + '</span></p>';
+      h += '<div class="numrow"><input class="num" type="text" id="mant-' + i + '" inputmode="decimal" autocomplete="off" placeholder="1.5" value="' + st.mant + '"><span class="x">× 10</span>' +
+        '<span class="stepper"><button data-act="exp-" data-part="' + i + '" aria-label="הקטן חזקה">−</button><output>' + st.exp + '</output><button data-act="exp+" data-part="' + i + '" aria-label="הגדל חזקה">+</button></span></div>';
+      h += '<div class="chips">';
+      UNITS.forEach(function (u) { h += '<button class="chip' + (st.unit === u ? ' on' : '') + '" data-act="unit" data-part="' + i + '" data-u="' + u + '"' + (u === NOUNIT ? ' style="font-family:var(--font-ui);font-size:15px"' : '') + '>' + u + '</button>'; });
+      h += '</div>';
+      h += '<div class="actions"><button class="btn" data-act="num-check" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'num') + '</div>' + msgHtml(st);
+    } else {
+      h += '<div class="final"><span class="math">' + st.answer + '</span></div>';
+    }
+    return h + '</section>';
+  }
+
+  function renderParts() {
+    REG = [];
+    var h = '';
+    for (var i = 0; i < PARTS.length; i++) h += renderPart(i);
+    document.getElementById('parts').innerHTML = h;
+  }
+
+  function errors(i) { var t = S.parts[i].tries; return t.pick + t.build + t.num; }
+  function renderSummary() {
+    var all = S.parts.every(function (s) { return s.done; });
+    var el = document.getElementById('summary');
+    if (!all) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="card sum"><h2>סיכום</h2><pre id="sumtext">' + summaryText().replace(/</g, '&lt;') + '</pre>' +
+      '<button class="btn" data-act="copy">' + (S.copied ? 'הועתק' : 'העתקת הסיכום') + '</button></div>';
+  }
+  function renderAll() { renderVariants(); renderData(); renderParts(); renderSummary(); }
+
+  /* ---------- builder ---------- */
+  function add(i, tok) {
+    var st = S.parts[i], L = st.focus;
+    st.msg = null;
+    var last = L[L.length - 1];
+    var atomStart = ['v', 'n', 'lp', 'frac', 'sqrt', 'cbrt'].indexOf(tok.t) >= 0;
+    var ends = last && ['v', 'n', 'rp', 'pow', 'pow3', 'frac', 'sqrt', 'cbrt'].indexOf(last.t) >= 0;
+    if (tok.t === 'op' && tok.s === '=') {
+      if (L !== st.root) { st.msg = { k: 'bad', t: 'סימן = שייך לשורה הראשית, לא לתוך שבר או שורש. לחצו על "שדה הבא" כדי לצאת.' }; return; }
+      if (st.root.some(function (t) { return t.t === 'op' && t.s === '='; })) { st.msg = { k: 'bad', t: 'כבר יש סימן = במשוואה.' }; return; }
+    }
+    if (tok.t === 'pow' || tok.t === 'pow3') { if (ends) L.push(tok); return; }
+    if (tok.t === 'frac') {
+      var f = { t: 'frac', n: mk(L), d: mk(L) };
+      f.n.__next = f.d; f.d.__next = L;
+      var prev = L[L.length - 2];
+      var wrap = last && (last.t === 'v' || last.t === 'n') && (L.length === 1 || (prev.t === 'op' && prev.s === '=') || prev.t === 'lp');
+      if (wrap) { f.n.push(L.pop()); st.focus = f.d; }
+      else { if (ends) L.push({ t: 'op', s: '×' }); st.focus = f.n; }
+      L.push(f);
+      return;
+    }
+    if (tok.t === 'sqrt' || tok.t === 'cbrt') {
+      var s = { t: tok.t, a: mk(L) };
+      s.a.__next = L;
+      if (ends) L.push({ t: 'op', s: '×' });
+      L.push(s); st.focus = s.a;
+      return;
+    }
+    if (atomStart && ends) L.push({ t: 'op', s: '×' });
+    L.push(tok);
+  }
+  function del(st) {
+    var L = st.focus;
+    if (L.length) { L.pop(); return; }
+    var P = L.__parent;
+    if (P) {
+      for (var k = 0; k < P.length; k++) { var t = P[k]; if (t.n === L || t.d === L || t.a === L) { P.splice(k, 1); break; } }
+      st.focus = P;
+    }
+  }
+  function toJS(list) {
+    if (!list.length) throw new Error('empty');
+    var s = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': s += ID[t.s]; break;
+        case 'n': s += t.s; break;
+        case 'op': if (t.s === '−' && (s === '' || /[(=]$/.test(s))) s += '0'; s += (t.s === '×' ? '*' : t.s === '−' ? '-' : t.s); break;
+        case 'lp': s += '('; break;
+        case 'rp': s += ')'; break;
+        case 'pow': s += '**2'; break;
+        case 'pow3': s += '**3'; break;
+        case 'frac': s += '((' + toJS(t.n) + ')/(' + toJS(t.d) + '))'; break;
+        case 'sqrt': s += 'Math.sqrt(' + toJS(t.a) + ')'; break;
+        case 'cbrt': s += 'Math.cbrt(' + toJS(t.a) + ')'; break;
+      }
+    });
+    return s;
+  }
+  function evalList(list, vals) {
+    var names = Object.keys(vals);
+    var fn = new Function(names.join(','), '"use strict";return (' + toJS(list) + ');');
+    return fn.apply(null, names.map(function (k) { return vals[k]; }));
+  }
+  function checkBuild(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var eq = -1, count = 0;
+    st.root.forEach(function (t, k) { if (t.t === 'op' && t.s === '=') { eq = k; count++; } });
+    function bad(t) { st.tries.build++; st.msg = { k: 'bad', t: t }; }
+    if (count !== 1) { bad('צריך בדיוק סימן = אחד במשוואה.'); return; }
+    var left = st.root.slice(0, eq), right = st.root.slice(eq + 1);
+    if (left.length !== 1 || left[0].t !== 'v' || left[0].s !== p.target) { bad('בצד שמאל צריכה להישאר רק האות ' + p.target + '.'); return; }
+    var fixed = p.fixed || {}, ok = true;
+    try {
+      for (var n = 0; n < 6; n++) {
+        var vals = {};
+        p.letters.forEach(function (L) {
+          if (L === p.target) return;
+          var id = ID[L];
+          vals[id] = (id in fixed) ? fixed[id] : 0.5 + Math.random() * 4.5;
+        });
+        if (p.adj) p.adj(vals);
+        var got = evalList(right, vals), want = p.expected(vals);
+        if (!isFinite(got) || Math.abs(got - want) > 1e-6 * Math.max(1, Math.abs(want))) { ok = false; break; }
+      }
+    } catch (e) {
+      if (e instanceof ReferenceError) bad('בצד ימין מופיעה אות שלא אמורה להופיע שם. הנעלם נשאר רק בצד שמאל.');
+      else bad('הביטוי לא שלם. בדקו סוגריים, ושבר או שורש עם שדה ריק.');
+      return;
+    }
+    if (!ok) { bad(p.buildBad || ('הביטוי עדיין לא שווה ל־' + p.target + '. נסו לבטא אותו שוב מהנוסחה.')); return; }
+    st.step = 2; st.msg = null; st.hint = false;
+  }
+
+  /* ---------- numbers ---------- */
+  function checkNum(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var m = parseFloat(String(st.mant).replace(',', '.'));
+    if (isNaN(m)) { st.msg = { k: 'bad', t: 'הקלידו את המספר.' }; return; }
+    if (!st.unit) { st.msg = { k: 'bad', t: 'בחרו יחידה.' }; return; }
+    var val = m * Math.pow(10, st.exp);
+    function bad(t) { st.tries.num++; st.msg = { k: 'bad', t: t }; }
+    if ((p.units || [p.unit]).indexOf(st.unit) < 0) { bad(p.unit === NOUNIT ? 'הגודל הזה הוא מספר ללא יחידות.' : 'היחידה לא מתאימה לגודל הזה.'); return; }
+    if (val < 0) { bad('כאן מחפשים גודל, ולכן התשובה חיובית.'); return; }
+    var rel = Math.abs(val - p.value) / p.value;
+    if (rel <= 0.02) {
+      var ms = String(st.mant).trim().replace(',', '.');
+      st.answer = p.target + ' = ' + (st.exp === 0 ? ms : ms + '·10' + sup(st.exp)) + (st.unit === NOUNIT ? '' : ' ' + st.unit);
+      st.done = true; st.step = 3; st.msg = null; return;
+    }
+    var r = val / p.value, lg = Math.log10(Math.abs(r));
+    if (Math.abs(lg - Math.round(lg)) < 0.03 && Math.round(lg) !== 0) bad('המספר נכון, אבל החזקה של 10 לא. בדקו המרות יחידות ואת החזקות של 10.');
+    else if (Math.abs(r - 0.5) < 0.02 || Math.abs(r - 2) < 0.04) bad('יצא פי 2 מהנכון או חצי ממנו. בדקו את ההצבה ואת המקדמים (½, 2).');
+    else bad('התוצאה לא מתאימה. בדקו הצבה: כל הגדלים ביחידות SI.');
+  }
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]');
+    if (b) { act(b); return; }
+    var sl = ev.target.closest('[data-lid]');
+    if (sl) {
+      var card = sl.closest('[data-pidx]');
+      if (!card) return;
+      var i = +card.getAttribute('data-pidx'), st = S.parts[i];
+      if (st.step !== 1) return;
+      var L = REG[+sl.getAttribute('data-lid')];
+      if (L) { st.focus = L; renderParts(); }
+    }
+  });
+  function act(b) {
+    var a = b.getAttribute('data-act'), i = +b.getAttribute('data-part'), st = S.parts[i];
+    var stepBefore = st ? st.step : 0;
+    switch (a) {
+      case 'variant': VI = +b.getAttribute('data-v'); applyConfig(); resetState(); renderAll(); return;
+      case 'conv': checkConv(); renderAll(); return;
+      case 'pick':
+        var fid = b.getAttribute('data-f');
+        if (fid === PARTS[i].fid) { st.step = 1; st.msg = null; st.hint = false; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(fid) < 0) st.wrongPicks.push(fid); st.msg = { k: 'bad', t: PARTS[i].wrong[fid] || DEFAULT_WRONG }; }
+        break;
+      case 'choose':
+        var ci = +b.getAttribute('data-c'), o = PARTS[i].choice[ci];
+        if (o.ok) { st.done = true; st.step = 3; st.answer = o.t; st.msg = null; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(ci) < 0) st.wrongPicks.push(ci); st.msg = { k: 'bad', t: o.why }; }
+        break;
+      case 'hint': st.hint = true; break;
+      case 'var': add(i, { t: 'v', s: b.getAttribute('data-s') }); break;
+      case 'num': add(i, { t: 'n', s: b.getAttribute('data-s') }); break;
+      case 'op': add(i, { t: 'op', s: b.getAttribute('data-s') }); break;
+      case 'lp': add(i, { t: 'lp' }); break;
+      case 'rp': add(i, { t: 'rp' }); break;
+      case 'pow': add(i, { t: 'pow' }); break;
+      case 'frac': add(i, { t: 'frac' }); break;
+      case 'sqrt': add(i, { t: 'sqrt' }); break;
+      case 'next': st.focus = st.focus.__next || st.focus; break;
+      case 'del': st.msg = null; del(st); break;
+      case 'clr': st.root = newRoot(); st.focus = st.root; st.msg = null; break;
+      case 'build': checkBuild(i); break;
+      case 'exp+': st.exp++; break;
+      case 'exp-': st.exp--; break;
+      case 'unit': st.unit = b.getAttribute('data-u'); break;
+      case 'num-check': checkNum(i); break;
+      case 'copy':
+        var txt = summaryText();
+        try { navigator.clipboard.writeText(txt).then(function () { S.copied = true; renderSummary(); }, function () { selectSummary(); }); }
+        catch (e) { selectSummary(); }
+        return;
+    }
+    if (a !== 'hint' && st && st.step !== stepBefore) st.hint = false;
+    renderAll();
+  }
+  function selectSummary() {
+    var el = document.getElementById('sumtext');
+    if (!el) return;
+    var r = document.createRange(); r.selectNodeContents(el);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.id === 'dconv') S.dVal = t.value;
+    else if (t.id && t.id.indexOf('mant-') === 0) S.parts[+t.id.slice(5)].mant = t.value;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var t = ev.target;
+    if (t.id === 'dconv') { checkConv(); renderAll(); }
+    else if (t.id && t.id.indexOf('mant-') === 0) { checkNum(+t.id.slice(5)); renderAll(); }
+  });
+
+  document.getElementById('newtask').addEventListener('click', function () {
+    applyConfig(); resetState(); renderAll(); window.scrollTo(0, 0);
+  });
+  VI = Math.floor(Math.random() * VARIANTS.length);
+  applyConfig(); resetState(); renderAll();
+  if (location.hash === '#selftest') window.__T = { VARIANTS: VARIANTS, FORMULAS: function () { return FORMULAS; }, parts: function () { return PARTS; }, cfg: function () { return CFG; }, vi: function () { return VI; }, ID: ID, st: function () { return S; } };
+})();
+</script>
+</body>
+</html>
