@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>בונה הפתרון — בורר מהירויות וספקטרומטר מסות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+:root {
+  --bg: #EEF1F6; --grid: #E0E6F0; --paper: #FFFFFF; --ink: #142039; --muted: #566280; --line: #CBD3E3;
+  --accent: #1B55C4; --accent-ink: #FFFFFF; --accent-soft: #E4ECFB; --good: #13774F; --good-soft: #DDF3E8;
+  --bad: #A8271F; --bad-soft: #FBE4E1; --plus: #C2402F; --minus: #1B55C4;
+  --font-ui: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-math: 'STIX Two Text', 'Cambria Math', 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+    --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+    --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+    --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+  --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+  --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+  --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+h3 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+p { margin: 0 0 10px; }
+.lead { color: var(--muted); margin-bottom: 16px; max-width: 62ch; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.scene { width: 100%; max-width: 360px; height: auto; display: block; margin: 6px auto 12px; }
+.scene .tri { stroke: var(--ink); stroke-width: 2; fill: none; }
+.scene .chg { fill: var(--plus); } .scene .ctxt { fill: #fff; font: 700 13px var(--font-ui); }
+.scene .lbl { fill: var(--ink); font: italic 600 16px var(--font-math); }
+.scene .axis { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.scene .curve { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.scene .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.scene .tick { fill: var(--muted); font: 500 13px var(--font-ui); }
+.scene .kdot { fill: var(--plus); }
+.ahead { fill: var(--ink); }
+.cap { text-align: center; color: var(--muted); font-size: 13px; margin: -6px 0 12px; }
+.math { font-family: var(--font-math); direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.problem p { margin-bottom: 6px; }
+.qlist { margin: 8px 0 14px; padding: 0; list-style: none; }
+.qlist li { margin-bottom: 4px; }
+.qlist b { display: inline-block; min-width: 1.6em; }
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.datum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); font-size: 18px; }
+.datum small { display: block; font: 500 12px var(--font-ui); color: var(--muted); }
+.conv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conv .math { font-size: 20px; }
+input[type="text"], input.num {
+  font: inherit; font-family: var(--font-math); font-size: 20px; min-height: 46px; width: 130px;
+  border: 1.5px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--paper); color: var(--ink); direction: ltr; text-align: center;
+}
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; min-height: 46px; padding: 0 20px; font: 700 16px var(--font-ui); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.link { background: none; border: 0; color: var(--accent); font: 500 15px var(--font-ui); text-decoration: underline; padding: 8px 0; cursor: pointer; min-height: 40px; }
+.badge { display: inline-grid; place-items: center; min-width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 17px; }
+.ask { margin: 8px 0 0; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.line:first-of-type { margin-top: 10px; }
+.line .ok { color: var(--good); font-weight: 700; }
+.line .lab { color: var(--muted); font-size: 14px; min-width: 52px; }
+.line .math { font-size: 20px; }
+.opts { display: grid; gap: 8px; margin-top: 10px; }
+.opt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; text-align: start; width: 100%; background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; min-height: 52px; cursor: pointer; font: inherit; }
+.opt .math { font-size: 22px; }
+.opt .nm { font-size: 13px; color: var(--muted); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.expr { direction: ltr; text-align: left; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 10px; min-height: 84px; padding: 14px; font-family: var(--font-math); font-size: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; overflow-x: auto; cursor: text; }
+.expr .ph { color: var(--muted); font: 400 15px var(--font-ui); direction: rtl; }
+.tk.v { font-style: italic; }
+.tk.op { margin: 0 .22em; }
+.tk.n { margin: 0 .05em; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; margin: 0 5px; vertical-align: middle; }
+.frac .bar { align-self: stretch; height: 2px; background: currentColor; margin: 2px 0; }
+.slot { min-width: 1.1em; min-height: 1.25em; padding: 0 5px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; }
+.slot.on { background: var(--paper); outline: 2px solid var(--accent); }
+.slot.empty::before { content: ''; width: .8em; height: .8em; border: 1.5px dashed var(--muted); border-radius: 3px; }
+.sqrt { display: inline-flex; align-items: stretch; margin: 0 3px; }
+.sqrt .rad { font-size: 1.25em; align-self: center; line-height: 1; }
+.sqrt > .slot { border-top: 2px solid currentColor; border-radius: 0 5px 0 0; padding-top: 3px; }
+.caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); margin: 0 1px; }
+@media (prefers-reduced-motion: no-preference) { .caret { animation: blink 1.1s steps(1) infinite; } }
+@keyframes blink { 50% { opacity: 0; } }
+.keys { direction: ltr; display: grid; gap: 8px; margin-top: 12px; }
+.krow { display: flex; flex-wrap: wrap; gap: 8px; }
+.key { min-width: 48px; min-height: 48px; padding: 0 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 22px; cursor: pointer; }
+.key.var { font-style: italic; font-weight: 600; background: var(--accent-soft); border-color: var(--accent); }
+.key.fn { font-family: var(--font-ui); font-size: 15px; font-weight: 500; }
+.key:active, .opt:active, .chip:active { transform: translateY(1px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.msg { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+.msg.bad { background: var(--bad-soft); color: var(--bad); }
+.msg.good { background: var(--good-soft); color: var(--good); }
+.hint { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; font-size: 15px; }
+.numrow { direction: ltr; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-math); font-size: 22px; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 46px; height: 46px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-size: 24px; cursor: pointer; }
+.stepper output { min-width: 3ch; text-align: center; font-size: 22px; align-self: flex-start; padding-top: 2px; }
+.chips { direction: ltr; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 19px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.need { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.final { background: var(--good-soft); color: var(--good); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 24px; }
+.final.txt { font-size: 17px; font-weight: 500; }
+.sum pre { direction: rtl; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 400 15px/1.7 var(--font-ui); margin: 10px 0; user-select: all; }
+.foot { color: var(--muted); font-size: 13px; margin-top: 18px; }
+.scene text { direction: ltr; unicode-bidi: isolate; }
+svg.gr { display: block; max-width: 100%; height: auto; margin: 8px auto 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+svg.gr text { direction: ltr; unicode-bidi: isolate; font: 500 12px var(--font-ui); fill: var(--muted); }
+svg.gr .gl { font-weight: 700; fill: var(--ink); } svg.gr .gn { font-weight: 800; font-size: 14px; }
+svg.gr .ga { stroke: var(--ink); stroke-width: 1.4; } svg.gr .gg { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.gx { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.gx figure { margin: 0; text-align: center; } .gx figcaption { font-weight: 700; font-size: 14px; } .gx svg.gr { margin: 2px auto; }
+.tw { overflow-x: auto; margin: 10px 0; }
+table.dt { border-collapse: collapse; margin: 0 auto; direction: ltr; font-family: var(--font-math); font-size: 16px; }
+table.dt th, table.dt td { border: 1px solid var(--line); padding: 5px 10px; text-align: center; white-space: nowrap; }
+table.dt th { background: var(--accent-soft); font-family: var(--font-ui); font-size: 14px; }
+div.ask { margin: 8px 0 0; }
+.vpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.vpick .chip { font-family: var(--font-ui); font-size: 15px; }
+.scene .wire { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.scene .fld { fill: var(--muted); font: 600 14px var(--font-math); }
+.scene .zone { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.scene .plate { fill: var(--muted); }
+.scene .vec { stroke: var(--ink); stroke-width: 2; fill: none; }
+.scene .vecb { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+.scene .heb { fill: var(--muted); font: 500 13px var(--font-ui); }
+.scene .needle-n { fill: var(--plus); } .scene .needle-s { fill: var(--muted); }
+.scene .dot { fill: var(--plus); }
+</style>
+</head>
+<body>
+<div id="app" dir="rtl" lang="he">
+  <header>
+    <p style="margin:0 0 6px"><a href="index.html" style="color:inherit;font-weight:700;text-decoration:none">← חזרה למגנטיות</a></p>
+    <h1>בורר מהירויות וספקטרומטר מסות</h1>
+    <p class="lead">כמו בשאלות הבגרות על שדה חשמלי ומגנטי יחד: בורר מהירויות (E = V / d, v = E / B, איזה לוח חיובי, מה קורה למהירים ולאיטיים) ואחריו ספקטרומטר מסות (חצי מעגל, r = mv / (qB), מרחק פגיעה 2r, הפרדת איזוטופים). בוחרים סוג תרגיל למטה. בסעיפי החישוב עוברים שלושה שלבים: בוחרים נוסחה, מרכיבים ממנה ביטוי לנעלם, ואז מציבים ועונים עם יחידות. בסעיפי ההבנה בוחרים תשובה. בכל לחיצה על "תרגיל חדש" מקבלים נתונים אחרים.</p>
+    <div id="vpick" class="vpick"></div>
+    <p><button class="btn ghost" id="newtask">תרגיל חדש</button></p>
+  </header>
+
+  <section class="card problem">
+    <div id="scene"></div>
+    <div id="ptext1"></div>
+  </section>
+
+  <section id="data" class="card"></section>
+  <div id="parts"></div>
+  <section id="summary"></section>
+
+  <p class="foot">e = 1.6·10⁻¹⁹ C, mₚ = 1.67·10⁻²⁷ kg. הנוסחאות מדף הנוסחאות של משרד החינוך, 5 יח״ל. התשובה נבדקת בדיוק של 2%.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function sup(n) { return String(n).split('').map(function (c) { return SUP[c] || c; }).join(''); }
+  var DEFAULT_WRONG = 'הנוסחה הזאת לא מתאימה לנעלם ולנתונים כאן. בדקו מה מחפשים ומה נתון.';
+  var REG = [];
+  function mk(parent) { var a = []; a.__parent = parent; return a; }
+  function newRoot() { return []; }
+  var MU0 = 4 * Math.PI * 1e-7, EQ = 1.6e-19, ME = 9.1e-31, MP = 1.67e-27;
+  var NOUNIT = 'ללא יחידות';
+  var CFG = null, CONV = null, CUR = null, PARTS = [], VI = 0;
+  function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function fmt(x) { return String(+x.toPrecision(6)); }
+  function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = +(x / Math.pow(10, e)).toPrecision(3); if (e === 0) return String(m); return m + '·10' + sup(e); }
+  function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function nn(x) { return String(+(+x).toPrecision(3)); }
+  function M_(s) { return '<span class="math">' + s + '</span>'; }
+  function plain(s) { return String(s).replace(/<[^>]+>/g, ''); }
+  function cm(x) { return nn(x * 100) + ' cm'; }
+  var S;
+  function resetState() {
+    S = { dOk: false, dVal: '', dMsg: null, copied: false, parts: [] };
+    PARTS.forEach(function () {
+      var r = newRoot();
+      S.parts.push({ step: 0, tries: { pick: 0, build: 0, num: 0 }, wrongPicks: [], msg: null, hint: false, root: r, focus: r, mant: '', exp: 0, unit: null, done: false, answer: '' });
+    });
+  }
+  function DATA() { return CUR.data; }
+  function SUMLINE() { return VARIANTS[VI].name + ': ' + plain(CUR.sum); }
+  function renderVariants() {
+    document.getElementById('vpick').innerHTML = '<span class="need" style="align-self:center;margin:0">סוג התרגיל:</span>' + VARIANTS.map(function (v, k) {
+      return '<button class="chip' + (k === VI ? ' on' : '') + '" data-act="variant" data-v="' + k + '">' + v.name + '</button>';
+    }).join('');
+  }
+  function renderData() {
+    var h = '<h2>הנתונים</h2><div class="data-grid">' + DATA().map(function (d) { return '<div class="datum"><small>' + d[0] + '</small><span class="math">' + d[1] + '</span></div>'; }).join('') + '</div>';
+    if (CONV) {
+      h += '<h3>המרה ליחידות SI: ' + CONV.name + '</h3>' +
+        '<div class="conv"><span class="math">' + CONV.sym + ' = ' + CONV.val + ' ' + CONV.from + ' =</span>' +
+        '<input class="num" type="text" id="dconv" inputmode="decimal" autocomplete="off" value="' + S.dVal + '"' + (S.dOk ? ' disabled' : '') + '>' +
+        '<span class="math">' + CONV.to + '</span>' +
+        (S.dOk ? '' : '<button class="btn ghost" data-act="conv">בדיקה</button>') + '</div>' +
+        (S.dMsg ? '<div class="msg ' + S.dMsg.k + '" role="status">' + S.dMsg.t + '</div>' : '');
+    }
+    document.getElementById('data').innerHTML = h;
+  }
+  function checkConv() {
+    var v = parseFloat(String(S.dVal).replace(',', '.')), want = CONV.val / CONV.f;
+    if (isNaN(v)) { S.dMsg = { k: 'bad', t: 'הקלידו מספר.' }; return; }
+    if (Math.abs(v - want) < 1e-9 * Math.max(1, want)) { S.dOk = true; S.dMsg = { k: 'good', t: 'נכון: ' + CONV.sym + ' = ' + fmt(want) + ' ' + CONV.to }; return; }
+    if (v === CONV.val) S.dMsg = { k: 'bad', t: 'זה עדיין המספר ב־' + CONV.from + '. ב־' + CONV.to + ' אחד יש ' + CONV.f + ' ' + CONV.from + '.' };
+    else if (Math.abs(v - CONV.val * CONV.f) < 1e-9 * CONV.val * CONV.f) S.dMsg = { k: 'bad', t: CONV.to + ' היא יחידה גדולה יותר, אז המספר צריך לקטון.' };
+    else S.dMsg = { k: 'bad', t: 'לא מדויק. חלקו את ' + CONV.val + ' ב־' + CONV.f + '.' };
+  }
+  function summaryText() {
+    var lines = ['תרגיל: ' + SUMLINE()];
+    PARTS.forEach(function (p, i) { lines.push(p.badge + ' ' + plain(S.parts[i].answer) + '  (טעויות בדרך: ' + errors(i) + ')'); });
+    return lines.join('\n');
+  }
+  /* ---------- בונה פתרון: בורר מהירויות וספקטרומטר מסות ---------- */
+  var ID = { 'E': 'E', 'V': 'V', 'd': 'd', 'v': 'v', 'B': 'B', 'B₂': 'B2', 'r': 'r', 'm': 'm', 'q': 'q', 'D': 'D', 'Δx': 'DX', 'm₁': 'm1', 'm₂': 'm2' };
+  var FORMULAS = [
+    { id: 'f1', m: 'E = V / d', nm: 'שדה חשמלי אחיד בין לוחות מקבילים' },
+    { id: 'f2', m: 'v = E / B', nm: 'בורר מהירויות: q·E = q·v·B' },
+    { id: 'f3', m: 'r = m·v / (q·B)', nm: 'רדיוס המסלול בשדה מגנטי אחיד' },
+    { id: 'f4', m: 'D = 2·r', nm: 'חצי מעגל: מרחק הפגיעה מהחריץ הוא הקוטר' },
+    { id: 'f5', m: 'q·V = ½·m·v²', nm: 'האצה במתח' },
+    { id: 'f6', m: 'T = 2π·m / (q·B)', nm: 'זמן מחזור בשדה מגנטי' },
+    { id: 'f7', m: 'F = q·E', nm: 'כוח חשמלי על מטען' }
+  ];
+  var UNITS = ['V/m', 'm/s', 'm', 'V', 'T', 'kg', 's', 'N'];
+  var WR = { f6: 'מחפשים כאן מרחק או מהירות, לא זמן.', f5: 'כאן לא מאיצים במתח: המתח בין הלוחות יוצר שדה חשמלי שמאזן את הכוח המגנטי.' };
+  function W(o) { var r = {}; for (var k in WR) r[k] = WR[k]; for (var j in o) r[j] = o[j]; return r; }
+  var EQS = 'q = e = 1.6·10⁻¹⁹ C';
+  var ISO = [['ליתיום', 6, 7], ['בור', 10, 11], ['פחמן', 12, 13], ['נאון', 20, 22], ['מגנזיום', 24, 26], ['כלור', 35, 37], ['אשלגן', 39, 41]];
+  function bs(B) { return String(B) + ' T'; }
+  function kg(x) { return sci(x) + ' kg'; }
+  /* ---------- שרטוטים ---------- */
+  var DEFS = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ahead"/></marker>' +
+    '<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker></defs>';
+  function svgW(w, h, label, inner) { return '<svg class="scene" viewBox="0 0 ' + w + ' ' + h + '" dir="ltr" role="img" aria-label="' + label + '">' + DEFS + inner + '</svg>'; }
+  function arr(x1, y1, x2, y2, blue) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + (blue ? 'vecb' : 'vec') + '" marker-end="url(#' + (blue ? 'ahb' : 'ah') + ')"/>'; }
+  function tx(x, y, s, cls, anc) { return '<text x="' + x + '" y="' + y + '" class="' + (cls || 'tick') + '" text-anchor="' + (anc || 'middle') + '">' + s + '</text>'; }
+  function grid(x0, y0, w, h, into, zone) {
+    var s = zone ? '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" class="zone"/>' : '';
+    for (var x = x0 + 14; x < x0 + w - 6; x += 24) for (var y = y0 + 14; y < y0 + h - 6; y += 24) s += tx(x, y + 5, into ? '×' : '•', 'fld');
+    return s;
+  }
+  function particle(x, y, neg) { return '<circle cx="' + x + '" cy="' + y + '" r="7" class="chg"/>' + tx(x, y + 4.5, neg ? '−' : '+', 'ctxt'); }
+  /* בורר: לוחות אופקיים, החלקיק נע ימינה. ⊗ ⇒ הכוח המגנטי על מטען חיובי למעלה, ולכן הלוח העליון חיובי */
+  function selectorSvg(into1, spec, into2, path) {
+    var s = '<rect x="40" y="38" width="120" height="6" class="plate"/><rect x="40" y="116" width="120" height="6" class="plate"/>' +
+      grid(40, 44, 120, 72, into1, false) +
+      particle(14, 80, false) + arr(22, 80, 38, 80) + tx(100, 138, 'B' + (spec ? '₁' : ''), 'lbl');
+    if (spec) {
+      s += '<line x1="176" y1="8" x2="176" y2="74" class="axis" style="stroke-width:3"/><line x1="176" y1="86" x2="176" y2="172" class="axis" style="stroke-width:3"/>' +
+        '<line x1="160" y1="80" x2="176" y2="80" class="guide"/>' + grid(176, 8, 116, 164, into2, true) + tx(270, 166, 'B₂', 'lbl') + tx(170, 84, 'S', 'lbl', 'end');
+      if (path) { var up = path > 0, ey = up ? 20 : 140; s += '<path d="M176 80 A30 30 0 0 ' + (up ? 0 : 1) + ' 176 ' + ey + '" class="guide" style="stroke-width:2"/><circle cx="176" cy="' + ey + '" r="4" class="dot"/>'; }
+    }
+    return s;
+  }
+
+  var VARIANTS = [
+    /* ===== 1. בורר מהירויות וספקטרומטר: הפרדת איזוטופים ===== */
+    { name: 'בורר וספקטרומטר: איזוטופים', make: function () {
+      var dcm, V, B1, B2, iso, v, E, r1, k;
+      for (k = 0; k < 500; k++) {
+        dcm = pickOf([1, 2, 2.5, 4, 5]); V = pickOf([100, 200, 250, 400, 500, 800, 1000]); B1 = pickOf([0.05, 0.1, 0.2, 0.25]);
+        B2 = pickOf([0.1, 0.2, 0.25, 0.4, 0.5]); iso = pickOf(ISO);
+        E = V / (dcm / 100); v = E / B1; r1 = iso[1] * MP * v / (EQ * B2);
+        if (v >= 2e4 && v <= 2e6 && r1 >= 0.02 && r1 <= 0.5) break;
+      }
+      var d = dcm / 100, m1 = iso[1] * MP, m2 = iso[2] * MP, D1 = 2 * r1, dx = 2 * (m2 - m1) * v / (EQ * B2);
+      var into1 = Math.random() < 0.5, into2 = Math.random() < 0.5;
+      var topPos = into1, mUp = into1;
+      var scene = svgW(300, 180, 'בורר מהירויות ואחריו ספקטרומטר מסות', selectorSvg(into1, true, into2, into2 ? 1 : -1));
+      return {
+        cfg: { kind: 'iso', d: d, V: V, B1: B1, B2: B2, A1: iso[1], A2: iso[2], into1: into1 },
+        conv: { name: 'המרחק בין הלוחות', sym: 'd', val: dcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: '<p>אלומה של יוני ' + iso[0] + ' חד-מיננים (מטען ' + M_('+e') + ') מכילה שני איזוטופים: ' + M_(iso[0] + '-' + iso[1]) + ' ו-' + M_(iso[0] + '-' + iso[2]) + ', במהירויות שונות. האלומה נכנסת ימינה לבורר מהירויות: שני לוחות מקבילים במרחק ' + M_('d = ' + dcm + ' cm') + ' זה מזה, שהמתח ביניהם ' + M_('V = ' + V + ' V') + ', ושדה מגנטי ' + M_('B₁ = ' + bs(B1)) + ' ' + (into1 ? 'לתוך הדף ⊗' : 'מתוך הדף ⊙') + '. יונים שעוברים בקו ישר יוצאים דרך החריץ S לאזור שבו שדה מגנטי ' + M_('B₂ = ' + bs(B2)) + ', נעים בחצי מעגל ופוגעים בלוח צילום שעליו נמצא החריץ. מסת יון: ' + M_('m = A·mₚ') + '.</p>',
+        data: [['מרחק בין הלוחות', 'd = ' + dcm + ' cm'], ['מתח בין הלוחות', 'V = ' + V + ' V'], ['שדה בבורר', 'B₁ = ' + bs(B1) + ', ' + (into1 ? '⊗' : '⊙')], ['שדה בספקטרומטר', 'B₂ = ' + bs(B2)], ['מסות היונים', 'm₁ = ' + kg(m1) + ' ,  m₂ = ' + kg(m2)], ['מטען', EQS]],
+        sum: iso[0] + ' ' + iso[1] + '/' + iso[2] + ', d = ' + dcm + ' cm, V = ' + V + ' V, B₁ = ' + B1 + ' T, B₂ = ' + B2 + ' T',
+        parts: [
+          { badge: 'א׳', title: 'השדה החשמלי בבורר', ask: 'חשבו את עוצמת השדה החשמלי בין הלוחות.',
+            target: 'E', fid: 'f1', letters: ['E', 'V', 'd'], consts: ['2'],
+            expected: function (x) { return x.V / x.d; }, unit: 'V/m', value: E,
+            need: 'V = ' + V + ' V ,  d = ' + d + ' m',
+            buildBad: 'E = V / d.',
+            wrong: W({ f2: 'v עדיין לא ידוע. קודם מוצאים את E מתוך המתח והמרחק.', f7: 'הכוח לא נתון. השדה נקבע מהמתח והמרחק בין הלוחות.' }),
+            hints: { pick: 'שדה אחיד בין לוחות מקבילים: מה הקשר בין המתח, המרחק והשדה?', build: 'E = V / d', num: '🪤 d במטרים.' },
+            sol: ['E', '=', 'frac', 'V', 'next', 'd'] },
+          { badge: 'ב׳', title: 'איזה לוח חיובי?', ask: 'איזה מהלוחות צריך להיות חיובי כדי שיונים יעברו בקו ישר?',
+            choice: [
+              { t: topPos ? 'הלוח העליון' : 'הלוח התחתון', ok: true },
+              { t: topPos ? 'הלוח התחתון' : 'הלוח העליון', why: 'הכוח המגנטי על יון חיובי שנע ימינה ב-' + (into1 ? '⊗' : '⊙') + ' מכוון ' + (mUp ? 'למעלה' : 'למטה') + '. הכוח החשמלי צריך להיות הפוך, ' + (mUp ? 'למטה' : 'למעלה') + ', ולכן השדה החשמלי ' + (mUp ? 'למטה' : 'למעלה') + ': מהלוח ה' + (topPos ? 'עליון' : 'תחתון') + ' החיובי.' },
+              { t: 'לא משנה, היונים יעברו בכל מקרה', why: 'אם הכוח החשמלי והכוח המגנטי באותו כיוון, הם מתחברים, והיונים סוטים.' },
+              { t: 'תלוי באיזה איזוטופ מדובר', why: 'כיוון הכוחות תלוי בסימן המטען ובכיוון התנועה, לא במסה.' }
+            ], hints: { pick: 'מצאו בכלל יד ימין את כיוון הכוח המגנטי על יון חיובי. הכוח החשמלי צריך להיות הפוך לו.' } },
+          { badge: 'ג׳', title: 'המהירות שעוברת', ask: 'חשבו את המהירות של היונים שעוברים בבורר בקו ישר.',
+            target: 'v', fid: 'f2', letters: ['v', 'E', 'B'], consts: ['2'],
+            expected: function (x) { return x.E / x.B; }, unit: 'm/s', value: v,
+            need: 'E מסעיף א׳ ,  B = B₁ = ' + bs(B1),
+            buildBad: 'q·E = q·v·B ⇒ v = E / B.',
+            wrong: W({ f3: 'זו נוסחה לתנועה בשדה מגנטי בלבד. בבורר פועלים שני כוחות שמתאזנים.', f1: 'את E כבר מצאתם.' }),
+            hints: { pick: 'יון שעובר ישר: הכוח החשמלי שווה לכוח המגנטי.', build: 'v = E / B', num: '🪤 B כאן הוא B₁, השדה בבורר.' },
+            sol: ['v', '=', 'frac', 'E', 'next', 'B'] },
+          { badge: 'ד׳', title: 'יונים מהירים יותר', ask: 'מה קורה ליונים שמהירותם גדולה מהמהירות שמצאתם?',
+            choice: [
+              { t: 'סוטים ' + (mUp ? 'למעלה' : 'למטה') + ', כי הכוח המגנטי גדול מהכוח החשמלי', ok: true },
+              { t: 'סוטים ' + (mUp ? 'למטה' : 'למעלה') + ', כי הכוח החשמלי גדול מהכוח המגנטי', why: 'הכוח החשמלי q·E לא תלוי במהירות. הכוח המגנטי q·v·B גדל עם המהירות, ולכן הוא גובר.' },
+              { t: 'עוברים ישר, אבל מהר יותר', why: 'רק במהירות v = E / B הכוחות שווים. במהירות אחרת יש כוח שקול.' },
+              { t: 'נעצרים בתוך הבורר', why: 'הכוח השקול ניצב לתנועה, ולכן הוא מסיט את היונים ולא עוצר אותם.' }
+            ], hints: { pick: 'איזה מהכוחות תלוי במהירות?' } },
+          { badge: 'ה׳', title: 'רדיוס המסלול של האיזוטופ הקל', ask: 'חשבו את רדיוס המסלול של יוני ' + iso[0] + '-' + iso[1] + ' בספקטרומטר.',
+            target: 'r', fid: 'f3', letters: ['r', 'm', 'v', 'q', 'B₂'], consts: ['2'],
+            expected: function (x) { return x.m * x.v / (x.q * x.B2); }, unit: 'm', value: r1,
+            need: 'm = m₁ = ' + kg(m1) + ' ,  v מסעיף ג׳ ,  ' + EQS + ' ,  B₂ = ' + bs(B2),
+            buildBad: 'q·v·B₂ = m·v² / r ⇒ r = m·v / (q·B₂).',
+            wrong: W({ f2: 'בספקטרומטר אין שדה חשמלי. יש רק שדה מגנטי, והיון נע במעגל.', f4: 'קודם צריך את הרדיוס.' }),
+            hints: { pick: 'בספקטרומטר היון נע במעגל בשדה B₂.', build: 'r = m·v / (q·B₂)', num: '🪤 B₂, לא B₁.' },
+            sol: ['r', '=', 'frac', 'm', 'v', 'next', 'q', 'B₂'] },
+          { badge: 'ו׳', title: 'מקום הפגיעה', ask: 'באיזה מרחק מהחריץ S פוגעים יוני ' + iso[0] + '-' + iso[1] + ' בלוח הצילום?',
+            target: 'D', fid: 'f4', letters: ['D', 'r'], consts: ['2'],
+            expected: function (x) { return 2 * x.r; }, unit: 'm', value: D1,
+            need: 'r מסעיף ה׳',
+            buildBad: 'היון עושה חצי מעגל, ולכן D = 2·r.',
+            wrong: W({ f3: 'את הרדיוס כבר מצאתם.' }),
+            hints: { pick: 'היון נכנס בניצב ללוח, עושה חצי מעגל וחוזר ללוח.', build: 'D = 2·r', num: '🪤 קוטר, לא רדיוס.' },
+            sol: ['D', '=', '2', 'r'] },
+          { badge: 'ז׳', title: 'המרחק בין הפגיעות', ask: 'חשבו את המרחק Δx בין נקודות הפגיעה של שני האיזוטופים.',
+            target: 'Δx', fid: 'f3', letters: ['Δx', 'm₁', 'm₂', 'v', 'q', 'B₂'], consts: ['2'],
+            expected: function (x) { return 2 * (x.m2 - x.m1) * x.v / (x.q * x.B2); }, unit: 'm', value: dx,
+            need: 'm₁ = ' + kg(m1) + ' ,  m₂ = ' + kg(m2) + ' ,  v מסעיף ג׳ ,  ' + EQS + ' ,  B₂ = ' + bs(B2),
+            buildBad: 'D = 2·m·v / (q·B₂), ולכן Δx = D₂ − D₁ = 2·(m₂ − m₁)·v / (q·B₂).',
+            wrong: W({ f4: 'כיוון טוב: D = 2r. אבל צריך גם את הקשר בין r לבין המסה.', f2: 'המהירות כבר ידועה, ושווה לשני האיזוטופים.' }),
+            hints: { pick: 'מקום הפגיעה D = 2r תלוי במסה דרך r. לשני האיזוטופים אותה מהירות ואותו מטען.', build: 'Δx = 2·(m₂ − m₁)·v / (q·B₂)', num: '🪤 אפשר גם לחשב D₂ ולחסר את D₁.' },
+            sol: ['Δx', '=', 'frac', '2', 'lp', 'm₂', '−', 'm₁', 'rp', 'v', 'next', 'q', 'B₂'] },
+          { badge: 'ח׳', title: 'יון עם מטען כפול', ask: 'באלומה יש גם יוני ' + iso[0] + '-' + iso[1] + ' עם מטען ' + M_('+2e') + ', שמהירותם שווה לזו שמצאתם בסעיף ג׳. מה קורה להם?',
+            choice: [
+              { t: 'עוברים את הבורר ופוגעים במרחק D₁ / 2 מהחריץ', ok: true },
+              { t: 'לא עוברים את הבורר, כי הכוחות עליהם כפולים', why: 'גם הכוח החשמלי וגם הכוח המגנטי גדלים פי 2, ולכן הם עדיין שווים. v = E / B לא תלוי במטען.' },
+              { t: 'עוברים את הבורר ופוגעים במרחק 2D₁ מהחריץ', why: 'r = m·v / (q·B₂): מטען גדול יותר נותן רדיוס קטן יותר.' },
+              { t: 'עוברים את הבורר ופוגעים באותה נקודה כמו יוני ' + iso[0] + '-' + iso[1] + ' עם מטען +e', why: 'הרדיוס תלוי במטען: r = m·v / (q·B₂).' }
+            ], hints: { pick: 'האם v = E / B תלוי במטען? ואיך r תלוי ב-q?' } }
+        ]
+      };
+    } },
+    /* ===== 2. תכנון בורר מהירויות ===== */
+    { name: 'תכנון בורר מהירויות', make: function () {
+      var v, B, dcm, E, V, k;
+      for (k = 0; k < 300; k++) {
+        v = pickOf([1e5, 2e5, 4e5, 5e5, 8e5, 1e6]); B = pickOf([0.02, 0.05, 0.1, 0.2]); dcm = pickOf([1, 2, 4, 5]);
+        E = v * B; V = E * dcm / 100;
+        if (V >= 50 && V <= 5000) break;
+      }
+      var d = dcm / 100, into = Math.random() < 0.5, topPos = into, mUp = into;
+      var vS = sci(v) + ' m/s';
+      var scene = svgW(300, 150, 'בורר מהירויות: שני לוחות ושדה מגנטי', selectorSvg(into, false) + arr(170, 80, 220, 80) + tx(195, 70, 'v', 'lbl') + tx(250, 84, 'יציאה', 'heb'));
+      return {
+        cfg: { kind: 'design', v: v, B: B, d: d, into: into },
+        conv: { name: 'המרחק בין הלוחות', sym: 'd', val: dcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: '<p>בונים בורר מהירויות לפרוטונים: שני לוחות אופקיים במרחק ' + M_('d = ' + dcm + ' cm') + ' זה מזה, ושדה מגנטי אחיד ' + M_('B = ' + bs(B)) + ' ' + (into ? 'לתוך הדף ⊗' : 'מתוך הדף ⊙') + '. פרוטונים במהירויות שונות נכנסים ימינה. רוצים שרק פרוטונים שמהירותם ' + M_('v = ' + vS) + ' יעברו בקו ישר.</p>',
+        data: [['מהירות נבחרת', 'v = ' + vS], ['שדה מגנטי', 'B = ' + bs(B) + ', ' + (into ? '⊗' : '⊙')], ['מרחק בין הלוחות', 'd = ' + dcm + ' cm']],
+        sum: 'v = ' + plain(vS) + ', B = ' + B + ' T, d = ' + dcm + ' cm',
+        parts: [
+          { badge: 'א׳', title: 'השדה החשמלי הדרוש', ask: 'חשבו את עוצמת השדה החשמלי שצריך ליצור בין הלוחות.',
+            target: 'E', fid: 'f2', letters: ['E', 'v', 'B'], consts: ['2'],
+            expected: function (x) { return x.v * x.B; }, unit: 'V/m', value: E,
+            need: 'v = ' + vS + ' ,  B = ' + bs(B),
+            buildBad: 'v = E / B ⇒ E = v·B.',
+            wrong: W({ f1: 'המתח עוד לא ידוע. קודם מוצאים את E מתנאי הבורר.', f7: 'הכוח לא נתון.' }),
+            hints: { pick: 'בבורר הכוח החשמלי שווה לכוח המגנטי.', build: 'E = v·B', num: '🪤 החזקה של 10 במהירות.' },
+            sol: ['E', '=', 'v', 'B'] },
+          { badge: 'ב׳', title: 'המתח בין הלוחות', ask: 'חשבו את המתח שצריך לחבר ללוחות.',
+            target: 'V', fid: 'f1', letters: ['V', 'E', 'd'], consts: ['2'],
+            expected: function (x) { return x.E * x.d; }, unit: 'V', value: V,
+            need: 'E מסעיף א׳ ,  d = ' + d + ' m',
+            buildBad: 'E = V / d ⇒ V = E·d.',
+            wrong: W({ f2: 'את E כבר מצאתם. עכשיו צריך את הקשר בין E למתח.' }),
+            hints: { pick: 'שדה אחיד בין לוחות.', build: 'V = E·d', num: '🪤 d במטרים.' },
+            sol: ['V', '=', 'E', 'd'] },
+          { badge: 'ג׳', title: 'איזה לוח חיובי?', ask: 'איזה לוח צריך לחבר להדק החיובי?',
+            choice: [
+              { t: topPos ? 'הלוח העליון' : 'הלוח התחתון', ok: true },
+              { t: topPos ? 'הלוח התחתון' : 'הלוח העליון', why: 'הכוח המגנטי על פרוטון שנע ימינה ב-' + (into ? '⊗' : '⊙') + ' מכוון ' + (mUp ? 'למעלה' : 'למטה') + '. הכוח החשמלי צריך להיות ' + (mUp ? 'למטה' : 'למעלה') + ', כלומר מהלוח ה' + (topPos ? 'עליון' : 'תחתון') + '.' },
+              { t: 'לא משנה', why: 'אם שני הכוחות באותו כיוון, אין שום מהירות שבה הפרוטון עובר ישר.' }
+            ], hints: { pick: 'מצאו את כיוון הכוח המגנטי. הכוח החשמלי צריך להיות הפוך לו.' } },
+          { badge: 'ד׳', title: 'פרוטונים איטיים יותר', ask: 'מה קורה לפרוטונים שמהירותם קטנה מ-' + M_(vS) + '?',
+            choice: [
+              { t: 'סוטים ' + (mUp ? 'למטה' : 'למעלה') + ', אל הלוח השלילי', ok: true },
+              { t: 'סוטים ' + (mUp ? 'למעלה' : 'למטה') + ', אל הלוח החיובי', why: 'בפרוטון איטי הכוח המגנטי q·v·B קטן מהכוח החשמלי q·E. לכן הכוח החשמלי גובר, ודוחף את הפרוטון אל הלוח השלילי.' },
+              { t: 'עוברים ישר, אבל לאט יותר', why: 'הכוחות שווים רק כש-v = E / B.' },
+              { t: 'נעצרים ונעים אחורה', why: 'הכוח השקול ניצב לתנועה בכניסה. הוא מסיט, לא בולם.' }
+            ], hints: { pick: 'איזה כוח לא תלוי במהירות, ואיזה כן?' } },
+          { badge: 'ה׳', title: 'אלקטרון באותה מהירות', ask: 'אלקטרון נכנס לבורר ימינה, במהירות ' + M_(vS) + '. מה קורה לו?',
+            choice: [
+              { t: 'עובר בקו ישר', ok: true },
+              { t: 'סוטה אל הלוח החיובי', why: 'במטען שלילי גם הכוח החשמלי וגם הכוח המגנטי מתהפכים, ולכן הם עדיין מאוזנים.' },
+              { t: 'סוטה, כי המסה שלו קטנה בהרבה', why: 'התנאי q·E = q·v·B לא כולל את המסה. כשהכוח השקול אפס, אין תאוצה לשום מסה.' },
+              { t: 'סוטה, כי המטען שלו שלילי', why: 'שני הכוחות מתהפכים יחד, ונשארים שווים והפוכים.' }
+            ], hints: { pick: 'v = E / B: האם מופיעים כאן המטען או המסה?' } },
+          { badge: 'ו׳', title: 'שדה מגנטי כפול', ask: 'מכפילים את B ומשאירים את אותו מתח. איזו מהירות עוברת עכשיו בקו ישר?',
+            choice: [
+              { t: sci(v / 2) + ' m/s', ok: true },
+              { t: sci(2 * v) + ' m/s', why: 'v = E / B: כש-B גדל, המהירות שעוברת קטנה.' },
+              { t: vS + ', כמו קודם', why: 'המהירות שעוברת היא E / B, והיא תלויה ב-B.' },
+              { t: sci(v / 4) + ' m/s', why: 'v = E / B פרופורציונית ל-1/B, לא ל-1/B².' }
+            ], hints: { pick: 'E לא השתנה. v = E / B.' } }
+        ]
+      };
+    } },
+    /* ===== 3. ספקטרומטר: זיהוי איזוטופ ===== */
+    { name: 'ספקטרומטר: זיהוי איזוטופ', make: function () {
+      var dcm, V, B1, B2, iso, A, v, E, D, k;
+      for (k = 0; k < 500; k++) {
+        dcm = pickOf([1, 2, 2.5, 4, 5]); V = pickOf([100, 200, 250, 400, 500, 800, 1000]); B1 = pickOf([0.05, 0.1, 0.2, 0.25]);
+        B2 = pickOf([0.1, 0.2, 0.25, 0.4, 0.5]); iso = pickOf(ISO); A = iso[1 + Math.floor(Math.random() * 2)];
+        E = V / (dcm / 100); v = E / B1; D = 2 * A * MP * v / (EQ * B2);
+        if (v >= 2e4 && v <= 2e6 && D >= 0.04 && D <= 0.9) break;
+      }
+      var d = dcm / 100, Dcm = +nn(D * 100), Dm = Dcm / 100, r = Dm / 2, m = EQ * B2 * r / v;
+      var into1 = Math.random() < 0.5, into2 = Math.random() < 0.5, up2 = into2;
+      var scene = svgW(300, 180, 'בורר מהירויות ואחריו ספקטרומטר מסות', selectorSvg(into1, true, into2, 0));
+      var choices = [
+        { t: 'A = ' + A + ' (' + iso[0] + '-' + A + ')', ok: true },
+        { t: 'A = ' + (2 * A), why: 'יצא פי 2: כנראה הצבתם את D במקום r. D הוא הקוטר.' },
+        { t: 'A = ' + (A + 1), why: 'חשבו m / mₚ ועגלו למספר השלם הקרוב.' },
+        { t: 'A = ' + (A - 1), why: 'חשבו m / mₚ ועגלו למספר השלם הקרוב.' }
+      ];
+      return {
+        cfg: { kind: 'ident', d: d, V: V, B1: B1, B2: B2, A: A, D: Dm, into2: into2 },
+        conv: { name: 'המרחק בין הלוחות', sym: 'd', val: dcm, from: 'cm', to: 'm', f: 100 },
+        scene: scene,
+        text: '<p>יונים חד-מיננים (מטען ' + M_('+e') + ') של יסוד ' + iso[0] + ' עוברים בורר מהירויות: לוחות במרחק ' + M_('d = ' + dcm + ' cm') + ', מתח ' + M_('V = ' + V + ' V') + ' ושדה מגנטי ' + M_('B₁ = ' + bs(B1)) + '. היונים שעוברים בקו ישר נכנסים דרך החריץ S לאזור שבו שדה מגנטי ' + M_('B₂ = ' + bs(B2)) + ' ' + (into2 ? 'לתוך הדף ⊗' : 'מתוך הדף ⊙') + ', ופוגעים בלוח הצילום במרחק ' + M_('D = ' + Dcm + ' cm') + ' מהחריץ.</p>',
+        data: [['מרחק בין הלוחות', 'd = ' + dcm + ' cm'], ['מתח בין הלוחות', 'V = ' + V + ' V'], ['שדה בבורר', 'B₁ = ' + bs(B1)], ['שדה בספקטרומטר', 'B₂ = ' + bs(B2) + ', ' + (into2 ? '⊗' : '⊙')], ['מרחק הפגיעה מהחריץ', 'D = ' + Dcm + ' cm'], ['מטען, מסת נוקלאון', EQS + ' ,  mₚ = 1.67·10⁻²⁷ kg']],
+        sum: iso[0] + ', d = ' + dcm + ' cm, V = ' + V + ' V, B₁ = ' + B1 + ' T, B₂ = ' + B2 + ' T, D = ' + Dcm + ' cm',
+        parts: [
+          { badge: 'א׳', title: 'השדה החשמלי בבורר', ask: 'חשבו את עוצמת השדה החשמלי בין הלוחות.',
+            target: 'E', fid: 'f1', letters: ['E', 'V', 'd'], consts: ['2'],
+            expected: function (x) { return x.V / x.d; }, unit: 'V/m', value: E,
+            need: 'V = ' + V + ' V ,  d = ' + d + ' m',
+            buildBad: 'E = V / d.',
+            wrong: W({ f2: 'v עדיין לא ידוע. קודם מוצאים את E.' }),
+            hints: { pick: 'שדה אחיד בין לוחות מקבילים.', build: 'E = V / d', num: '🪤 d במטרים.' },
+            sol: ['E', '=', 'frac', 'V', 'next', 'd'] },
+          { badge: 'ב׳', title: 'מהירות היונים', ask: 'חשבו את מהירות היונים שנכנסים לספקטרומטר.',
+            target: 'v', fid: 'f2', letters: ['v', 'E', 'B'], consts: ['2'],
+            expected: function (x) { return x.E / x.B; }, unit: 'm/s', value: v,
+            need: 'E מסעיף א׳ ,  B = B₁ = ' + bs(B1),
+            buildBad: 'q·E = q·v·B ⇒ v = E / B.',
+            wrong: W({ f3: 'המסה עוד לא ידועה. המהירות נקבעת בבורר.' }),
+            hints: { pick: 'רק יונים שעוברים ישר בבורר מגיעים לחריץ.', build: 'v = E / B', num: '🪤 B₁, השדה בבורר.' },
+            sol: ['v', '=', 'frac', 'E', 'next', 'B'] },
+          { badge: 'ג׳', title: 'לאיזה צד של החריץ?', ask: 'האם היונים פוגעים בלוח הצילום מעל החריץ S או מתחתיו?',
+            choice: [
+              { t: up2 ? 'מעל החריץ' : 'מתחת לחריץ', ok: true },
+              { t: up2 ? 'מתחת לחריץ' : 'מעל החריץ', why: 'כלל יד ימין ליון חיובי: v ימינה, B₂ ' + (into2 ? 'לתוך הדף' : 'מתוך הדף') + ', והכוח מכוון ' + (up2 ? 'למעלה' : 'למטה') + '. לשם מתעקם המסלול.' },
+              { t: 'בדיוק מול החריץ, בצד הימני של האזור', why: 'בשדה מגנטי היון נע במעגל וחוזר אל הלוח שעליו החריץ.' }
+            ], hints: { pick: 'מה כיוון הכוח המגנטי על היון ברגע הכניסה?' } },
+          { badge: 'ד׳', title: 'רדיוס המסלול', ask: 'חשבו את רדיוס המסלול של היונים בספקטרומטר.',
+            target: 'r', fid: 'f4', letters: ['r', 'D'], consts: ['2'],
+            expected: function (x) { return x.D / 2; }, unit: 'm', value: r,
+            need: 'D = ' + Dm + ' m',
+            buildBad: 'D = 2·r ⇒ r = D / 2.',
+            wrong: W({ f3: 'המסה לא ידועה, אז אי אפשר לחשב ממנה את r. אבל D נתון.' }),
+            hints: { pick: 'חצי מעגל: מה הקשר בין D לרדיוס?', build: 'r = D / 2', num: '🪤 D במטרים.' },
+            sol: ['r', '=', 'frac', 'D', 'next', '2'] },
+          { badge: 'ה׳', title: 'מסת היון', ask: 'חשבו את מסת היון.',
+            target: 'm', fid: 'f3', letters: ['m', 'q', 'B₂', 'r', 'v'], consts: ['2'],
+            expected: function (x) { return x.q * x.B2 * x.r / x.v; }, unit: 'kg', value: m,
+            need: EQS + ' ,  B₂ = ' + bs(B2) + ' ,  r מסעיף ד׳ ,  v מסעיף ב׳',
+            buildBad: 'r = m·v / (q·B₂) ⇒ m = q·B₂·r / v.',
+            wrong: W({ f4: 'את הרדיוס כבר מצאתם.', f2: 'את המהירות כבר מצאתם.' }),
+            hints: { pick: 'איזו נוסחה קושרת רדיוס, מהירות ומסה?', build: 'm = q·B₂·r / v', num: '🪤 B₂, לא B₁.' },
+            sol: ['m', '=', 'frac', 'q', 'B₂', 'r', 'next', 'v'] },
+          { badge: 'ו׳', title: 'איזה איזוטופ?', ask: 'מסת היון היא ' + M_('m = A·mₚ') + '. מהו מספר המסה A של האיזוטופ?',
+            choice: choices, hints: { pick: 'חלקו את המסה שמצאתם ב-mₚ = 1.67·10⁻²⁷ kg.' } }
+        ]
+      };
+    } }
+  ];
+
+  function applyConfig() {
+    CUR = VARIANTS[VI].make();
+    CFG = CUR.cfg; CONV = CUR.conv || null; PARTS = CUR.parts;
+    PARTS.forEach(function (p) { if (p.choice) p.choice = shuf(p.choice.slice()); });
+    document.getElementById('scene').innerHTML = CUR.scene;
+    document.getElementById('ptext1').innerHTML = CUR.text + '<ul class="qlist">' + PARTS.map(function (p) { return '<li><b>' + p.badge.replace('׳', '.') + '</b>' + p.title + '</li>'; }).join('') + '</ul>';
+  }
+  /* ---------- rendering ---------- */
+  function renderList(list, focus) {
+    REG.push(list);
+    list.__rid = REG.length - 1;
+    var h = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': h += '<span class="tk v">' + t.s + '</span>'; break;
+        case 'n': h += '<span class="tk n">' + t.s + '</span>'; break;
+        case 'op': h += '<span class="tk op">' + t.s + '</span>'; break;
+        case 'lp': h += '<span class="tk op">(</span>'; break;
+        case 'rp': h += '<span class="tk op">)</span>'; break;
+        case 'pow': h += '<sup class="tk">2</sup>'; break;
+        case 'pow3': h += '<sup class="tk">3</sup>'; break;
+        case 'cbrt': h += '<span class="sqrt"><span class="rad">∛</span>' + slot(t.a, focus) + '</span>'; break;
+        case 'frac': h += '<span class="frac">' + slot(t.n, focus) + '<span class="bar"></span>' + slot(t.d, focus) + '</span>'; break;
+        case 'sqrt': h += '<span class="sqrt"><span class="rad">√</span>' + slot(t.a, focus) + '</span>'; break;
+      }
+    });
+    if (list === focus) h += '<span class="caret"></span>';
+    return h;
+  }
+  function slot(list, focus) {
+    var inner = renderList(list, focus);
+    var cls = 'slot' + (list === focus ? ' on' : '') + ((!list.length && list !== focus) ? ' empty' : '');
+    return '<span class="' + cls + '" data-lid="' + list.__rid + '">' + inner + '</span>';
+  }
+
+  function msgHtml(st) { return st.msg ? '<div class="msg ' + st.msg.k + '" role="status">' + st.msg.t + '</div>' : ''; }
+  function hintHtml(i, stage) {
+    var st = S.parts[i];
+    if (st.tries[stage] < 1) return '';
+    if (!st.hint) return '<button class="link" data-act="hint" data-part="' + i + '">רמז</button>';
+    return '<p class="hint">' + PARTS[i].hints[stage] + '</p>';
+  }
+  function formulaById(p, id) { var L = p.opts || FORMULAS; for (var k = 0; k < L.length; k++) if (L[k].id === id) return L[k]; }
+
+  function renderChoice(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '';
+    if (st.done) return h + '<div class="final txt">✓ ' + st.answer + '</div>';
+    h += '<div class="opts">';
+    p.choice.forEach(function (o, k) {
+      h += '<button class="opt' + (st.wrongPicks.indexOf(k) >= 0 ? ' wrong' : '') + '" data-act="choose" data-part="' + i + '" data-c="' + k + '"><span>' + o.t + '</span></button>';
+    });
+    return h + '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+  }
+
+  function renderPart(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '<section class="card part" id="part-' + i + '" data-pidx="' + i + '"><h2><span class="badge">' + p.badge + '</span>' + p.title + '</h2><div class="ask">' + p.ask + '</div>';
+    if (p.choice) return h + renderChoice(i) + '</section>';
+    var f = formulaById(p, p.fid);
+    if (st.step > 0) h += '<div class="line"><span class="ok">✓</span><span class="lab">נוסחה</span><span class="math">' + f.m + '</span></div>';
+    if (st.step > 1) h += '<div class="line"><span class="ok">✓</span><span class="lab">ביטוי</span><span class="math">' + renderList(st.root, null) + '</span></div>';
+    if (st.step === 0) {
+      h += '<h3>שלב 1 · ' + (p.opts ? (p.optsTitle || 'בחרו איך מחברים את השדות') : 'בחרו נוסחה מדף הנוסחאות') + '</h3><div class="opts">';
+      (p.opts || FORMULAS).forEach(function (o) {
+        h += '<button class="opt' + (st.wrongPicks.indexOf(o.id) >= 0 ? ' wrong' : '') + '" data-act="pick" data-part="' + i + '" data-f="' + o.id + '"><span class="math">' + o.m + '</span><span class="nm">' + o.nm + '</span></button>';
+      });
+      h += '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+    } else if (st.step === 1) {
+      h += '<h3>שלב 2 · בטאו את ' + p.target + ' מתוך הנוסחה</h3>';
+      h += '<p>הנוסחה שבחרתם: <span class="math" style="font-size:20px">' + f.m + '</span>. בצד שמאל צריך להישאר רק <span class="math"><i>' + p.target + '</i></span>.</p>';
+      var inner = renderList(st.root, st.focus);
+      h += '<div class="expr" data-lid="' + st.root.__rid + '" aria-label="הביטוי שנבנה">' + inner + (!st.root.length ? '<span class="ph">הרכיבו כאן את המשוואה</span>' : '') + '</div>';
+      h += '<div class="keys"><div class="krow">';
+      p.letters.forEach(function (L) { h += '<button class="key var" data-act="var" data-part="' + i + '" data-s="' + L + '">' + L + '</button>'; });
+      p.consts.forEach(function (c) { h += '<button class="key" data-act="num" data-part="' + i + '" data-s="' + c + '">' + c + '</button>'; });
+      h += '</div><div class="krow">';
+      [['+', '+'], ['−', '−'], ['×', '×'], ['=', '=']].forEach(function (o) { h += '<button class="key" data-act="op" data-part="' + i + '" data-s="' + o[0] + '">' + o[1] + '</button>'; });
+      h += '<button class="key" data-act="lp" data-part="' + i + '">(</button><button class="key" data-act="rp" data-part="' + i + '">)</button>';
+      h += '</div><div class="krow">';
+      h += '<button class="key fn" data-act="frac" data-part="' + i + '">שבר</button>';
+      h += '<button class="key fn" data-act="sqrt" data-part="' + i + '">שורש √</button>';
+      h += '<button class="key fn" data-act="pow" data-part="' + i + '">ריבוע ²</button>';
+      h += '<button class="key fn" data-act="next" data-part="' + i + '">שדה הבא</button>';
+      h += '<button class="key fn" data-act="del" data-part="' + i + '">⌫</button>';
+      h += '<button class="key fn" data-act="clr" data-part="' + i + '">נקה</button>';
+      h += '</div></div>';
+      h += '<div class="actions"><button class="btn" data-act="build" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'build') + '</div>' + msgHtml(st);
+    } else if (st.step === 2) {
+      h += '<h3>שלב 3 · הציבו וחשבו</h3>';
+      h += '<p class="need">נתונים שנחוצים: <span class="math">' + p.need + '</span></p>';
+      h += '<div class="numrow"><input class="num" type="text" id="mant-' + i + '" inputmode="decimal" autocomplete="off" placeholder="1.5" value="' + st.mant + '"><span class="x">× 10</span>' +
+        '<span class="stepper"><button data-act="exp-" data-part="' + i + '" aria-label="הקטן חזקה">−</button><output>' + st.exp + '</output><button data-act="exp+" data-part="' + i + '" aria-label="הגדל חזקה">+</button></span></div>';
+      h += '<div class="chips">';
+      UNITS.forEach(function (u) { h += '<button class="chip' + (st.unit === u ? ' on' : '') + '" data-act="unit" data-part="' + i + '" data-u="' + u + '"' + (u === NOUNIT ? ' style="font-family:var(--font-ui);font-size:15px"' : '') + '>' + u + '</button>'; });
+      h += '</div>';
+      h += '<div class="actions"><button class="btn" data-act="num-check" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'num') + '</div>' + msgHtml(st);
+    } else {
+      h += '<div class="final"><span class="math">' + st.answer + '</span></div>';
+    }
+    return h + '</section>';
+  }
+
+  function renderParts() {
+    REG = [];
+    var h = '';
+    for (var i = 0; i < PARTS.length; i++) h += renderPart(i);
+    document.getElementById('parts').innerHTML = h;
+  }
+
+  function errors(i) { var t = S.parts[i].tries; return t.pick + t.build + t.num; }
+  function renderSummary() {
+    var all = S.parts.every(function (s) { return s.done; });
+    var el = document.getElementById('summary');
+    if (!all) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="card sum"><h2>סיכום</h2><pre id="sumtext">' + summaryText().replace(/</g, '&lt;') + '</pre>' +
+      '<button class="btn" data-act="copy">' + (S.copied ? 'הועתק' : 'העתקת הסיכום') + '</button></div>';
+  }
+  function renderAll() { renderVariants(); renderData(); renderParts(); renderSummary(); }
+
+  /* ---------- builder ---------- */
+  function add(i, tok) {
+    var st = S.parts[i], L = st.focus;
+    st.msg = null;
+    var last = L[L.length - 1];
+    var atomStart = ['v', 'n', 'lp', 'frac', 'sqrt', 'cbrt'].indexOf(tok.t) >= 0;
+    var ends = last && ['v', 'n', 'rp', 'pow', 'pow3', 'frac', 'sqrt', 'cbrt'].indexOf(last.t) >= 0;
+    if (tok.t === 'op' && tok.s === '=') {
+      if (L !== st.root) { st.msg = { k: 'bad', t: 'סימן = שייך לשורה הראשית, לא לתוך שבר או שורש. לחצו על "שדה הבא" כדי לצאת.' }; return; }
+      if (st.root.some(function (t) { return t.t === 'op' && t.s === '='; })) { st.msg = { k: 'bad', t: 'כבר יש סימן = במשוואה.' }; return; }
+    }
+    if (tok.t === 'pow' || tok.t === 'pow3') { if (ends) L.push(tok); return; }
+    if (tok.t === 'frac') {
+      var f = { t: 'frac', n: mk(L), d: mk(L) };
+      f.n.__next = f.d; f.d.__next = L;
+      var prev = L[L.length - 2];
+      var wrap = last && (last.t === 'v' || last.t === 'n') && (L.length === 1 || (prev.t === 'op' && prev.s === '=') || prev.t === 'lp');
+      if (wrap) { f.n.push(L.pop()); st.focus = f.d; }
+      else { if (ends) L.push({ t: 'op', s: '×' }); st.focus = f.n; }
+      L.push(f);
+      return;
+    }
+    if (tok.t === 'sqrt' || tok.t === 'cbrt') {
+      var s = { t: tok.t, a: mk(L) };
+      s.a.__next = L;
+      if (ends) L.push({ t: 'op', s: '×' });
+      L.push(s); st.focus = s.a;
+      return;
+    }
+    if (atomStart && ends) L.push({ t: 'op', s: '×' });
+    L.push(tok);
+  }
+  function del(st) {
+    var L = st.focus;
+    if (L.length) { L.pop(); return; }
+    var P = L.__parent;
+    if (P) {
+      for (var k = 0; k < P.length; k++) { var t = P[k]; if (t.n === L || t.d === L || t.a === L) { P.splice(k, 1); break; } }
+      st.focus = P;
+    }
+  }
+  function toJS(list) {
+    if (!list.length) throw new Error('empty');
+    var s = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': s += ID[t.s]; break;
+        case 'n': s += t.s; break;
+        case 'op': if (t.s === '−' && (s === '' || /[(=]$/.test(s))) s += '0'; s += (t.s === '×' ? '*' : t.s === '−' ? '-' : t.s); break;
+        case 'lp': s += '('; break;
+        case 'rp': s += ')'; break;
+        case 'pow': s += '**2'; break;
+        case 'pow3': s += '**3'; break;
+        case 'frac': s += '((' + toJS(t.n) + ')/(' + toJS(t.d) + '))'; break;
+        case 'sqrt': s += 'Math.sqrt(' + toJS(t.a) + ')'; break;
+        case 'cbrt': s += 'Math.cbrt(' + toJS(t.a) + ')'; break;
+      }
+    });
+    return s;
+  }
+  function evalList(list, vals) {
+    var names = Object.keys(vals);
+    var fn = new Function(names.join(','), '"use strict";return (' + toJS(list) + ');');
+    return fn.apply(null, names.map(function (k) { return vals[k]; }));
+  }
+  function checkBuild(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var eq = -1, count = 0;
+    st.root.forEach(function (t, k) { if (t.t === 'op' && t.s === '=') { eq = k; count++; } });
+    function bad(t) { st.tries.build++; st.msg = { k: 'bad', t: t }; }
+    if (count !== 1) { bad('צריך בדיוק סימן = אחד במשוואה.'); return; }
+    var left = st.root.slice(0, eq), right = st.root.slice(eq + 1);
+    if (left.length !== 1 || left[0].t !== 'v' || left[0].s !== p.target) { bad('בצד שמאל צריכה להישאר רק האות ' + p.target + '.'); return; }
+    var fixed = p.fixed || {}, ok = true;
+    try {
+      for (var n = 0; n < 6; n++) {
+        var vals = {};
+        p.letters.forEach(function (L) {
+          if (L === p.target) return;
+          var id = ID[L];
+          vals[id] = (id in fixed) ? fixed[id] : 0.5 + Math.random() * 4.5;
+        });
+        if (p.adj) p.adj(vals);
+        var got = evalList(right, vals), want = p.expected(vals);
+        if (!isFinite(got) || Math.abs(got - want) > 1e-6 * Math.max(1, Math.abs(want))) { ok = false; break; }
+      }
+    } catch (e) {
+      if (e instanceof ReferenceError) bad('בצד ימין מופיעה אות שלא אמורה להופיע שם. הנעלם נשאר רק בצד שמאל.');
+      else bad('הביטוי לא שלם. בדקו סוגריים, ושבר או שורש עם שדה ריק.');
+      return;
+    }
+    if (!ok) { bad(p.buildBad || ('הביטוי עדיין לא שווה ל־' + p.target + '. נסו לבטא אותו שוב מהנוסחה.')); return; }
+    st.step = 2; st.msg = null; st.hint = false;
+  }
+
+  /* ---------- numbers ---------- */
+  function checkNum(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var m = parseFloat(String(st.mant).replace(',', '.'));
+    if (isNaN(m)) { st.msg = { k: 'bad', t: 'הקלידו את המספר.' }; return; }
+    if (!st.unit) { st.msg = { k: 'bad', t: 'בחרו יחידה.' }; return; }
+    var val = m * Math.pow(10, st.exp);
+    function bad(t) { st.tries.num++; st.msg = { k: 'bad', t: t }; }
+    if ((p.units || [p.unit]).indexOf(st.unit) < 0) { bad(p.unit === NOUNIT ? 'הגודל הזה הוא מספר ללא יחידות.' : 'היחידה לא מתאימה לגודל הזה.'); return; }
+    if (val < 0) { bad('כאן מחפשים גודל, ולכן התשובה חיובית.'); return; }
+    var rel = Math.abs(val - p.value) / p.value;
+    if (rel <= 0.02) {
+      var ms = String(st.mant).trim().replace(',', '.');
+      st.answer = p.target + ' = ' + (st.exp === 0 ? ms : ms + '·10' + sup(st.exp)) + (st.unit === NOUNIT ? '' : ' ' + st.unit);
+      st.done = true; st.step = 3; st.msg = null; return;
+    }
+    var r = val / p.value, lg = Math.log10(Math.abs(r));
+    if (Math.abs(lg - Math.round(lg)) < 0.03 && Math.round(lg) !== 0) bad('המספר נכון, אבל החזקה של 10 לא. בדקו המרות יחידות ואת החזקות של 10.');
+    else if (Math.abs(r - 0.5) < 0.02 || Math.abs(r - 2) < 0.04) bad('יצא פי 2 מהנכון או חצי ממנו. בדקו את ההצבה ואת המקדמים (½, 2).');
+    else bad('התוצאה לא מתאימה. בדקו הצבה: כל הגדלים ביחידות SI.');
+  }
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]');
+    if (b) { act(b); return; }
+    var sl = ev.target.closest('[data-lid]');
+    if (sl) {
+      var card = sl.closest('[data-pidx]');
+      if (!card) return;
+      var i = +card.getAttribute('data-pidx'), st = S.parts[i];
+      if (st.step !== 1) return;
+      var L = REG[+sl.getAttribute('data-lid')];
+      if (L) { st.focus = L; renderParts(); }
+    }
+  });
+  function act(b) {
+    var a = b.getAttribute('data-act'), i = +b.getAttribute('data-part'), st = S.parts[i];
+    var stepBefore = st ? st.step : 0;
+    switch (a) {
+      case 'variant': VI = +b.getAttribute('data-v'); applyConfig(); resetState(); renderAll(); return;
+      case 'conv': checkConv(); renderAll(); return;
+      case 'pick':
+        var fid = b.getAttribute('data-f');
+        if (fid === PARTS[i].fid) { st.step = 1; st.msg = null; st.hint = false; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(fid) < 0) st.wrongPicks.push(fid); st.msg = { k: 'bad', t: PARTS[i].wrong[fid] || DEFAULT_WRONG }; }
+        break;
+      case 'choose':
+        var ci = +b.getAttribute('data-c'), o = PARTS[i].choice[ci];
+        if (o.ok) { st.done = true; st.step = 3; st.answer = o.t; st.msg = null; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(ci) < 0) st.wrongPicks.push(ci); st.msg = { k: 'bad', t: o.why }; }
+        break;
+      case 'hint': st.hint = true; break;
+      case 'var': add(i, { t: 'v', s: b.getAttribute('data-s') }); break;
+      case 'num': add(i, { t: 'n', s: b.getAttribute('data-s') }); break;
+      case 'op': add(i, { t: 'op', s: b.getAttribute('data-s') }); break;
+      case 'lp': add(i, { t: 'lp' }); break;
+      case 'rp': add(i, { t: 'rp' }); break;
+      case 'pow': add(i, { t: 'pow' }); break;
+      case 'frac': add(i, { t: 'frac' }); break;
+      case 'sqrt': add(i, { t: 'sqrt' }); break;
+      case 'next': st.focus = st.focus.__next || st.focus; break;
+      case 'del': st.msg = null; del(st); break;
+      case 'clr': st.root = newRoot(); st.focus = st.root; st.msg = null; break;
+      case 'build': checkBuild(i); break;
+      case 'exp+': st.exp++; break;
+      case 'exp-': st.exp--; break;
+      case 'unit': st.unit = b.getAttribute('data-u'); break;
+      case 'num-check': checkNum(i); break;
+      case 'copy':
+        var txt = summaryText();
+        try { navigator.clipboard.writeText(txt).then(function () { S.copied = true; renderSummary(); }, function () { selectSummary(); }); }
+        catch (e) { selectSummary(); }
+        return;
+    }
+    if (a !== 'hint' && st && st.step !== stepBefore) st.hint = false;
+    renderAll();
+  }
+  function selectSummary() {
+    var el = document.getElementById('sumtext');
+    if (!el) return;
+    var r = document.createRange(); r.selectNodeContents(el);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.id === 'dconv') S.dVal = t.value;
+    else if (t.id && t.id.indexOf('mant-') === 0) S.parts[+t.id.slice(5)].mant = t.value;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var t = ev.target;
+    if (t.id === 'dconv') { checkConv(); renderAll(); }
+    else if (t.id && t.id.indexOf('mant-') === 0) { checkNum(+t.id.slice(5)); renderAll(); }
+  });
+
+  document.getElementById('newtask').addEventListener('click', function () {
+    applyConfig(); resetState(); renderAll(); window.scrollTo(0, 0);
+  });
+  VI = Math.floor(Math.random() * VARIANTS.length);
+  applyConfig(); resetState(); renderAll();
+  if (location.hash === '#selftest') window.__T = { VARIANTS: VARIANTS, FORMULAS: function () { return FORMULAS; }, parts: function () { return PARTS; }, cfg: function () { return CFG; }, vi: function () { return VI; }, ID: ID, st: function () { return S; } };
+})();
+</script>
+</body>
+</html>
