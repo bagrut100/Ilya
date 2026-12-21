@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מגרף מהירות לכוח</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+:root {
+  --bg: #EEF1F6; --grid: #E0E6F0; --paper: #FFFFFF; --ink: #142039; --muted: #566280; --line: #CBD3E3;
+  --accent: #1B55C4; --accent-ink: #FFFFFF; --accent-soft: #E4ECFB; --good: #13774F; --good-soft: #DDF3E8;
+  --bad: #A8271F; --bad-soft: #FBE4E1; --plus: #C2402F; --minus: #1B55C4;
+  --font-ui: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-math: 'STIX Two Text', 'Cambria Math', 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+    --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+    --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+    --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1626; --grid: #14203A; --paper: #162238; --ink: #E8EEF9; --muted: #9AA8C4;
+  --line: #2B3A57; --accent: #7FA8FF; --accent-ink: #0B1426; --accent-soft: #1B2B4A;
+  --good: #5FD3A0; --good-soft: #12372B; --bad: #FF9A90; --bad-soft: #3E1D1B;
+  --plus: #FF8A7A; --minus: #7FA8FF; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+h3 { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+p { margin: 0 0 10px; }
+.lead { color: var(--muted); margin-bottom: 16px; max-width: 62ch; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.scene { width: 100%; max-width: 360px; height: auto; display: block; margin: 6px auto 12px; }
+.scene .tri { stroke: var(--ink); stroke-width: 2; fill: none; }
+.scene .chg { fill: var(--plus); } .scene .ctxt { fill: #fff; font: 700 13px var(--font-ui); }
+.scene .lbl { fill: var(--ink); font: italic 600 16px var(--font-math); }
+.scene .axis { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.scene .curve { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linejoin: round; }
+.scene .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.scene .tick { fill: var(--muted); font: 500 13px var(--font-ui); }
+.scene .kdot { fill: var(--plus); }
+.ahead { fill: var(--ink); }
+.cap { text-align: center; color: var(--muted); font-size: 13px; margin: -6px 0 12px; }
+.math { font-family: var(--font-math); direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.problem p { margin-bottom: 6px; }
+.qlist { margin: 8px 0 14px; padding: 0; list-style: none; }
+.qlist li { margin-bottom: 4px; }
+.qlist b { display: inline-block; min-width: 1.6em; }
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.datum { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); font-size: 18px; }
+.datum small { display: block; font: 500 12px var(--font-ui); color: var(--muted); }
+.conv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conv .math { font-size: 20px; }
+input[type="text"], input.num {
+  font: inherit; font-family: var(--font-math); font-size: 20px; min-height: 46px; width: 130px;
+  border: 1.5px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--paper); color: var(--ink); direction: ltr; text-align: center;
+}
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; min-height: 46px; padding: 0 20px; font: 700 16px var(--font-ui); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.link { background: none; border: 0; color: var(--accent); font: 500 15px var(--font-ui); text-decoration: underline; padding: 8px 0; cursor: pointer; min-height: 40px; }
+.badge { display: inline-grid; place-items: center; min-width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 17px; }
+.ask { margin: 8px 0 0; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.line:first-of-type { margin-top: 10px; }
+.line .ok { color: var(--good); font-weight: 700; }
+.line .lab { color: var(--muted); font-size: 14px; min-width: 52px; }
+.line .math { font-size: 20px; }
+.opts { display: grid; gap: 8px; margin-top: 10px; }
+.opt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; text-align: start; width: 100%; background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; min-height: 52px; cursor: pointer; font: inherit; }
+.opt .math { font-size: 22px; }
+.opt .nm { font-size: 13px; color: var(--muted); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.expr { direction: ltr; text-align: left; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 10px; min-height: 84px; padding: 14px; font-family: var(--font-math); font-size: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; overflow-x: auto; cursor: text; }
+.expr .ph { color: var(--muted); font: 400 15px var(--font-ui); direction: rtl; }
+.tk.v { font-style: italic; }
+.tk.op { margin: 0 .22em; }
+.tk.n { margin: 0 .05em; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; margin: 0 5px; vertical-align: middle; }
+.frac .bar { align-self: stretch; height: 2px; background: currentColor; margin: 2px 0; }
+.slot { min-width: 1.1em; min-height: 1.25em; padding: 0 5px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; }
+.slot.on { background: var(--paper); outline: 2px solid var(--accent); }
+.slot.empty::before { content: ''; width: .8em; height: .8em; border: 1.5px dashed var(--muted); border-radius: 3px; }
+.sqrt { display: inline-flex; align-items: stretch; margin: 0 3px; }
+.sqrt .rad { font-size: 1.25em; align-self: center; line-height: 1; }
+.sqrt > .slot { border-top: 2px solid currentColor; border-radius: 0 5px 0 0; padding-top: 3px; }
+.caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); margin: 0 1px; }
+@media (prefers-reduced-motion: no-preference) { .caret { animation: blink 1.1s steps(1) infinite; } }
+@keyframes blink { 50% { opacity: 0; } }
+.keys { direction: ltr; display: grid; gap: 8px; margin-top: 12px; }
+.krow { display: flex; flex-wrap: wrap; gap: 8px; }
+.key { min-width: 48px; min-height: 48px; padding: 0 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 22px; cursor: pointer; }
+.key.var { font-style: italic; font-weight: 600; background: var(--accent-soft); border-color: var(--accent); }
+.key.fn { font-family: var(--font-ui); font-size: 15px; font-weight: 500; }
+.key:active, .opt:active, .chip:active { transform: translateY(1px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.msg { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+.msg.bad { background: var(--bad-soft); color: var(--bad); }
+.msg.good { background: var(--good-soft); color: var(--good); }
+.hint { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; font-size: 15px; }
+.numrow { direction: ltr; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-math); font-size: 22px; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 46px; height: 46px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-size: 24px; cursor: pointer; }
+.stepper output { min-width: 3ch; text-align: center; font-size: 22px; align-self: flex-start; padding-top: 2px; }
+.chips { direction: ltr; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-math); font-size: 19px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.need { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+.final { background: var(--good-soft); color: var(--good); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 24px; }
+.final.txt { font-size: 17px; font-weight: 500; }
+.sum pre { direction: rtl; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 400 15px/1.7 var(--font-ui); margin: 10px 0; user-select: all; }
+.foot { color: var(--muted); font-size: 13px; margin-top: 18px; }
+.scene text { direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div id="app" dir="rtl" lang="he">
+  <header>
+    <p style="margin:0 0 6px"><a href="index.html" style="color:inherit;font-weight:700;text-decoration:none">← חזרה לכוחות וחוקי ניוטון</a></p>
+    <h1>מגרף מהירות לכוח</h1>
+    <p class="lead">כמו בבגרות 1991 שאלה 2: קוראים תאוצה וכוח מגרף המהירות של מכונית. בסעיפי החישוב עוברים שלושה שלבים: בוחרים נוסחה, מרכיבים ממנה ביטוי לנעלם, ואז מציבים ועונים עם יחידות. בסעיפי ההבנה בוחרים תשובה. בכל לחיצה על "תרגיל חדש" מקבלים נתונים אחרים.</p>
+    <p><button class="btn ghost" id="newtask">תרגיל חדש</button></p>
+  </header>
+
+  <section class="card problem">
+    <svg class="scene" viewBox="0 0 280 170" dir="ltr" role="img" aria-label="גרף מהירות כפונקציה של הזמן: עלייה, קטע קבוע וירידה"><line x1="35" y1="145" x2="255" y2="145" class="axis"/><path d="M255 140 L265 145 L255 150 Z" class="ahead"/><line x1="35" y1="145" x2="35" y2="20" class="axis"/><path d="M30 20 L35 10 L40 20 Z" class="ahead"/><polyline points="35,115 95,45 165,45 235,95" fill="none" stroke="#2563eb" stroke-width="3"/><text x="16" y="22" class="tick">v</text><text x="255" y="164" class="tick">t</text><text x="14" y="119" class="tick">v₀</text><text x="100" y="38" class="tick">v</text></svg>
+    <div id="ptext1"></div>
+  </section>
+
+  <section id="data" class="card"></section>
+  <div id="parts"></div>
+  <section id="summary"></section>
+
+  <p class="foot">תאוצת הנפילה החופשית: g = 10 m/s². הנוסחאות לקוחות מדף הנוסחאות של משרד החינוך, 5 יח״ל.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  function sup(n) { return String(n).split('').map(function (c) { return SUP[c] || c; }).join(''); }
+  var DEFAULT_WRONG = 'הנוסחה הזאת לא מתאימה לנעלם ולנתונים כאן. בדקו מה מחפשים ומה נתון.';
+  var REG = [];
+  function mk(parent) { var a = []; a.__parent = parent; return a; }
+  function newRoot() { return []; }
+  var K = 9e9, EQ = 1.6e-19;
+  var CFG = null, CONV = null;
+  function pickOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function fmt(x) { return String(+x.toPrecision(6)); }
+  function sci(x) { if (x === 0) return '0'; var e = Math.floor(Math.log10(Math.abs(x))); var m = +(x / Math.pow(10, e)).toPrecision(3); if (e === 0) return String(m); return m + '·10' + sup(e); }
+  var S;
+  function resetState() {
+    S = { dOk: false, dVal: '', dMsg: null, copied: false, parts: [] };
+    PARTS.forEach(function () {
+      var r = newRoot();
+      S.parts.push({ step: 0, tries: { pick: 0, build: 0, num: 0 }, wrongPicks: [], msg: null, hint: false, root: r, focus: r, mant: '', exp: 0, unit: null, done: false, answer: '' });
+    });
+  }
+  function renderData() {
+    var h = '<h2>הנתונים</h2><div class="data-grid">' + DATA().map(function (d) { return '<div class="datum"><small>' + d[0] + '</small><span class="math">' + d[1] + '</span></div>'; }).join('') + '</div>';
+    if (CONV) {
+      h += '<h3>המרה ליחידות SI: ' + CONV.name + '</h3>' +
+        '<div class="conv"><span class="math">' + CONV.sym + ' = ' + CONV.val + ' ' + CONV.from + ' =</span>' +
+        '<input class="num" type="text" id="dconv" inputmode="decimal" autocomplete="off" value="' + S.dVal + '"' + (S.dOk ? ' disabled' : '') + '>' +
+        '<span class="math">' + CONV.to + '</span>' +
+        (S.dOk ? '' : '<button class="btn ghost" data-act="conv">בדיקה</button>') + '</div>' +
+        (S.dMsg ? '<div class="msg ' + S.dMsg.k + '" role="status">' + S.dMsg.t + '</div>' : '');
+    }
+    document.getElementById('data').innerHTML = h;
+  }
+  function checkConv() {
+    var v = parseFloat(String(S.dVal).replace(',', '.')), want = CONV.val / CONV.f;
+    if (isNaN(v)) { S.dMsg = { k: 'bad', t: 'הקלידו מספר.' }; return; }
+    if (Math.abs(v - want) < 1e-9 * Math.max(1, want)) { S.dOk = true; S.dMsg = { k: 'good', t: 'נכון: ' + CONV.sym + ' = ' + fmt(want) + ' ' + CONV.to }; return; }
+    if (v === CONV.val) S.dMsg = { k: 'bad', t: 'זה עדיין המספר ב־' + CONV.from + '. ב־' + CONV.to + ' אחד יש ' + CONV.f + ' ' + CONV.from + '.' };
+    else if (Math.abs(v - CONV.val * CONV.f) < 1e-9 * CONV.val * CONV.f) S.dMsg = { k: 'bad', t: CONV.to + ' היא יחידה גדולה יותר, אז המספר צריך לקטון.' };
+    else S.dMsg = { k: 'bad', t: 'לא מדויק. חלקו את ' + CONV.val + ' ב־' + CONV.f + '.' };
+  }
+  function summaryText() {
+    var lines = ['תרגיל: ' + SUMLINE()];
+    PARTS.forEach(function (p, i) { lines.push(p.badge + ' ' + S.parts[i].answer + '  (טעויות בדרך: ' + errors(i) + ')'); });
+    return lines.join('\n');
+  }
+  var ID = {"a": "a", "v": "v", "v₀": "v0", "t": "t", "F": "F", "m": "m", "Δx": "dx"};
+  var FORMULAS = [{ id: 'v1', m: "v = v₀ + at", nm: "מהירות בתנועה שוות תאוצה" },
+{ id: 'n2', m: "ΣF = m·a", nm: "החוק השני של ניוטון" },
+{ id: 'xm', m: "Δx = ½(v₀ + v)·t", nm: "העתק לפי מהירות ממוצעת (שטח מתחת לגרף)" },
+{ id: 'v2', m: "v² = v₀² + 2a·Δx", nm: "מהירות והעתק, בלי זמן" },
+{ id: 'w', m: "F_g = m·g", nm: "כוח הכובד (משקל)" }];
+  var PARTS = [
+    { badge: 'א׳', title: "התאוצה בקטע הראשון", ask: "חשבו את התאוצה a (שיפוע הגרף).", target: "a", fid: 'v1', letters: ["a", "v", "v₀", "t"], consts: [], expected: function (v) { return (v.v-v.v0)/v.t; }, unit: "m/s²", buildBad: "a = (v − v₀) / t.", wrong: {"n2": "הכוח עוד לא ידוע."}, hints: { pick: "שיפוע גרף מהירות.", build: "a = frac(v − v₀, t)", num: "🪤 לא לשכוח את v₀." } },
+    { badge: 'ב׳', title: "הכוח השקול", ask: "חשבו את הכוח השקול F על המכונית בקטע הזה.", target: "F", fid: 'n2', letters: ["F", "m", "a"], consts: [], expected: function (v) { return v.m*v.a; }, unit: "N", buildBad: "F = m·a.", wrong: {}, hints: { pick: "החוק השני.", build: "F = m·a", num: "a מסעיף א׳." } },
+    { badge: 'ג׳', title: "הדרך בקטע הראשון", ask: "חשבו את הדרך Δx (השטח מתחת לגרף).", target: "Δx", fid: 'xm', letters: ["Δx", "v₀", "v", "t"], consts: ["2"], expected: function (v) { return (v.v0+v.v)*v.t/2; }, unit: "m", buildBad: "שטח טרפז: ½(v₀ + v)·t.", wrong: {}, hints: { pick: "שטח של טרפז.", build: "Δx = frac((v₀ + v)·t, 2)", num: "🪤 v·t נותן שטח גדול מדי." } },
+    { badge: 'ד׳', title: "קטע אופקי בכביש ישר", ask: "בקטע שבו הגרף אופקי והכביש ישר, מה הכוח השקול?", choice: [{ t: "אפס", ok: true },{ t: "קבוע ושונה מאפס", why: "אז המהירות הייתה משתנה." },{ t: "יחסי למהירות", why: "הכוח קשור לשינוי המהירות, לא למהירות." }], hints: { pick: "שיפוע אפס." } },
+    { badge: 'ה׳', title: "קטע אופקי בכביש עקום", ask: "הגרף מתאר רק את גודל המהירות. בקטע האופקי הכביש מתעקל. האם יש תאוצה?", choice: [{ t: "כן, כי כיוון המהירות משתנה", ok: true },{ t: "לא, כי הגרף אופקי", why: "הגרף מראה רק את הגודל. הכיוון משתנה." },{ t: "רק אם הנהג לוחץ על הגז", why: "גם בגודל מהירות קבוע יש תאוצה בעיקול." }], hints: { pick: "מהירות היא וקטור." } }
+  ];
+  var UNITS = ['N', 'm', 's', 'm/s', 'm/s²', 'kg', 'ללא יחידות'];
+  function applyConfig() {
+    var v0 = pickOf([5, 8, 10]), t = pickOf([4, 5, 8]), a = pickOf([1.5, 2, 2.5]), v = v0 + a*t, m = pickOf([800, 1000, 1200]); CFG = { v0: v0, v: v, t: t, m: m };
+    CONV = null;
+    PARTS[0].value = a; PARTS[0].need = 'v = ' + v + ' m/s ,  v₀ = ' + v0 + ' m/s ,  t = ' + t + ' s';
+    PARTS[1].value = m*a; PARTS[1].need = 'm = ' + m + ' kg ,  a מסעיף א׳';
+    PARTS[2].value = (v0+v)*t/2; PARTS[2].need = 'v₀ = ' + v0 + ' m/s ,  v = ' + v + ' m/s ,  t = ' + t + ' s';
+    document.getElementById('ptext1').innerHTML = '<p>מכונית שמסתה <span class="math">m = ' + m + ' kg</span> נעה בכביש ישר. לפי הגרף מהירותה גדלה בקצב קבוע מ-<span class="math">v₀ = ' + v0 + ' m/s</span> עד <span class="math">v = ' + v + ' m/s</span> במשך <span class="math">t = ' + t + ' s</span>, ואחר כך נשארת קבועה.</p>' + "<ul class=\"qlist\"><li><b>א.</b>התאוצה בקטע הראשון</li><li><b>ב.</b>הכוח השקול</li><li><b>ג.</b>הדרך בקטע הראשון</li><li><b>ד.</b>קטע אופקי בכביש ישר</li><li><b>ה.</b>קטע אופקי בכביש עקום</li></ul>";
+  }
+  function DATA() { var c = CFG; return [['מסה', 'm = ' + c.m + ' kg'], ['מהירות בהתחלה', 'v₀ = ' + c.v0 + ' m/s'], ['מהירות בסוף הקטע', 'v = ' + c.v + ' m/s'], ['משך הקטע', 't = ' + c.t + ' s']]; }
+  function SUMLINE() { var c = CFG; return 'v₀ = ' + c.v0 + ', v = ' + c.v + ' m/s, t = ' + c.t + ' s, m = ' + c.m + ' kg'; }
+  /* ---------- rendering ---------- */
+  function renderList(list, focus) {
+    REG.push(list);
+    list.__rid = REG.length - 1;
+    var h = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': h += '<span class="tk v">' + t.s + '</span>'; break;
+        case 'n': h += '<span class="tk n">' + t.s + '</span>'; break;
+        case 'op': h += '<span class="tk op">' + t.s + '</span>'; break;
+        case 'lp': h += '<span class="tk op">(</span>'; break;
+        case 'rp': h += '<span class="tk op">)</span>'; break;
+        case 'pow': h += '<sup class="tk">2</sup>'; break;
+        case 'frac': h += '<span class="frac">' + slot(t.n, focus) + '<span class="bar"></span>' + slot(t.d, focus) + '</span>'; break;
+        case 'sqrt': h += '<span class="sqrt"><span class="rad">√</span>' + slot(t.a, focus) + '</span>'; break;
+      }
+    });
+    if (list === focus) h += '<span class="caret"></span>';
+    return h;
+  }
+  function slot(list, focus) {
+    var inner = renderList(list, focus);
+    var cls = 'slot' + (list === focus ? ' on' : '') + ((!list.length && list !== focus) ? ' empty' : '');
+    return '<span class="' + cls + '" data-lid="' + list.__rid + '">' + inner + '</span>';
+  }
+
+  function msgHtml(st) { return st.msg ? '<div class="msg ' + st.msg.k + '" role="status">' + st.msg.t + '</div>' : ''; }
+  function hintHtml(i, stage) {
+    var st = S.parts[i];
+    if (st.tries[stage] < 1) return '';
+    if (!st.hint) return '<button class="link" data-act="hint" data-part="' + i + '">רמז</button>';
+    return '<p class="hint">' + PARTS[i].hints[stage] + '</p>';
+  }
+  function formulaById(p, id) { var L = p.opts || FORMULAS; for (var k = 0; k < L.length; k++) if (L[k].id === id) return L[k]; }
+
+  function renderChoice(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '';
+    if (st.done) return h + '<div class="final txt">✓ ' + st.answer + '</div>';
+    h += '<div class="opts">';
+    p.choice.forEach(function (o, k) {
+      h += '<button class="opt' + (st.wrongPicks.indexOf(k) >= 0 ? ' wrong' : '') + '" data-act="choose" data-part="' + i + '" data-c="' + k + '"><span>' + o.t + '</span></button>';
+    });
+    return h + '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+  }
+
+  function renderPart(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var h = '<section class="card part" id="part-' + i + '" data-pidx="' + i + '"><h2><span class="badge">' + p.badge + '</span>' + p.title + '</h2><p class="ask">' + p.ask + '</p>';
+    if (p.choice) return h + renderChoice(i) + '</section>';
+    var f = formulaById(p, p.fid);
+    if (st.step > 0) h += '<div class="line"><span class="ok">✓</span><span class="lab">נוסחה</span><span class="math">' + f.m + '</span></div>';
+    if (st.step > 1) h += '<div class="line"><span class="ok">✓</span><span class="lab">ביטוי</span><span class="math">' + renderList(st.root, null) + '</span></div>';
+    if (st.step === 0) {
+      h += '<h3>שלב 1 · ' + (p.opts ? 'בחרו איך מחברים את השדות' : 'בחרו נוסחה מדף הנוסחאות') + '</h3><div class="opts">';
+      (p.opts || FORMULAS).forEach(function (o) {
+        h += '<button class="opt' + (st.wrongPicks.indexOf(o.id) >= 0 ? ' wrong' : '') + '" data-act="pick" data-part="' + i + '" data-f="' + o.id + '"><span class="math">' + o.m + '</span><span class="nm">' + o.nm + '</span></button>';
+      });
+      h += '</div>' + msgHtml(st) + hintHtml(i, 'pick');
+    } else if (st.step === 1) {
+      h += '<h3>שלב 2 · בטאו את ' + p.target + ' מתוך הנוסחה</h3>';
+      h += '<p>הנוסחה שבחרתם: <span class="math" style="font-size:20px">' + f.m + '</span>. בצד שמאל צריך להישאר רק <span class="math"><i>' + p.target + '</i></span>.</p>';
+      var inner = renderList(st.root, st.focus);
+      h += '<div class="expr" data-lid="' + st.root.__rid + '" aria-label="הביטוי שנבנה">' + inner + (!st.root.length ? '<span class="ph">הרכיבו כאן את המשוואה</span>' : '') + '</div>';
+      h += '<div class="keys"><div class="krow">';
+      p.letters.forEach(function (L) { h += '<button class="key var" data-act="var" data-part="' + i + '" data-s="' + L + '">' + L + '</button>'; });
+      p.consts.forEach(function (c) { h += '<button class="key" data-act="num" data-part="' + i + '" data-s="' + c + '">' + c + '</button>'; });
+      h += '</div><div class="krow">';
+      [['+', '+'], ['−', '−'], ['×', '×'], ['=', '=']].forEach(function (o) { h += '<button class="key" data-act="op" data-part="' + i + '" data-s="' + o[0] + '">' + o[1] + '</button>'; });
+      h += '<button class="key" data-act="lp" data-part="' + i + '">(</button><button class="key" data-act="rp" data-part="' + i + '">)</button>';
+      h += '</div><div class="krow">';
+      h += '<button class="key fn" data-act="frac" data-part="' + i + '">שבר</button>';
+      h += '<button class="key fn" data-act="sqrt" data-part="' + i + '">שורש √</button>';
+      h += '<button class="key fn" data-act="pow" data-part="' + i + '">ריבוע ²</button>';
+      h += '<button class="key fn" data-act="next" data-part="' + i + '">שדה הבא</button>';
+      h += '<button class="key fn" data-act="del" data-part="' + i + '">⌫</button>';
+      h += '<button class="key fn" data-act="clr" data-part="' + i + '">נקה</button>';
+      h += '</div></div>';
+      h += '<div class="actions"><button class="btn" data-act="build" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'build') + '</div>' + msgHtml(st);
+    } else if (st.step === 2) {
+      h += '<h3>שלב 3 · הציבו וחשבו</h3>';
+      h += '<p class="need">נתונים שנחוצים: <span class="math">' + p.need + '</span></p>';
+      h += '<div class="numrow"><input class="num" type="text" id="mant-' + i + '" inputmode="decimal" autocomplete="off" placeholder="1.5" value="' + st.mant + '"><span class="x">× 10</span>' +
+        '<span class="stepper"><button data-act="exp-" data-part="' + i + '" aria-label="הקטן חזקה">−</button><output>' + st.exp + '</output><button data-act="exp+" data-part="' + i + '" aria-label="הגדל חזקה">+</button></span></div>';
+      h += '<div class="chips">';
+      UNITS.forEach(function (u) { h += '<button class="chip' + (st.unit === u ? ' on' : '') + '" data-act="unit" data-part="' + i + '" data-u="' + u + '">' + u + '</button>'; });
+      h += '</div>';
+      h += '<div class="actions"><button class="btn" data-act="num-check" data-part="' + i + '">בדיקה</button>' + hintHtml(i, 'num') + '</div>' + msgHtml(st);
+    } else {
+      h += '<div class="final"><span class="math">' + st.answer + '</span></div>';
+    }
+    return h + '</section>';
+  }
+
+  function renderParts() {
+    REG = [];
+    var h = '';
+    for (var i = 0; i < PARTS.length; i++) h += renderPart(i);
+    document.getElementById('parts').innerHTML = h;
+  }
+
+  function errors(i) { var t = S.parts[i].tries; return t.pick + t.build + t.num; }
+  function renderSummary() {
+    var all = S.parts.every(function (s) { return s.done; });
+    var el = document.getElementById('summary');
+    if (!all) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="card sum"><h2>סיכום</h2><pre id="sumtext">' + summaryText().replace(/</g, '&lt;') + '</pre>' +
+      '<button class="btn" data-act="copy">' + (S.copied ? 'הועתק' : 'העתקת הסיכום') + '</button></div>';
+  }
+  function renderAll() { renderData(); renderParts(); renderSummary(); }
+
+  /* ---------- builder ---------- */
+  function add(i, tok) {
+    var st = S.parts[i], L = st.focus;
+    st.msg = null;
+    var last = L[L.length - 1];
+    var atomStart = ['v', 'n', 'lp', 'frac', 'sqrt'].indexOf(tok.t) >= 0;
+    var ends = last && ['v', 'n', 'rp', 'pow', 'frac', 'sqrt'].indexOf(last.t) >= 0;
+    if (tok.t === 'op' && tok.s === '=') {
+      if (L !== st.root) { st.msg = { k: 'bad', t: 'סימן = שייך לשורה הראשית, לא לתוך שבר או שורש. לחצו על "שדה הבא" כדי לצאת.' }; return; }
+      if (st.root.some(function (t) { return t.t === 'op' && t.s === '='; })) { st.msg = { k: 'bad', t: 'כבר יש סימן = במשוואה.' }; return; }
+    }
+    if (tok.t === 'pow') { if (ends) L.push(tok); return; }
+    if (tok.t === 'frac') {
+      var f = { t: 'frac', n: mk(L), d: mk(L) };
+      f.n.__next = f.d; f.d.__next = L;
+      var prev = L[L.length - 2];
+      var wrap = last && (last.t === 'v' || last.t === 'n') && (L.length === 1 || (prev.t === 'op' && prev.s === '=') || prev.t === 'lp');
+      if (wrap) { f.n.push(L.pop()); st.focus = f.d; }
+      else { if (ends) L.push({ t: 'op', s: '×' }); st.focus = f.n; }
+      L.push(f);
+      return;
+    }
+    if (tok.t === 'sqrt') {
+      var s = { t: 'sqrt', a: mk(L) };
+      s.a.__next = L;
+      if (ends) L.push({ t: 'op', s: '×' });
+      L.push(s); st.focus = s.a;
+      return;
+    }
+    if (atomStart && ends) L.push({ t: 'op', s: '×' });
+    L.push(tok);
+  }
+  function del(st) {
+    var L = st.focus;
+    if (L.length) { L.pop(); return; }
+    var P = L.__parent;
+    if (P) {
+      for (var k = 0; k < P.length; k++) { var t = P[k]; if (t.n === L || t.d === L || t.a === L) { P.splice(k, 1); break; } }
+      st.focus = P;
+    }
+  }
+  function toJS(list) {
+    if (!list.length) throw new Error('empty');
+    var s = '';
+    list.forEach(function (t) {
+      switch (t.t) {
+        case 'v': s += ID[t.s]; break;
+        case 'n': s += t.s; break;
+        case 'op': s += (t.s === '×' ? '*' : t.s === '−' ? '-' : t.s); break;
+        case 'lp': s += '('; break;
+        case 'rp': s += ')'; break;
+        case 'pow': s += '**2'; break;
+        case 'frac': s += '((' + toJS(t.n) + ')/(' + toJS(t.d) + '))'; break;
+        case 'sqrt': s += 'Math.sqrt(' + toJS(t.a) + ')'; break;
+      }
+    });
+    return s;
+  }
+  function evalList(list, vals) {
+    var names = Object.keys(vals);
+    var fn = new Function(names.join(','), '"use strict";return (' + toJS(list) + ');');
+    return fn.apply(null, names.map(function (k) { return vals[k]; }));
+  }
+  function checkBuild(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var eq = -1, count = 0;
+    st.root.forEach(function (t, k) { if (t.t === 'op' && t.s === '=') { eq = k; count++; } });
+    function bad(t) { st.tries.build++; st.msg = { k: 'bad', t: t }; }
+    if (count !== 1) { bad('צריך בדיוק סימן = אחד במשוואה.'); return; }
+    var left = st.root.slice(0, eq), right = st.root.slice(eq + 1);
+    if (left.length !== 1 || left[0].t !== 'v' || left[0].s !== p.target) { bad('בצד שמאל צריכה להישאר רק האות ' + p.target + '.'); return; }
+    var fixed = p.fixed || {}, ok = true;
+    try {
+      for (var n = 0; n < 6; n++) {
+        var vals = {};
+        p.letters.forEach(function (L) {
+          if (L === p.target) return;
+          var id = ID[L];
+          vals[id] = (id in fixed) ? fixed[id] : 0.5 + Math.random() * 4.5;
+        });
+        var got = evalList(right, vals), want = p.expected(vals);
+        if (!isFinite(got) || Math.abs(got - want) > 1e-6 * Math.max(1, Math.abs(want))) { ok = false; break; }
+      }
+    } catch (e) {
+      if (e instanceof ReferenceError) bad('בצד ימין מופיעה אות שלא אמורה להופיע שם. הנעלם נשאר רק בצד שמאל.');
+      else bad('הביטוי לא שלם. בדקו סוגריים, ושבר או שורש עם שדה ריק.');
+      return;
+    }
+    if (!ok) { bad(p.buildBad || ('הביטוי עדיין לא שווה ל־' + p.target + '. נסו לבטא אותו שוב מהנוסחה.')); return; }
+    st.step = 2; st.msg = null; st.hint = false;
+  }
+
+  /* ---------- numbers ---------- */
+  function checkNum(i) {
+    var p = PARTS[i], st = S.parts[i];
+    var m = parseFloat(String(st.mant).replace(',', '.'));
+    if (isNaN(m)) { st.msg = { k: 'bad', t: 'הקלידו את המספר.' }; return; }
+    if (!st.unit) { st.msg = { k: 'bad', t: 'בחרו יחידה.' }; return; }
+    var val = m * Math.pow(10, st.exp);
+    function bad(t) { st.tries.num++; st.msg = { k: 'bad', t: t }; }
+    if ((p.units || [p.unit]).indexOf(st.unit) < 0) { bad('היחידה לא מתאימה לגודל הזה.'); return; }
+    if (val < 0) { bad('כאן מחפשים גודל, ולכן התשובה חיובית.'); return; }
+    var rel = Math.abs(val - p.value) / p.value;
+    if (rel <= 0.02) {
+      var ms = String(st.mant).trim().replace(',', '.');
+      st.answer = p.target + ' = ' + (st.exp === 0 ? ms : ms + '·10' + sup(st.exp)) + ' ' + st.unit;
+      st.done = true; st.step = 3; st.msg = null; return;
+    }
+    var r = val / p.value, lg = Math.log10(Math.abs(r));
+    if (Math.abs(lg - Math.round(lg)) < 0.03 && Math.round(lg) !== 0) bad('המספר נכון, אבל החזקה של 10 לא. בדקו המרות יחידות.');
+    else if (Math.abs(r - 0.5) < 0.02 || Math.abs(r - 2) < 0.04) bad('יצא פי 2 מהנכון או חצי ממנו. בדקו את ההצבה: אילו מסות מאיצים, ואיזה מקדם (½, 2).');
+    else bad('התוצאה לא מתאימה. בדקו הצבה: כל הגדלים ביחידות SI.');
+  }
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]');
+    if (b) { act(b); return; }
+    var sl = ev.target.closest('[data-lid]');
+    if (sl) {
+      var card = sl.closest('[data-pidx]');
+      if (!card) return;
+      var i = +card.getAttribute('data-pidx'), st = S.parts[i];
+      if (st.step !== 1) return;
+      var L = REG[+sl.getAttribute('data-lid')];
+      if (L) { st.focus = L; renderParts(); }
+    }
+  });
+  function act(b) {
+    var a = b.getAttribute('data-act'), i = +b.getAttribute('data-part'), st = S.parts[i];
+    var stepBefore = st ? st.step : 0;
+    switch (a) {
+      case 'conv': checkConv(); renderAll(); return;
+      case 'pick':
+        var fid = b.getAttribute('data-f');
+        if (fid === PARTS[i].fid) { st.step = 1; st.msg = null; st.hint = false; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(fid) < 0) st.wrongPicks.push(fid); st.msg = { k: 'bad', t: PARTS[i].wrong[fid] || DEFAULT_WRONG }; }
+        break;
+      case 'choose':
+        var ci = +b.getAttribute('data-c'), o = PARTS[i].choice[ci];
+        if (o.ok) { st.done = true; st.step = 3; st.answer = o.t; st.msg = null; }
+        else { st.tries.pick++; if (st.wrongPicks.indexOf(ci) < 0) st.wrongPicks.push(ci); st.msg = { k: 'bad', t: o.why }; }
+        break;
+      case 'hint': st.hint = true; break;
+      case 'var': add(i, { t: 'v', s: b.getAttribute('data-s') }); break;
+      case 'num': add(i, { t: 'n', s: b.getAttribute('data-s') }); break;
+      case 'op': add(i, { t: 'op', s: b.getAttribute('data-s') }); break;
+      case 'lp': add(i, { t: 'lp' }); break;
+      case 'rp': add(i, { t: 'rp' }); break;
+      case 'pow': add(i, { t: 'pow' }); break;
+      case 'frac': add(i, { t: 'frac' }); break;
+      case 'sqrt': add(i, { t: 'sqrt' }); break;
+      case 'next': st.focus = st.focus.__next || st.focus; break;
+      case 'del': st.msg = null; del(st); break;
+      case 'clr': st.root = newRoot(); st.focus = st.root; st.msg = null; break;
+      case 'build': checkBuild(i); break;
+      case 'exp+': st.exp++; break;
+      case 'exp-': st.exp--; break;
+      case 'unit': st.unit = b.getAttribute('data-u'); break;
+      case 'num-check': checkNum(i); break;
+      case 'copy':
+        var txt = summaryText();
+        try { navigator.clipboard.writeText(txt).then(function () { S.copied = true; renderSummary(); }, function () { selectSummary(); }); }
+        catch (e) { selectSummary(); }
+        return;
+    }
+    if (a !== 'hint' && st && st.step !== stepBefore) st.hint = false;
+    renderAll();
+  }
+  function selectSummary() {
+    var el = document.getElementById('sumtext');
+    if (!el) return;
+    var r = document.createRange(); r.selectNodeContents(el);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.id === 'dconv') S.dVal = t.value;
+    else if (t.id && t.id.indexOf('mant-') === 0) S.parts[+t.id.slice(5)].mant = t.value;
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var t = ev.target;
+    if (t.id === 'dconv') { checkConv(); renderAll(); }
+    else if (t.id && t.id.indexOf('mant-') === 0) { checkNum(+t.id.slice(5)); renderAll(); }
+  });
+
+  document.getElementById('newtask').addEventListener('click', function () {
+    applyConfig(); resetState(); renderAll(); window.scrollTo(0, 0);
+  });
+  applyConfig(); resetState(); renderAll();
+  if (location.hash === '#selftest') window.__T = { PARTS: PARTS, st: function () { return S; }, add: add, checkBuild: checkBuild, checkNum: checkNum, renderAll: renderAll };
+})();
+</script>
+</body>
+</html>
