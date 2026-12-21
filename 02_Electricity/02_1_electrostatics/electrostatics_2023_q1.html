@@ -932,5 +932,31 @@ renderGivens();
 renderSub();
 onFilterChanged();
 </script>
+<script id="mx-js">
+/* קישורי "ממכניקה" נפתחים מעל הדף, עם כפתור חזרה לאותו מקום */
+(function(){
+  const BASE='',NAME='אלקטרוסטטיקה';let box=null,pushed=false;
+  function close(fromPop){if(!box)return;box.remove();box=null;document.documentElement.style.overflow='';if(pushed&&!fromPop){pushed=false;history.back();}pushed=false;}
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a.mxl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const m=a.href.match(/^(.*\/)(\w+)_learning_unit\.html#concepts-([A-F])$/);if(!m)return;
+    e.preventDefault();close();
+    box=document.createElement('div');box.dir='rtl';box.setAttribute('role','dialog');box.setAttribute('aria-label',a.textContent);
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;font-family:Heebo,system-ui,sans-serif';
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#065f46;color:#fff;padding:9px 14px"><button type="button" style="font:800 16px Heebo,system-ui,sans-serif;background:#fde68a;color:#1d2433;border:0;border-radius:10px;padding:9px 18px;cursor:pointer">← חזרה ל'+NAME+'</button><b style="font-size:15px"></b><a target="_blank" rel="noopener" style="color:#d1fae5;font-size:13px;margin-inline-start:auto">ליחידה המלאה ↗</a></div><iframe style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    box.querySelector('b').textContent=a.textContent.replace('🔗','').trim();box.querySelector('a').href=a.href;
+    const f=box.querySelector('iframe');f.title=a.textContent;
+    f.onload=()=>{const j=()=>{try{f.contentDocument.getElementById(m[3]).scrollIntoView();}catch(x){}};
+      try{const s=f.contentDocument.createElement('style');s.textContent='header a[href="index.html"]{display:none!important}';f.contentDocument.head.appendChild(s);f.contentDocument.addEventListener('keydown',k=>{if(k.key==='Escape')close();});}catch(x){}
+      j();setTimeout(j,700);};
+    f.src=(BASE||m[1])+m[2]+'_concepts.html#'+m[3];
+    document.body.appendChild(box);document.documentElement.style.overflow='hidden';
+    try{history.pushState({mx:1},'');pushed=true;}catch(x){}
+    const b=box.querySelector('button');b.onclick=()=>close();b.focus();
+  });
+  window.addEventListener('popstate',()=>close(true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
 </body>
 </html>
