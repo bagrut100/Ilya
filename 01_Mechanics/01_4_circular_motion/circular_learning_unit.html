@@ -231,7 +231,18 @@ $('next').onclick=()=>{
   st.done[STEPS[cur].key]=1;save();
   if(cur<STEPS.length-1)go(cur+1);else{navHtml();$('next').textContent='היחידה הושלמה! 🎉';}
 };
-welcome();
+/* קישור ישיר מיחידה אחרת לחלק ב"מושגי יסוד", למשל ...learning_unit.html#concepts-B */
+function openHash(){
+  const h=location.hash.match(/^#concepts-([A-F])$/);if(!h)return false;
+  const s0=st.step,k=STEPS[0].key,b0=st.sub[k];
+  go(0,0);st.step=s0;if(b0===undefined)delete st.sub[k];else st.sub[k]=b0;save();
+  const f=$('frame').querySelector('iframe');if(!f)return true;
+  f.addEventListener('load',()=>{const j=()=>{try{f.contentDocument.getElementById(h[1]).scrollIntoView();}catch(e){}};j();setTimeout(j,700);});
+  f.src=STEPS[0].subs[0].src+'#'+h[1];
+  return true;
+}
+window.addEventListener('hashchange',openHash);
+if(!openHash())welcome();
 </script>
 </body>
 </html>
