@@ -493,13 +493,30 @@ UNIT_CARDS = {  # folder: (description, svg inner) for the unit cards on the hom
 UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
 UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
     'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
-# Subjects that always have a heading on the home page. Until the subject has its first unit
-# (a SECTIONS entry with this subject name and a *_learning_unit.html file) a "still in development" card is shown.
-SOON_SUBJECTS = {  # subject: (colour, tint, card title, description, svg inner)
- 'מעבדה': ('#0F766E', '#DDF4F1', 'ניסויי מעבדה', 'ניסויים, עיבוד תוצאות, גרפים והכנה לבגרות במעבדה.',
-  '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>'),
- 'חטיבת ביניים': ('#C2410C', '#FFEDE3', 'פיזיקה לחטיבת הביניים', 'חומרי לימוד ותרגול לכיתות ז׳ עד ט׳.',
-  '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><line x1="22" y1="9" x2="22" y2="15"/>'),
+# Subjects that always have a heading on the home page, with the units that are planned for them.
+# A planned unit is a "still in development" card until a unit with the same name exists
+# (a SECTIONS entry with this subject name and a *_learning_unit.html file named so in META).
+SOON_SUBJECTS = {  # subject: [(unit name, colour, tint, description, svg inner)]
+ 'מעבדה': [
+  ('ניסויי מעבדה', '#0F766E', '#DDF4F1', 'ניסויים, עיבוד תוצאות, גרפים והכנה לבגרות במעבדה.',
+   '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>'),
+ ],
+ 'חטיבת ביניים': [
+  ('מושגים בסיסיים בפיזיקה', '#C2410C', '#FFEDE3', 'גדלים פיזיקליים, יחידות מידה ומדידה.',
+   '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><line x1="22" y1="9" x2="22" y2="15"/>'),
+  ('מסה ומשקל', '#047857', '#E3F6EE', 'ההבדל בין מסה למשקל וכוח הכובד.',
+   '<line x1="12" y1="3" x2="12" y2="21"/><line x1="7" y1="21" x2="17" y2="21"/><line x1="4" y1="6" x2="20" y2="6"/><path d="M4 6l-3 7a3 3 0 0 0 6 0z"/><path d="M20 6l-3 7a3 3 0 0 0 6 0z"/>'),
+  ('אנרגיה מכנית', '#B45309', '#FDF2DC', 'אנרגיית תנועה, אנרגיית גובה והמרות ביניהן.',
+   '<path d="M2 5c5 0 5 14 10 14s5-9 10-9"/><circle cx="5" cy="3.5" r="1.8"/>'),
+  ('אנרגיה תרמית', '#DC2626', '#FDE8E8', 'חום, טמפרטורה ומעבר חום בין גופים.',
+   '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="17"/>'),
+  ('אנרגיה חשמלית', '#A16207', '#FEF6D8', 'מעגל חשמלי פשוט והמרות של אנרגיה חשמלית.',
+   '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
+  ('אנרגיה גרעינית', '#7C3AED', '#F1EAFE', 'גרעין האטום והאנרגיה שמשתחררת ממנו.',
+   '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>'),
+  ('קינמטיקה', '#1D4ED8', '#E6F1FB', 'מקום, זמן ומהירות, וגרפים של תנועה.',
+   '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
+ ],
 }
 UNITS_START, UNITS_END = '<!-- units:start (built by _tools/build_site.py) -->', '<!-- units:end -->'
 
@@ -514,14 +531,6 @@ def units_page(items):
         if not g and parent not in SOON_SUBJECTS:
             continue
         out.append('    <h2 class="subject">%s</h2>\n    <div class="cards-container">' % esc(parent))
-        if not g:
-            c, t, name, desc, svg = SOON_SUBJECTS[parent]
-            out.append(
-                '        <div class="card soon" style="--c:%s;--t:%s">\n'
-                '            <span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg></span>\n'
-                '            <h3>%s</h3>\n            <p>%s</p>\n'
-                '            <span class="card-btn">עדיין בפיתוח</span>\n        </div>' % (c, t, svg, esc(name), esc(desc)))
         for i in g:
             c, t = TOPIC[i['folder']]
             desc, svg = UNIT_CARDS.get(i['folder'], (SECTIONS[i['folder']][1], ''))
@@ -532,6 +541,16 @@ def units_page(items):
                 '            <h3>%s</h3>\n            <p>%s</p>\n'
                 '            <span class="card-btn">כניסה ליחידה ←</span>\n        </a>' % (
                     esc(i['folder']), esc(i['file']), c, t, svg, esc(i['name'].split(':')[0]), esc(desc)))
+        ready = {i['name'].split(':')[0] for i in g}
+        for name, c, t, desc, svg in SOON_SUBJECTS.get(parent, []):
+            if name in ready:
+                continue
+            out.append(
+                '        <div class="card soon" style="--c:%s;--t:%s">\n'
+                '            <span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg></span>\n'
+                '            <h3>%s</h3>\n            <p>%s</p>\n'
+                '            <span class="card-btn">עדיין בפיתוח</span>\n        </div>' % (c, t, svg, esc(name), esc(desc)))
         out.append('    </div>')
     home = open('index.html', encoding='utf-8').read()
     a, b = home.index(UNITS_START) + len(UNITS_START), home.index(UNITS_END)
