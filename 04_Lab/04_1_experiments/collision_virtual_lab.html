@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניסוי וירטואלי: התנגשות בשני ממדים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.lab2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}@media(max-width:800px){.lab2{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header><h1>ניסוי וירטואלי: התנגשות בשני ממדים</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab.js"></script>
+<script>
+'use strict';
+/* אורכים בס"מ, מסות בגרם. כדורים בקוטר 1.6 ס"מ: פלדה 16.7 גרם, זכוכית 5.4 גרם. */
+const D2=1.6,M1=16.7,MG=5.4,L0=42,REST=0.96,ANG=[20,30,40,50,60],COL=['#2563eb','#dc2626','#16a34a','#a16207','#7c3aed'];
+const NEW=()=>({m:[],A:{rows:[]},B:{rows:[]},W:{pts:[],k:'A'},q:{},comp:{}});
+let st=loadState('collision-vlab-v1',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['P','הכנה: הנקודות C ו-M'],['A','חלק א: מסות שוות'],['B','חלק ב: מסות שונות'],['W','מה אם? הרבה התנגשויות'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
+let tab='T',anim=0,show=null;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const m2=k=>k==='A'?M1:MG;
+/* נקודות הפגיעה בנייר ביחס ל-C. ציר y: כיוון התנועה לפני ההתנגשות. כדור המטרה נזרק ימינה */
+function shot(k,th,noise){const n=[Math.sin(rad(th)),Math.cos(rad(th))],u2=(1+REST)*M1/(M1+m2(k))*L0*n[1],q=m2(k)/M1;
+ const j=()=>noise*gauss();return {p1:[-q*u2*n[0]+j(),L0-q*u2*n[1]+j()],p2:[(u2+D2)*n[0]+j(),(u2+D2)*n[1]+j()]};}
+const len=p=>Math.hypot(p[0],p[1]);
+/* מה שהתלמיד קורא בסרגל (0.1 ס"מ) ובמד הזווית (1°) */
+function read(r){return {r1:+len(r.p1).toFixed(1),a1:Math.round(deg(Math.atan2(-r.p1[0],r.p1[1]))),raw:+len(r.p2).toFixed(1),a2:Math.round(deg(Math.atan2(r.p2[0],r.p2[1])))};}
+function calc(k,r){const q=read(r),r2=q.raw-D2,w=k==='A'?1:MG/M1,x=w*r2*Math.sin(rad(q.a2))-q.r1*Math.sin(rad(q.a1)),y=w*r2*Math.cos(rad(q.a2))+q.r1*Math.cos(rad(q.a1));return Object.assign(q,{r2,w,x,y,sum:Math.hypot(x,y)});}
+const CM=()=>{const n=st.m.length;return n?+len([st.m.reduce((s,p)=>s+p[0],0)/n,st.m.reduce((s,p)=>s+p[1],0)/n]).toFixed(1):0;};
+const ready=()=>st.m.length>=3;
+
+/* ===== הנייר (מבט מלמעלה) ===== */
+const S=9,CX=225,CY=590;
+const px=p=>[CX+p[0]*S,CY-p[1]*S];
+function dot(c,p,col,t,dx,dy){const [x,y]=px(p);c.fillStyle=col;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();if(t){c.font='700 15px Heebo';c.fillText(t,x+(dx===undefined?8:dx),y+(dy===undefined?-6:dy));}}
+function vec(c,p,col,t,dash,from){const a=px(from||[0,0]),b=px(p);if(dash)c.setLineDash([6,5]);c.lineWidth=2.5;c.strokeStyle=c.fillStyle=col;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);
+ const g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(!dash){c.beginPath();c.moveTo(...b);c.lineTo(b[0]-11*Math.cos(g-.4),b[1]-11*Math.sin(g-.4));c.lineTo(b[0]-11*Math.cos(g+.4),b[1]-11*Math.sin(g+.4));c.fill();}
+ if(t){c.font='700 15px Heebo';c.fillText(t,(a[0]+b[0])/2+(b[0]>=a[0]?10:-34),(a[1]+b[1])/2);}}
+function paper(k){const cv=$('pap');if(!cv)return;const c=cv.getContext('2d');c.clearRect(0,0,560,620);c.direction='ltr';c.textAlign='left';c.fillStyle='#fff';c.fillRect(0,0,560,620);
+ c.strokeStyle='#eef2f7';c.lineWidth=1;for(let i=0;i<=560;i+=S*5){c.beginPath();c.moveTo(i,0);c.lineTo(i,620);c.stroke();}for(let i=CY%(S*5);i<=620;i+=S*5){c.beginPath();c.moveTo(0,i);c.lineTo(560,i);c.stroke();}
+ c.strokeStyle='#334155';c.lineWidth=2;c.beginPath();c.moveTo(20,608);c.lineTo(20+10*S,608);c.stroke();c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText('10 cm',28,602);
+ dot(c,[0,0],'#0f172a','C',10,6);
+ if(k==='P'){st.m.forEach(p=>dot(c,p,'#475569'));if(ready()){vec(c,[0,CM()],'#0f172a','CM');dot(c,[0,CM()],'#dc2626','M',10,-6);}return;}
+ if(k==='W'){c.strokeStyle='#cbd5e1';c.lineWidth=2;if($('circ')&&$('circ').checked){c.beginPath();const [x,y]=px([0,L0/2]);c.arc(x,y,L0/2*S,0,7);c.stroke();}
+  st.W.pts.forEach(p=>{const l=len(p.p2),q=(l-D2)/l;dot(c,p.p1,'#2563eb');dot(c,[p.p2[0]*q,p.p2[1]*q],'#dc2626');});dot(c,[0,L0],'#0f172a','M');return;}
+ dot(c,[0,CM()],'#0f172a','M');const rows=st[k].rows;
+ rows.forEach((r,i)=>{if(!r||i===show)return;c.globalAlpha=.45;dot(c,r.p1,COL[i]);dot(c,r.p2,COL[i]);c.globalAlpha=1;});
+ const r=rows[show];if(!r)return;const q=calc(k,r),col=COL[show],v1=[-q.r1*Math.sin(rad(q.a1)),q.r1*Math.cos(rad(q.a1))],d=[Math.sin(rad(q.a2)),Math.cos(rad(q.a2))];
+ dot(c,r.p1,col);dot(c,r.p2,col);
+ if(r.pend){vec(c,v1,'#2563eb','u₁');vec(c,[q.raw*d[0],q.raw*d[1]],'#94a3b8','',true);return;}
+ const s=[D2*d[0],D2*d[1]];vec(c,s,'#94a3b8','',true);
+ const f1=q.w,u=[q.r2*d[0]*f1,q.r2*d[1]*f1];vec(c,v1,'#2563eb','u₁');
+ if($('par')&&$('par').checked){vec(c,u,'#dc2626',k==='A'?'u₂':'(m₂/m₁)u₂');vec(c,[v1[0]+u[0],v1[1]+u[1]],'#dc2626','',true,v1);vec(c,[v1[0]+u[0],v1[1]+u[1]],'#2563eb','',true,u);vec(c,[q.x,q.y],'#7c3aed','');vec(c,[0,CM()],'#0f172a','',true);}
+ else vec(c,[s[0]+q.r2*d[0],s[1]+q.r2*d[1]],'#dc2626','u₂',false,s);}
+
+/* ===== מבט מהצד ===== */
+function side(k,t){const cv=$('side');if(!cv)return;const c=cv.getContext('2d'),W=460,H=330;c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='left';
+ const X0=170,Y0=150,Y1=292; // קצה המסילה, הנייר
+ c.fillStyle='#cbd5e1';c.fillRect(20,Y0+16,118,12);c.fillStyle='#94a3b8';c.fillRect(40,Y0+28,12,Y1-Y0-28);c.fillRect(110,Y0+28,12,Y1-Y0-28);
+ c.strokeStyle='#64748b';c.lineWidth=5;c.beginPath();c.moveTo(28,28);c.bezierCurveTo(60,100,85,Y0+10,125,Y0+10);c.lineTo(X0-6,Y0+10);c.stroke();
+ c.fillStyle='#e2e8f0';c.fillRect(140,Y1,310,8);c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText('נייר פחם',300,Y1+24);
+ c.strokeStyle='#94a3b8';c.lineWidth=1.3;c.beginPath();c.moveTo(X0,Y0+12);c.lineTo(X0,Y1-8);c.stroke();c.fillStyle='#64748b';c.beginPath();c.moveTo(X0-5,Y1-14);c.lineTo(X0+5,Y1-14);c.lineTo(X0,Y1);c.fill();c.fillStyle='#0f172a';c.font='700 14px Heebo';c.fillText('C',X0-16,Y1-2);
+ c.strokeStyle='#94a3b8';c.setLineDash([3,3]);c.beginPath();c.moveTo(14,28);c.lineTo(14,Y0+4);c.stroke();c.setLineDash([]);c.fillText('h = 25 cm',46,24);
+ const ball=(x,y,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.strokeStyle='#334155';c.lineWidth=1;c.stroke();};
+ const hit=k==='A'||k==='B'||k==='W',tc=k==='P'?'':((k==='W'?st.W.k:k)==='A'?'#94a3b8':'#a7f3d0');
+ const bez=s=>{const a=1-s;return [a*a*a*28+3*a*a*s*60+3*a*s*s*85+s*s*s*125,a*a*a*28+3*a*a*s*100+3*a*s*s*(Y0+10)+s*s*s*(Y0+10)-10];};
+ if(t<.45){const s=(t/.45)**2;ball(...bez(s),'#94a3b8');}
+ else if(t<.55){const s=(t-.45)/.1;ball(125+(X0-125)*s,Y0,'#94a3b8');}
+ else{const s=(t-.55)/.45,y=Y0+(Y1-8-Y0)*s*s;ball(X0+(hit?95:230)*s,y,'#94a3b8');if(hit)ball(X0+16+150*s,y,tc);}
+ if(hit&&t<.55)ball(X0+16,Y0,tc);}
+function play(k,done){cancelAnimationFrame(anim);let t0=null;const T=window.VFAST?60:1500;const step=n=>{if(!$('side'))return;if(t0===null)t0=n;const t=Math.min(1,(n-t0)/T);side(k,t);if(t<1)anim=requestAnimationFrame(step);else done();};anim=requestAnimationFrame(step);}
+
+/* ===== עמודים ===== */
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לבדוק שחוק שימור התנע הוא חוק <b>וקטורי</b>: בהתנגשות בין שני כדורים, הסכום הווקטורי של התנעים לפני ההתנגשות שווה לסכום הווקטורי אחריה.</p></div>
+<div class="card"><h2>הרעיון</h2><ol><li>כדור פלדה מתגלגל במסלול משופע, תמיד מאותו גובה, ולכן מגיע לקצה תמיד באותה מהירות אופקית ${E('v')}.</li>
+<li>בקצה המסלול הוא פוגע בכדור שני. שני הכדורים יוצאים <b>אופקית מאותו גובה</b>, ולכן שניהם באוויר אותו זמן: ${E('t = √(2H/g)')}. הזמן לא תלוי במסה.</li>
+<li>אופקית אין כוח, ולכן ההעתק האופקי הוא ${E('d = v·t')}. הזמן שווה לכולם, ולכן <b>ההעתקים על הנייר פרופורציונליים למהירויות</b>. מודדים אורכים בסרגל במקום מהירויות.</li>
+<li>שימור תנע: <span class="f eq">m₁v = m₁u₁ + m₂u₂</span> (חיבור וקטורי). מחלקים ב-${E('m₁')}: <span class="f eq">v = u₁ + (m₂/m₁)u₂</span></li></ol></div>
+<div class="card"><h2>הציוד</h2><p>מסלול שיגור עם זרוע מסתובבת ובורג, שני כדורי פלדה בקוטר ${E('1.6 cm')} ובמסה ${E('16.7 g')}, גולת זכוכית באותו קוטר ובמסה ${E('5.4 g')}, אנך בנאים, כליבה, נייר לבן ונייר פחם, סרגל, מד זווית, עפרונות צבעוניים, נייר דבק, מאזניים.</p>
+<table class="v"><tr><th></th><th>משנים</th><th>מודדים</th><th>קבוע</th></tr><tr><td><b>חלק א</b></td><td>זווית הזרוע</td><td>ההעתקים והכיוונים</td><td>גובה השחרור, מסות שוות</td></tr><tr><td><b>חלק ב</b></td><td>זווית הזרוע</td><td>ההעתקים והכיוונים</td><td>גובה השחרור, פלדה וזכוכית</td></tr></table><button class="b main" id="start">מתחילים בהכנה ←</button></div>`;
+function lab(k,ctl){return `<div class="lab2"><div><canvas id="pap" width="560" height="620"></canvas><div class="note">הנייר במבט מלמעלה. כל משבצת 5 ס"מ. הכדור הפוגע מגיע מלמטה למעלה.</div></div><div><canvas id="side" width="460" height="330"></canvas>${ctl}</div></div>`;}
+function prep(){const n=st.m.length;return `<div class="card"><h2>הכנה: מה קורה בלי התנגשות?</h2><p>האנך מסמן על הנייר את הנקודה ${E('C')}, בדיוק מתחת לקצה המסלול. משחררים את הכדור שלוש פעמים מאותו גובה (${E('25 cm')}), בלי כדור מטרה. נייר הפחם מסמן כל פגיעה.</p>
+ ${lab('P',`<div class="row"><button class="b main" id="go" ${n>=3?'disabled':''}>▶ שחרור ${Math.min(n+1,3)} מתוך 3</button><button class="b" id="undo" ${n?'':'disabled'}>↺ נייר חדש</button></div>${ready()?`<div class="fb i">מרכז המקבץ הוא הנקודה ${E('M')}. בסרגל: ${E('CM = '+f(CM(),1)+' cm')}. הקטע ${E('CM')} מייצג את המהירות ${E('v')} של הכדור לפני ההתנגשות. הפגיעות לא בדיוק באותו מקום, ולכן משחררים כמה פעמים ולוקחים את המרכז.</div>`:''}`)}</div>
+ ${ready()?`<div class="card">${mc('p1','מדוע חייבים לשחרר את הכדור תמיד בדיוק מאותה נקודה?',['כדי שהמהירות v לפני ההתנגשות תהיה זהה בכל המדידות','כדי שזמן הנפילה יהיה זהה','כדי שהכדור לא יחליק','כדי שההתנגשות תהיה אלסטית'],'זמן הנפילה נקבע רק לפי גובה הקצה מעל הנייר. גובה השחרור קובע את המהירות האופקית.')}</div><button class="b main" id="nx">לחלק א ←</button>`:''}`;}
+function table(k){const B=k==='B';return `<div class="tw"><table class="m"><tr><th></th><th>u₁ (cm)</th><th>φ₁ (°)</th><th>CP₂ (cm)</th><th>u₂ (cm)</th><th>φ₂ (°)</th>${B?'<th>(m₂/m₁)·u₂</th>':''}<th>סכום בכיוון x</th><th>סכום בכיוון y</th><th>|סכום| (cm)</th><th>הפרש מ-CM</th></tr>`+ANG.map((a,i)=>{const r=st[k].rows[i];if(!r)return `<tr><td>${i+1}</td>${'<td></td>'.repeat(B?10:9)}</tr>`;const q=calc(k,r),h=r.pend;
+ return `<tr><td style="color:${COL[i]};font-weight:800">${i+1}</td><td>${f(q.r1,1)}</td><td>${q.a1}</td><td>${f(q.raw,1)}</td><td>${h?'?':f(q.r2,1)}</td><td>${q.a2}</td>${B?`<td>${h?'?':f(q.w*q.r2,1)}</td>`:''}${h?'<td></td><td></td><td></td><td></td>':`<td>${f(q.x,1)}</td><td>${f(q.y,1)}</td><td>${f(q.sum,1)}</td><td>${f(Math.abs(q.sum-CM())/CM()*100,1)}%</td>`}</tr>`;}).join('')+'</table></div>';}
+function part(k){if(!ready())return `<div class="card">קודם מבצעים את ההכנה ומוצאים את הנקודה ${E('M')}. <button class="b main" id="toP">להכנה ←</button></div>`;
+ const R=st[k].rows,n=R.length,full=n>=5&&!R.some(r=>r.pend),pend=R.findIndex(r=>r.pend),B=k==='B';if(show===null||show>=n)show=n-1;const r=R[pend],q=r&&calc(k,r);
+ return `<div class="card"><h2>${B?'חלק ב: כדור פלדה פוגע בגולת זכוכית':'חלק א: שני כדורי פלדה'}</h2><p>${B?`המסות שונות: ${E('m₁ = 16.7 g')} (פלדה), ${E('m₂ = 5.4 g')} (זכוכית), ${E('m₂/m₁ = 0.323')}.`:`המסות שוות: ${E('m₁ = m₂ = 16.7 g')}.`} מסובבים את הזרוע, מניחים עליה את כדור המטרה ומשחררים. בהוראות דרושות 3 זוויות; כאן מודדים 5 כדי שיהיה גם גרף. ${E('φ₁')} ו-${E('φ₂')} נמדדות מהקו ${E('CM')}.</p></div>
+ <div class="card"><h3><span class="step">1</span>השערה</h3>${B?mc('hB','הפעם כדור המטרה קל יותר. האם עדיין v = u₁ + u₂ (בחיבור וקטורי)?',['לא. צריך לכפול את u₂ ביחס המסות','כן, תמיד','כן, אבל רק בזווית קטנה'],'מה שנשמר הוא התנע, לא המהירות. נבדוק.'):mc('hA','מה תהיה הזווית בין כיווני שני הכדורים אחרי ההתנגשות?',['בערך 90°','בערך 45°','תלוי מאוד בזווית הזרוע'],'כך קורה בהתנגשות אלסטית לא מצחית בין מסות שוות, כשאחת במנוחה. נבדוק.')}</div>
+ <div class="card"><h3><span class="step">2</span>מדידה ${Math.min(n+1,5)} מתוך 5</h3>${lab(k,`<div class="row"><button class="b main" id="go" ${n>=5||pend>=0?'disabled':''}>▶ זווית הזרוע ${ANG[Math.min(n,4)]}°: שחררו</button><button class="b" id="undo" ${n?'':'disabled'}>↺ מחקו אחרונה</button></div>
+  ${n?`<div class="row">הצגת מדידה: ${R.map((_,i)=>`<button class="b ${i===show?'main':''}" data-s="${i}">${i+1}</button>`).join('')}</div>`:''}
+  <label class="row"><input type="checkbox" id="par" ${st.par?'checked':''}> חיבור וקטורי (מקבילית)</label>${st.par?`<div class="note">הסגול: הסכום הווקטורי. השחור המקווקו: ${E('CM')}. ${B?'':'האם הם מתלכדים?'}</div>`:''}
+  ${pend>=0?`<div class="fb i"><b>${B?'חשבו את הווקטור השני.':'חשבו את ההעתק של כדור המטרה.'}</b> המרחק מ-${E('C')} עד סימן כדור המטרה הוא ${E('CP₂ = '+f(q.raw,1)+' cm')}. ברגע ההתנגשות מרכז כדור המטרה כבר היה במרחק של קוטר אחד (${E('1.6 cm')}) ממרכז הכדור הפוגע, ולכן מחסרים קוטר.${B?` אחר כך כופלים ב-${E('m₂/m₁ = 0.323')}.`:''}<div class="row"><span class="eq">${B?'(m₂/m₁)·u₂':'u₂'} =</span><input class="num" id="ain" inputmode="decimal" aria-label="תשובה"><span class="eq">cm</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}`)}</div>
+ <div class="card"><h3><span class="step">3</span>טבלת התוצאות</h3>${table(k)}<div class="note">${E('x')} ניצב לקו ${E('CM')}, ${E('y')} לאורכו. שימור תנע אומר: בכיוון ${E('x')} הסכום אפס, ובכיוון ${E('y')} הסכום שווה ל-${E('CM = '+f(CM(),1)+' cm')}.</div></div>
+ ${full?done(k):`<div class="card lock"><h3><span class="step">4</span>עיבוד ומסקנות</h3>נפתח אחרי חמש מדידות.</div>`}`;}
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function res(k){const R=st[k].rows;if(R.length<5||R.some(r=>r.pend)||!ready())return null;const q=R.map(r=>calc(k,r)),p=q.map(z=>[Math.cos(rad(z.a2)),z.r2]);
+ return {q,p,l:fit(p),sum:avg(q.map(z=>z.sum)),ang:avg(q.map(z=>z.a1+z.a2)),en:avg(q.map(z=>(z.r1**2+z.w*z.r2**2)/CM()**2))};}
+function done(k){const r=res(k),B=k==='B',th=2*M1/(M1+m2(k))*CM();
+ return `<div class="card"><h3><span class="step">4</span>האם התנע נשמר?</h3>${errTable('אורך הסכום הווקטורי (ממוצע)',r.sum,CM(),1,'cm','הקטע CM')}<p>${B?'אחרי שכופלים את '+E('u₂')+' ביחס המסות,':'הסכום הווקטורי של שני ההעתקים שווה (בקירוב) לקטע '+E('CM')+' גם באורך וגם בכיוון.'} ${B?`הסכום הווקטורי שוב שווה ל-${E('CM')}: ${E('v = u₁ + (m₂/m₁)u₂')}, כלומר ${E('m₁v = m₁u₁ + m₂u₂')}.`:`לכן ${E('v = u₁ + u₂')}, וכשכופלים במסה המשותפת: ${E('mv = mu₁ + mu₂')}.`}</p>${B?`<p>בלי הכפל ביחס המסות: במדידה 1, ${E('u₁ + u₂')} היה יוצא ${E(f(Math.hypot(r.q[0].r2*Math.sin(rad(r.q[0].a2))-r.q[0].r1*Math.sin(rad(r.q[0].a1)),r.q[0].r2*Math.cos(rad(r.q[0].a2))+r.q[0].r1*Math.cos(rad(r.q[0].a1))),1)+' cm')}, רחוק מאוד מ-${E(f(CM(),1)+' cm')}.</p>`:''}</div>
+ <div class="card"><h3><span class="step">5</span>האם ההתנגשות אלסטית?</h3><p>משווים אנרגיות קינטיות. ${B?E('½m₁v² = ½m₁u₁² + ½m₂u₂²')+', ולכן בודקים את '+E('[u₁² + (m₂/m₁)u₂²] / CM²'):E('½mv² = ½mu₁² + ½mu₂²')+', ולכן בודקים את '+E('(u₁² + u₂²) / CM²')}. ממוצע חמש המדידות: ${E(f(r.en,3))}, כלומר נשמרו בערך ${E(f(r.en*100,0)+'%')} מהאנרגיה. ההתנגשות אלסטית בקירוב טוב.</p><p>הזווית בין שני הכדורים אחרי ההתנגשות: בממוצע ${E(f(r.ang,0)+'°')}. ${B?'זווית חדה, כי הכדור הפוגע כבד יותר ולא מוסט הרבה.':'זה בערך 90°, כמו במשפט פיתגורס: '+E('v² = u₁² + u₂²')+'.'}</p></div>
+ <div class="card"><h3><span class="step">6</span>גרף: ${E('u₂')} כתלות ב-${E('cosφ₂')}</h3>${graph(r.p,{xl:'cosφ₂',yl:'u₂ (cm)',line:true,title:'העתק כדור המטרה'})}<p>משוואת קו המגמה: <span class="f eq">u₂ = ${f(r.l.k,1)}·cosφ₂ ${r.l.b<0?'−':'+'} ${Math.abs(r.l.b).toFixed(1)}</span></p><p>הכוח בהתנגשות פועל רק לאורך הקו שמחבר את מרכזי הכדורים, ולכן כדור המטרה מקבל רק את הרכיב ${E('v·cosφ₂')}. בהתנגשות אלסטית ${B?E('u₂ = [2m₁/(m₁+m₂)]·v·cosφ₂'):E('u₂ = v·cosφ₂')}, קו ישר עם שיפוע של בערך ${E(f(th,1)+' cm')}. (הרחבה: הגרף לא מופיע בהוראות הניסוי, אבל בבחינה בעל פה מצפים לגרף.)</p></div>
+ <div class="card"><h3><span class="step">7</span>מסקנה</h3>${B?mc('cB','מה המסקנה מחלק ב?',['התנע הכולל נשמר כווקטור; המהירויות עצמן לא נשמרות','סכום המהירויות נשמר תמיד','התנע לא נשמר כשהמסות שונות','רק גודל התנע נשמר, לא הכיוון'],'בחלק א נראה כאילו המהירות נשמרת, רק כי המסות שוות ומצטמצמות.'):mc('cA','מה המסקנה מחלק א?',['הסכום הווקטורי של התנעים אחרי ההתנגשות שווה לתנע לפניה','סכום הגדלים u₁ + u₂ שווה ל-v','התנע של הכדור הפוגע לא משתנה','התנע נשמר רק בכיוון התנועה המקורי'],'הסכום הוא וקטורי. סכום הגדלים '+E('u₁ + u₂')+' גדול מ-'+E('v')+'.')}</div><button class="b main" id="nx">${B?'לשאלות ←':'לחלק ב ←'}</button>`;}
+function what(){return `<div class="card"><h2>מה אם מבצעים הרבה התנגשויות בזוויות שונות?</h2><p>שאלה מההוראות: מהו המקום הגיאומטרי של כל נקודות הפגיעה? נחשו, ואז ירו 40 כדורים בזוויות אקראיות. בציור כבר חיסרנו את קוטר הכדור מהעתק כדור המטרה (אדום). הכדור הפוגע כחול.</p>
+ ${lab('W',`<div class="row"><button class="b ${st.W.k==='A'?'main':''}" data-k="A">פלדה בפלדה</button><button class="b ${st.W.k==='B'?'main':''}" data-k="B">פלדה בזכוכית</button></div><div class="row"><button class="b main" id="many">▶ 40 התנגשויות</button><button class="b" id="undo">↺ נייר חדש</button></div><label class="row"><input type="checkbox" id="circ"> הצגת מעגל שקוטרו CM</label>
+ ${st.W.pts.length?`<div class="fb i">${st.W.k==='A'?`כל הנקודות על מעגל שקוטרו ${E('CM')}. הסיבה: ${E('u₁')} ניצב ל-${E('u₂')}, וסכומם ${E('CM')}. זווית היקפית של 90° נשענת על הקוטר (משפט תאלס).`:`הנקודות על שני מעגלים שונים: של הזכוכית גדול יותר (היא קלה ועפה רחוק), ושל הפלדה קטן יותר ורחוק מ-${E('C')}: הפלדה ממשיכה קדימה.`}</div>`:''}`)}</div>`;}
+const QN=[
+ ['q1','מה אפשר לומר על זמני התנועה של שני הכדורים מהקצה ועד הנייר?',['שווים, כי שניהם יוצאים אופקית מאותו גובה','הכדור המהיר יותר נופל מהר יותר','הכדור הכבד נופל מהר יותר','שווים רק כשהמסות שוות'],E('H = ½gt²')+': הזמן תלוי רק בגובה וב-g. זה נכון גם לפלדה ולזכוכית.'],
+ ['q2','מדוע הקטע CM מייצג את המהירות לפני ההתנגשות?',['כי CM = v·t, והזמן t זהה בכל המדידות','כי CM הוא אורך המסלול בזמן הגלגול','כי CM שווה לגובה השחרור','כי הכדור נע לאורך CM במהירות קבועה על הנייר'],'ההעתקים פרופורציונליים למהירויות האופקיות.'],
+ ['q3','מדוע מחסרים קוטר של כדור מהקטע של כדור המטרה?',['כי ברגע ההתנגשות מרכזו נמצא במרחק של קוטר אחד ממרכז הכדור הפוגע, שנמצא מעל C','כי הכדור מתגלגל על הנייר אחרי הפגיעה','כי הסימן על הנייר גדול','כדי לתקן את התנגדות האוויר'],'שני מרכזים של כדורים נוגעים מרוחקים '+E('2R')+', קוטר אחד.'],
+ ['q4','האם מותר לחשב את מהירות הכדור בקצה המסילה לפי v = √(2gh)?',['לא. הכדור מתגלגל, וחלק מהאנרגיה הופך לאנרגיית סיבוב','כן, לפי שימור אנרגיה','כן, אם מזניחים את התנגדות האוויר','לא, כי h לא נמדד במטרים'],'הנוסחה מתאימה לגוף שמחליק בלי חיכוך. לכדור מתגלגל המהירות קטנה יותר. בניסוי זה לא מפריע: צריך רק שהמהירות תהיה תמיד אותה מהירות.'],
+ ['q5','אילו ביצענו את הניסוי על הירח, איפה היה פוגע הכדור ביחס ל-C?',['באותו מרחק','רחוק יותר','קרוב יותר','אי אפשר לדעת'],'המהירות בקצה פרופורציונלית ל-'+E('√g')+', וזמן הנפילה ל-'+E('1/√g')+'. במכפלה '+E('v·t')+' ה-g מצטמצם.'],
+ ['q6','על הכדורים פועל כוח חיצוני, המשקל. מדוע בכל זאת התנע נשמר בניסוי?',['המשקל אנכי, ואנו בודקים את התנע האופקי; וההתנגשות קצרה מאוד','כי המשקל קטן מהכוח בין הכדורים רק בזכוכית','כי המשקלים של שני הכדורים מתקזזים','התנע לא נשמר, זה רק קירוב גס'],'בכיוון האופקי אין כוח חיצוני, ולכן כל רכיב אופקי של התנע נשמר.'],
+ ['q7','מדוע ההתנגשות חייבת להתרחש כשהכדור נע אופקית?',['כדי ששני הכדורים ייצאו אופקית ויהיו באוויר אותו זמן','כדי שהכדור לא ייעצר','כדי שהתנע האנכי יהיה מרבי','כדי שההתנגשות תהיה מצחית'],'אילו הייתה מהירות אנכית, זמני הנפילה היו שונים, וההעתקים לא היו מייצגים את המהירויות.'],
+ ['q8','מהו המקום הגיאומטרי של נקודות הפגיעה בחלק א (אחרי חיסור הקוטר)?',['מעגל שקוטרו CM','מעגל שמרכזו C ורדיוסו CM','קו ישר דרך M','אליפסה'],E('u₁ ⊥ u₂')+' ו-'+E('u₁ + u₂ = CM')+': זווית היקפית ישרה על הקוטר '+E('CM')+'. בדקו בלשונית "מה אם?".'],
+ ['q9','האם אפשר לבצע את חלק ב כשגולת הזכוכית משוחררת מהמסלול ופוגעת בכדור הפלדה?',['לא. הגולה קלה מדי, ובזוויות קטנות היא תירתע לאחור ותפגע במסלול','כן, אין שום הבדל','לא, כי התנע לא יישמר','כן, אבל רק אם מגדילים את h'],'כשגוף קל פוגע בגוף כבד הוא חוזר אחורה, ולא נופל על הנייר. התנע עדיין נשמר, אבל אי אפשר למדוד אותו כך.'],
+ ['q10','מדוע בחלק ב הזווית בין u₁ ל-u₂ חדה, ובחלק א בערך ישרה?',['כי הכדור הפוגע כבד מכדור המטרה, ולכן הוא ממשיך קדימה ומוסט פחות','כי ההתנגשות בזכוכית לא אלסטית כלל','כי הזכוכית נופלת לאט יותר','כי הזווית תלויה רק בזרוע'],'אלסטית: '+E('v² = u₁² + (m₂/m₁)u₂²')+'. כש-'+E('m₂ < m₁')+' מתקבל '+E('u₁·u₂ > 0')+', כלומר זווית חדה.'],
+ ['q11','מה מהבאים הוא מקור שגיאה בניסוי הזה?',['שחרור מגובה מעט שונה, ופיזור של סימני הפגיעה','מסת הנייר','תאוצת הכובד','העובדה שהכדורים עשויים מפלדה'],'עוד מקורות: ההתנגשות לא לגמרי אלסטית, הזרוע מפריעה לתנועה, קריאת הסרגל ומד הזווית.']
+];
+function report(){const a=res('A'),b=res('B'),miss=x=>`<p class="note">עוד לא הושלמו חמש מדידות ב${x}.</p>`;const one=(k,r)=>table(k)+`<p>הסכום הווקטורי הממוצע ${E(f(r.sum,1)+' cm')}, לעומת ${E('CM = '+f(CM(),1)+' cm')}: שגיאה יחסית ${E(f(Math.abs(r.sum-CM())/CM()*100,1)+'%')}. הזווית בין הכדורים ${E(f(r.ang,0)+'°')}. נשמרו ${E(f(r.en*100,0)+'%')} מהאנרגיה הקינטית.</p>`+graph(r.p,{xl:'cosφ₂',yl:'u₂ (cm)',line:true,title:'גרף'});
+ return reportHead()+`<div class="card"><h2>הניסוי: התנגשות בשני ממדים</h2><p><b>מטרה:</b> לבדוק את חוק שימור התנע כחוק וקטורי. <b>רקע:</b> כל הכדורים נופלים מאותו גובה ובאותו זמן, ולכן ההעתק האופקי מייצג את המהירות. <b>לפני ההתנגשות:</b> ${ready()?E('CM = '+f(CM(),1)+' cm'):'עוד לא נמדד'}.</p></div>
+ <div class="card"><h3>חלק א: מסות שוות</h3>${a?one('A',a):miss('חלק א')}</div><div class="card"><h3>חלק ב: פלדה וזכוכית</h3>${b?one('B',b):miss('חלק ב')}</div>
+ <div class="card"><h3>מסקנות</h3>${a&&b?`<p>התנע הכולל נשמר כווקטור: ${E('m₁v = m₁u₁ + m₂u₂')}. כשהמסות שוות המסה מצטמצמת ומתקבל ${E('v = u₁ + u₂')}; כשהן שונות חייבים להתחשב ביחס המסות. ההתנגשויות אלסטיות בקירוב.</p>`:'<p class="note">המסקנות יופיעו אחרי שני החלקים.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> גובה שחרור לא זהה, פיזור הסימנים, ההתנגשות לא לגמרי אלסטית, הכדור הפוגע נוגע בזרוע, קריאת הסרגל ומד הזווית.</p></div>`;}
+
+function draw(keep){cancelAnimationFrame(anim);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;show=null;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('P');}
+ else if(tab==='P'){P.innerHTML=prep();paper('P');side('P',0);$('go').onclick=()=>{$('go').disabled=true;play('P',()=>{st.m.push([.35*gauss(),L0+.35*gauss()]);draw(true);});};$('undo').onclick=()=>{st.m=[];st.A.rows=[];st.B.rows=[];draw(true);};if($('nx'))$('nx').onclick=go('A');}
+ else if(tab==='A'||tab==='B'){const k=tab;P.innerHTML=part(k);if($('toP'))$('toP').onclick=go('P');else{paper(k);side(k,0);
+  $('go').onclick=()=>{$('go').disabled=true;play(k,()=>{const r=shot(k,ANG[st[k].rows.length],.25);r.pend=!st[k].rows.length;st[k].rows.push(r);show=null;draw(true);});};
+  $('undo').onclick=()=>{st[k].rows.pop();show=null;draw(true);};$('par').onchange=e=>{st.par=e.target.checked;draw(true);};document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{show=+b.dataset.s;draw(true);});
+  if($('achk')){const r=st[k].rows.find(r=>r.pend),q=calc(k,r),v0=q.r2*q.w,fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;$('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)<=Math.max(.11,v0*.012))fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-q.raw)<.05||Math.abs(v-q.raw*q.w)<.05?'שכחתם לחסר את הקוטר.':Math.abs(v-q.r2)<.05?'עכשיו כפלו ביחס המסות 0.323.':Math.abs(v-q.raw-D2)<.05?'צריך לחסר את הקוטר, לא להוסיף.':'מחסרים 1.6 מהמרחק שנמדד'+(k==='B'?', וכופלים ב-0.323.':'.')}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
+  if($('nx'))$('nx').onclick=go(k==='A'?'B':'Q');}}
+ else if(tab==='W'){P.innerHTML=what();paper('W');side('W',0);document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.W={k:b.dataset.k,pts:[]};draw(true);});$('undo').onclick=()=>{st.W.pts=[];draw(true);};$('circ').onchange=()=>paper('W');
+  $('many').onclick=()=>{$('many').disabled=true;play('W',()=>{for(let i=0;i<40;i++)st.W.pts.push(shot(st.W.k,4+Math.random()*80,.25));if(st.W.pts.length>200)st.W.pts=st.W.pts.slice(-200);draw(true);});};}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+</body>
+</html>

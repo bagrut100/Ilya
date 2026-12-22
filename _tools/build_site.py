@@ -17,6 +17,7 @@ SECTIONS = {
  '02_Electricity/02_2_current': ('זרם חשמלי ומעגלים', 'זרם, חוק אוהם, טור ומקביל, כא"מ, הספק ונצילות: יחידה מלאה ושאלות בגרות עם בונה פתרון', 'חשמל'),
  '02_Electricity/02_3_magnetism': ('מגנטיות', 'מגנטים, מקורות השדה, כוח על מטען ועל תיל, בורר מהירויות וספקטרומטר: יחידה מלאה, 46 שאלות בגרות ובוני פתרון', 'חשמל'),
  '02_Electricity/02_4_induction': ('השראה אלקטרומגנטית', 'שטף, חוק פאראדיי וחוק לנץ, מוט על מסילות, מסגרת בשדה ושדה משתנה: יחידה מלאה, 26 שאלות בגרות ובוני פתרון', 'חשמל'),
+ '04_Lab/04_1_experiments': ('ניסויי מעבדה', 'ארבעה ניסויים וירטואליים: מדידה, טבלה, גרף, מסקנות ודוח', 'מעבדה'),
 }
 TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on the 'mechanics' page
  '01_Mechanics/01_1_kinematics': ('#1D4ED8', '#E6F1FB'), '01_Mechanics/01_2_projectiles': ('#EA580C', '#FFF1E7'),
@@ -25,6 +26,7 @@ TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on 
  '01_Mechanics/01_7_gravitation': ('#0D9488', '#DFF5F2'), '01_Mechanics/01_8_harmonic_motion': ('#4F46E5', '#E9E8FD'),
  '02_Electricity/02_1_electrostatics': ('#CA8A04', '#FEF6D8'), '02_Electricity/02_2_current': ('#0891B2', '#E0F5FA'),
  '02_Electricity/02_3_magnetism': ('#9333EA', '#F3E8FF'), '02_Electricity/02_4_induction': ('#E11D48', '#FFE8EE'),
+ '04_Lab/04_1_experiments': ('#0F766E', '#DDF4F1'),
 }
 # kind: (section heading, tint bg, dark text, strong colour, open label)
 KINDS = [
@@ -38,7 +40,8 @@ KINDS = [
  ('pdf',     'סיכומים PDF',          '#FAEEDA', '#633806', '#B45309', 'פתח PDF'),
 ]
 K = {k[0]: k for k in KINDS}
-SIMS = {'kinematics_simulation.html', 'forces_simulation.html', 'projectiles_simulation.html', 'circular_motion_dynamics.html',
+SIMS = {'newton_virtual_lab.html', 'collision_virtual_lab.html', 'emf_virtual_lab.html', 'galvanometer_virtual_lab.html',
+        'kinematics_simulation.html', 'forces_simulation.html', 'projectiles_simulation.html', 'circular_motion_dynamics.html',
         'work_energy_simulation.html', 'momentum-conservation.html', 'gravity_simulation.html'}
 B_FORCES = 'בונים את הפתרון צעד אחר צעד: תרשים כוחות, משוואות תנועה וחישוב.'
 B_PROJ = 'בונים את הפתרון צעד אחר צעד: רכיבי המהירות, משוואות התנועה וחישוב.'
@@ -95,8 +98,25 @@ META = {
     'gravitation_builder_kepler.html': ('בונה פתרון: קפלר 3 ומסת גוף מרכזי', 'מסה מתוך ירח, רדיוס של ירח שני וגרף T² מול r³. כמו בבגרות 1999, 2023, 2024.'),
     'gravitation_builder_energy.html': ('בונה פתרון: אנרגיית כבידה ומהירות מילוט', 'אנרגיה של לוויין, עבודה למעבר מסלול ומהירות מילוט. כמו בבגרות 1982, 1987, 2020.'),
     'gravitation_builder_zero.html': ('בונה פתרון: נקודת האפס בין שני גופים', 'איפה הכוחות מתאזנים ואיזו אנרגיה צריך כדי להגיע לשם. כמו בבגרות 1989, 2017, 2022.'),
+    'lab_learning_unit.html': ('ניסויי מעבדה: מהתכנון ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות: 4 ניסויים, בחינה בעל פה ושאלה 7. יחידה אחת, ההתקדמות נשמרת.'),
+    'lab_concepts.html': ('מושגי יסוד במעבדה', '68 כללים: תכנון, מדידה, שגיאות, גרפים וארבעת הניסויים, עם בדיקה עצמית.'),
+    'lab_official.html': ('חומרים רשמיים למעבדה', 'קישורים למשרד החינוך, לתדריכי הניסויים ולחוזר המעבדה תשפ"ז.'),
+    'sum_lab_skills.html': ('סיכום: מהתכנון למסקנה', 'משתנים, שגיאות, טבלה וגרף בעמוד אחד.'),
+    'sum_lab_experiments.html': ('סיכום: ארבעת הניסויים', 'משתנים, נוסחה, גרף ותוצאה לכל ניסוי.'),
+    'lab_test.html': ('מבחן מלכודות במעבדה', '52 שאלות בזמן מוגבל, בחירת חלק או מבחן מלא והסבר לכל שאלה.'),
+    'lab_practice.html': ('תרגול עצמי במעבדה', '34 תרגילים בשלוש רמות עם בדיקה, רמזים ופתרונות.'),
+    'lab_builder_newton.html': ('בונה הפתרון: ניסוי החוק השני', 'מטבלת מדידות אל השיפוע והמסה.'),
+    'lab_builder_collision.html': ('בונה הפתרון: התנגשות בשני ממדים', 'מההעתקים אל שימור תנע ואנרגיה.'),
+    'lab_builder_emf.html': ('בונה הפתרון: ניסוי כא"מ ומתח הדקים', 'מהגרף אל ε ו-r.'),
+    'lab_builder_galvanometer.html': ('בונה הפתרון: גלוונומטר טנגנטי', 'מהשיפוע אל השדה של כדור הארץ.'),
+    'lab_oral.html': ('הכנה לבחינה בעל פה במעבדה', 'תרגול לפי המחוון של תשפ"ז לכל אחד מארבעת הניסויים.'),
+    'lab_bagrut_solutions.html': ('שאלה 7: 4 דוגמאות עם פתרון מלא', 'הדוגמאות מחוזר המעבדה תשפ"ז, פתרון לכל סעיף.'),
     'harmonic_learning_unit.html': ('תנועה הרמונית פשוטה: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. יחידה אחת, מעבר חופשי בין השלבים וההתקדמות נשמרת.'),
     'harmonic_concepts.html': ('מושגי יסוד בתנועה הרמונית', 'כל 42 הכללים: תנועה מחזורית, מקום מהירות ותאוצה, קפיץ, מטוטלת, אנרגיה וגרפים, עם בדיקה עצמית.'),
+    'newton_virtual_lab.html': ('ניסוי וירטואלי: החוק השני של ניוטון', 'עגלה ומשקולת תלויה: תאוצה כתלות בכוח ובמסה, גרפים, השפעת חיכוך ודוח.'),
+    'collision_virtual_lab.html': ('ניסוי וירטואלי: התנגשות בשני ממדים', 'כדורי פלדה וזכוכית על נייר פחם: שימור תנע כחוק וקטורי, אלסטיות ודוח.'),
+    'emf_virtual_lab.html': ('ניסוי וירטואלי: כא"מ ומתח הדקים', 'סוללה אחת ושלוש סוללות: מוצאים כא"מ והתנגדות פנימית משני גרפים, הספק מרבי ודוח.'),
+    'galvanometer_virtual_lab.html': ('ניסוי וירטואלי: גלוונומטר טנגנטי', 'לולאה ומצפן: סטייה כתלות בזרם ובמספר הליפופים, מדידת השדה של כדור הארץ ודוח.'),
     'harmonic_lab.html': ('מעבדה: קפיץ ומטוטלת', 'קפיץ אופקי, קפיץ אנכי ומטוטלת, עם גרפים של מקום, מהירות, תאוצה ואנרגיה בזמן אמת.'),
     'harmonic_sim_questions.html': ('שאלות לסימולציה: תנועה הרמונית', '10 שאלות שבודקים בסימולציה: זמן מחזור, משרעת, אנרגיה וגרפים.'),
     'harmonic_test.html': ('מבחן מלכודות בתנועה הרמונית', '53 שאלות בזמן מוגבל, כולל גרפים וטבלאות, בחירת חלק או מבחן מלא, ציון לכל חלק והסבר לכל שאלה.'),
@@ -490,6 +510,8 @@ UNIT_CARDS = {  # folder: (description, svg inner) for the unit cards on the hom
  '01_Mechanics/01_8_harmonic_motion': ('קפיץ, מטוטלת, זמן מחזור, אנרגיה וגרפים.',
   '<path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0 2 6 2 0"/>'),
 }
+UNIT_CARDS['04_Lab/04_1_experiments'] = ('4 ניסויים וירטואליים, עיבוד תוצאות, בחינה בעל פה ושאלה 7.',
+  '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>')
 UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
 UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
     'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
