@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניסוי וירטואלי: גלוונומטר טנגנטי</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Heebo;color:#94a3b8}</style>
+</head>
+<body>
+<header><h1>ניסוי וירטואלי: גלוונומטר טנגנטי</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab.js"></script>
+<script>
+'use strict';
+/* רדיוס הלולאה 8.8 ס"מ, השדה האופקי של כדור הארץ 2.9e-5 טסלה, ובמרכז לולאה B = μ₀NI/(2r) */
+const MU=4e-7*Math.PI,RC=0.088,BE=2.9e-5,NEED=6;
+const NEW=()=>({phi:(Math.random()<.5?-1:1)*Math.round(15+Math.random()*15),I:0,sg:1,NB:1,vec:true,A:{rows:[]},B:{rows:[]},W:{phi:0,I:4,N:1,iron:false},q:{},comp:{}});
+let st=loadState('galv-vlab-v1',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['A','חלק א: זווית וזרם'],['B','חלק ב: זווית ומספר ליפופים'],['W','מה אם?'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
+let tab='T',raf=0,ndl=0;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const Bc=(I,N)=>MU*N*I/(2*RC);
+/* זווית המחט מהצפון (חיובי = מזרחה). phi = סיבוב מישור הלולאה מכיוון צפון */
+function field(phi,I,N,iron){const b=Bc(I,N),a=rad(phi+90);return [b*Math.sin(a)+(iron?1.2e-5:0),BE+b*Math.cos(a)];}
+const cur=()=>tab==='W'?{phi:st.W.phi,I:st.W.I,N:st.W.N,iron:st.W.iron}:tab==='B'?{phi:st.phi,I:st.on?st.sg:0,N:st.NB}:{phi:st.phi,I:st.I*st.sg,N:1};
+const aligned=()=>Math.abs(st.phi)<=1;
+function target(){const c=cur(),b=field(c.phi,c.I,c.N,c.iron);return {a:deg(Math.atan2(b[0],b[1])),b:Math.hypot(...b)};}
+
+/* ===== מצפן ולולאה, מבט מלמעלה ===== */
+function compass(){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),W=600,H=440,x=300,y=225,q=cur(),t=target();c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='center';
+ const at=(d,r)=>[x+r*Math.sin(rad(d)),y-r*Math.cos(rad(d))];
+ // כדור הארץ
+ c.fillStyle='#334155';c.font='800 16px Heebo';c.fillText('צפון',60,40);c.strokeStyle=c.fillStyle='#334155';arrow(c,60,110,0,-55,'#334155','',0,0);
+ // לוח המצפן מסתובב עם הלולאה: 0 במישור הלולאה
+ c.fillStyle='#fff';c.strokeStyle='#94a3b8';c.lineWidth=2;c.beginPath();c.arc(x,y,118,0,7);c.fill();c.stroke();
+ for(let d=0;d<360;d+=10){const z=d%30===0;c.strokeStyle='#94a3b8';c.lineWidth=z?2:1;c.beginPath();c.moveTo(...at(d+q.phi,118));c.lineTo(...at(d+q.phi,z?104:110));c.stroke();if(z){const p=at(d+q.phi,91),v=d>180?360-d:d;c.fillStyle='#475569';c.font='600 12px Heebo';c.fillText(v+'°',p[0],p[1]+4);}}
+ // הלולאה: מישור אנכי, מלמעלה נראית כקו
+ const p1=at(q.phi,185),p2=at(q.phi+180,185);c.lineCap='round';c.strokeStyle='#b45309';for(let i=0;i<Math.min(q.N,5);i++){const o=(i-(Math.min(q.N,5)-1)/2)*7,n=[Math.cos(rad(q.phi))*o,Math.sin(rad(q.phi))*o];c.lineWidth=5;[[p1,at(q.phi,122)],[p2,at(q.phi+180,122)]].forEach(([a,b])=>{c.beginPath();c.moveTo(a[0]+n[0],a[1]+n[1]);c.lineTo(b[0]+n[0],b[1]+n[1]);c.stroke();});c.globalAlpha=.22;c.beginPath();c.moveTo(p1[0]+n[0],p1[1]+n[1]);c.lineTo(p2[0]+n[0],p2[1]+n[1]);c.stroke();c.globalAlpha=1;}c.lineCap='butt';
+ if(Math.abs(q.I)>0.005){[[p1,q.I>0],[p2,q.I<0]].forEach(([p,up])=>{c.fillStyle='#fff';c.strokeStyle='#b45309';c.lineWidth=2.5;c.beginPath();c.arc(p[0],p[1],13,0,7);c.fill();c.stroke();if(up){c.fillStyle='#b45309';c.beginPath();c.arc(p[0],p[1],4,0,7);c.fill();}else{c.beginPath();c.moveTo(p[0]-7,p[1]-7);c.lineTo(p[0]+7,p[1]+7);c.moveTo(p[0]+7,p[1]-7);c.lineTo(p[0]-7,p[1]+7);c.stroke();}});}
+ if(q.iron){c.fillStyle='#64748b';c.fillRect(505,200,60,44);c.fillStyle='#fff';c.font='700 14px Heebo';c.fillText('ברזל',535,227);}
+ // וקטורי השדה
+ if(st.vec){const k=78/BE,b=Bc(q.I,q.N),a=rad(q.phi+90);const cl=v=>Math.max(-2.2,Math.min(2.2,v));arrow(c,x,y,0,-78,'#16a34a','Bᴇ',-26,-2);const bx=cl(b*k/78)*78;if(Math.abs(bx)>3)arrow(c,x,y,bx*Math.sin(a),-bx*Math.cos(a),'#2563eb','Bɪ',0,20);}
+ // מחט
+ const e=at(ndl,100),s=at(ndl+180,100),u=[Math.cos(rad(ndl))*7,Math.sin(rad(ndl))*7];c.fillStyle='#dc2626';c.beginPath();c.moveTo(...e);c.lineTo(x+u[0],y+u[1]);c.lineTo(x-u[0],y-u[1]);c.fill();c.fillStyle='#cbd5e1';c.strokeStyle='#64748b';c.lineWidth=1;c.beginPath();c.moveTo(...s);c.lineTo(x+u[0],y+u[1]);c.lineTo(x-u[0],y-u[1]);c.fill();c.stroke();c.fillStyle='#0f172a';c.beginPath();c.arc(x,y,5,0,7);c.fill();
+ c.fillStyle='#64748b';c.font='600 13px Heebo';c.fillText('מישור הלולאה (מבט מלמעלה)',x,H-6);
+ if($('mi'))$('mi').textContent=Math.abs(q.I).toFixed(2)+' A';
+ if($('ma')){let d=ndl-q.phi;d=((d+540)%360+360)%360-180;$('ma').textContent=t.b<BE*.03?'—':Math.abs(Math.round(d))+'° '+(Math.round(d)===0?'':d>0?'(ימינה)':'(שמאלה)');}}
+function settle(done){cancelAnimationFrame(raf);const go=()=>{if(!$('cv'))return;const t=target();let d=((t.a-ndl+540)%360+360)%360-180;if(t.b<BE*.03)d=0;if(Math.abs(d)<.15||window.VFAST){ndl+=d;compass();if(done)done();return;}ndl+=d*.16;compass();raf=requestAnimationFrame(go);};go();}
+
+function reading(I,N){const a=s=>{const b=field(st.phi,I*s,N);return Math.abs(Math.round(deg(Math.atan2(b[0],b[1]))-st.phi+gauss()*.4));};return {I,N,ap:a(1),am:a(-1)};}
+const avg=r=>(r.ap+r.am)/2,tn=r=>Math.tan(rad(avg(r)));
+function table(k){const A=k==='A',r=st[k].rows,n=Math.max(A?NEED:5,r.length);return `<div class="tw"><table class="m"><tr><th>${A?'I (A)':'N'}</th><th>α ימינה (°)</th><th>α שמאלה (°)</th><th>α ממוצע (°)</th><th>tanα</th></tr>`+Array.from({length:n},(_,i)=>{const q=r[i];return `<tr><td>${q?(A?f(q.I,2):q.N):A?'':i+1}</td><td>${q?q.ap:''}</td><td>${q?q.am:''}</td><td>${q?f(avg(q),1):''}</td><td>${q?(q.pend?'?':f(tn(q),3)):''}</td></tr>`;}).join('')+'</table></div>';}
+function span(){const i=st.A.rows.map(r=>r.I);return i.length?Math.max(...i)-Math.min(...i):0;}
+function res(k){const A=k==='A',r=st[k].rows;if(r.some(q=>q.pend)||r.length<(A?NEED:5)||(A&&span()<2.5))return null;const p=r.map(q=>[A?q.I:q.N,tn(q)]),l=fit(p);return {p,pa:r.map(q=>[A?q.I:q.N,avg(q)]),l,B:MU/(2*RC*l.k)};}
+const T5=x=>x*1e5;
+function lab(k){const A=k==='A',R=st[k].rows,n=R.length,pend=R.findIndex(r=>r.pend),r=res(k),al=aligned(),ax=st['ax'+k]||'a';
+ return `<div class="card"><h2>${A?'חלק א: זווית הסטייה והזרם':'חלק ב: זווית הסטייה ומספר הליפופים'}</h2><p>${A?`לולאה אחת (${E('N = 1')}) ברדיוס ${E('r = 0.088 m')}. משנים את הזרם בריאוסטט ומודדים את זווית הסטייה ${E('α')} של מחט המצפן. בכל זרם מודדים בשני כיווני הזרם ולוקחים ממוצע.`:`הזרם קבוע, ${E('I = 1.00 A')}. מלפפים בכל פעם עוד ליפוף, תמיד באותו כיוון, ומודדים את ${E('α')}.`}</p></div>
+ <div class="card"><h3><span class="step">1</span>השערה</h3>${A?mc('hA','מגדילים את הזרם פי 2. מה יקרה לסטיית המחט?',['tanα יגדל פי 2','α תגדל פי 2 תמיד','α לא תשתנה','α תקטן, כי השדה הארצי מתחזק'],E('B_I')+' גדל פי 2, ו-'+E('tanα = B_I / B_E')+'. נבדוק.'):mc('hB','מכפילים את מספר הליפופים באותו זרם. מה יקרה לשדה במרכז?',['יגדל פי 2','לא ישתנה, כי הזרם לא השתנה','יקטן פי 2','יגדל פי 4'],'כל ליפוף מוסיף אותו שדה באותו כיוון.')}</div>
+ <div class="card"><h3><span class="step">2</span>${al?'הלולאה מכוונת צפון–דרום ✓':'כיוון המערכת'}</h3>${al?'<p style="margin:0">כשאין זרם, המחט נמצאת במישור הלולאה. עכשיו השדה של הלולאה יהיה ניצב לשדה של כדור הארץ.</p>':`<p style="margin:0">הזרם כבוי והמחט מצביעה צפונה. סובבו את הלולאה עד שהמחט תהיה <b>במישור הלולאה</b> (קריאה ${E('0°')}).</p>`}<div class="ctl"><label for="phi">סיבוב הלולאה</label><input type="range" id="phi" min="-35" max="35" step="1" value="${st.phi}" ${n?'disabled':''}><output id="phio">${st.phi}°</output></div></div>
+ <div class="card"><h3><span class="step">3</span>מדידה</h3><div class="grid"><canvas id="cv" width="600" height="440"></canvas><div>
+ <div class="met"><div class="clock" style="font-size:21px"><small>אמפרמטר</small><span id="mi"></span></div><div class="clock" style="font-size:21px"><small>זווית במצפן</small><span id="ma" dir="rtl"></span></div></div><div class="${al?'':'lock'}">
+ ${A?`<div class="row"><label for="I"><b>הזרם</b></label><input type="range" id="I" min="0" max="5" step="0.05" value="${st.I}" style="flex:1"></div>`:`<div class="row"><b>ליפופים: ${st.NB}</b><button class="b" id="tn" ${st.NB>=5||pend>=0?'disabled':''}>+ ליפוף</button><label><input type="checkbox" id="on" ${st.on?'checked':''}> זרם ${E('1.00 A')}</label></div>`}
+ <div class="row"><button class="b" id="rev">⇄ הפכו את כיוון הזרם</button><label><input type="checkbox" id="vec" ${st.vec?'checked':''}> וקטורי השדה</label></div>
+ <div class="row"><button class="b main" id="rec" ${pend>=0||(A&&n>=10)?'disabled':''}>✎ רשמו מדידה (שני הכיוונים)</button><button class="b" id="undo" ${n?'':'disabled'}>↺ מחקו אחרונה</button></div><div id="msg"></div></div>
+ <div class="note">⊙ זרם יוצא אליכם (למעלה), ⊗ זרם נכנס. ${E('B_E')}: הרכיב האופקי של השדה הארצי. ${E('B_I')}: השדה של הלולאה.</div></div></div>
+ ${pend>=0?`<div class="fb i"><b>חשבו לבד את הערך הראשון.</b> הסטיות: ${E(R[pend].ap+'°')} ימינה ו-${E(R[pend].am+'°')} שמאלה. חשבו ממוצע, ואז את הטנגנס שלו (המחשבון במעלות).<div class="row"><span class="eq">tanα =</span><input class="num" id="ain" inputmode="decimal" aria-label="טנגנס"><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}</div>
+ <div class="card"><h3><span class="step">4</span>טבלת התוצאות</h3>${table(k)}<div class="note">${A?(n>=NEED&&span()<2.5?'<b>התחום צר מדי.</b> מדדו גם בזרמים גדולים וקטנים יותר.':`לפחות ${NEED} זרמים שונים, מ-${E('0.5 A')} בערך ועד ${E('4 A')} או יותר.`):'מדידה אחת לכל מספר ליפופים, מ-1 עד 5.'}</div></div>
+ ${!r?`<div class="card lock"><h3><span class="step">5</span>גרף ועיבוד</h3>נפתח אחרי ${A?NEED+' מדידות בתחום רחב':'חמש מדידות'}.</div>`:`<div class="card"><h3><span class="step">5</span>גרף: מה לשים על הציר האנכי?</h3><div class="row"><button class="b ${ax==='a'?'main':''}" data-ax="a">הזווית <span class="eq">α</span></button><button class="b ${ax==='t'?'main':''}" data-ax="t"><span class="eq">tanα</span></button></div>
+ ${ax==='a'?graph(r.pa,{xl:A?'I (A)':'N',yl:'α (°)',curve:x=>deg(Math.atan(r.l.k*x+r.l.b)),title:'זווית'})+`<p>הזווית גדלה, אבל פחות ופחות: היא לא יכולה לעבור 90°. זה לא קו ישר. עברו ל-${E('tanα')}.</p>`:graph(r.p,{xl:A?'I (A)':'N',yl:'tanα',line:true,title:'טנגנס הזווית'})+`<p>משוואת קו המגמה: <span class="f eq">tanα = ${f(r.l.k,3)}·${A?'I':'N'} ${r.l.b<0?'−':'+'} ${Math.abs(r.l.b).toFixed(3)}</span></p><p>התיאוריה: ${E('tanα = B_I/B_E = μ₀NI/(2r·B_E)')}. לכן השיפוע הוא ${A?E('μ₀/(2r·B_E)')+' (כי '+E('N = 1')+')':E('μ₀I/(2r·B_E)')+' (כאן '+E('I = 1 A')+')'}.</p>`}</div>
+ <div class="card ${ax==='t'?'':'lock'}"><h3><span class="step">6</span>השדה של כדור הארץ</h3>${nq('b'+k,'חשבו מתוך השיפוע את הרכיב האופקי B_E. רשמו את המספר שכופל 10⁻⁵ T.','·10⁻⁵ T')}<div class="note">${E('μ₀ = 4π·10⁻⁷ T·m/A')}, ${E('r = 0.088 m')}.</div><div id="err${k}"></div></div>
+ <div class="card"><h3><span class="step">7</span>מסקנה</h3>${A?mc('cA','מה המסקנה מחלק א?',['השדה במרכז הלולאה, ולכן גם tanα, ביחס ישר לזרם','הזווית α ביחס ישר לזרם','השדה של הלולאה לא תלוי בזרם','tanα ביחס הפוך לזרם'],E('tanα ∝ I')+', ולכן '+E('B_I ∝ I')+'. הזווית עצמה לא ביחס ישר.'):mc('cB','מה המסקנה מחלק ב?',['השדה במרכז ביחס ישר למספר הליפופים','השדה במרכז תלוי רק בזרם','הזווית α ביחס ישר למספר הליפופים','כל ליפוף נוסף מחליש את השדה'],E('B_I = μ₀NI/(2r)')+': המכפלה '+E('NI')+' היא שקובעת.')}</div>`}
+ <button class="b main" id="nx">${A?'לחלק ב ←':'ל"מה אם?" ←'}</button>`;}
+function errGraph(){const W=560,H=280,X=a=>62+a/90*478,Y=v=>24+(20-v)/20*206;let d='';for(let a=5.2;a<=84.8;a+=.4)d+=`${X(a)},${Y(Math.min(20,2*rad(1)/Math.sin(2*rad(a))*100))} `;return `<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="שגיאה יחסית">${[0,15,30,45,60,75,90].map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="24" y2="230" stroke="#e5e7eb"/><text x="${X(v)}" y="248" text-anchor="middle">${v}</text>`).join('')}${[0,5,10,15,20].map(v=>`<line x1="62" x2="540" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="55" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join('')}<rect x="${X(30)}" y="24" width="${X(60)-X(30)}" height="206" fill="#16a34a" opacity=".12"/><polyline points="${d}" fill="none" stroke="#dc2626" stroke-width="2.4"/><text class="ax" x="540" y="270" text-anchor="end">α (°)</text><text class="ax" x="66" y="18">δB / B</text></svg>`;}
+function what(){const w=st.W;return `<div class="card"><h2>מה אם...?</h2><p>כאן מותר לשנות הכול, גם לסובב את הלולאה. נסו: ${E('N = 1, I = 4.06 A')} (מה הזווית?), ואז סובבו את הלולאה ב-${E('90°')} וב-${E('270°')}. שימו לב למחט ולווקטורים.</p>
+ <div class="grid"><canvas id="cv" width="600" height="440"></canvas><div><div class="met"><div class="clock" style="font-size:21px"><small>אמפרמטר</small><span id="mi"></span></div><div class="clock" style="font-size:21px"><small>זווית המחט מצפון</small><span id="mz"></span></div></div>
+ <div class="ctl" style="margin-top:8px"><label for="wp">סיבוב הלולאה</label><input type="range" id="wp" min="0" max="360" step="5" value="${w.phi}"><output id="wpo">${w.phi}°</output><label for="wi">הזרם I</label><input type="range" id="wi" min="-5" max="5" step="0.02" value="${w.I}"><output id="wio">${w.I.toFixed(2)} A</output><label for="wn">ליפופים N</label><input type="range" id="wn" min="1" max="5" step="1" value="${w.N}"><output id="wno">${w.N}</output></div>
+ <div class="row"><label><input type="checkbox" id="fe" ${w.iron?'checked':''}> גוף ברזל ליד המצפן</label><label><input type="checkbox" id="vec" ${st.vec?'checked':''}> וקטורי השדה</label></div><div id="wm"></div></div></div></div>
+ <div class="card"><h3>באילו זוויות כדאי למדוד?</h3><p>נניח שטועים ב-${E('1°')} בקריאת המצפן. הגרף מראה את השגיאה היחסית בשדה שמחשבים מ-${E('tanα')}: היא הקטנה ביותר סביב ${E('45°')}. בזוויות גדולות הטנגנס משתנה מהר מאוד, ובזוויות קטנות ${E('1°')} הוא חלק גדול מהקריאה. לכן רצוי שרוב המדידות יהיו בין ${E('30°')} ל-${E('60°')}.</p>${errGraph()}</div><button class="b main" id="nx">לשאלות ←</button>`;}
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לחקור את השדה המגנטי במרכז לולאה מעגלית נושאת זרם: איך הוא תלוי בזרם ובמספר הליפופים. מתוך כך לחשב את הרכיב האופקי של השדה המגנטי של כדור הארץ.</p></div>
+<div class="card"><h2>התיאוריה</h2><p>במרכז לולאה בעלת ${E('N')} ליפופים ורדיוס ${E('r')}: <span class="f eq">B<sub>I</sub> = μ₀NI / (2r)</span> השדה ניצב למישור הלולאה.</p>
+<p>מכוונים את מישור הלולאה צפון–דרום. אז השדה של הלולאה (${E('B_I')}, מזרח–מערב) <b>ניצב</b> לרכיב האופקי של השדה הארצי (${E('B_E')}, צפונה). מחט המצפן מסתדרת בכיוון השדה השקול:</p><p><span class="f eq">tanα = B<sub>I</sub> / B<sub>E</sub> = μ₀NI / (2r·B<sub>E</sub>)</span></p>
+<div class="fb no"><b>שימו לב לנוסחה.</b> ${E('B = μ₀I/(2πr)')} היא נוסחת השדה ליד <b>תיל ישר ארוך</b>, ולא במרכז לולאה. במרכז לולאה אין ${E('π')} במכנה.</div></div>
+<div class="card"><h2>הציוד</h2><p>מקור מתח ישר ${E('0–12 V')}, לולאה (גלוונומטר טנגנטי) בקוטר ${E('0.176 m')}, מצפן, ריאוסטט של כ-${E('20 Ω')}, אמפרמטר ${E('0–5 A')}, תיילים, מצבט תנין. הכול מחובר בטור.</p>
+<table class="v"><tr><th></th><th>משנים</th><th>מודדים</th><th>קבוע</th></tr><tr><td><b>חלק א</b></td><td>הזרם ${E('I')}</td><td>${E('α')}</td><td>${E('N')}, ${E('r')}, ${E('B_E')}</td></tr><tr><td><b>חלק ב</b></td><td>מספר הליפופים ${E('N')}</td><td>${E('α')}</td><td>${E('I')}, ${E('r')}, ${E('B_E')}</td></tr></table><button class="b main" id="start">מתחילים את חלק א ←</button></div>`;
+const QN=[
+ ['q1','מדוע מרחיקים את הגלוונומטר משאר חלקי המעגל ומגופי ברזל?',['הם יוצרים שדות מגנטיים נוספים שמשנים את כיוון המחט','הם מגדילים את התנגדות המעגל','הם מחממים את המצפן','הם מבטלים את השדה הארצי לגמרי'],'המחט מראה את השדה השקול של <b>כל</b> המקורות. בדקו בלשונית "מה אם?" עם גוף הברזל.'],
+ ['q2','מדוע המכשיר נקרא גלוונומטר טנגנטי?',['גלוונומטר מודד זרם, וכאן הזרם ביחס ישר לטנגנס זווית הסטייה','כי המחט משיקה ללולאה','כי השדה משיק לתיל','כי הזווית נמדדת ברדיאנים'],E('I = (2r·B_E/μ₀N)·tanα')+'. מי שיודע את '+E('B_E')+' יכול למדוד זרם בעזרת מצפן.'],
+ ['q3','מדוע מכוונים את מישור הלולאה צפון–דרום?',['כדי שהשדה של הלולאה יהיה ניצב לשדה הארצי, ואז tanα = B_I/B_E','כדי ששני השדות יהיו באותו כיוון','כדי שהזרם יזרום צפונה','כדי שהשדה הארצי יתאפס'],'השדה של הלולאה ניצב למישור שלה.'],
+ ['q4','האם ייתכן מצב שבו B_I = B_E, ומה תהיה אז הזווית?',['כן, כשהמכפלה NI היא בערך 4.06 A, והזווית 45°','לא, השדה הארצי תמיד חזק יותר','כן, והזווית תהיה 90°','כן, אבל רק עם 4 ליפופים'],E('NI = 2r·B_E/μ₀ = 0.176·2.9·10⁻⁵/(4π·10⁻⁷) ≈ 4.06 A')+'. אפשר לולאה אחת עם '+E('4.06 A')+'.'],
+ ['q5','מדוע לא כדאי למדוד בזוויות גדולות מאוד (קרוב ל-90°)?',['הטנגנס משתנה שם מהר, ושגיאה קטנה בזווית גורמת שגיאה גדולה בתוצאה','המחט נתקעת ב-60°','הנוסחה לא נכונה מעל 45°','השדה של הלולאה נחלש'],'גם זוויות קטנות מאוד בעייתיות: שם '+E('1°')+' הוא חלק גדול מהקריאה. השגיאה היחסית מינימלית סביב '+E('45°')+'.'],
+ ['q6','מה כיוון השדה במרכז הלולאה, ואיך מוצאים אותו?',['ניצב למישור הלולאה, לפי כלל יד ימין','במישור הלולאה, לכיוון המרכז','משיק לתיל, בכיוון הזרם','תמיד צפונה'],'אגודל בכיוון הזרם בקטע תיל, והאצבעות מראות את כיוון השדה סביבו. בתוך הלולאה כל הקטעים תורמים לאותו כיוון.'],
+ ['q7','הסטייה היא 45°. מסובבים את הלולאה ב-90°, כך שהשדה שלה מכוון דרומה. מה קורה?',['השדות שווים ומנוגדים, השדה השקול אפס, ואין למחט כיוון מוגדר','המחט מסתובבת לדרום','המחט חוזרת לצפון, כי השדה הארצי חזק יותר','הסטייה נשארת 45°'],'ב-45° מתקיים '+E('B_I = B_E')+'. אילו '+E('B_I')+' היה גדול יותר המחט הייתה פונה דרומה, ואילו היה קטן יותר, צפונה. בסיבוב של '+E('270°')+' השדות באותו כיוון והמחט פונה צפונה.'],
+ ['q8','מה קורה אם חלק מהליפופים לופפו בכיוון הפוך?',['השדות שלהם מתקזזים, והשדה הכולל קטן','השדה גדל, כי יש יותר ליפופים','אין שינוי, רק N חשוב','הזרם במעגל מתאפס'],'למשל 4 ליפופים בכיוון אחד ואחד הפוך שקולים ל-3 ליפופים.'],
+ ['q9','מדוע מודדים את הסטייה גם בכיוון הזרם ההפוך?',['כדי לגלות ולקזז שגיאת כיוון של הלולאה או של המצפן','כדי לקרר את התיל','כדי להכפיל את השדה','כדי למדוד את השדה האנכי של כדור הארץ'],'אם הסטיות לשני הצדדים שונות, הלולאה לא מכוונת בדיוק. הממוצע מקטין את השגיאה הזאת.'],
+ ['q10','מהו חיסרון של הגלוונומטר הטנגנטי כמכשיר למדידת זרם?',['הוא רגיש לשדות זרים ודורש כיוון מדויק לצפון','הוא מודד רק זרם חילופין','הוא עובד רק בחושך','הוא לא תלוי במספר הליפופים'],'בנוסף, התנגדות הלולאה קטנה מאוד, ולכן חייבים נגד בטור כדי להגביל את הזרם.'],
+ ['q11','תלמיד חישב את B_E לפי B = μ₀I/(2πr) במקום הנוסחה של לולאה. מה קרה לתוצאה שלו?',['יצאה קטנה פי π','יצאה גדולה פי π','יצאה נכונה','יצאה קטנה פי 2'],E('μ₀I/(2πr)')+' קטן פי '+E('π')+' מ-'+E('μ₀I/(2r)')+'.']
+];
+function report(){const one=k=>{const r=res(k);return r?table(k)+graph(r.p,{xl:k==='A'?'I (A)':'N',yl:'tanα',line:true,title:'גרף'})+`<p>${E('tanα = '+f(r.l.k,3)+'·'+(k==='A'?'I':'N')+' '+(r.l.b<0?'−':'+')+' '+Math.abs(r.l.b).toFixed(3))}. ${E('B_E = μ₀/(2r·'+f(r.l.k,3)+') = '+f(T5(r.B),2)+'·10⁻⁵ T')}, לעומת ${E('2.90·10⁻⁵ T')}: שגיאה יחסית ${E(f(Math.abs(r.B-BE)/BE*100,1)+'%')}.</p>`:'<p class="note">החלק עוד לא הושלם.</p>';};
+ return reportHead()+`<div class="card"><h2>הניסוי: גלוונומטר טנגנטי</h2><p><b>מטרה:</b> לחקור את השדה במרכז לולאה נושאת זרם ולמצוא את הרכיב האופקי של השדה הארצי. <b>רקע:</b> ${E('B_I = μ₀NI/(2r)')}, ${E('tanα = B_I/B_E')}. <b>נתונים:</b> ${E('r = 0.088 m')}, מישור הלולאה מכוון צפון–דרום.</p></div><div class="card"><h3>חלק א: ${E('N = 1')}, הזרם משתנה</h3>${one('A')}</div><div class="card"><h3>חלק ב: ${E('I = 1.00 A')}, מספר הליפופים משתנה</h3>${one('B')}</div>
+ <div class="card"><h3>מסקנות</h3>${res('A')&&res('B')?`<p>${E('tanα')} ביחס ישר לזרם ולמספר הליפופים, ולכן השדה במרכז הלולאה ביחס ישר למכפלה ${E('NI')}. שני החלקים נותנים ערכים קרובים של ${E('B_E')}.</p>`:'<p class="note">המסקנות יופיעו אחרי שני החלקים.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> רזולוציה של המצפן, כיוון לא מדויק של הלולאה, גופי ברזל וזרמים קרובים, המחט לא בדיוק במרכז, הליפופים לא באותו מישור.</p></div>`;}
+function draw(keep){cancelAnimationFrame(raf);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.I=0;st.sg=1;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('A');}
+ else if(tab==='A'||tab==='B'){const k=tab,R=st[k].rows;if(k==='B')st.NB=Math.max(1,Math.min(5,st.NB));P.innerHTML=lab(k);compass();settle();
+  $('phi').oninput=e=>{st.phi=+e.target.value;$('phio').textContent=st.phi+'°';settle();};$('phi').onchange=()=>draw(true);$('phi').disabled=!!(st.A.rows.length||st.B.rows.length);
+  if($('I'))$('I').oninput=e=>{st.I=+e.target.value;settle();};if($('tn'))$('tn').onclick=()=>{st.NB++;draw(true);};if($('on'))$('on').onchange=e=>{st.on=e.target.checked;settle();};
+  $('rev').onclick=()=>{st.sg=-st.sg;settle();};$('vec').onchange=e=>{st.vec=e.target.checked;save();compass();};$('undo').onclick=()=>{R.pop();delete st.comp['b'+k];if(k==='B')st.NB=Math.min(5,R.length+1);draw(true);};
+  $('rec').onclick=()=>{const bad=t=>{$('msg').innerHTML=`<div class="fb no">${t}</div>`;};let r;
+   if(k==='A'){if(st.I<.3)return bad('הזרם קטן מדי: המחט כמעט לא זזה.');if(R.some(q=>Math.abs(q.I-st.I)<.2))return bad('כבר מדדתם בזרם קרוב מאוד. שנו את הזרם.');r=reading(st.I,1);r.pend=!R.length;}
+   else{if(!st.on)return bad('הפעילו קודם את הזרם.');if(R.some(q=>q.N===st.NB))return bad(st.NB<5?'כבר מדדתם עם מספר הליפופים הזה. הוסיפו ליפוף.':'כל חמש המדידות נרשמו.');r=reading(1,st.NB);}
+   R.push(r);R.sort((a,b)=>k==='A'?0:a.N-b.N);draw(true);};
+  if($('achk')){const r=R.find(r=>r.pend),v0=tn(r),fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;$('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)<=Math.max(.004,v0*.015))fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-Math.tan(avg(r)))<.01?'המחשבון ברדיאנים. העבירו אותו למעלות (DEG).':'ממוצע הזוויות הוא '+E(f(avg(r),1)+'°')+'. עכשיו לחצו '+E('tan')+' במחשבון.'}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
+  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{st['ax'+k]=b.dataset.ax;draw(true);});
+  const r=res(k);if(r){bindNQ('b'+k,T5(r.B),.02,E('B_E = μ₀/(2r·שיפוע)')+'.',E('B_E = μ₀/(2r·m)')+', כאשר '+E('m')+' הוא השיפוע. בדקו שלא הכנסתם '+E('π')+' מיותר במכנה.');const show=()=>{const c=st.comp['b'+k];$('err'+k).innerHTML=c&&c.ok?errTable(E('B_E'),T5(r.B),T5(BE),2,'·10⁻⁵ T','הערך הידוע'):'';};show();$('c_b'+k).addEventListener('click',show);$('n_b'+k).addEventListener('keyup',show);}
+  $('nx').onclick=go(k==='A'?'B':'W');}
+ else if(tab==='W'){P.innerHTML=what();const w=st.W,up=()=>{$('wpo').textContent=w.phi+'°';$('wio').textContent=w.I.toFixed(2)+' A';$('wno').textContent=w.N;const t=target(),z=((t.a+540)%360+360)%360-180;$('mz').textContent=t.b<BE*.03?'—':Math.abs(Math.round(z))+'°';$('wm').innerHTML=t.b<BE*.03?'<div class="fb no"><b>השדה השקול כמעט אפס.</b> שני השדות שווים ומנוגדים, ולמחט אין כיוון מוגדר.</div>':w.iron?'<div class="fb i">גוף הברזל מוסיף שדה זר, ולכן הזווית כבר לא מקיימת '+E('tanα = B_I/B_E')+'.</div>':'';save();settle();};
+  $('wp').oninput=e=>{w.phi=+e.target.value;up();};$('wi').oninput=e=>{w.I=+e.target.value;up();};$('wn').oninput=e=>{w.N=+e.target.value;up();};$('fe').onchange=e=>{w.iron=e.target.checked;up();};$('vec').onchange=e=>{st.vec=e.target.checked;up();};$('nx').onclick=go('Q');up();}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+</body>
+</html>
