@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניסוי וירטואלי: אופי התנועה של גוף נופל</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>table.m .aux{background:#f1f5f9;color:#64748b}table.m .z{background:#fee2e2}select{font:600 15px Heebo;padding:4px 8px;border:1px solid #94a3b8;border-radius:10px}.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Heebo;color:#94a3b8}</style>
+</head>
+<body>
+<header><h1>ניסוי וירטואלי: אופי התנועה של גוף נופל</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab.js"></script>
+<script>
+'use strict';
+/* לכל תלמיד מערכת קצת אחרת (הערכים הסודיים): m1, m2 = מסות המשקולות (kg), fr = כוח החיכוך של הסרט ברשם הזמן ושל האוויר (N),
+   ph = הזמן מהשחרור עד העקבה הראשונה (s), R0 = קריאת הסרגל בכתם שבתחילת הסרט (cm). */
+const g=9.8,T=0.02,HF=0.90,KS=[-1,0,1,2,3,4,5,6,7];
+const NEW=()=>({m1:+(0.080+Math.random()*0.030).toFixed(3),m2:+(0.300+Math.random()*0.100).toFixed(3),fr:+(0.06+Math.random()*0.04).toFixed(3),
+ ph:{L:+(0.003+Math.random()*0.014).toFixed(4),H:+(0.003+Math.random()*0.014).toFixed(4)},R0:{L:+(1.2+Math.random()*1.6).toFixed(2),H:+(1.2+Math.random()*1.6).toFixed(2)},
+ rec:{L:false,H:false},w:'L',slow:true,L:{i0:0,rd:{},man:0,cur:0,vok:false},H:{i0:0,rd:{},man:0,cur:0,vok:true},q:{},comp:{}});
+let st=loadState('falling-vlab-v1',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['A','הקלטה ותיאור הסרט'],['L','המשקולת הקלה'],['H','המשקולת הכבדה'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
+let tab='T',raf=0,anim=null;
+const NM={L:'הקלה',H:'הכבדה'},mass=k=>k==='L'?st.m1:st.m2,acc=k=>g-st.fr/mass(k);
+function dots(k){const a=acc(k),r=[];for(let n=1;n<80;n++){const t=st.ph[k]+T*(n-1),s=a*t*t/2;if(s>HF)break;r.push({n,t,s,R:st.R0[k]+100*s});}return r;}
+const has=(k,j)=>st[k].rd[j]!==undefined,full=k=>st[k].i0&&KS.every(j=>has(k,j));
+const xOf=(k,j)=>(st[k].rd[j]-st[k].rd[0])/100;
+const xt=k=>[0,1,2,3,4,5,6].map(j=>[T*j,xOf(k,j)]),vOf=(k,j)=>(xOf(k,j+1)-xOf(k,j-1))/(2*T),vt=k=>[0,1,2,3,4,5,6].map(j=>[T*j,vOf(k,j)]);
+function res(k){return full(k)&&st[k].vok?fit(vt(k)):null;}
+
+/* ===== הקלטה: רשם הזמן והמשקולת הנופלת ===== */
+function sceneDraw(){const cv=$('sc');if(!cv)return;const c=cv.getContext('2d'),A=anim&&anim.k===st.w?anim:{k:st.w,t:0},k=A.k,a=acc(k),t=A.t,s=a*t*t/2,px=280/HF,yT=70,xT=300,wh=k==='L'?20:34,ww=k==='L'?30:40;
+ c.clearRect(0,0,720,400);c.direction='ltr';c.textAlign='center';
+ c.fillStyle='#a16207';c.fillRect(0,48,282,14);c.fillRect(24,62,12,338);c.fillStyle='#64748b';c.fillRect(250,36,30,12);c.fillRect(256,62,20,14);
+ c.fillStyle='#cbd5e1';c.fillRect(0,396,720,4);
+ // סרט הנייר: מעל רשם הזמן (הזנב) ומתחתיו עד המשקולת
+ const wy=yT+16+s*px,top=yT-60+s*px;c.fillStyle='#fef9c3';c.strokeStyle='#d6d3d1';c.lineWidth=1;c.fillRect(xT-7,Math.max(0,top),14,wy-Math.max(0,top));c.strokeRect(xT-7,Math.max(0,top),14,wy-Math.max(0,top));
+ c.fillStyle='#475569';c.fillRect(xT-22,yT-44,44,44);c.fillStyle='#e2e8f0';c.fillRect(xT-7,yT-44,14,44);c.fillStyle='#334155';c.fillRect(xT-30,yT-30,10,16);
+ c.font='700 12px Heebo';c.direction='rtl';c.fillStyle='#334155';c.fillText('רשם זמן',xT+62,yT-24);c.fillText('כליבה',266,32);c.direction='ltr';
+ // עקבות שכבר נרשמו
+ c.fillStyle='#1e293b';const by=yT+s*px;if(by<wy-2)for(let i=0;i<4;i++){c.beginPath();c.arc(xT+Math.sin(i*2.1),by+Math.cos(i*1.7),2.4,0,7);c.fill();}
+ dots(k).forEach(d=>{if(d.t>t)return;const y=yT+(s-d.s)*px;if(y<wy-2){c.beginPath();c.arc(xT,y,2.2,0,7);c.fill();}});
+ // המשקולת
+ c.fillStyle=k==='L'?'#94a3b8':'#475569';c.fillRect(xT-ww/2,wy,ww,wh);c.strokeStyle='#0f172a';c.strokeRect(xT-ww/2,wy,ww,wh);c.fillStyle='#fff';c.font='700 13px Heebo';c.fillText(k==='L'?'m₁':'m₂',xT,wy+wh/2+5);
+ if(s>0&&t<Math.sqrt(2*HF/a))arrow(c,xT+ww/2+14,wy+4,0,Math.min(60,10+a*t*12),'#dc2626','v',6,0);
+ // סרגל גובה
+ c.strokeStyle='#94a3b8';c.lineWidth=1;c.beginPath();c.moveTo(380,yT+16);c.lineTo(380,yT+16+HF*px);c.stroke();c.fillStyle='#475569';c.font='12px Heebo';c.textAlign='left';
+ for(let i=0;i<=9;i++){const y=yT+16+i*0.1*px;c.beginPath();c.moveTo(380,y);c.lineTo(388,y);c.stroke();c.fillText((i*0.1).toFixed(1)+(i===9?' m':''),392,y+4);}
+}
+function record(){if(anim&&anim.run)return;const k=st.w,a=acc(k),tE=Math.sqrt(2*HF/a),sp=st.slow?12:1;anim={k,t:0,run:true};$('go').disabled=true;let last=null;
+ const step=now=>{if(!anim||!$('sc'))return;if(last===null)last=now;anim.t=Math.min(tE,anim.t+(now-last)/1000/sp);last=now;sceneDraw();
+  $('clk').textContent=anim.t.toFixed(3)+' s';$('cnt').textContent=dots(k).filter(d=>d.t<=anim.t).length;
+  if(anim.t<tE)raf=requestAnimationFrame(step);else{anim.run=false;st.rec[k]=true;save();draw(true);}};
+ raf=requestAnimationFrame(step);}
+
+/* ===== ציור הסרט כולו ===== */
+function drawTape(c,k,y,sel){const D=dots(k),sc=6.9,x0=10,X=R=>x0+R*sc,len=(D[D.length-1].R+3)*sc,o=st[k],i0=sel?o.i0:0;
+ c.fillStyle='#fef9c3';c.strokeStyle='#d6d3d1';c.lineWidth=1;c.fillRect(x0,y,len,26);c.strokeRect(x0,y,len,26);
+ c.fillStyle='#1e293b';for(let i=0;i<5;i++){c.beginPath();c.arc(X(st.R0[k])+Math.sin(i*2.1)*1.3,y+13+Math.cos(i*1.7)*1.3,2.4,0,7);c.fill();}
+ c.font='10px Heebo';c.textAlign='center';
+ D.forEach(d=>{const j=d.n-i0,inR=i0&&j>=-1&&j<=7;c.fillStyle=!inR?'#1e293b':j===0?'#dc2626':(j<0||j>6)?'#64748b':'#1d4ed8';c.beginPath();c.arc(X(d.R),y+13,inR?2.8:2.1,0,7);c.fill();
+  if(d.n>=4||d.n===1){c.fillStyle=j===0&&i0?'#dc2626':'#475569';c.fillText(d.n,X(d.R),d.n%2?y-4:y+39);}});
+ if(i0){c.fillStyle='#dc2626';c.font='700 12px Heebo';c.fillText('t = 0',X(D[i0-1].R),y-18);}
+ c.direction='rtl';c.textAlign='right';c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText(`המשקולת ${NM[k]}: m = ${mass(k).toFixed(3)} kg`,712,y-18);c.direction='ltr';}
+function ovDraw(ks,sel){const cv=$('ov');if(!cv)return;const c=cv.getContext('2d');c.clearRect(0,0,720,cv.height);c.direction='ltr';ks.forEach((k,i)=>drawTape(c,k,36+i*90,sel));}
+
+/* ===== זכוכית מגדלת: הסרט והסרגל ===== */
+function magDraw(k){const cv=$('mg');if(!cv)return;const c=cv.getContext('2d'),o=st[k],D=dots(k),d=D[o.i0+o.cur-1],pm=14.4,Rl=d.R-2.5,X=R=>(R-Rl)*10*pm;
+ c.clearRect(0,0,720,200);c.direction='ltr';c.textAlign='center';
+ c.fillStyle='#fef9c3';c.fillRect(0,40,720,64);c.strokeStyle='#d6d3d1';c.strokeRect(-1,40,722,64);
+ c.fillStyle='#1e293b';if(Math.abs(X(st.R0[k])-360)<380)for(let i=0;i<5;i++){c.beginPath();c.arc(X(st.R0[k])+Math.sin(i*2.1)*12,72+Math.cos(i*1.7)*10,6,0,7);c.fill();}
+ D.forEach(e=>{const x=X(e.R);if(x<-10||x>730)return;const jj=e.n-o.i0;c.fillStyle='#1e293b';c.beginPath();c.arc(x,72,6,0,7);c.fill();
+  if(jj>=-1&&jj<=7){c.fillStyle=jj===o.cur?'#dc2626':'#475569';c.font='700 13px Heebo';c.fillText('k = '+jj,x,18);}});
+ const x=X(d.R);c.strokeStyle='#dc2626';c.lineWidth=2;c.beginPath();c.moveTo(x,24);c.lineTo(x,58);c.stroke();c.fillStyle='#dc2626';c.beginPath();c.moveTo(x,63);c.lineTo(x-6,53);c.lineTo(x+6,53);c.fill();
+ const x0=Math.max(0,X(0));c.fillStyle='#fff';c.fillRect(x0,108,720-x0,78);c.strokeStyle='#94a3b8';c.lineWidth=1;c.strokeRect(x0,108,722-x0,78);
+ for(let mm=Math.max(0,Math.ceil(Rl*10-1e-9));mm<=Math.floor((Rl+5)*10+1e-9);mm++){const xx=X(mm/10),h=mm%10===0?30:mm%5===0?20:12;c.strokeStyle='#0f172a';c.lineWidth=mm%10===0?1.6:1;c.beginPath();c.moveTo(xx,108);c.lineTo(xx,108+h);c.stroke();
+  if(mm%10===0){c.fillStyle='#0f172a';c.font='700 16px Heebo';c.fillText(mm/10,xx,160);}}
+ c.fillStyle='#475569';c.font='600 13px Heebo';c.fillText('cm',700,180);}
+
+/* ===== הטבלה ===== */
+function table(k,withV){const o=st[k],cl=j=>j<0||j>6?'aux':j===0?'z':'',row=(t,gt)=>`<tr><th>${t}</th>${KS.map(j=>`<td class="${cl(j)}">${gt(j)}</td>`).join('')}</tr>`;
+ return `<div class="tw"><table class="m"><tr><th>k</th>${KS.map(j=>`<th class="${cl(j)}">${j}</th>`).join('')}</tr>`+row('עקבה',j=>o.i0+j)+row('t (s)',j=>f(T*j,2))+row('קריאה (cm)',j=>has(k,j)?f(o.rd[j],1):'')+row('x (m)',j=>has(k,j)&&has(k,0)?f(xOf(k,j),3):'')+
+ (withV?row('v (m/s)',j=>j<0||j>6?'':has(k,j-1)&&has(k,j+1)?f(vOf(k,j),2):''):'')+'</table></div>';}
+
+/* ===== לשונית מדידה: משקולת קלה (L) או כבדה (H) ===== */
+function lab(k){const o=st[k],L=k==='L';
+ if(!st.rec[k])return `<div class="card">קודם מקליטים את הסרט של המשקולת ${NM[k]} בלשונית "הקלטה ותיאור הסרט". <button class="b main" id="toA">להקלטה ←</button></div>`;
+ const D=dots(k),F=full(k),r=res(k),rl=L?null:res('L'),NEEDM=L?3:2;let n=1;const S=()=>`<span class="step">${n++}</span>`;
+ let h=`<div class="card"><h2>המשקולת ${NM[k]}: ${E('m = '+f(mass(k),3)+' kg')}</h2><p>${L?'מהסרט של המשקולת הקלה בונים טבלה של מקום כתלות בזמן, מחשבים מהירויות רגעיות ובודקים בגרף אם התאוצה קבועה.':'עכשיו חוזרים על התהליך עם הסרט של המשקולת הכבדה, ומשווים בין שתי המשקולות.'}</p></div>`;
+ if(!L)h+=`<div class="card"><h3>${S()}לפני המדידה</h3>${mc('h7a','במה לדעתכם תהיה דומה ובמה שונה התנועה של המשקולת הכבדה?',['גם היא תנוע בתאוצה קבועה; התאוצה שלה תהיה קרובה מעט יותר ל-g, כי לחיכוך יש עליה השפעה יחסית קטנה יותר','התאוצה שלה תהיה גדולה פי כמה, ביחס ישר למסה','היא תנוע במהירות קבועה, כי היא כבדה','התאוצה תהיה שווה בדיוק, כי כל הגופים נופלים אותו דבר גם כשיש חיכוך'],'כוח הכובד גדל ביחס ישר למסה, ולכן בלי חיכוך התאוצה הייתה זהה. כוח החיכוך בערך שווה לשתיהן: '+E('a = g − f/m')+'. נבדוק.')}
+  ${mc('h7b','מה תעשו כדי להסיק על אופי התנועה של המשקולת הכבדה?',['אותם שלבים: בוחרים עקבה כ-t = 0 אחרי האזור הצפוף, מודדים מקומות, מחשבים מהירויות רגעיות ומשרטטים גרף v–t','מספיק לשרטט גרף x–t ולראות שהוא עולה','מודדים את אורך הסרט כולו ומחלקים בזמן הנפילה','שוקלים את המשקולת ומחשבים a = mg'],'אורך הסרט חלקי הזמן נותן רק מהירות ממוצעת. מה שמוכיח תאוצה קבועה הוא קו ישר בגרף v–t.')}</div>`;
+ h+=`<div class="card"><h3>${S()}בוחרים עקבה כ-${E('t = 0')}</h3><canvas id="ov" width="720" height="100"></canvas>
+  ${L?mc('b5','האם אפשר למדוד בסרגל את מקומן של העקבות שנרשמו בתחילת הנפילה?',['קשה: הן צפופות מאוד (מילימטרים בודדים) וחלקן מתמזגות בכתם, ואי-הוודאות של הסרגל (1 mm) גדולה ביחס למרחקים ביניהן','כן, הן המדויקות ביותר, כי שם המהירות קטנה','כן, ובעצם מספיק למדוד רק אותן','לא, כי רשם הזמן מתחיל להקיש רק באמצע הנפילה'],'הכתם בהתחלה נוצר מהקשות על אותה נקודה לפני השחרור. שגיאה של 1 mm על מרווח של 2 mm היא 50%, ועל מרווח של 3 cm רק כ-3%.'):''}
+  <div class="row"><label for="dsel"><b>העקבה שתוגדר כ-${E('t = 0')}:</b></label><select id="dsel">${D.map(d=>`<option value="${d.n}" ${d.n===(o.i0||1)?'selected':''}>עקבה ${d.n}</option>`).join('')}</select><button class="b main" id="set0">קבעו כ-t = 0</button></div>
+  <div id="smsg">${o.i0?`<div class="fb ok">נבחרה עקבה ${o.i0}. מודדים אותה (${E('k = 0')}) ועוד 6 עקבות אחריה (${E('k = 1…6')}), ובנוסף שתי עקבות עזר: ${E('k = −1')} ו-${E('k = 7')}. בהמשך יתברר למה הן נחוצות. בחירה אחרת מוחקת את הקריאות.</div>`:''}</div></div>`;
+ if(!o.i0)return h;
+ h+=`<div class="card"><h3>${S()}קוראים את הסרגל</h3><p>הסרגל מונח לאורך הסרט. קראו את המקום של <b>מרכז</b> העקבה שמסומנת בחץ, בסנטימטרים, בדיוק של ${E('1 mm = 0.1 cm')}. כל שנתה קטנה היא מילימטר אחד.</p>
+  <canvas id="mg" width="720" height="200"></canvas>
+  <div class="row"><span dir="ltr" class="row" style="margin:0"><button class="b" id="kprev" ${o.cur<=-1?'disabled':''}>◀ k − 1</button><b class="eq" style="font-size:18px">k = ${o.cur}</b><button class="b" id="knext" ${o.cur>=7?'disabled':''}>k + 1 ▶</button></span>
+  <label for="rin"><b>הקריאה:</b></label><input class="num" id="rin" inputmode="decimal" value="${has(k,o.cur)?o.rd[o.cur]:''}" aria-label="קריאת הסרגל"><span class="eq">cm</span><button class="b main" id="rrec">✎ רשמו</button>${o.man>=NEEDM&&!F?'<button class="b" id="auto">השלמה אוטומטית של שאר הקריאות</button>':''}</div>
+  <div id="rmsg"></div><div class="note">${o.man<NEEDM?`קראו בעצמכם לפחות ${NEEDM} עקבות. אחר כך אפשר להשלים את השאר אוטומטית.`:'אפשר לתקן קריאה: עוברים לעקבה וקוראים שוב.'}</div></div>
+  <div class="card"><h3>${S()}טבלת המדידות</h3>${table(k,F&&o.vok)}<div class="note">${E('x')} הוא המקום ביחס לעקבה שנבחרה: הקריאה פחות הקריאה ב-${E('k = 0')}. עמודות אפורות: עקבות עזר.</div></div>`;
+ if(!F)return h+`<div class="card lock"><h3>${S()}גרף מקום-זמן</h3>נפתח אחרי שכל 9 הקריאות בטבלה.</div>`;
+ h+=`<div class="card"><h3>${S()}דיאגרמת פיזור: ${E('x')} כתלות ב-${E('t')}</h3>${graph(xt(k),{xl:'t (s)',yl:'x (m)',title:'מקום כתלות בזמן',more:rl?[{p:xt('L'),c:'#16a34a'}]:[]})}${rl?'<div class="note">ירוק: המשקולת הקלה. כחול: הכבדה.</div>':''}
+  ${L?mc('x5','האם מהטבלה או מהגרף הזה אפשר להסיק בוודאות שהתאוצה קבועה?',['לא בעין: רואים עקומה שהשיפוע שלה גדל, כלומר המהירות גדלה, אבל קשה להבחין בין פרבולה לעקומה עולה אחרת','כן, כי הנקודות עולות','כן, כי הגרף הוא קו ישר','לא, כי הגרף לא עובר בראשית'],'השיפוע של גרף x–t הוא המהירות. כדי לבדוק אם היא גדלה באופן אחיד נחשב מהירויות רגעיות. (אפשר גם לבדוק שהפרשי המרווחים העוקבים קבועים: '+E('Δ(Δx) = aT²')+'.)'):''}</div>`;
+ h+=`<div class="card"><h3>${S()}מהירויות רגעיות</h3>${L?mc('v6a','איך מחשבים בקירוב הטוב ביותר את המהירות הרגעית ברגע שבו נרשמה עקבה?',['מהירות ממוצעת במרווח קצר וסימטרי סביב העקבה: מהעקבה שלפניה עד העקבה שאחריה, v = (xₙ₊₁ − xₙ₋₁)/(2T)','v = x/t של העקבה עצמה','רק המרחק לעקבה הבאה: v = (xₙ₊₁ − xₙ)/T','המרחק בין העקבה הראשונה לאחרונה חלקי הזמן ביניהן'],'בתאוצה קבועה המהירות הממוצעת בפרק זמן שווה בדיוק למהירות הרגעית באמצעו. '+E('x/t')+' היא המהירות הממוצעת מאז '+E('t = 0')+', והמרחק לעקבה הבאה בלבד שייך לרגע שבאמצע בין שתי העקבות.')+
+  mc('v6b','איך מחשבים את המהירות בעקבה הראשונה (k = 0) ובעקבה האחרונה (k = 6)?',['מודדים גם את העקבה שלפני הראשונה ואת העקבה שאחרי האחרונה, ומשתמשים באותה נוסחה','מניחים שבעקבה הראשונה המהירות אפס','משתמשים רק במרווח שאחרי (או לפני) העקבה, וזה מדויק באותה מידה','אי אפשר לחשב אותן, ולכן מוותרים עליהן תמיד'],'לכן מדדנו את עקבות העזר '+E('k = −1')+' ו-'+E('k = 7')+'. המהירות ב-'+E('t = 0')+' לא אפס: המשקולת שוחררה לפני כן.'):''}
+  ${!o.vok?`<div class="fb i"><b>חשבו לבד את המהירות ברגע ${E('t = 0')} (${E('k = 0')}).</b> מהטבלה: ${E('x₋₁ = '+f(xOf(k,-1),3)+' m')}, ${E('x₁ = '+f(xOf(k,1),3)+' m')}, ו-${E('T = 0.02 s')}.<div class="row"><span class="eq">v₀ =</span><input class="num" id="vin" inputmode="decimal" aria-label="מהירות"><span class="eq">m/s</span><button class="b main" id="vchk">בדיקה</button><button class="b" id="vshow">הראו לי</button></div><div id="vfb"></div></div>`:
+  `<div class="tw"><table class="m"><tr><th>t (s)</th>${[0,1,2,3,4,5,6].map(j=>`<td>${f(T*j,2)}</td>`).join('')}</tr><tr><th>v (m/s)</th>${[0,1,2,3,4,5,6].map(j=>`<td>${f(vOf(k,j),2)}</td>`).join('')}</tr><tr><th>Δv (m/s)</th><td></td>${[1,2,3,4,5,6].map(j=>`<td>${f(vOf(k,j)-vOf(k,j-1),2)}</td>`).join('')}</tr></table></div><div class="note">${E('vₙ = (xₙ₊₁ − xₙ₋₁)/(2T)')}. השורה האחרונה: כמה המהירות גדלה בכל ${E('0.02 s')}.</div>
+  ${L?mc('v6c','האם מהטבלה הזו אפשר להסיק שהתאוצה קבועה?',['כן, בקירוב: המהירות גדלה בכמות כמעט זהה בכל 0.02 s, ואז a = Δv/Δt','לא, כי ב-t = 0 המהירות אינה אפס','כן, כי המהירות גדלה, וזה מספיק','לא, בלי לדעת את המסה אי אפשר'],'הערכים של '+E('Δv')+' קרובים זה לזה, והפיזור נובע מאי-הוודאות בקריאת הסרגל. גרף עם קו מגמה ממצע את הפיזור הזה.'):''}`}</div>`;
+ if(!r)return h+`<div class="card lock"><h3>${S()}גרף מהירות-זמן</h3>נפתח אחרי חישוב המהירויות.</div>`;
+ h+=`<div class="card"><h3>${S()}דיאגרמת פיזור: ${E('v')} כתלות ב-${E('t')}, וקו מגמה</h3>${graph(vt(k),{xl:'t (s)',yl:'v (m/s)',line:true,title:'מהירות כתלות בזמן',more:rl?[{p:vt('L'),c:'#16a34a'}]:[]})}${rl?'<div class="note">ירוק: המשקולת הקלה. כחול ואדום: הכבדה.</div>':''}
+  <p>משוואת קו המגמה: <span class="f eq">v = ${f(r.k,2)}·t ${r.b<0?'−':'+'} ${f(Math.abs(r.b),3)}</span></p><p>לפי המודל ${E('v = v₀ + a·t')}: השיפוע הוא התאוצה, ונקודת החיתוך עם ציר ${E('v')} היא המהירות ברגע ${E('t = 0')}.</p>
+  ${nq('a'+k,'מה התאוצה לפי שיפוע קו המגמה?','m/s²')}${nq('w'+k,'מה המהירות ברגע t = 0 לפי הגרף?','m/s')}
+  ${L?mc('v6e','למה קו ישר בגרף v–t מראה שהתאוצה קבועה?',['שיפוע הגרף הוא התאוצה, ולקו ישר יש שיפוע קבוע','כי הקו עולה','כי הקו לא עובר בראשית','כי השטח מתחת לקו קבוע'],'עקומה הייתה אומרת שהשיפוע, כלומר התאוצה, משתנה.')+mc('org','הקו לא עובר בראשית. למה?',['כי t = 0 הוא רגע רישום העקבה שבחרנו ולא רגע השחרור: ברגע הזה המשקולת כבר נעה','בגלל החיכוך בין הסרט לרשם הזמן','כי התאוצה לא קבועה','זו רק שגיאת מדידה, ובאמת הקו עובר בראשית'],'אפשר אפילו להעריך מתי שוחררה המשקולת: '+E('v₀/a = '+f(r.b/r.k,3)+' s')+' לפני העקבה שבחרתם.'):''}</div>`;
+ if(!L){if(rl){const fl=st.m1*(g-rl.k);h+=`<div class="card"><h3>${S()}השוואה בין המשקולות ולנפילה חופשית</h3><table class="v"><tr><th></th><th>${E('m (kg)')}</th><th>${E('a (m/s²)')}</th><th>סטייה מ-${E('g = 9.8 m/s²')}</th></tr><tr><td>המשקולת הקלה</td><td>${E(f(st.m1,3))}</td><td>${E(f(rl.k,2))}</td><td>${E(f(Math.abs(rl.k-g)/g*100,1)+'%')}</td></tr><tr><td>המשקולת הכבדה</td><td>${E(f(st.m2,3))}</td><td>${E(f(r.k,2))}</td><td>${E(f(Math.abs(r.k-g)/g*100,1)+'%')}</td></tr></table>
+  ${r.k>=g?'<p class="note">יצא ערך שאינו קטן מ-'+E('g')+'. זו שגיאת מדידה: נסו לבחור '+E('t = 0')+' מאוחר יותר או לקרוא שוב את הסרגל.</p>':''}
+  <p>שתי המשקולות נופלות בתאוצה קבועה וקטנה מ-${E('g')}. על כל משקולת: ${E('ma = mg − f')}, ולכן ${E('f = m(g − a)')}.</p>${fl>0?nq('fr','חשבו מהתאוצה של המשקולת הקלה את כוח החיכוך שפעל עליה.','N'):''}
+  ${mc('c8','מה דומה ומה שונה בתנועות של שתי המשקולות?',['שתיהן בתאוצה קבועה; התאוצה של הכבדה גדולה מעט יותר וקרובה יותר ל-9.8 m/s²','התאוצה של הכבדה גדולה פי m₂/m₁','לשתיהן תאוצה 9.8 m/s² בדיוק','הקלה נעה במהירות קבועה והכבדה בתאוצה קבועה'],'כוח חיכוך דומה משפיע פחות על גוף בעל מסה גדולה יותר: '+E('f/m')+' קטן יותר.')}</div>`;}
+  else h+=`<div class="card"><p class="note">השלימו גם את המשקולת הקלה כדי להשוות.</p></div>`;}
+ return h+`<button class="b main" id="nx">${L?'למשקולת הכבדה ←':'לשאלות ←'}</button>`;}
+
+/* ===== לשונית ההקלטה ===== */
+function recTab(){const w=st.w,both=st.rec.L&&st.rec.H,run=anim&&anim.run;
+ return `<div class="card"><h2>הקלטת העקבות (משימות 1 עד 4)</h2><p>רשם הזמן מהודק בכליבה לקצה השולחן. סרט נייר עובר דרכו, וקצהו מודבק למשקולת. מפעילים את רשם הזמן, ואז משחררים את המשקולת והיא נופלת ומושכת את הסרט. בכל הקשה של רשם הזמן נרשמת עקבה על הסרט.</p>
+ ${mc('a1','רשם הזמן מקיש 50 פעמים בשנייה. מה פרק הזמן בין רישום של עקבה לרישום העקבה שאחריה?',['0.02 s','0.05 s','50 s','0.2 s'],E('T = 1/f = 1/50 s = 0.02 s')+'. פרק הזמן הזה קבוע ולא תלוי במהירות הסרט.')}
+ ${mc('a2','איך מתכננים את ההקלטה?',['מהדקים את רשם הזמן לקצה השולחן, מעבירים את הסרט דרכו ומדביקים את קצהו למשקולת, מיישרים את הסרט אנכית, מפעילים את רשם הזמן ורק אז משחררים את המשקולת ממנוחה','משחררים את המשקולת ומיד אחר כך מפעילים את רשם הזמן','מניחים את הסרט על השולחן ומושכים אותו ביד','זורקים את המשקולת כלפי מטה כדי שתגיע למהירות גבוהה'],'אם מפעילים את רשם הזמן אחרי השחרור מפספסים את תחילת התנועה. סרט עקום או מתפתל מגדיל את החיכוך.')}</div>
+ <div class="card"><h3><span class="step">1</span>שוקלים ומקליטים</h3><div class="grid"><canvas id="sc" width="720" height="400"></canvas><div>
+ <div class="row" style="margin-top:0"><button class="b ${w==='L'?'main':''}" data-w="L" ${run?'disabled':''}>המשקולת הקלה</button><button class="b ${w==='H'?'main':''}" data-w="H" ${run?'disabled':''}>המשקולת הכבדה</button></div>
+ <div class="met" style="margin-top:8px"><div class="clock" style="font-size:20px"><small>מד משקל</small>${f(mass(w),3)} kg</div><div class="clock" style="font-size:20px"><small>עקבות</small><span id="cnt">${st.rec[w]?dots(w).length:0}</span></div></div>
+ <div class="clock" style="margin-top:8px"><span id="clk">${anim&&anim.k===w?anim.t.toFixed(3):'0.000'} s</span></div>
+ <div class="row"><button class="b main" id="go" ${run?'disabled':''}>▶ הפעילו את רשם הזמן ושחררו</button><label><input type="checkbox" id="slow" ${st.slow?'checked':''}> הילוך איטי ×12</label></div>
+ <div class="note">${st.rec.L?'✓ הסרט של המשקולת הקלה הוקלט. ':''}${st.rec.H?'✓ הסרט של המשקולת הכבדה הוקלט.':''}${!st.rec.L&&!st.rec.H?'הקליטו סרט נפרד לכל משקולת. על כל סרט רושמים את מסת המשקולת.':''}</div></div></div></div>
+ ${!both?`<div class="card lock"><h3><span class="step">2</span>הסרטים</h3>נפתח אחרי הקלטה של שתי המשקולות.</div>`:`<div class="card"><h3><span class="step">2</span>הסרטים</h3><canvas id="ov" width="720" height="190"></canvas><div class="note">המספרים הם מספרי העקבות. בתחילת כל סרט יש כתם של עקבות שנרשמו על אותה נקודה לפני השחרור.</div>
+ ${mc('a4a','תארו את העקבות על הסרט של המשקולת הקלה.',['בהתחלה כתם של עקבות צפופות, ואחריו עקבות שהמרווחים ביניהן גדלים בהדרגה לאורך הסרט','עקבות במרווחים שווים לכל אורך הסרט','המרווחים בין העקבות קטנים לאורך הסרט','המרווחים גדלים בהתחלה ואחר כך נשארים קבועים'],'פרקי הזמן בין העקבות שווים, ולכן מרווח גדול יותר אומר שהמשקולת עברה מרחק גדול יותר באותו זמן.')}
+ ${mc('a4b','מה אפשר להסיק על הקצב שבו המשקולת שינתה את מקומה?',['הקצב משתנה: בכל 0.02 s המשקולת עוברת מרחק גדול יותר, כלומר מהירותה גדלה','הקצב קבוע, כי הזמן בין העקבות קבוע','הקצב קטן, כי העקבות מתרחקות','אי אפשר לדעת בלי שעון עצר'],'המרחק בין עקבות סמוכות הוא הדרך שעברה המשקולת ב-'+E('0.02 s')+'.')}
+ ${mc('a4c','למה אי אפשר להסיק רק מהתבוננות בסרט שהתנועה היא בתאוצה קבועה?',['מהסרט רואים רק שהמהירות גדלה. כדי לדעת שהיא גדלה בכמויות שוות בפרקי זמן שווים צריך למדוד ולחשב','כי העקבות לא נרשמו במרווחי זמן שווים','כי בתאוצה קבועה המרווחים צריכים להיות שווים','כי לא ידועה מסת המשקולת'],'גם בתאוצה שגדלה או קטנה המרווחים היו גדלים. ההבדל מתגלה רק במדידה.')}
+ ${mc('a4d','הביטו בסרט של המשקולת הכבדה. האם התיאור מתאים גם לו?',['כן: גם בו כתם ואחריו מרווחים שגדלים. ההבדלים בין הסרטים קטנים מכדי לראות אותם בעין','לא: בסרט של הכבדה המרווחים שווים','לא: הכבדה נופלת מהר בהרבה, ולכן יש בסרט שלה רק כמה עקבות','לא: בסרט של הכבדה המרווחים קטנים לאורך הסרט'],'את ההבדל הקטן בין המשקולות נמצא רק בעזרת מדידה וגרף.')}
+ <button class="b main" id="nx">למדידות במשקולת הקלה ←</button></div>`}`;}
+
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לקבוע מה אופי התנועה של משקולת שנופלת: מהירות קבועה, תאוצה קבועה או תאוצה משתנה, ולהשוות בין משקולת קלה למשקולת כבדה.</p></div>
+<div class="card"><h2>רשם הזמן</h2><p>רשם הזמן מקיש על סרט הנייר שעובר דרכו ${E('50')} פעמים בשנייה, וכל הקשה משאירה עקבה. לכן בין שתי עקבות סמוכות עובר תמיד אותו פרק זמן: <span class="f eq">T = 1/50 s = 0.02 s</span></p><p>הסרט מודבק למשקולת ונע יחד איתה, ולכן המרחק בין שתי עקבות הוא הדרך שהמשקולת עברה ב-${E('0.02 s')}.</p></div>
+<div class="card"><h2>המודלים האפשריים</h2><table class="v"><tr><th>אופי התנועה</th><th>המרווחים על הסרט</th><th>גרף ${E('x(t)')}</th><th>גרף ${E('v(t)')}</th></tr>
+<tr><td>מהירות קבועה</td><td>שווים</td><td>קו ישר</td><td>קו אופקי</td></tr><tr><td>תאוצה קבועה</td><td>גדלים בכל פעם באותה כמות, ${E('aT²')}</td><td>פרבולה, ${E('x = v₀t + ½at²')}</td><td>קו ישר משופע, ${E('v = v₀ + at')}</td></tr><tr><td>תאוצה משתנה</td><td>גדלים (או קטנים) באופן לא אחיד</td><td>עקומה</td><td>עקומה</td></tr></table>
+<p><b>מהירות רגעית מהסרט:</b> המהירות הממוצעת בפרק זמן קצר וסימטרי סביב העקבה: <span class="f eq">vₙ ≈ (xₙ₊₁ − xₙ₋₁)/(2T)</span> בתאוצה קבועה הקירוב הזה אפילו מדויק: המהירות הממוצעת שווה למהירות הרגעית באמצע פרק הזמן.</p>
+<p><b>נפילה חופשית:</b> כשהכוח היחיד הוא כוח הכובד, כל הגופים נופלים בתאוצה ${E('g = 9.8 m/s²')}. בניסוי שלנו פועלים גם חיכוך בין הסרט לרשם הזמן והתנגדות האוויר.</p></div>
+<div class="card"><h2>המשתנים</h2><table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>הזמן ${E('t')}: עקבה אחרי עקבה, כל ${E('0.02 s')}</td><td>המקום ${E('x')} של העקבה, בסרגל</td><td>המשקולת (המסה), רשם הזמן, אופן השחרור</td></tr></table>
+<p>במשקולת השנייה משנים את המסה ובודקים אם אופי התנועה ותאוצתה משתנים.</p>
+${mc('h0','השערה: מה יהיה לדעתכם אופי התנועה של משקולת נופלת?',['תאוצה קבועה בקירוב, כי הכוח השקול עליה קבוע בקירוב','מהירות קבועה','תאוצה שגדלה כל הזמן','תאוצה שקטנה עד שהמשקולת נעצרת'],'על המשקולת פועלים משקלה וכוחות חיכוך קטנים שכמעט לא משתנים. כוח שקול קבוע נותן תאוצה קבועה. בניסוי נבדוק את ההשערה.')}
+<button class="b main" id="start">מתחילים בהקלטה ←</button></div>`;
+
+const QN=[
+ ['q1','מה פרק הזמן בין שתי עקבות סמוכות על הסרט?',['0.02 s','0.05 s','0.5 s','תלוי במהירות המשקולת'],'רשם הזמן מקיש 50 פעמים בשנייה: '+E('T = 1/50 s')+', בלי קשר למהירות הסרט.'],
+ ['q2','המרווחים בין עקבות סמוכות גדלים בכל פעם בערך באותה כמות. מה זה אומר?',['התאוצה קבועה: המרווח גדל בכל פעם ב-aT²','המהירות קבועה','התאוצה גדלה','המשקולת מאטה'],'בתאוצה קבועה ההפרש בין שני מרווחים עוקבים קבוע: '+E('Δ(Δx) = aT²')+'.'],
+ ['q3','איך מחשבים את המהירות הרגעית בעקבה n בקירוב הטוב ביותר?',['v = (xₙ₊₁ − xₙ₋₁)/(2T)','v = xₙ/tₙ','v = (xₙ₊₁ − xₙ)/(2T)','v = (xₙ₊₁ − xₙ₋₁)/T'],'מהירות ממוצעת במרווח סימטרי סביב העקבה. בין '+E('xₙ₋₁')+' ל-'+E('xₙ₊₁')+' עוברים שני מרווחים, '+E('2T = 0.04 s')+'. '+E('xₙ/tₙ')+' היא המהירות הממוצעת מאז '+E('t = 0')+'.'],
+ ['q4','איזה גרף מתקבל עבור x כתלות ב-t?',['עקומה (חלק מפרבולה) שהשיפוע שלה גדל','קו ישר עולה','קו ישר שעובר בראשית','עקומה שהשיפוע שלה קטן'],E('x = v₀t + ½at²')+'. השיפוע של גרף '+E('x(t)')+' הוא המהירות, והיא גדלה.'],
+ ['q5','גרף v–t הוא קו ישר שחותך את ציר v בערך חיובי. מה מציין החיתוך?',['את המהירות ברגע רישום העקבה שנבחרה כ-t = 0','את מהירות השחרור, שהייתה חיובית','שגיאה שיטתית של הסרגל','את התאוצה ההתחלתית'],'המשקולת שוחררה ממנוחה, אבל לפני הרגע שבחרנו כ-'+E('t = 0')+'. ברגע הזה היא כבר נעה.'],
+ ['q6','למה התאוצה שנמדדה קטנה מ-9.8 m/s²?',['פועלים גם כוחות חיכוך: בין הסרט לרשם הזמן, והתנגדות האוויר','כי מסת המשקולת קטנה','כי רשם הזמן מקיש לאט מדי','כי g קטן יותר בגובה השולחן'],E('ma = mg − f')+', ולכן '+E('a = g − f/m < g')+'.'],
+ ['q7','כוח החיכוך על שתי המשקולות בערך שווה. איזו מהן תיפול בתאוצה קרובה יותר ל-g?',['הכבדה, כי f/m קטן יותר','הקלה, כי קל יותר להאיץ אותה','לשתיהן אותה תאוצה בדיוק','אי אפשר לדעת'],E('a = g − f/m')+': ככל שהמסה גדולה יותר, אותו כוח חיכוך מקטין את התאוצה פחות.'],
+ ['q8','אילו שתי המשקולות היו נופלות נפילה חופשית (בלי חיכוך):',['שתיהן היו נופלות בתאוצה g, בלי קשר למסה','הכבדה הייתה נופלת בתאוצה גדולה פי m₂/m₁','הקלה הייתה נופלת מהר יותר','שתיהן היו נעות במהירות קבועה'],'בנפילה חופשית הכוח היחיד הוא '+E('mg')+', ולכן '+E('a = mg/m = g')+'.'],
+ ['q9','למה לא בוחרים את t = 0 בין העקבות הראשונות על הסרט?',['הן צפופות מאוד, ואי-הוודאות של הסרגל (1 mm) גדולה ביחס למרחקים ביניהן','שם המשקולת עוד לא זזה','שם רשם הזמן מקיש לאט יותר','אסור לבחור עקבה שבה המהירות קטנה'],'בתחילת הנפילה המרווחים הם מילימטרים בודדים, וחלק מהעקבות מתמזגות בכתם שנוצר לפני השחרור.'],
+ ['q10','בגרף v–t השיפוע 9.2 m/s². מה השגיאה היחסית לעומת g = 9.8 m/s²?',['כ-6%','כ-0.6%','0.6 m/s²','כ-94%'],E('|9.2 − 9.8|/9.8 ≈ 0.061')+'. שגיאה יחסית היא מספר בלי יחידות.'],
+ ['q11','איזה ניסוי אחר מתאים למדידת תאוצת הנפילה החופשית?',['מטוטלת פשוטה: מודדים את זמן המחזור באורכים שונים ומשרטטים T² כתלות ב-L; השיפוע 4π²/g','מודדים את המסה של המשקולת בכמה מאזניים שונים','מודדים את מהירות הפגיעה ברצפה ומחלקים בגובה','מודדים רק את אורך הסרט שנרשם'],E('T = 2π√(L/g)')+'. אפשרות נוספת: כדור שנופל ממנוחה בין שני שערים אופטיים, וגרף של '+E('h')+' כתלות ב-'+E('t²')+' (השיפוע '+E('g/2')+').']
+];
+
+function report(){const one=k=>{const r=res(k);if(!r)return '<p class="note">המדידות עוד לא הושלמו.</p>';return `<p>${E('m = '+f(mass(k),3)+' kg')}, עקבה ${st[k].i0} נבחרה כ-${E('t = 0')}.</p>`+table(k,true)+graph(xt(k),{xl:'t (s)',yl:'x (m)',title:'x(t)'})+graph(vt(k),{xl:'t (s)',yl:'v (m/s)',line:true,title:'v(t)'})+
+  `<p>קו המגמה: ${E('v = '+f(r.k,2)+'·t '+(r.b<0?'−':'+')+' '+f(Math.abs(r.b),3))}, ולכן ${E('a = '+f(r.k,2)+' m/s²')} ו-${E('v₀ = '+f(r.b,2)+' m/s')}.</p>`+errTable('a',r.k,g,2,'m/s²','נפילה חופשית');};const a=res('L'),b=res('H');
+ return reportHead()+`<div class="card"><h2>הניסוי: אופי התנועה של גוף נופל</h2><p><b>מטרה:</b> לקבוע אם משקולת נופלת נעה במהירות קבועה, בתאוצה קבועה או בתאוצה משתנה, ולהשוות בין משקולת קלה לכבדה. <b>שיטה:</b> רשם זמן (${E('50')} עקבות בשנייה, ${E('T = 0.02 s')}) רושם את עקבות הנפילה על סרט נייר. מודדים בסרגל את מקום העקבות, מחשבים מהירויות רגעיות ${E('vₙ = (xₙ₊₁ − xₙ₋₁)/(2T)')} ומשרטטים גרף ${E('v(t)')}.</p></div>
+ <div class="card"><h3>המשקולת הקלה</h3>${one('L')}</div><div class="card"><h3>המשקולת הכבדה</h3>${one('H')}</div>
+ <div class="card"><h3>מסקנות</h3>${a&&b?`<p>גרף ${E('x(t)')} עקום, וגרף ${E('v(t)')} הוא קו ישר: שתי המשקולות נופלות <b>בתאוצה קבועה</b>. התאוצות: ${E(f(a.k,2)+' m/s²')} (קלה) ו-${E(f(b.k,2)+' m/s²')} (כבדה), שתיהן קטנות מ-${E('g = 9.8 m/s²')}. הסיבה: חיכוך בין הסרט לרשם הזמן והתנגדות האוויר, ${E('a = g − f/m')}. ${b.k>a.k?'הכבדה קרובה יותר ל-'+E('g')+', כי אותו חיכוך משפיע עליה פחות.':'כאן הכבדה לא יצאה קרובה יותר ל-'+E('g')+', כנראה בגלל שגיאת מדידה.'} כוח החיכוך על הקלה: ${E('f = m(g − a) ≈ '+f(st.m1*(g-a.k),2)+' N')}.</p>`:'<p class="note">המסקנות יופיעו אחרי מדידת שתי המשקולות.</p>'}<p><b>מקורות שגיאה:</b> קריאת הסרגל (${E('±1 mm')}), עובי העקבות, סרט שלא נע אנכית ומתחכך, תדירות רשם הזמן שאינה בדיוק ${E('50 Hz')}.</p><p><b>ניסוי אחר למדידת g:</b> מטוטלת פשוטה (${E('T² = 4π²L/g')}), או נפילה בין שני שערים אופטיים.</p></div>`;}
+
+function draw(keep){cancelAnimationFrame(raf);if(anim&&anim.run)anim=null;const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('A');}
+ else if(tab==='A'){P.innerHTML=recTab();sceneDraw();if(st.rec.L&&st.rec.H)ovDraw(['L','H'],false);
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{st.w=b.dataset.w;anim=null;draw(true);});
+  $('go').onclick=record;$('slow').onchange=e=>{st.slow=e.target.checked;save();};if($('nx'))$('nx').onclick=go('L');}
+ else if(tab==='L'||tab==='H'){const k=tab,o=st[k],L=k==='L';P.innerHTML=lab(k);
+  if($('toA'))$('toA').onclick=go('A');
+  else{ovDraw([k],true);const D=dots(k);
+   $('set0').onclick=()=>{const n=+$('dsel').value;
+    if(n<4){$('smsg').innerHTML='<div class="fb no">העקבות כאן צפופות מדי: המרווחים הם מילימטרים בודדים, ואי-הוודאות של הסרגל (1 mm) גדולה ביחס אליהם. בחרו עקבה מאוחרת יותר.</div>';return;}
+    if(n>D.length-7){$('smsg').innerHTML=`<div class="fb no">אחרי עקבה ${n} אין מספיק עקבות: צריך עוד 7 עקבות אחריה (6 למדידה ועוד עקבת עזר). בחרו עקבה מוקדמת יותר.</div>`;return;}
+    if(n!==o.i0){o.i0=n;o.rd={};o.man=0;o.cur=0;['a'+k,'w'+k,'fr'].forEach(z=>delete st.comp[z]);}draw(true);};
+   if(o.i0){magDraw(k);
+    $('kprev').onclick=()=>{o.cur=Math.max(-1,o.cur-1);draw(true);};$('knext').onclick=()=>{o.cur=Math.min(7,o.cur+1);draw(true);};
+    const rec=()=>{const v=parseFloat($('rin').value.replace(',','.')),R=D[o.i0+o.cur-1].R,m=t=>$('rmsg').innerHTML=`<div class="fb no">${t}</div>`;
+     if(isNaN(v)){m('הקלידו מספר.');return;}
+     if(Math.abs(v-R)<=0.1001){if(!has(k,o.cur))o.man++;o.rd[o.cur]=Math.round(v*10)/10;['a'+k,'w'+k,'fr'].forEach(z=>delete st.comp[z]);const nx=KS.find(j=>j>o.cur&&!has(k,j))??KS.find(j=>!has(k,j));if(nx!==undefined)o.cur=nx;draw(true);return;}
+     if(Math.abs(v/10-R)<=0.15){m('נראה שהקלדתם במילימטרים. הקלידו את הקריאה בסנטימטרים.');return;}
+     m('הקריאה לא מדויקת. מצאו את השנתה שנמצאת בדיוק מתחת למרכז העקבה המסומנת בחץ האדום. המספרים הגדולים הם סנטימטרים, וכל שנתה קטנה היא 1 mm.');};
+    $('rrec').onclick=rec;$('rin').onkeydown=e=>{if(e.key==='Enter')rec();};
+    if($('auto'))$('auto').onclick=()=>{KS.forEach(j=>{if(!has(k,j)){const R=D[o.i0+j-1].R,z=Math.random()<.05?(Math.random()<.5?-1:1):0;o.rd[j]=(Math.round(R*10)+z)/10;}});draw(true);};
+    if($('vchk')){const v0=vOf(k,0),fin=()=>{o.vok=true;draw(true);};$('vshow').onclick=fin;
+     $('vchk').onclick=()=>{const v=parseFloat($('vin').value.replace(',','.')),x1=xOf(k,1),xm=xOf(k,-1),near=(a,b)=>Math.abs(a-b)/Math.abs(b)<=.03;
+      if(near(v,v0)){fin();return;}
+      $('vfb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':near(v,2*v0)?'בין העקבה '+E('k = −1')+' לעקבה '+E('k = 1')+' עוברים שני מרווחים, כלומר '+E('2T = 0.04 s')+'.':near(v,x1/T)?'זו המהירות הממוצעת במרווח שאחרי העקבה. מרווח סימטרי סביב העקבה נותן קירוב טוב יותר.':near(v,-xm/T)?'זו המהירות הממוצעת במרווח שלפני העקבה. קחו מרווח סימטרי: מ-'+E('k = −1')+' עד '+E('k = 1')+'.':near(v,100*v0)?'המרחקים בטבלה במטרים. בדקו את היחידות.':'השתמשו ב-'+E('v₀ = (x₁ − x₋₁)/(2T)')+'. שימו לב ש-'+E('x₋₁')+' שלילי.'}</div>`;};
+     $('vin').onkeydown=e=>{if(e.key==='Enter')$('vchk').click();};}}
+   const r=res(k);if(r){bindNQ('a'+k,r.k,.02,'השיפוע של '+E('v(t)')+' הוא התאוצה.','קראו את המקדם של '+E('t')+' במשוואת קו המגמה.');bindNQ('w'+k,r.b,.05,'זו נקודת החיתוך עם ציר '+E('v')+'.','הציבו '+E('t = 0')+' במשוואת הקו.');
+    const rl=res('L');if(!L&&rl&&$('c_fr'))bindNQ('fr',st.m1*(g-rl.k),.03,E('f = m₁(g − a₁)')+'. כוח קטן, אבל הוא מקטין את התאוצה של המשקולת הקלה באופן מורגש.','על המשקולת: '+E('m₁a₁ = m₁g − f')+'. המסה בקילוגרמים.');}
+   if($('nx'))$('nx').onclick=go(L?'H':'Q');}}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+</body>
+</html>
