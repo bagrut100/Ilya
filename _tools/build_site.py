@@ -494,7 +494,7 @@ UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
 UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
     'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
 # Subjects that always have a heading on the home page. Until the subject has its first unit
-# (a SECTIONS entry with this subject name and a *_learning_unit.html file) a "coming soon" card is shown.
+# (a SECTIONS entry with this subject name and a *_learning_unit.html file) a "still in development" card is shown.
 SOON_SUBJECTS = {  # subject: (colour, tint, card title, description, svg inner)
  'מעבדה': ('#0F766E', '#DDF4F1', 'ניסויי מעבדה', 'ניסויים, עיבוד תוצאות, גרפים והכנה לבגרות במעבדה.',
   '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>'),
@@ -521,7 +521,7 @@ def units_page(items):
                 '            <span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg></span>\n'
                 '            <h3>%s</h3>\n            <p>%s</p>\n'
-                '            <span class="card-btn">בקרוב</span>\n        </div>' % (c, t, svg, esc(name), esc(desc)))
+                '            <span class="card-btn">עדיין בפיתוח</span>\n        </div>' % (c, t, svg, esc(name), esc(desc)))
         for i in g:
             c, t = TOPIC[i['folder']]
             desc, svg = UNIT_CARDS.get(i['folder'], (SECTIONS[i['folder']][1], ''))
