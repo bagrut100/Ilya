@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Builds section index pages and catalog.html (light cards grouped by content type).
+"""Builds the unit cards on the home page, the section index pages and catalog.html.
 Run from the repo root:  python3 _tools/build_site.py
 New files are picked up automatically; add a (name, description) for them in META."""
 import os, re, html
@@ -474,23 +474,56 @@ def main():
     print('files without description (add to META):', missing or 'none')
 
 
+UNIT_CARDS = {  # folder: (description, svg inner) for the unit cards on the home page; electricity uses ELEC_CARDS
+ '01_Mechanics/01_1_kinematics': ('תנועה קצובה ושוות תאוצה, גרפים, זריקה אנכית וזריקות במישור.',
+  '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
+ '01_Mechanics/01_3_forces': ('חוקי ניוטון, מתיחות, כוח נורמלי, חיכוך, מדרון וגלגלות.',
+  '<path d="M3 20h18L12 6z"/><line x1="12" y1="6" x2="18" y2="2"/><polyline points="15 2 18 2 18 5"/>'),
+ '01_Mechanics/01_4_circular_motion': ('תאוצה רדיאלית, כוח צנטריפטלי, כבישים ומטוטלת חרוטית.',
+  '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="4" x2="12" y2="10"/><polyline points="9 7 12 10 15 7"/>'),
+ '01_Mechanics/01_5_energy': ('עבודה, אנרגיה קינטית ופוטנציאלית, שימור אנרגיה ומעגל אנכי.',
+  '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'),
+ '01_Mechanics/01_6_momentum': ('מתקף, שימור תנע והתנגשויות פלסטיות ואלסטיות.',
+  '<circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/>'),
+ '01_Mechanics/01_7_gravitation': ('חוק הכבידה העולמי, חוקי קפלר, לוויינים ואנרגיית כבידה.',
+  '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="19" cy="8" r="1.5"/>'),
+ '01_Mechanics/01_8_harmonic_motion': ('קפיץ, מטוטלת, זמן מחזור, אנרגיה וגרפים.',
+  '<path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0 2 6 2 0"/>'),
+}
+UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
+UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
+    'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
+UNITS_START, UNITS_END = '<!-- units:start (built by _tools/build_site.py) -->', '<!-- units:end -->'
+
+
 def units_page(items):
-    """units.html: every *_learning_unit.html in the site, grouped by subject.
-    A new unit appears here automatically after this script runs."""
+    """Home page: one card per *_learning_unit.html, grouped by subject, written between the units markers
+    of index.html. A new unit appears automatically after this script runs. units.html redirects there."""
     its = [i for i in items if i['kind'] == 'path']
-    groups = []
+    out = []
     for parent in dict.fromkeys(v[2] for v in SECTIONS.values()):
         g = [i for i in its if SECTIONS[i['folder']][2] == parent]
-        if g:
-            cards = '\n'.join(card(i, i['folder'] + '/' + i['file'], SECTIONS[i['folder']][0]) for i in g)
-            groups.append('<section class="grp"><h2 style="color:#713F12;border-color:#CA8A04">%s <span class="cnt">(%d)</span></h2>\n'
-                          '<div class="grid">\n%s\n</div></section>' % (esc(parent), len(g), cards))
-    top = '<div class="top"><a href="index.html">← חזרה לעמוד הראשי</a><span>יחידות לימוד</span><a href="catalog.html">כל החומרים</a></div>'
-    sub = ('כל נושא ביחידה אחת של שישה שלבים: מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. '
-           'עוברים בין השלבים בחופשיות, וההתקדמות נשמרת.')
+        if not g:
+            continue
+        out.append('    <h2 class="subject">%s</h2>\n    <div class="cards-container">' % esc(parent))
+        for i in g:
+            c, t = TOPIC[i['folder']]
+            desc, svg = UNIT_CARDS.get(i['folder'], (SECTIONS[i['folder']][1], ''))
+            out.append(
+                '        <a class="card" href="%s/%s" style="--c:%s;--t:%s">\n'
+                '            <span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg></span>\n'
+                '            <h3>%s</h3>\n            <p>%s</p>\n'
+                '            <span class="card-btn">כניסה ליחידה ←</span>\n        </a>' % (
+                    esc(i['folder']), esc(i['file']), c, t, svg, esc(i['name'].split(':')[0]), esc(desc)))
+        out.append('    </div>')
+    home = open('index.html', encoding='utf-8').read()
+    a, b = home.index(UNITS_START) + len(UNITS_START), home.index(UNITS_END)
+    open('index.html', 'w', encoding='utf-8').write(home[:a] + '\n' + '\n'.join(out) + '\n    ' + home[b:])
     open('units.html', 'w', encoding='utf-8').write(
-        page('יחידות לימוד | איליה וינוקור', top, 'יחידות לימוד', sub, '', '\n'.join(groups) or
-             '<div class="empty">יחידות לימוד יתווספו בקרוב.</div>', '#CA8A04'))
+        '<!DOCTYPE html>\n<html lang="he" dir="rtl">\n<head>\n<meta charset="UTF-8">\n<title>יחידות לימוד</title>\n'
+        '<meta http-equiv="refresh" content="0; url=index.html">\n<link rel="canonical" href="index.html">\n</head>\n'
+        '<body><a href="index.html">יחידות לימוד</a></body>\n</html>\n')
 
 
 if __name__ == '__main__':
