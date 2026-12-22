@@ -6,6 +6,7 @@
 <title>ניסוי וירטואלי: החוק השני של ניוטון</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vlab.css">
+<style>.unc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.unc input.num{width:96px}textarea{font:500 15px Heebo;width:100%;min-height:110px;border:1px solid #94a3b8;border-radius:10px;padding:8px}.sc{font:800 26px Consolas,monospace;direction:ltr;background:#0f172a;color:#fde68a;border-radius:10px;padding:4px 14px;display:inline-block;min-width:150px;text-align:center}.sc small{font:600 12px Heebo;color:#94a3b8;display:block}details.d{margin-top:6px}details.d summary{cursor:pointer;font-weight:700;color:#115e59}</style>
 </head>
 <body>
 <header><h1>ניסוי וירטואלי: החוק השני של ניוטון</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
@@ -16,136 +17,293 @@
 <script src="vlab.js"></script>
 <script>
 'use strict';
-const g=9.81,D=0.8;
-let st=loadState('newton-vlab-v1',{A:{rows:[]},B:{rows:[]},C:{rows:[],mu:0.02},q:{},comp:{}});
+/* ===== הערכים הסודיים: לכל תלמיד מערכת קצת אחרת =====
+   cart = מסת הקרונית, hang = מסת המתלה, pc = מסת משקולת "5 g", bar = מסת משקולת "50 g" (kg),
+   mu = מקדם החיכוך בין הקרונית למסלול, f0 = חיכוך בציר הגלגלת (N), mp = מסה אפקטיבית של הגלגלת (kg), ms = מסת החוט (kg).
+   החוק השני: a = (m₂g − μm₁g − f0) / (m₁ + m₂ + mp + ms). כך השיפועים שונים מעט מקריאות המשקל, בכיוון המציאותי. */
+const g=9.8,L=0.70,X0=0.150,DT=0.1,U=0.0001;
+const NEWH=()=>({cart:+(0.230+Math.random()*0.060).toFixed(4),hang:+(0.0096+Math.random()*0.0008).toFixed(5),pc:+(0.00496+Math.random()*0.00008).toFixed(5),bar:+(0.0496+Math.random()*0.0008).toFixed(5),
+ mu:+(0.003+Math.random()*0.004).toFixed(4),f0:+(0.002+Math.random()*0.003).toFixed(4),mp:+(0.006+Math.random()*0.006).toFixed(4),ms:+(0.0008+Math.random()*0.0006).toFixed(5)});
+const NEW=()=>({h:NEWH(),O:{rel:false},A:{sel:2,SMw:false,SM:null,rows:[],tl:false},B:{n2:2,Ww:false,W:null,sel:0,rows:[],inv:false},C:{sw:false,m1w:false,push:null},K:{txt:''},q:{},comp:{}});
+let st=loadState('newton-vlab-v2',NEW());
+if(!st.h||!st.h.cart)st.h=NEWH();
+const TABS=[['T','מטרה ותיאוריה'],['O','תצפית, מידול ותכנון'],['A','חקירה (i): a ו-m₂g'],['B','חקירה (ii): a ו-ΣM'],['C','בחינת ההנחות'],['K','הסקת מסקנות'],['Q','שאלות'],['R','דוח הניסוי']];
+let tab='T',raf=0,anim=null;
+const H=()=>st.h,rd=m=>Math.round(m*1e4)/1e4,gr=m=>f(m*1000,1)+' g';
+const SMtrue=()=>H().cart+4*H().bar+10*H().pc+H().hang;
+const cfgA=n=>({m1:H().cart+4*H().bar+(10-n)*H().pc,m2:H().hang+n*H().pc,bars:4,pcs:10-n,hp:n,att:true});
+const cfgB=k=>({m1:H().cart+k*H().bar,m2:H().hang+st.B.n2*H().pc,bars:k,pcs:0,hp:st.B.n2,att:true});
+const acc=(m1,m2)=>(m2*g-H().mu*m1*g-H().f0)/(m1+m2+H().mp+H().ms);
+const r3=x=>Math.round(x*1000)/1000;
+const fitT2=pts=>fit(pts.map(p=>[p[0]*p[0],p[1]]));
+const distinct=(rows,k)=>new Set(rows.map(r=>r[k])).size;
 
-/* ===== נתוני הניסוי. m = המסה התלויה, M = מסת העגלה (ק"ג) ===== */
-const SETS={
- A:{title:"חלק א: תאוצה וכוח",conf:[1,2,3,4,5].map(i=>({m:i/1000,M:0.4-i/1000})),dm:3},
- B:{title:"חלק ב: תאוצה ומסה",conf:[0.2,0.4,0.6,0.8,1].map(M=>({m:0.101,M})),dm:3},
- C:{title:"מה אם יש חיכוך?",conf:[20,40,60,80,100].map(i=>({m:i/1000,M:0.5-i/1000})),dm:3}
-};
-const TABS=[['T','מטרות ותיאוריה'],['A',SETS.A.title],['B',SETS.B.title],['C',SETS.C.title],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
-let tab='T',raf=0;
-function acc(c,mu){return (c.m-mu*c.M)*g/(c.m+c.M);}
+/* ===== דגימות החיישן ===== */
+function samp(kind,c){
+ if(kind==='P'){const d=H().mu*g*(1+0.01*gauss()),v0=0.40+Math.random()*0.10,tEnd=(v0-Math.sqrt(v0*v0-2*d*L))/d,pts=[];
+  for(let i=0;i*DT<=tEnd+1e-9;i++){const t=+(i*DT).toFixed(1);pts.push([t,r3(v0-d*t+0.002*gauss())]);}
+  return {tEnd,pos:t=>v0*t-d*t*t/2,pts,mo:{xm:tEnd*1.08,ym:0.6,yl:'v (m/s)'}};}
+ const a=acc(c.m1,c.m2)*(1+0.005*gauss());if(a<=0)return null;const tEnd=Math.sqrt(2*L/a),pts=[];
+ for(let i=0;i*DT<=tEnd+1e-9;i++){const t=+(i*DT).toFixed(1);pts.push([t,r3(X0+a*t*t/2+0.0005*gauss())]);}
+ return {tEnd,pos:t=>a*t*t/2,pts,mo:{xm:tEnd*1.08,ym:0.9,yl:'x (m)'}};}
 
-function table(k){const r=st[k].rows;const B=k==='B';
- return `<div class="tw"><table class="m"><tr><th>m (kg)</th><th>M (kg)</th><th>m+M (kg)</th>${B?'<th>1/(m+M) (1/kg)</th>':''}<th>mg (N)</th><th>t (s)</th><th>a (m/s²)</th></tr>`+
- SETS[k].conf.map((c,i)=>{const q=r[i],n=c.m*g<0.1?4:3;return `<tr><td>${f(c.m,3)}</td><td>${f(c.M,3)}</td><td>${f(c.m+c.M,3)}</td>${B?`<td>${f(1/(c.m+c.M),2)}</td>`:''}<td>${f(c.m*g,n)}</td><td>${q?(q.t?f(q.t,3):'לא זזה'):''}</td><td>${q?(q.pend?'?':f(q.a,3)):''}</td></tr>`;}).join('')+'</table></div>';}
-
-/* ===== מערכת הניסוי: ציור ותנועה ===== */
-let sim=null;
-function scene(){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),W=720,H=400,s=sim,cf=s.c;
- c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='left';
- const x0=150,px=440/D*0.8,ty=150,x=x0+s.x*px,pxl=600; // סולם: 0.8 מ' = 352 פיקסלים
- c.fillStyle='#cbd5e1';c.fillRect(20,ty,565,10);c.fillStyle='#94a3b8';c.fillRect(50,ty+10,12,230);c.fillRect(540,ty+10,12,230);
- c.fillStyle='#64748b';c.font='12px Heebo';for(let i=0;i<=8;i++){const X=x0+i*0.1*px;c.fillRect(X,ty+10,1.5,i%2?5:9);if(i%2===0)c.fillText((i*0.1).toFixed(1)+(i===8?' m':''),X-8,ty+32);}
- // שערים אופטיים
- [[0,'שער 1'],[D,'שער 2']].forEach(([d,t],i)=>{const X=x0+d*px;c.strokeStyle=(i?s.x>=D:s.x>0)?'#16a34a':'#dc2626';c.lineWidth=2;c.setLineDash([4,4]);c.beginPath();c.moveTo(X,ty-78);c.lineTo(X,ty);c.stroke();c.setLineDash([]);c.fillStyle='#334155';c.font='700 13px Heebo';c.textAlign='center';c.fillText(t,X,ty-86);c.textAlign='left';});
- // עגלה: הקצה הימני הוא נקודת המדידה
- const cw=84,ch=30,cx=x-cw,cy=ty-ch-10;c.fillStyle='#2563eb';c.fillRect(cx,cy,cw,ch);c.fillStyle='#0f172a';[18,66].forEach(d=>{c.beginPath();c.arc(cx+d,ty-7,7,0,7);c.fill();});
- // משקולות על העגלה
- const k=s.k==='B'?s.i:4-s.i;c.fillStyle='#f59e0b';c.strokeStyle='#92400e';c.lineWidth=1;for(let i=0;i<k;i++){const h=s.k==='B'?11:9;c.fillRect(cx+27,cy-h*(i+1),30,h);c.strokeRect(cx+27,cy-h*(i+1),30,h);}
- c.fillStyle='#fff';c.font='700 15px Heebo';c.fillText('M',cx+10,cy+21);
- // חוט וגלגלת
- const sy=cy+15,hang=205+s.x*px*0.40;c.strokeStyle='#0f172a';c.lineWidth=1.6;c.beginPath();c.moveTo(x,sy);c.lineTo(pxl,sy);c.stroke();c.beginPath();c.moveTo(pxl+15,sy+15);c.lineTo(pxl+15,hang);c.stroke();
- c.fillStyle='#e2e8f0';c.beginPath();c.arc(pxl,sy+15,15,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(pxl,sy+15);c.lineTo(585,ty+5);c.stroke();
- const n=s.k==='B'?3:s.i+1,hh=8*n+8;c.fillStyle='#facc15';c.fillRect(pxl,hang,30,hh);c.strokeStyle='#92400e';for(let i=0;i<=n;i++)c.strokeRect(pxl,hang,30,Math.min(hh,8*(i+1)));c.fillStyle='#0f172a';c.font='700 15px Heebo';c.fillText('m',pxl+36,hang+hh/2+4);
- if(s.forces){const T='#7c3aed';arrow(c,x,sy,46,0,T,'T',-4,-9);arrow(c,pxl+15,hang,0,-40,T,'T',8,14);arrow(c,pxl+15,hang+hh,0,48,'#dc2626','mg',8,0);arrow(c,cx+42,ty,0,52,'#dc2626','Mg',8,0);arrow(c,cx+14,cy,0,-46,'#0f766e','N',6,8);if(s.mu>0)arrow(c,cx,ty-6,-40,0,'#b45309','f',-4,-9);}
- c.fillStyle='#334155';c.font='600 14px Consolas,monospace';c.fillText(`M = ${cf.M.toFixed(3)} kg`,90,300);c.fillText(`m = ${cf.m.toFixed(3)} kg`,90,322);c.fillText(`m + M = ${(cf.m+cf.M).toFixed(3)} kg`,90,344);
- // v(t)
- const v=$('vt');if(!v)return;const q=v.getContext('2d'),w=360,h=230;q.clearRect(0,0,w,h);const a=Math.max(s.a,0.0001),tm=Math.sqrt(2*D/a)*1.1,vm=a*tm*1.1,X=t=>40+t/tm*300,Y=u=>195-u/vm*165;
- q.strokeStyle='#0f172a';q.lineWidth=1.5;q.beginPath();q.moveTo(40,20);q.lineTo(40,195);q.lineTo(348,195);q.stroke();q.fillStyle='#0f172a';q.font='700 13px Heebo';q.direction='ltr';q.textAlign='left';q.fillText('v (m/s)',46,24);q.fillText('t (s)',316,188);
- q.font='12px Heebo';q.fillStyle='#475569';q.textAlign='center';if(s.a>0)[.5,1].forEach(z=>{const tt=tm/1.1*z;q.fillText(tt.toFixed(1),X(tt),212);q.textAlign='right';q.fillText((a*tt).toFixed(2),37,Y(a*tt)+4);q.textAlign='center';});
- q.strokeStyle='#7c3aed';q.lineWidth=3;q.beginPath();q.moveTo(X(0),Y(0));q.lineTo(X(s.t),Y(s.a*s.t));q.stroke();
+/* ===== ציור המערכת ===== */
+function scene(s){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),W=720,Hh=400;c.clearRect(0,0,W,Hh);c.direction='ltr';c.textAlign='left';
+ const ty=160,PX=560,x0=96,rear=x0+s.x*PX,cw=96,ch=28,cy=ty-ch-10,px=612,pr=13,sy=cy+12;
+ c.fillStyle='#cbd5e1';c.fillRect(14,ty,590,10);c.fillStyle='#94a3b8';c.fillRect(40,ty+10,12,Hh-ty-20);c.fillRect(560,ty+10,12,Hh-ty-20);c.fillStyle='#e2e8f0';c.fillRect(0,Hh-10,W,10);
+ c.fillStyle='#64748b';c.font='12px Heebo';for(let i=0;i<=7;i++){const X=x0+i*0.1*PX;c.fillRect(X,ty+10,1.5,i%2?5:9);c.fillText((i*0.1).toFixed(1)+(i===7?' m':''),X-8,ty+30);}
+ // חיישן תנועה
+ c.fillStyle='#334155';c.fillRect(22,cy-6,44,34);c.fillStyle='#0ea5e9';c.beginPath();c.arc(66,cy+11,7,-1.4,1.4);c.fill();
+ c.direction='rtl';c.fillStyle='#334155';c.font='700 12px Heebo';c.fillText('חיישן',62,cy-12);c.direction='ltr';
+ if(s.wave){c.strokeStyle='#38bdf8';c.lineWidth=1.5;for(let i=1;i<=3;i++){const r=(rear-70)*i/3.4;if(r<6)continue;c.beginPath();c.arc(70,cy+11,r,-0.35,0.35);c.stroke();}}
+ // קרונית
+ c.fillStyle='#2563eb';c.fillRect(rear,cy,cw,ch);c.fillStyle='#0f172a';[18,78].forEach(d=>{c.beginPath();c.arc(rear+d,ty-7,7,0,7);c.fill();});
+ c.fillStyle='#fff';c.font='700 15px Heebo';c.fillText('m₁',rear+38,cy+20);
+ c.strokeStyle='#334155';c.lineWidth=1;for(let i=0;i<s.bars;i++){const j=Math.floor(i/4),l=i%4;c.fillStyle='#64748b';c.fillRect(rear+6+j*36,cy-8*(l+1),32,8);c.strokeRect(rear+6+j*36,cy-8*(l+1),32,8);}
+ for(let i=0;i<s.pcs;i++){c.fillStyle='#f59e0b';c.fillRect(rear+80,cy-4*(i+1),12,4);c.strokeStyle='#92400e';c.strokeRect(rear+80,cy-4*(i+1),12,4);}
+ // גלגלת וחוט
+ c.strokeStyle='#0f172a';c.lineWidth=2;c.beginPath();c.moveTo(px,sy+pr);c.lineTo(598,ty+4);c.stroke();
+ c.fillStyle='#e2e8f0';c.beginPath();c.arc(px,sy+pr,pr,0,7);c.fill();c.stroke();
+ if(s.att){const hy=sy+pr+40+s.x*200,hh=10+4*s.hp;c.lineWidth=1.6;c.beginPath();c.moveTo(rear+cw,sy);c.lineTo(px,sy);c.stroke();c.beginPath();c.moveTo(px+pr,sy+pr);c.lineTo(px+pr,hy);c.stroke();
+  c.fillStyle='#475569';c.fillRect(px+pr-12,hy,24,10);for(let i=0;i<s.hp;i++){c.fillStyle='#f59e0b';c.fillRect(px+pr-12,hy+10+4*i,24,4);c.strokeStyle='#92400e';c.lineWidth=1;c.strokeRect(px+pr-12,hy+10+4*i,24,4);}
+  c.fillStyle='#0f172a';c.font='700 15px Heebo';c.fillText('m₂',px+pr+16,hy+hh/2+5);
+  if(s.forces){const T='#7c3aed';arrow(c,rear+cw,sy,40,0,T,'T',-4,-9);arrow(c,px+pr,hy,0,-38,T,'T',8,14);arrow(c,px+pr,hy+hh,0,46,'#dc2626','m₂g',8,0);arrow(c,rear+48,ty,0,50,'#dc2626','m₁g',8,0);arrow(c,rear+20,cy,0,-44,'#0f766e','N',6,8);arrow(c,rear,ty-8,-30,0,'#b45309','f',-12,-8);}}
+ else if(s.forces){arrow(c,rear+48,ty,0,50,'#dc2626','m₁g',8,0);arrow(c,rear+20,cy,0,-44,'#0f766e','N',6,8);arrow(c,rear,ty-8,-30,0,'#b45309','f',-12,-8);}
 }
-function setSim(k){const i=Math.min(st[k].rows.filter(Boolean).length,4),mu=k==='C'?st.C.mu:0;sim={k,i,c:SETS[k].conf[i],mu,x:0,t:0,a:Math.max(0,acc(SETS[k].conf[i],mu)),run:false,forces:sim?sim.forces:false};}
-function release(){const s=sim;if(s.run)return;cancelAnimationFrame(raf);s.x=0;s.t=0;
- if(s.a<=0){st[s.k].rows[s.i]={t:0,a:0};save();draw(true,'העגלה לא זזה: כוח הכובד של המשקולת התלויה קטן מכוח החיכוך המרבי.');return;}
- s.run=true;$('go').disabled=true;const tEnd=Math.sqrt(2*D/s.a),speed=$('fast').checked?4:1;let last=null;
- const meas=tEnd*(1+gauss()*0.004);
- const step=now=>{if(sim!==s||!$('cv'))return;if(last===null)last=now;s.t=Math.min(tEnd,s.t+(now-last)/1000*speed);last=now;s.x=s.a*s.t*s.t/2;$('clk').textContent=(s.t/tEnd*meas).toFixed(3)+' s';scene();
-  if(s.t<tEnd)raf=requestAnimationFrame(step);else{const t=+meas.toFixed(3),first=!st[s.k].rows.some(Boolean)&&s.k!=='C';st[s.k].rows[s.i]={t,a:2*D/(t*t),pend:first};save();s.run=false;draw(true);}};
+/* גרף קטן שמתמלא בזמן הדגימה */
+function mini(pts,o){const cv=$('mp');if(!cv)return;const q=cv.getContext('2d'),w=360,h=230,X=t=>44+t/o.xm*300,Y=v=>195-v/o.ym*170;q.clearRect(0,0,w,h);q.direction='ltr';
+ q.strokeStyle='#0f172a';q.lineWidth=1.5;q.beginPath();q.moveTo(44,20);q.lineTo(44,195);q.lineTo(350,195);q.stroke();q.fillStyle='#0f172a';q.font='700 13px Heebo';q.textAlign='left';q.fillText(o.yl,50,24);q.fillText('t (s)',318,188);
+ q.font='12px Heebo';q.fillStyle='#475569';q.textAlign='center';for(let t=0.5;t<o.xm;t+=0.5)q.fillText(t.toFixed(1),X(t),212);q.textAlign='right';for(let v=0.2;v<o.ym;v+=0.2)q.fillText(v.toFixed(1),40,Y(v)+4);
+ q.fillStyle='#1d4ed8';pts.forEach(p=>{q.beginPath();q.arc(X(p[0]),Y(p[1]),3,0,7);q.fill();});}
+const vis=(k,c)=>k==='P'?{bars:4,pcs:10,hp:0,att:false}:{bars:c.bars,pcs:c.pcs,hp:c.hp,att:true};
+function curCfg(k){return k==='A'?cfgA(st.A.sel):k==='B'?cfgB(st.B.sel):k==='P'?null:cfgA(2);}
+function still(k){const c=curCfg(k),forces=$('frc')&&$('frc').checked;scene(Object.assign(vis(k,c),{x:0,forces}));}
+
+function run(k){if(anim)return;const c=curCfg(k),S=samp(k,c);if(!S){$('msg').innerHTML='<div class="fb i">הקרונית לא זזה.</div>';return;}
+ anim={k,t:0};document.querySelectorAll('.runb').forEach(b=>b.disabled=true);const sp=$('fast')&&$('fast').checked?4:1,forces=$('frc')&&$('frc').checked;let last=null;
+ const step=now=>{if(!anim||!$('cv'))return;if(last===null)last=now;anim.t=Math.min(S.tEnd,anim.t+(now-last)/1000*sp);last=now;
+  scene(Object.assign(vis(k,c),{x:S.pos(anim.t),wave:true,forces}));mini(S.pts.filter(p=>p[0]<=anim.t+1e-9),S.mo);if($('clk'))$('clk').textContent=anim.t.toFixed(2)+' s';
+  if(anim.t<S.tEnd)raf=requestAnimationFrame(step);else{anim=null;done(k,c,S);}};
  raf=requestAnimationFrame(step);}
+function done(k,c,S){
+ if(k==='A'){const l=fitT2(S.pts);st.A.rows.push({n:st.A.sel,m2:rd(c.m2),pts:S.pts,a:2*l.k,pend:!st.A.rows.length});}
+ else if(k==='B'){const l=fitT2(S.pts);st.B.rows.push({k:st.B.sel,m1:rd(c.m1),pts:S.pts,a:2*l.k});}
+ else if(k==='P'){st.C.push={pts:S.pts};delete st.comp.dec;delete st.comp.fr;}
+ else st.O.rel=true;
+ save();draw(true);}
+function lastMini(pts,kind){if(!pts)return;const tm=pts[pts.length-1][0];mini(pts,kind==='P'?{xm:tm*1.08,ym:0.6,yl:'v (m/s)'}:{xm:tm*1.08,ym:0.9,yl:'x (m)'});}
 
-function labHtml(k,intro){const n=st[k].rows.filter(Boolean).length,full=n>=5,pend=st[k].rows.findIndex(r=>r&&r.pend);
- return `<div class="card"><h2>${SETS[k].title}</h2>${intro}</div>
- ${k==='C'?'':`<div class="card"><h3><span class="step">1</span>השערה</h3>${mc('h'+k,k==='A'?'המסה הכוללת קבועה, ומעבירים משקולות מהעגלה אל המסה התלויה. מה יקרה לתאוצה כשהמשקל התלוי יגדל פי 3?':'המשקל התלוי קבוע, ומוסיפים משקולות לעגלה. מה יקרה לתאוצה כשהמסה הכוללת תגדל פי 3?',k==='A'?['תגדל פי 3','לא תשתנה, כי המסה הכוללת קבועה','תגדל פי 9']:['תקטן פי 3','לא תשתנה, כי הכוח קבוע','תקטן פי 9'],'עכשיו מודדים ובודקים אם זה באמת כך.')}</div>`}
- <div class="card"><h3><span class="step">${k==='C'?1:2}</span>מדידה ${Math.min(n+1,5)} מתוך 5</h3><div class="grid"><div><canvas id="cv" width="720" height="400"></canvas></div><div>
- <div class="clock" id="clk">${n&&st[k].rows[n-1].t?f(st[k].rows[n-1].t,3):'0.000'} s</div><div class="note" style="margin:4px 0">מד הזמן מופעל כשהעגלה יוצאת ממנוחה בשער 1, ונעצר בשער 2. המרחק בין השערים ${E('d = 0.800 m')}.</div>
- <canvas id="vt" width="360" height="230"></canvas></div></div>
- <div class="row"><button class="b main" id="go" ${full||pend>=0?'disabled':''}>▶ שחררו את העגלה</button><button class="b" id="undo" ${n?'':'disabled'}>↺ מחקו מדידה אחרונה</button><label><input type="checkbox" id="fast"> מהיר ×4</label><label><input type="checkbox" id="frc" ${sim.forces?'checked':''}> הצגת הכוחות</label></div>
- <div id="msg"></div>
- ${pend>=0?`<div class="fb i"><b>חשבו לבד את התאוצה הראשונה.</b> העגלה יצאה ממנוחה ועברה ${E('d = 0.800 m')} בזמן ${E('t = '+f(st[k].rows[pend].t,3)+' s')}. ${E('d = ½·a·t²')}, ולכן ${E('a = 2d/t²')}.<div class="row"><span class="eq">a =</span><input class="num" id="ain" inputmode="decimal" aria-label="תאוצה"><span class="eq">m/s²</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}
- </div>
- <div class="card"><h3><span class="step">${k==='C'?2:3}</span>טבלת התוצאות</h3>${table(k)}<div class="note">${k==='C'?'':'אחרי החישוב הראשון המחשב מחשב את '+E('a = 2d/t²')+' בעצמו. '}כמו במעבדה אמיתית, מדידת הזמן לא מדויקת לגמרי, ולכן הנקודות לא יושבות בדיוק על הקו.</div></div>`;}
+/* ===== מקטעי HTML משותפים ===== */
+const lab=(id,extra)=>`<div class="grid"><div><canvas id="cv" width="720" height="400"></canvas></div><div><div class="clock" id="clk">0.00 s</div><div class="note" style="margin:4px 0">${id==='C'?'החיישן מודד את המהירות '+E('v')+' של הקרונית כל '+E('0.1 s')+', מרגע ההרפיה.':'החיישן מודד את המרחק '+E('x')+' של הקרונית ממנו כל '+E('0.1 s')+', מרגע השחרור.'}</div><canvas id="mp" width="360" height="230"></canvas></div></div>${extra||''}<div id="msg"></div>`;
+const runRow=(id,txt,dis)=>`<div class="row"><button class="b main runb" id="${id}" ${dis?'disabled':''}>${txt}</button><label><input type="checkbox" id="fast"> מהיר ×4</label><label><input type="checkbox" id="frc"> הצגת הכוחות</label></div>`;
+const scaleBox=(r,lab)=>`<div class="sc"><small>${lab}</small>${r===null?'– – –':f(r*1000,1)+' g'}</div>`;
+const S=n=>`<span class="step">${n}</span>`;
+const sgn=b=>(b<0?'−':'+')+' '+f(Math.abs(b),3);
 
-function analysis(k){const r=st[k].rows,ok=r.filter(x=>x&&!x.pend).length===5;if(!ok)return `<div class="card lock"><h3><span class="step">4</span>גרף ועיבוד</h3>נפתח אחרי חמש מדידות.</div>`;
- const F=SETS[k].conf.map((c,i)=>[c.m*g,r[i].a]),Mt=SETS[k].conf.map((c,i)=>[c.m+c.M,r[i].a]),In=SETS[k].conf.map((c,i)=>[1/(c.m+c.M),r[i].a]);
- if(k==='A'){const l=fit(F);return `<div class="card"><h3><span class="step">4</span>גרף: התאוצה כתלות בכוח</h3>${graph(F,{xl:'mg (N)',line:true,title:'תאוצה כתלות בכוח'})}
-  <p>משוואת קו המגמה: <span class="f eq">a = ${f(l.k,3)}·F ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(4)}</span></p><p>לפי התיאוריה ${E('a = [1/(m+M)]·F')}: קו ישר דרך הראשית, והשיפוע הוא ${E('1/(m+M)')}. נקודת החיתוך עם ציר ${E('a')} קרובה לאפס, כי בלי משקל תלוי אין כוח שקול ואין תאוצה.</p></div>
-  <div class="card"><h3><span class="step">5</span>מה אומר השיפוע?</h3>${nq('sA','חשבו מתוך השיפוע את המסה הכוללת של המערכת.','kg')}<div id="errA"></div></div>
-  <div class="card"><h3><span class="step">6</span>מסקנה</h3>${mc('cA','מה המסקנה מחלק א?',['כשהמסה הכוללת קבועה, התאוצה נמצאת ביחס ישר לכוח השקול','כשהמסה הכוללת קבועה, גם התאוצה קבועה','התאוצה שווה למשקל התלוי','כשהמסה הכוללת קבועה, התאוצה נמצאת ביחס הפוך לכוח'],E('a ∝ ΣF')+': הנקודות על קו ישר שעובר (בקירוב) בראשית.')}</div>`;}
- if(k==='B'){const l=fit(In),ax=st.axB||'M';return `<div class="card"><h3><span class="step">4</span>גרף: בוחרים מה לשים על הציר האופקי</h3><div class="row"><button class="b ${ax==='M'?'main':''}" data-ax="M">המסה הכוללת <span class="eq">m+M</span></button><button class="b ${ax==='I'?'main':''}" data-ax="I">ההופכי <span class="eq">1/(m+M)</span></button></div>
-  ${ax==='M'?graph(Mt,{xl:'m+M (kg)',curve:x=>l.k/x+l.b,title:'תאוצה כתלות במסה'})+'<p>הנקודות יושבות על עקומה יורדת. מעקומה קשה לדעת אם זה באמת יחס הפוך, וקשה להוציא ממנה מספר. עברו ל-'+E('1/(m+M)')+'.</p>':
-  graph(In,{xl:'1/(m+M) (1/kg)',line:true,title:'תאוצה כתלות בהופכי המסה'})+`<p>משוואת קו המגמה: <span class="f eq">a = ${f(l.k,3)}·[1/(m+M)] ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(3)}</span></p><p>החלפת המשתנה הפכה את העקומה לקו ישר. לפי התיאוריה ${E('a = F·[1/(m+M)]')}, ולכן השיפוע הוא הכוח שמאיץ את המערכת.</p>`}</div>
-  <div class="card ${ax==='I'?'':'lock'}"><h3><span class="step">5</span>מה אומר השיפוע?</h3>${nq('sB','מה הכוח השקול על המערכת לפי השיפוע?','N')}<div id="errB"></div></div>
-  <div class="card"><h3><span class="step">6</span>מסקנה</h3>${mc('cB','מה המסקנה מחלק ב?',['כשהכוח השקול קבוע, התאוצה נמצאת ביחס הפוך למסה הכוללת','כשהכוח השקול קבוע, התאוצה נמצאת ביחס ישר למסה הכוללת','כשהמסה גדלה התאוצה קטנה, אבל אין ביניהן קשר מתמטי','התאוצה תלויה רק במסת העגלה'],E('a ∝ 1/(m+M)')+': מול ההופכי של המסה מתקבל קו ישר.')}</div>`;}
- const mv=F.filter(p=>p[1]>0);const l=mv.length>1?fit(mv):null,Mt0=0.5;
- return `<div class="card"><h3><span class="step">3</span>גרף עם חיכוך</h3>${mv.length>1?graph(mv,{xl:'mg (N)',line:true,title:'תאוצה עם חיכוך'}):'<p>פחות משתי מדידות עם תנועה. הקטינו את μ ומדדו שוב.</p>'}
-  ${l?`<p>משוואת קו המגמה: <span class="f eq">a = ${f(l.k,3)}·F ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(3)}</span></p>${st.C.mu>0?`<p>הקו עדיין ישר, אבל הוא <b>לא עובר בראשית</b>: הוא חותך את ציר ${E('a')} בערך שלילי. המערכת מתחילה לזוז רק כש-${E('mg')} גדול מכוח החיכוך.</p><p>${E('a = (mg − μMg)/(m+M)')}. כאן ${E('M = '+Mt0+' − m')}, ולכן נקודת החיתוך היא ${E('−μg')}: מהגרף ${E('μ ≈ '+f(-l.b/g,3))}, והערך שנקבע בסימולציה ${E('μ = '+st.C.mu.toFixed(3))}.</p>`:'<p>בלי חיכוך הקו עובר בראשית (בגבולות דיוק המדידה).</p>'}`:''}</div>`;
-}
+/* ===== לשונית מטרה ותיאוריה ===== */
+const theory=()=>`<div class="card"><h2>מה חוקרים</h2><p>קרונית שמסתה ${E('m₁')} קשורה בחוט שעובר דרך גלגלת, ובקצה השני של החוט תלוי גוף שמסתו ${E('m₂')}. מהחוק השני של ניוטון נקבל ביטוי לתאוצה של המערכת, ונבדוק אותו בשתי חקירות:</p>
+<ul><li><b>חקירה (i):</b> התלות של ${E('a')} במשקל הגוף התלוי ${E('m₂g')}, כשהמסה הכוללת ${E('ΣM = m₁ + m₂')} קבועה.</li><li><b>חקירה (ii):</b> התלות של ${E('a')} במסה הכוללת ${E('ΣM')}, כשהמשקל התלוי ${E('m₂g')} קבוע.</li></ul>
+<p>המודל (בהנחה שמסת החוט והגלגלת זניחה, שאין חיכוך ושאורך החוט לא משתנה): <span class="f eq">a = (1/(m₁ + m₂))·m₂g = m₂g / ΣM</span> &nbsp; בניסוי ${E('g = 9.8 m/s²')}.</p></div>
+<div class="card"><h2>הציוד</h2><ul><li>קרונית על מסלול אופקי, גלגלת בקצה המסלול, חוט ומתלה (הגוף התלוי, בערך ${E('10 g')}).</li><li>10 משקולות קטנות של בערך ${E('5 g')} ו-8 משקולות של בערך ${E('50 g')}.</li><li>משקל דיגיטלי: כושר ההפרדה ${E('0.1 g')}, ולכן אי הוודאות בכל שקילה ${E('±0.1 g = ±0.0001 kg')}.</li><li>חיישן תנועה שדוגם את המקום של הקרונית כל ${E('0.1 s')}. מהדגימות מסיקים את ${E('a')}.</li></ul>
+<p class="note">לכל תלמיד מערכת קצת אחרת: מסת הקרונית, החיכוך והגלגלת שונים מעט. לכן התוצאות שלכם יהיו שונות מאלה של חבריכם, כמו במעבדה אמיתית.</p></div>
+<div class="card"><h2>מהלך העבודה (לפי התדריך)</h2><table class="v"><tr><th>לשונית</th><th>משימות בתדריך</th></tr><tr><td>תצפית, מידול ותכנון</td><td>1 עד 4</td></tr><tr><td>חקירה (i)</td><td>5, 6, 7</td></tr><tr><td>חקירה (ii)</td><td>8, 9</td></tr><tr><td>בחינת ההנחות</td><td>10</td></tr><tr><td>הסקת מסקנות</td><td>11</td></tr></table>
+<p>בכל חקירה בוחרים בעצמכם את ערכי המשתנה הבלתי תלוי, מבצעים לפחות 5 מדידות (אפשר עד 10), ממלאים טבלה, משרטטים דיאגרמת פיזור, מוסיפים קו מגמה ומשווים לקריאת המשקל. בסוף מקבלים דוח להדפסה.</p><button class="b main" id="start">מתחילים בתצפית ←</button></div>`;
 
+/* ===== לשונית תצפית, מידול ותכנון (משימות 1 עד 4) ===== */
+function obsTab(){const d2=['o2a','o2b','o2c'].every(i=>st.q[i]===0);
+ return `<div class="card"><h2>משימה 1: תצפית על התופעה</h2><p>לפניכם תרשים המערכת: הקרונית ${E('m₁')} על המסלול, והגוף התלוי ${E('m₂')} בקצה החוט. שחררו את המערכת ממנוחה וצפו במתרחש. בגרף הקטן רואים את דגימות החיישן.</p>
+ ${lab('O')}${runRow('goO','▶ שחררו ממנוחה')}
+ ${st.O.rel?mc('o1','איך הייתם מתארים במילים את מה שראיתם?',['הגוף התלוי יורד והקרונית נעה לכיוון הגלגלת. שניהם יוצאים ממנוחה ומהירותם גדלה בהדרגה, כלומר הם נעים בתאוצה, ובכל רגע גודל המהירות של שניהם שווה','הקרונית נעה במהירות קבועה, כי אין עליה כוח בכיוון התנועה','הגוף התלוי נופל בתאוצה g, והקרונית נגררת אחריו','הקרונית מאיצה יותר מהגוף התלוי, כי היא על משטח חלק'],'הגרף של המקום כתלות בזמן הוא עקומה שהשיפוע שלה גדל: המהירות גדלה. החוט מתוח ואורכו קבוע, ולכן שני הגופים עוברים באותו זמן אותו מרחק.'):'<p class="note">אחרי השחרור תופיע שאלה.</p>'}</div>
+ <div class="card"><h2>משימה 2: מידול תיאורטי</h2><p>מניחים: מסת החוט והגלגלת זניחה, אין חיכוך, ואורך החוט לא משתנה. מיישמים את החוק השני של ניוטון לכל גוף בנפרד, בכיוון התנועה שלו.</p>
+ ${mc('o2a','הקרונית (כיוון אופקי, לכיוון הגלגלת):',['T = m₁a','T − m₁g = m₁a','m₂g = m₁a','T = (m₁ + m₂)a'].map(E),'הכוח האופקי היחיד על הקרונית הוא המתיחות. הנורמל מאזן את המשקל '+E('m₁g')+'.')}
+ ${mc('o2b','הגוף התלוי (כיוון אנכי, כלפי מטה):',['m₂g − T = m₂a','T − m₂g = m₂a','m₂g = m₂a','m₂g + T = m₂a'].map(E),'המשקל פועל בכיוון התנועה והמתיחות נגדו.')}
+ ${mc('o2c','מחברים את שתי המשוואות. מה מתקבל?',['a = m₂g / (m₁ + m₂)','a = m₂g / m₁','a = g','a = (m₂ − m₁)g / (m₁ + m₂)'].map(E),'המתיחות מתבטלת: '+E('m₂g = (m₁ + m₂)a')+'.')}
+ ${mc('o2d','איזו הנחה מאפשרת לכתוב את אותה מתיחות T בשתי המשוואות?',['מסת החוט והגלגלת זניחה (והגלגלת מסתובבת בלי חיכוך)','אורך החוט לא משתנה','אין חיכוך בין הקרונית למסלול','המסלול אופקי'],'כדי לסובב גלגלת בעלת מסה צריך הפרש מתיחויות משני צדיה. כשהיא חסרת מסה, המתיחות שווה לכל אורך החוט.')}
+ ${mc('o2e','ואיזו הנחה מאפשרת לכתוב את אותה תאוצה a לשני הגופים?',['אורך החוט לא משתנה','מסת הגלגלת זניחה','אין חיכוך','המשקל של הגוף התלוי קטן'],'אם החוט לא מתארך, כל סנטימטר שהגוף התלוי יורד הקרונית מתקדמת סנטימטר.')}
+ ${d2?`<div class="fb ok"><b>הפיתוח:</b> ${E('T = m₁a')}, ${E('m₂g − T = m₂a')} ⇐ ${E('m₂g = (m₁ + m₂)a')} ⇐ <span class="f eq">a = (1/(m₁ + m₂))·m₂g</span><br>הכוח שמאיץ את <b>המערכת כולה</b> הוא ${E('m₂g')}, והמסה המואצת היא ${E('ΣM = m₁ + m₂')}.</div>`:''}</div>
+ <div class="card"><h2>משימה 3: מטרות והשערות</h2>
+ ${mc('o3a','א. איך ייראה הגרף של a כפונקציה של m₂g, אם המסה הכוללת ΣM קבועה?',['קו ישר שעובר בראשית, ששיפועו 1/ΣM','קו ישר שחותך את ציר a בערך חיובי','עקומה יורדת (היפרבולה)','קו אופקי, כי המסה הכוללת קבועה'],E('a = (1/ΣM)·m₂g')+': המקדם '+E('1/ΣM')+' קבוע, ולכן '+E('a')+' ביחס ישר ל-'+E('m₂g')+'. בלי משקל תלוי אין כוח מאיץ ואין תאוצה.')}
+ ${mc('o3b','ב. איך ייראה הגרף של a כפונקציה של ΣM, אם המשקל התלוי m₂g קבוע?',['עקומה יורדת: a ביחס הפוך ל-ΣM (היפרבולה)','קו ישר יורד שחותך את הציר האופקי','קו ישר עולה','קו אופקי, כי הכוח קבוע'],E('a = m₂g·(1/ΣM)')+'. מסה כוללת גדולה פי 2 נותנת תאוצה קטנה פי 2. העקומה מתקרבת לציר האופקי ולא חותכת אותו.')}</div>
+ <div class="card"><h2>משימה 4: תכנון החקירות</h2>
+ ${mc('o4a','חקירה (i): מהו המשתנה הבלתי תלוי ומה נשמר קבוע?',['בלתי תלוי: המשקל התלוי m₂g. קבוע: המסה הכוללת ΣM (וגם המסלול, החוט והגלגלת)','בלתי תלוי: התאוצה. קבוע: m₂g','בלתי תלוי: מסת הקרונית m₁. קבוע: m₂','בלתי תלוי: ΣM. קבוע: m₂g'],'מה שקובעים בכל מדידה הוא המשתנה הבלתי תלוי. התאוצה היא המשתנה התלוי, אותה מודדים.')}
+ ${mc('o4b','חקירה (i): איך משנים רק את m₂g בלי לשנות את ΣM?',['מתחילים כשכל המשקולות הקטנות על הקרונית, ובכל מדידה מעבירים משקולות מהקרונית אל המתלה','מוסיפים בכל מדידה משקולת חדשה מבחוץ אל המתלה','מחליפים בכל מדידה את הקרונית בקרונית כבדה יותר','משחררים את הקרונית בכל פעם ממקום אחר'],'כשמעבירים משקולת, '+E('m₂')+' גדל ו-'+E('m₁')+' קטן באותה מידה, והסכום לא משתנה. משקולת מבחוץ הייתה משנה גם את ΣM.')}
+ ${mc('o4c','חקירה (ii): מהו המשתנה הבלתי תלוי ומה נשמר קבוע?',['בלתי תלוי: המסה הכוללת ΣM. קבוע: המשקל התלוי m₂g','בלתי תלוי: m₂g. קבוע: ΣM','בלתי תלוי: התאוצה. קבוע: ΣM','בלתי תלוי: מסת המתלה. קבוע: מסת הקרונית'],'בחקירה (ii) ΣM ו-'+E('m₂g')+' מחליפים תפקידים.')}
+ ${mc('o4d','חקירה (ii): איך משנים רק את ΣM?',['לא נוגעים במתלה, ובכל מדידה מוסיפים משקולות לקרונית בלבד','מעבירים משקולות מהמתלה לקרונית','מוסיפים משקולות גם לקרונית וגם למתלה','מקצרים את החוט'],'כך המשקל התלוי נשאר בדיוק אותו משקל, ורק המסה הכוללת גדלה.')}
+ <p class="note">בתדריך: רק אחרי אישור המורה לתכנון מבצעים את הניסוי.</p><div class="row"><button class="b main" id="nx">לחקירה (i) ←</button></div></div>`;}
+
+/* ===== חקירה (i) ===== */
+const readyA=()=>!st.A.rows.some(r=>r.pend)&&distinct(st.A.rows,'n')>=5;
+const ptsA=()=>st.A.rows.map(r=>[r.m2*g,r.a]);
+const resA=()=>readyA()&&st.A.SM?fit(ptsA()):null;
+function tableA(){const SM=st.A.SM?st.A.SM.r:null;
+ return `<div class="tw"><table class="m"><tr><th>#</th><th>m₁ (kg)</th><th>m₂ (kg)</th><th>m₂g (N)</th><th>a (m/s²)</th></tr>`+st.A.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${SM?f(SM-r.m2,4):''}</td><td>${f(r.m2,4)}</td><td>${f(r.m2*g,3)}</td><td>${r.pend?'?':f(r.a,3)}</td></tr>`).join('')+'</table></div>';}
+function tabA(){const A=st.A,n=A.rows.length,pend=A.rows.findIndex(r=>r.pend),full=n>=10,c=cfgA(A.sel),ok=readyA();
+ let h=`<div class="card"><h2>חקירה (i): התלות של ${E('a')} ב-${E('m₂g')}</h2><p>המערכת: הקרונית, עליה 4 משקולות של ${E('50 g')} ו-10 משקולות של ${E('5 g')}, והמתלה. כל המשקולות שייכות למערכת לאורך כל החקירה. בכל מדידה בוחרים כמה משקולות קטנות <b>להעביר</b> מהקרונית אל המתלה, כך ש-${E('ΣM')} נשארת קבועה.</p></div>
+ <div class="card"><h3>${S(1)}מדידת המסה הכוללת (משימה 6א)</h3><p>מניחים על המשקל את הקרונית, את כל המשקולות ואת המתלה יחד.</p><div class="row"><button class="b" id="wA">⚖ שקילה</button>${scaleBox(A.SMw?rd(SMtrue()):null,'המשקל')}</div>
+ ${A.SMw?(A.SM?`<div class="fb ok">נרשם: ${E('ΣM = '+f(A.SM.r,4)+' ± 0.0001 kg')}. אי הוודאות היא כושר ההפרדה של המשקל.</div>`:`<p>רשמו את תוצאת המדידה בקילוגרמים: הקריאה ± אי הוודאות.</p><div class="unc"><span class="eq">ΣM =</span><input class="num" id="SMv" inputmode="decimal" aria-label="מסה כוללת"><span class="eq">±</span><input class="num" id="SMu" inputmode="decimal" aria-label="אי ודאות"><span class="eq">kg</span><button class="b main" id="SMc">בדיקה</button></div><div id="SMf"></div>`):''}</div>`;
+ h+=`<div class="card ${A.SM?'':'lock'}"><h3>${S(2)}מדידת התאוצה (משימות 5 ו-6ב): מדידה ${Math.min(n+1,10)}</h3>
+ <div class="ctl"><label for="nA">משקולות ${E('5 g')} על המתלה</label><input type="range" id="nA" min="0" max="10" step="1" value="${A.sel}"><output id="nAo">${A.sel}</output></div>
+ <p class="note" id="nAt">על המתלה ${A.sel} משקולות, על הקרונית ${10-A.sel}. בערך ${E('m₂ ≈ '+(10+5*A.sel)+' g')}. לפני השחרור שוקלים את המתלה עם המשקולות, והקריאה נרשמת בטבלה.</p>
+ ${lab('A')}${runRow('goA','▶ שחררו ממנוחה',full||pend>=0||!A.SM)}<div class="row"><button class="b" id="undoA" ${n?'':'disabled'}>↺ מחקו מדידה אחרונה</button><span class="note">${full?'הגעתם ל-10 מדידות.':'אפשר לחזור על ערך או לבחור ערכים חדשים בכל תחום.'}</span></div>`;
+ if(pend>=0){const r=A.rows[pend],l=fitT2(r.pts),P=r.pts.map(p=>[p[0]*p[0],p[1]]);
+  h+=`<div class="fb i"><b>משימה 5: חשבו בעצמכם את התאוצה במדידה הראשונה.</b> הקרונית יצאה ממנוחה, ולכן ${E('x = x₀ + ½·a·t²')}, כאשר ${E('x₀')} הוא המרחק מהחיישן ברגע השחרור. מציירים את ${E('x')} כפונקציה של ${E('t²')}: מתקבל קו ישר ששיפועו ${E('a/2')}.
+  <details class="d"><summary>הדגימות של החיישן</summary><div class="tw"><table class="m"><tr><th>t (s)</th>${r.pts.map(p=>`<td>${f(p[0],1)}</td>`).join('')}</tr><tr><th>x (m)</th>${r.pts.map(p=>`<td>${f(p[1],3)}</td>`).join('')}</tr></table></div></details>
+  ${graph(P,{xl:'t² (s²)',yl:'x (m)',line:true,title:'מקום כתלות בריבוע הזמן'})}<p>משוואת קו המגמה: <span class="f eq">x = ${f(l.k,4)}·t² ${sgn(l.b)}</span></p>
+  <div class="row"><span class="eq">a =</span><input class="num" id="ain" inputmode="decimal" aria-label="תאוצה"><span class="eq">m/s²</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`;}
+ else if(n){const r=A.rows[n-1],l=fitT2(r.pts);h+=`<div class="note">המדידה האחרונה: קו המגמה של ${E('x')} כתלות ב-${E('t²')} הוא ${E('x = '+f(l.k,4)+'·t² '+sgn(l.b))}, ולכן ${E('a = 2·'+f(l.k,4)+' = '+f(r.a,3)+' m/s²')}. מהמדידה השנייה המחשב עושה את החישוב הזה בעצמו.</div>`;}
+ h+=`</div><div class="card"><h3>${S(3)}טבלה מספר 1</h3>${n?tableA():'<p class="note">עוד אין מדידות.</p>'}<div class="note">${E('m₁ = ΣM − m₂')}. כמו במעבדה אמיתית, יש פיזור קטן במדידות.</div></div>`;
+ if(!ok)return h+`<div class="card lock"><h3>${S(4)}עיבוד הממצאים (משימה 7)</h3>נפתח אחרי 5 מדידות לפחות עם 5 ערכים שונים של ${E('m₂')}.</div>`;
+ const P=ptsA(),l=fit(P),SMg=1/l.k,SM=st.A.SM.r,inR=Math.abs(SMg-SM)<=U,rel=Math.abs(SMg-SM)/SM*100;
+ h+=`<div class="card"><h3>${S(4)}דיאגרמת פיזור: ${E('a')} כפונקציה של ${E('m₂g')} (משימה 7א)</h3>${graph(P,{xl:'m₂g (N)',line:A.tl,title:'תאוצה כתלות במשקל התלוי'})}
+ ${mc('b7','משימה 7ב: מה דומה ומה שונה בין הפיזור לבין ההשערה שלכם (קו ישר דרך הראשית)?',['דומה: הנקודות מסודרות בקירוב על קו ישר עולה. שונה: נראה שהקו לא עובר בדיוק בראשית אלא חותך את ציר a מעט מתחת לאפס. כדאי להוסיף מדידות במשקלים הקטנים, קרוב לראשית, וגם בין הנקודות הקיימות','הפיזור זהה לגמרי להשערה, ואין טעם להוסיף נתונים','הנקודות מסודרות על עקומה, ולכן ההשערה שגויה','כדאי להוסיף נתונים רק במשקלים הגדולים, כי שם השגיאה היחסית קטנה'],'תוספת נקודות בתחום שבו מתעורר הספק (ליד הראשית) מראה אם החיתוך השלילי אמיתי. אפשר לחזור לשלב 2 ולהוסיף מדידות (עד 10), והגרף יתעדכן.')}
+ ${st.q.b7===undefined?'':A.tl?'':'<div class="row"><button class="b main" id="tlA">הוסיפו קו מגמה לפי המודל (משימה 7ג)</button></div>'}</div>`;
+ if(!A.tl)return h;
+ h+=`<div class="card"><h3>${S(5)}קו מגמה ומסה כוללת (משימה 7ג)</h3><p>לפי המודל הקשר ליניארי, ולכן מוסיפים קו ישר. משוואת קו המגמה: <span class="f eq">a = ${f(l.k,3)}·m₂g ${sgn(l.b)}</span></p><p>לפי המודל ${E('a = (1/ΣM)·m₂g')}: השיפוע הוא ${E('1/ΣM')}.</p>${nq('sA','חשבו מתוך השיפוע את המסה הכוללת ΣM.','kg')}</div>`;
+ if(!(st.comp.sA&&st.comp.sA.ok))return h;
+ h+=`<div class="card"><h3>${S(6)}השוואה לקריאת המשקל (משימות 7ד ו-7ה)</h3><table class="v"><tr><th></th><th>${E('ΣM (kg)')}</th></tr><tr><td>מהשיפוע</td><td>${E(f(SMg,4))}</td></tr><tr><td>מהמשקל</td><td>${E(f(SM,4)+' ± 0.0001')}</td></tr><tr><td>תחום הקריאה</td><td>${E(f(SM-U,4)+' – '+f(SM+U,4))}</td></tr><tr><td>הפרש יחסי</td><td>${E(f(rel,1)+'%')}</td></tr></table>
+ ${mc('d7','משימה 7ד: מה יכולות להיות הסיבות להבדל?',['לגלגלת יש מסה שצריך לסובב, וגם לחוט, ולכן המסה המואצת גדולה מ-ΣM; חיכוך במסלול ובציר הגלגלת מקטין את התאוצה','אי הוודאות של המשקל, 0.1 g','g אינו בדיוק 9.8 m/s² במעבדה','הקרונית שוחררה עם מהירות התחלתית'],'סטייה של יותר מגרם או שניים גדולה פי עשרות מאי הוודאות של המשקל. מהירות התחלתית לא משנה את שיפוע '+E('x')+' מול '+E('t²')+' בצורה שיטתית. מסת הגלגלת מקטינה את השיפוע, ולכן '+E('ΣM')+' מהגרף יוצאת גדולה מדי; החיכוך מוריד את כל הקו ויוצר חיתוך שלילי.')}
+ ${mc('e7','משימה 7ה: האם התוצאה מהשיפוע עולה בקנה אחד עם קריאת המשקל?',inR?['כן: הערך מהשיפוע נמצא בתוך תחום אי הוודאות של המשקל','לא, כי יש הפרש בין הערכים','לא, כי ההפרש היחסי גדול מ-0%','אי אפשר לדעת בלי לחזור על הניסוי']:['לא במובן המחמיר: הערך מהשיפוע ('+f(SMg,4)+' kg) נמצא מחוץ לתחום שבין '+f(SM-U,4)+' kg ל-'+f(SM+U,4)+' kg. ההפרש קטן ('+f(rel,1)+'%) ושיטתי, בכיוון שמסת הגלגלת והחיכוך מנבאים','כן, כי ההפרש היחסי קטן מ-5%','כן, כי שני הערכים מעוגלים ל-'+f(SM,2)+' kg','לא, ולכן הביטוי a = m₂g/ΣM שגוי לגמרי'],'עולה בקנה אחד פירושו שהערך נמצא בתוך תחום אי הוודאות, ולא "ההפרש קטן מספיק". כדי לשפוט באופן הוגן צריך להעריך גם את אי הוודאות של השיפוע עצמו, למשל בעזרת הקו התלול ביותר והמתון ביותר שעוברים בין הנקודות.')}</div>`;
+ return h;}
+
+/* ===== חקירה (ii) ===== */
+const readyB=()=>distinct(st.B.rows,'k')>=5;
+const ptsB=()=>st.B.rows.map(r=>[r.m1+st.B.W.r,r.a]),ptsBI=()=>st.B.rows.map(r=>[1/(r.m1+st.B.W.r),r.a]);
+const resB=()=>readyB()&&st.B.W?fit(ptsBI()):null;
+function tableB(inv){const m2=st.B.W.r;return `<div class="tw"><table class="m"><tr><th>#</th><th>m₁ (kg)</th><th>m₂ (kg)</th><th>ΣM (kg)</th>${inv?'<th>1/ΣM (1/kg)</th>':''}<th>a (m/s²)</th></tr>`+st.B.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${f(r.m1,4)}</td><td>${f(m2,4)}</td><td>${f(r.m1+m2,4)}</td>${inv?`<td>${f(1/(r.m1+m2),3)}</td>`:''}<td>${f(r.a,3)}</td></tr>`).join('')+'</table></div>';}
+function tabB(){const B=st.B,n=B.rows.length,full=n>=10,ok=readyB();
+ let h=`<div class="card"><h2>חקירה (ii): התלות של ${E('a')} ב-${E('ΣM')}</h2><p>המשקל התלוי נשאר קבוע. בכל מדידה בוחרים כמה משקולות של ${E('50 g')} להניח על הקרונית (המשקולות הקטנות שלא על המתלה הוצאו מהמערכת).</p></div>
+ <div class="card"><h3>${S(1)}המשקל התלוי (משימה 8א)</h3><div class="ctl ${B.Ww?'lock':''}"><label for="nB">משקולות ${E('5 g')} על המתלה</label><input type="range" id="nB" min="0" max="6" step="1" value="${B.n2}"><output id="nBo">${B.n2}</output></div>
+ <p class="note">בערך ${E('m₂ ≈ '+(10+5*B.n2)+' g')}. משקל תלוי קטן נותן תאוצות קטנות, שבהן החיכוך משפיע יותר.</p>
+ <div class="row"><button class="b" id="wB" ${B.Ww?'disabled':''}>⚖ שקילת המתלה</button>${scaleBox(B.Ww?rd(cfgB(0).m2):null,'המשקל')}${B.Ww?'<button class="b" id="chB">החלפת המשקל התלוי (מוחק את המדידות)</button>':''}</div>
+ ${B.Ww?(B.W?`<div class="fb ok">נרשם: ${E('m₂ = '+f(B.W.r,4)+' kg')}, ולכן ${E('m₂g = '+f(B.W.r*g,4)+' ± 0.001 N')} (אי הוודאות: ${E('9.8·0.0001 ≈ 0.001 N')}).</div>`:`<p>רשמו את ${E('m₂g')}: הקריאה (בקילוגרמים) כפול ${E('g')}, ± ${E('g')} כפול אי הוודאות של המשקל.</p><div class="unc"><span class="eq">m₂g =</span><input class="num" id="Wv" inputmode="decimal" aria-label="משקל תלוי"><span class="eq">±</span><input class="num" id="Wu" inputmode="decimal" aria-label="אי ודאות"><span class="eq">N</span><button class="b main" id="Wc">בדיקה</button></div><div id="Wf"></div>`):''}</div>`;
+ h+=`<div class="card ${B.W?'':'lock'}"><h3>${S(2)}מדידת התאוצה (משימה 8ב): מדידה ${Math.min(n+1,10)}</h3>
+ <div class="ctl"><label for="kB">משקולות ${E('50 g')} על הקרונית</label><input type="range" id="kB" min="0" max="8" step="1" value="${B.sel}"><output id="kBo">${B.sel}</output></div>
+ <p class="note">לפני כל שחרור שוקלים את הקרונית עם המשקולות שעליה, והקריאה ${E('m₁')} נרשמת בטבלה.</p>
+ ${lab('B')}${runRow('goB','▶ שחררו ממנוחה',full||!B.W)}<div class="row"><button class="b" id="undoB" ${n?'':'disabled'}>↺ מחקו מדידה אחרונה</button>${n?`<span class="note">באחרונה: ${E('a = '+f(B.rows[n-1].a,3)+' m/s²')} (פעמיים שיפוע ${E('x')} מול ${E('t²')}).</span>`:''}</div></div>
+ <div class="card"><h3>${S(3)}טבלה מספר 2</h3>${n&&B.W?tableB(B.inv):'<p class="note">עוד אין מדידות.</p>'}</div>`;
+ if(!ok||!B.W)return h+`<div class="card lock"><h3>${S(4)}עיבוד הממצאים (משימה 9)</h3>נפתח אחרי 5 מדידות לפחות עם 5 ערכים שונים של ${E('ΣM')}.</div>`;
+ const l=fit(ptsBI()),W=B.W.r*g,Wu=0.001,inR=Math.abs(l.k-W)<=Wu,rel=Math.abs(l.k-W)/W*100;
+ h+=`<div class="card"><h3>${S(4)}דיאגרמת פיזור: ${E('a')} כפונקציה של ${E('ΣM')} (משימה 9א)</h3>${graph(ptsB(),{xl:'ΣM (kg)',title:'תאוצה כתלות במסה הכוללת'})}
+ ${mc('b9','משימה 9ב: האם יש התאמה מלאה לגרף ההשערה (היפרבולה)?',['הצורה דומה, עקומה יורדת, אבל מעקומה אי אפשר לקבוע בוודאות שזה יחס הפוך ולא עקומה יורדת אחרת, וקשה להפיק ממנה מספר. כדאי להוסיף מדידות במסות כוללות קטנות, שם העקומה תלולה, ולעבור לגרף של a כפונקציה של 1/ΣM','כן, הנקודות על קו ישר יורד, וזו התאמה מלאה','לא, הנקודות עולות','כן, ואין צורך בעיבוד נוסף'],'גם '+E('a = c/ΣM²')+' או '+E('a = c − bΣM')+' נותנים עקומה יורדת. החלפת משתנה הופכת את היחס ההפוך לקו ישר שקל לבדוק.')}
+ ${st.q.b9===undefined?'':B.inv?'':'<div class="row"><button class="b main" id="invB">דיאגרמת פיזור של a כפונקציה של 1/ΣM (משימה 9ג)</button></div>'}</div>`;
+ if(!B.inv)return h;
+ h+=`<div class="card"><h3>${S(5)}דיאגרמת פיזור: ${E('a')} כפונקציה של ${E('1/ΣM')} (משימה 9ג)</h3>${graph(ptsBI(),{xl:'1/ΣM (1/kg)',line:true,title:'תאוצה כתלות בהופכי המסה הכוללת'})}
+ <p>משוואת קו המגמה: <span class="f eq">a = ${f(l.k,4)}·(1/ΣM) ${sgn(l.b)}</span></p>
+ ${mc('c9','(1) איך מסבירים את צורת הפיזור?',['לפי המודל a = m₂g·(1/ΣM), ו-m₂g קבוע: קשר ליניארי בין a לבין 1/ΣM, ולכן הנקודות על קו ישר שעובר בקירוב בראשית','הנקודות על קו ישר כי המסה הכוללת קבועה','הנקודות על עקומה, ולכן אין יחס הפוך','הקו עולה, ולכן a ביחס ישר ל-ΣM'],'החלפת המשתנה הפכה את העקומה לקו ישר. זה האישור ש-'+E('a ∝ 1/ΣM')+'.')}
+ ${nq('sB','(2) מה ערכו של m₂g לפי שיפוע קו המגמה?','N')}</div>`;
+ if(!(st.comp.sB&&st.comp.sB.ok))return h;
+ h+=`<div class="card"><h3>${S(6)}השוואה לקריאת המשקל (9ג(3) ו-9ג(4))</h3><table class="v"><tr><th></th><th>${E('m₂g (N)')}</th></tr><tr><td>מהשיפוע</td><td>${E(f(l.k,4))}</td></tr><tr><td>מהמשקל</td><td>${E(f(W,4)+' ± 0.001')}</td></tr><tr><td>תחום</td><td>${E(f(W-Wu,4)+' – '+f(W+Wu,4))}</td></tr><tr><td>הפרש יחסי</td><td>${E(f(rel,1)+'%')}</td></tr></table>
+ ${mc('d9','(3) מה יכולות להיות הסיבות להבדל?',['חיכוך בציר הגלגלת מקטין את הכוח המאיץ בפועל, ומסת הגלגלת והחוט מוסיפה מסה מואצת, שמשפיעה יותר כש-ΣM קטנה: שני אלה מקטינים את השיפוע. החיכוך בין הקרונית למסלול מוריד את כל הנקודות ויוצר חיתוך שלילי','אי הוודאות של המשקל','g גדול מ-9.8 m/s²','החיישן מודד מרחק ולא תאוצה'],'במודל מורחב '+E('a = (m₂g − f₀ − μm₁g)/(ΣM + mₚ)')+', כאשר '+E('f₀')+' חיכוך הגלגלת ו-'+E('mₚ')+' המסה שהגלגלת והחוט מוסיפים. החיכוך במסלול תורם בקירוב '+E('−μg')+' לכל הנקודות, ולכן משפיע בעיקר על נקודת החיתוך.')}
+ ${mc('e9','(4) האם התוצאה מהשיפוע עולה בקנה אחד עם קריאת המשקל?',inR?['כן: הערך מהשיפוע בתוך תחום אי הוודאות','לא, כי יש הפרש','לא, כי השיפוע אינו כוח','אי אפשר להשוות']:['לא במובן המחמיר: '+f(l.k,4)+' N מחוץ לתחום שבין '+f(W-Wu,4)+' N ל-'+f(W+Wu,4)+' N. ההפרש ('+f(rel,1)+'%) גדול בהרבה מאי הוודאות ושיטתי, בכיוון שהחיכוך ומסת הגלגלת מנבאים','כן, כי ההפרש קטן מ-10%','כן, כי יחידת השיפוע היא ניוטון','לא, ולכן החוק השני של ניוטון לא תקף במערכת'],'השוואה בגבולות אי הוודאות: בודקים אם הערך נופל בתחום. הפרש שיטתי לכיוון אחד מצביע על הנחה במודל שלא מתקיימת במלואה.')}</div>`;
+ return h;}
+
+/* ===== בחינת ההנחות (משימה 10) ===== */
+const decTrue=()=>{const p=st.C.push;return p?-fit(p.pts).k:null;};
+const m1C=()=>rd(cfgA(0).m1);
+function tabC(){const C=st.C,SM=st.A.SM?st.A.SM.r:rd(SMtrue()),sr=rd(H().ms),dec=decTrue();
+ let h=`<div class="card"><h2>משימה 10: בחינת ההנחות והקירובים</h2><p>בודקים שתיים מההנחות של משימה 2: שמסת החוט זניחה, ושאפשר להזניח את החיכוך בין הקרונית למסלול.</p></div>
+ <div class="card"><h3>${S(1)}א. האם מסת החוט זניחה?</h3><div class="row"><button class="b" id="wS">⚖ שקילת החוט</button>${scaleBox(C.sw?sr:null,'המשקל')}</div>
+ ${C.sw?nq('str','איזה אחוז מהמסה הכוללת ΣM של חקירה (i) ('+f(SM,4)+' kg) היא מסת החוט?','%')+(st.comp.str&&st.comp.str.ok?mc('s10','האם אפשר להזניח את מסת החוט?',['כן: היא חלק זעיר מהמסה הכוללת, קטן בהרבה מההבדלים שהתקבלו בין השיפועים לקריאות המשקל, ולכן היא לא ההסבר להבדלים','לא: גם מסה קטנה משנה מאוד את התאוצה','לא: החוט מתארך, ולכן מסתו חשובה','אי אפשר לדעת בלי למדוד את אורך החוט'],'מסה של בערך '+E('1 g')+' מתוך כ-'+E('500 g')+' משנה את התאוצה בכ-0.2% בלבד.'):''):''}</div>
+ <div class="card"><h3>${S(2)}ב. האם אפשר להזניח את החיכוך?</h3><p>מנתקים את הקרונית מהגוף התלוי (עליה 4 משקולות של ${E('50 g')} ו-10 של ${E('5 g')}, כמו בתחילת חקירה (i)), דוחפים אותה מעט ומרפים. החיישן מודד את המהירות שלה בזמן שהיא מאטה.</p>
+ <div class="row"><button class="b" id="wC">⚖ שקילת הקרונית</button>${scaleBox(C.m1w?m1C():null,'המשקל')}</div>
+ ${lab('C')}${runRow('goP','👋 דחיפה קלה והרפיה',!C.m1w)}`;
+ if(C.push){const P=C.push.pts,l=fit(P);h+=`<div class="tw"><table class="m"><tr><th>t (s)</th>${P.map(p=>`<td>${f(p[0],1)}</td>`).join('')}</tr><tr><th>v (m/s)</th>${P.map(p=>`<td>${f(p[1],3)}</td>`).join('')}</tr></table></div>
+  ${graph(P,{xl:'t (s)',yl:'v (m/s)',line:true,title:'מהירות כתלות בזמן אחרי הדחיפה'})}<p>משוואת קו המגמה: <span class="f eq">v = ${f(l.k,4)}·t ${sgn(l.b)}</span></p>
+  <p>אחרי ההרפיה הכוח האופקי היחיד על הקרונית הוא החיכוך, ולכן ${E('f = m₁·a')}, כאשר ${E('a')} גודל ההאטה.</p>
+  ${nq('dec','מה גודל ההאטה של הקרונית לפי קו המגמה?','m/s²')}${st.comp.dec&&st.comp.dec.ok?nq('fr','מה גודל כוח החיכוך על הקרונית?','N'):''}`;
+  if(st.comp.fr&&st.comp.fr.ok){const fr=m1C()*dec,ws=readyA()?ptsA().map(p=>p[0]):[rd(H().hang)*g,rd(H().hang+10*H().pc)*g],wmin=Math.min(...ws),wmax=Math.max(...ws);
+   h+=`<table class="v"><tr><th></th><th>הקטן ביותר</th><th>הגדול ביותר</th></tr><tr><td>המשקל התלוי ${E('m₂g')} בחקירה (i)</td><td>${E(f(wmin,3)+' N')}</td><td>${E(f(wmax,3)+' N')}</td></tr><tr><td>כוח החיכוך כאחוז ממנו</td><td>${E(f(fr/wmin*100,0)+'%')}</td><td>${E(f(fr/wmax*100,0)+'%')}</td></tr></table>
+   ${mc('f10','מה המסקנה לגבי החיכוך?',['במשקלים תלויים גדולים החיכוך קטן יחסית והזנחתו סבירה, אבל במשקלים הקטנים הוא חלק ניכר מהכוח המאיץ ואי אפשר להזניח אותו. הוא מסביר את החיתוך השלילי בחקירה (i) ואת התאוצות הנמוכות מהצפוי בחקירה (ii)','החיכוך תמיד זניח, כי ההאטה קטנה מ-g','החיכוך אף פעם לא זניח, ולכן הניסוי לא תקף','אי אפשר להסיק דבר, כי במדידה הזו הקרונית לא הייתה קשורה'],'משווים את כוח החיכוך לכוח המאיץ, או את ההאטה לתאוצות שנמדדו. ההשוואה ל-'+E('g')+' לא רלוונטית.')}`;}}
+ return h+'</div>';}
+
+/* ===== הסקת מסקנות (משימה 11) ===== */
+function findings(){const a=resA(),b=resB(),o={};
+ if(a){o.SMg=1/a.k;o.SM=st.A.SM.r;o.bA=a.b;o.rA=(o.SMg-o.SM)/o.SM*100;}
+ if(b){o.Wg=b.k;o.W=st.B.W.r*g;o.rB=(o.Wg-o.W)/o.W*100;}
+ const d=decTrue();if(d!==null)o.dec=d;return o;}
+function tabK(){const o=findings(),have=o.SMg!==undefined&&o.Wg!==undefined;
+ let h=`<div class="card"><h2>משימה 11: הסקת מסקנות</h2><p>במשימה 2 פיתחתם ${E('a = (1/(m₁ + m₂))·m₂g')}. כאן מסיקים מסקנה על התקפות של הביטוי <b>במערכת שלכם</b>, ומסבירים איך היא נובעת מהממצאים.</p>
+ <table class="v"><tr><th>ממצא</th><th>מה קיבלתם</th></tr>
+ <tr><td>חקירה (i): צורת הגרף</td><td>${o.SMg!==undefined?'קו ישר, חיתוך עם ציר '+E('a')+': '+E(f(o.bA,3)+' m/s²'):'עוד לא'}</td></tr>
+ <tr><td>חקירה (i): ΣM מהשיפוע מול המשקל</td><td>${o.SMg!==undefined?E(f(o.SMg,4)+' kg')+' מול '+E(f(o.SM,4)+' ± 0.0001 kg')+' ('+E((o.rA>=0?'+':'−')+f(Math.abs(o.rA),1)+'%')+')':'עוד לא'}</td></tr>
+ <tr><td>חקירה (ii): ${E('m₂g')} מהשיפוע מול המשקל</td><td>${o.Wg!==undefined?E(f(o.Wg,4)+' N')+' מול '+E(f(o.W,4)+' ± 0.001 N')+' ('+E((o.rB>=0?'+':'−')+f(Math.abs(o.rB),1)+'%')+')':'עוד לא'}</td></tr>
+ <tr><td>משימה 10: מסת החוט</td><td>${st.C.sw?E(gr(rd(H().ms))):'עוד לא'}</td></tr>
+ <tr><td>משימה 10: ההאטה בלי חוט</td><td>${o.dec!==undefined?E(f(o.dec,3)+' m/s²'):'עוד לא'}</td></tr></table></div>`;
+ h+=`<div class="card">${mc('k11','איזו מסקנה נתמכת בממצאים?',['צורת הביטוי מאוששת: a ביחס ישר ל-m₂g כש-ΣM קבועה, וביחס ישר ל-1/ΣM כש-m₂g קבוע. כמותית הביטוי תקף בקירוב: ההבדלים מקריאות המשקל גדולים מאי הוודאות ושיטתיים, ונובעים מהחיכוך ומהגלגלת, שהמודל הזניח','הביטוי מדויק לגמרי, כי הנקודות קרובות לקווים','הביטוי שגוי, כי הקווים לא עוברים בדיוק בראשית','אי אפשר להסיק דבר, כי לכל תלמיד יצאו מספרים אחרים'],'מסקנה טובה מתייחסת גם לצורה (ליניאריות אחרי החלפת משתנה) וגם לכמות (השוואה בגבולות אי הוודאות), ומסבירה את הסטיות בעזרת משימה 10.')}
+ <h3>כתבו את המסקנה שלכם</h3><textarea id="ktx" aria-label="המסקנה">${(st.K.txt||'').replace(/</g,'&lt;')}</textarea><div class="note">הטקסט נשמר אוטומטית ומופיע בדוח.</div>
+ ${have?`<details class="d"><summary>מסקנה לדוגמה, לפי המספרים שלכם</summary><p>${modelConc(o)}</p></details>`:'<p class="note">מסקנה לדוגמה תופיע אחרי שתי החקירות.</p>'}</div>`;
+ return h;}
+function modelConc(o){return `בחקירה (i) התקבל קו ישר של ${E('a')} כפונקציה של ${E('m₂g')}, ובחקירה (ii) קו ישר של ${E('a')} כפונקציה של ${E('1/ΣM')}: התאוצה ביחס ישר לכוח המאיץ וביחס הפוך למסה המואצת, כפי שהביטוי צופה. מבחינה כמותית ${E('ΣM')} מהשיפוע (${E(f(o.SMg,4)+' kg')}) גדולה ב-${E(f(Math.abs(o.rA),1)+'%')} מקריאת המשקל, ו-${E('m₂g')} מהשיפוע (${E(f(o.Wg,4)+' N')}) ${o.rB<0?'קטן':'גדול'} ב-${E(f(Math.abs(o.rB),1)+'%')} מהערך שמהמשקל. ההבדלים גדולים מאי הוודאות של המשקל ולכן שיטתיים. מסת החוט זניחה, אבל החיכוך${o.dec!==undefined?' (האטה של '+E(f(o.dec,3)+' m/s²')+' בלי חוט)':''} אינו זניח במשקלים תלויים קטנים, וגם מסת הגלגלת מקטינה את התאוצה. לכן הביטוי תקף בקירוב, וטוב יותר ככל שהכוח המאיץ גדול לעומת החיכוך.`;}
+
+/* ===== שאלות ===== */
 const QN=[
- ['q1','מה הקשר שמתקבל משני חלקי הניסוי יחד?',['ΣF = m·a','ΣF = m/a','ΣF = a/m','ΣF = m·v'].map(E),'חלק א נותן '+E('a ∝ ΣF')+', חלק ב נותן '+E('a ∝ 1/m')+'. יחד: '+E('a = ΣF/m')+'. כיוון התאוצה הוא תמיד כיוון הכוח השקול.'],
- ['q2','בחלק א, מה היה המשתנה הבלתי תלוי, מה התלוי ומה נשמר קבוע (בקרה)?',['בלתי תלוי: הכוח השקול. תלוי: התאוצה. קבוע: המסה הכוללת','בלתי תלוי: התאוצה. תלוי: הכוח השקול. קבוע: המסה הכוללת','בלתי תלוי: המסה הכוללת. תלוי: התאוצה. קבוע: הכוח השקול','בלתי תלוי: הזמן. תלוי: המסה. קבוע: התאוצה'],'מה שאנחנו משנים הוא הבלתי תלוי, ומה שמודדים בעקבותיו הוא התלוי. בחלק ב המסה הכוללת והכוח מחליפים תפקידים.'],
- ['q3','הכוח השקול על גוף בעל מסה קבועה גדל פי 6. מה קורה לתאוצה?',['גדלה פי 6','קטנה פי 6','גדלה פי 36','לא משתנה'],E('a = ΣF/m')+' ביחס ישר לכוח. באותו אופן, אם הכוח קטן פי 10 גם התאוצה קטנה פי 10.'],
- ['q4','הכוח השקול קבוע ומסת הגוף גדלה פי 9. מה קורה לתאוצה?',['קטנה פי 9','גדלה פי 9','קטנה פי 3','קטנה פי 81'],'יחס הפוך. ולהפך: אם המסה קטנה פי 9, התאוצה גדלה פי 9.'],
- ['q5','מדוע מחברים את מסת העגלה עם המסה התלויה?',['כי הכוח mg מאיץ את שני הגופים יחד, באותה תאוצה','כי החוט מוסיף מסה','כי כוח הכובד פועל רק על העגלה','כדי להקטין את שגיאת המדידה'],'הגופים קשורים בחוט ונעים באותו גודל תאוצה. אילו המשקולת הייתה לבד: '+E('a = mg/m = g')+', נפילה חופשית. מסת העגלה מקטינה את התאוצה.'],
- ['q6','המערכת בלי חיכוך ובתנועה. מה נכון לגבי מתיחות החוט T?',['T קטן מ-mg','T שווה ל-mg','T גדול מ-mg','T = 0'],'על המשקולת: '+E('mg − T = ma')+', ולכן '+E('T = m(g − a) < mg')+'. שימו לב: '+E('mg')+' הוא הכוח השקול על <b>המערכת כולה</b>; על העגלה לבדה הכוח השקול הוא '+E('T')+'.'],
- ['q7','איך חיכוך בין העגלה למסלול ישפיע על התאוצה?',['היא תקטן ב-μMg/(m+M)','היא תקטן ב-μg','היא לא תשתנה, כי החיכוך הוא כוח פנימי','היא תגדל'],'העגלה: '+E('T − μMg = Ma')+'. המשקולת: '+E('mg − T = ma')+'. מחברים: '+E('a = (mg − μMg)/(m+M)')+'.'],
- ['q8','איך ייראה הגרף של a כתלות ב-mg אם יש חיכוך שלא התחשבנו בו (המסה הכוללת קבועה)?',['קו ישר שלא עובר בראשית: חותך את ציר a בערך שלילי','קו ישר דרך הראשית עם אותו שיפוע','היפרבולה','קו אופקי'],'צריך כוח מינימלי כדי להתחיל לזוז. בדקו בלשונית "מה אם יש חיכוך?".'],
- ['q9','האם החוק השני של ניוטון תקף גם כשיש חיכוך?',['כן, החיכוך נכלל בכוח השקול','לא, הוא נכון רק למשטח חלק','כן, אבל רק אם המהירות קבועה','לא, כי הגרף לא עובר בראשית'],'החוק מדבר על הכוח <b>השקול</b>, וזה כולל את כל הכוחות.'],
- ['q10','תלמיד ביצע את חלק א, אבל הוסיף משקולות למסה התלויה בלי להוריד אותן מהעגלה. מה הבעיה?',['גם הכוח וגם המסה הכוללת משתנים, ואי אפשר לבודד את השפעת הכוח','אין בעיה, הכוח גדל כמו שרצינו','התאוצה לא תשתנה','המשקולת תיפול בנפילה חופשית'],'בניסוי מבוקר משנים גורם אחד בכל פעם. לכן מעבירים משקולות מהעגלה אל המתלה.'],
- ['q11','מה מהבאים הוא מקור שגיאה בניסוי אמיתי, ולא קיים בנוסחה '+E('a = mg/(m+M)')+'?',['חיכוך, מסת החוט והגלגלת','המסה של העגלה','תאוצת הכובד','המסה התלויה'],'הנוסחה מניחה חוט וגלגלת חסרי מסה, ואין חיכוך. במעבדה בודקים את ההנחות: שוקלים את החוט ומשחררים את העגלה בלי משקולת.']
+ ['q1','בחקירה (i), למה מעבירים משקולות מהקרונית אל המתלה ולא מוסיפים משקולות חדשות למתלה?',['כך ΣM נשארת קבועה, ומשתנה רק המשקל התלוי m₂g','כך הניסוי מהיר יותר','כדי שהקרונית תהיה קלה יותר','אין הבדל בין שתי הדרכים'],'בניסוי מבוקר משנים גורם אחד. משקולת מבחוץ משנה גם את הכוח וגם את המסה הכוללת.'],
+ ['q2','בחקירה (ii), מהו המשתנה הבלתי תלוי, מהו התלוי ומה נשמר קבוע?',['בלתי תלוי: ΣM. תלוי: a. קבוע: m₂g','בלתי תלוי: a. תלוי: ΣM. קבוע: m₂g','בלתי תלוי: m₂g. תלוי: a. קבוע: ΣM','בלתי תלוי: הזמן. תלוי: המקום. קבוע: a'],'משנים את המסה הכוללת על ידי הוספת משקולות לקרונית בלבד.'],
+ ['q3','הגרף של a כפונקציה של m₂g (ΣM קבועה) חותך את ציר a מעט מתחת לאפס. מה ההסבר הסביר?',['חיכוך: חלק מהמשקל התלוי רק מתגבר על החיכוך, ולכן a = (m₂g − f)/ΣM','מסת החוט','אי הוודאות של המשקל','הקרונית שוחררה עם מהירות התחלתית'],'קו ישר עם אותו שיפוע בערך, אבל מוזז כלפי מטה בערך '+E('f/ΣM')+'.'],
+ ['q4','מה המשמעות של השיפוע בגרף a כפונקציה של m₂g בחקירה (i)?',['1/ΣM','ΣM','m₂','g'],E('a = (1/ΣM)·m₂g')+'. יחידות השיפוע: '+E('(m/s²)/N = 1/kg')+'.'],
+ ['q5','מה המשמעות של השיפוע בגרף a כפונקציה של 1/ΣM בחקירה (ii)?',['m₂g, המשקל התלוי (בניוטון)','ΣM','1/m₂g','g'],E('a = m₂g·(1/ΣM)')+'. יחידות: '+E('(m/s²)·kg = N')+'.'],
+ ['q6','למה בחקירה (ii) משרטטים את a כפונקציה של 1/ΣM ולא מסתפקים בגרף של a כפונקציה של ΣM?',['קו ישר מאפשר לבדוק בוודאות את היחס ההפוך ולהפיק מהשיפוע ערך מספרי','כי a כפונקציה של ΣM הוא קו ישר עולה','כי כך אי הוודאות קטנה','כי אסור לשרטט עקומות בדוח'],'מעקומה יורדת קשה להבחין בין יחס הפוך לבין קשר אחר.'],
+ ['q7','המערכת נעה בלי חיכוך. מה נכון לגבי מתיחות החוט T?',['T < m₂g','T = m₂g','T > m₂g','T = 0'],'על הגוף התלוי: '+E('m₂g − T = m₂a')+', ולכן '+E('T = m₂(g − a) < m₂g')+'.'],
+ ['q8','מתוך שיפוע חקירה (i) יצאה ΣM גדולה מקריאת המשקל. מה ההסבר המתאים ביותר?',['לגלגלת ולחוט יש מסה שגם היא מואצת, ולכן המסה המואצת גדולה מ-ΣM והשיפוע קטן מ-1/ΣM','אי הוודאות של המשקל, 0.1 g','g במעבדה גדול מ-9.8 m/s²','החיישן דוגם כל 0.1 s'],'הסטייה שיטתית, בכיוון אחד, ולכן מקורה בהנחה של המודל ולא בשגיאה אקראית. החיכוך, לעומת זאת, מוריד את כל הקו ויוצר חיתוך שלילי עם ציר '+E('a')+'.'],
+ ['q9','קרונית שמסתה 0.50 kg נדחפה ונותקה מהחוט. היא מאטה ב-0.05 m/s². מהו כוח החיכוך עליה?',['0.025 N','0.10 N','0.49 N','0.0025 N'],E('f = m₁a = 0.50·0.05 = 0.025 N')+'.'],
+ ['q10','מה פירוש "התוצאה מהשיפוע עולה בקנה אחד עם קריאת המשקל"?',['הערך מהשיפוע נמצא בתוך תחום אי הוודאות של המדידה (הקריאה ± אי הוודאות)','ההפרש היחסי קטן מ-5%','שני הערכים זהים בשתי ספרות','השיפוע חיובי'],'הקריטריון הוא תחום אי הוודאות. להפרש של "כמה אחוזים" אין משמעות בלי לדעת את אי הוודאות.'],
+ ['q11','מסת החוט 1.0 g, והמסה הכוללת 500 g. האם מותר להזניח את מסת החוט?',['כן: 0.2% מהמסה, הרבה פחות מההבדלים שנמדדו','לא: כל מסה משנה את התאוצה מאוד','כן, אבל רק בחקירה (ii)','לא, כי החוט עובר על הגלגלת'],E('1/500 = 0.2%')+'.'],
+ ['q12','החיישן נותן את המקום x בזמנים t. למה משרטטים את x כפונקציה של t²?',['כי ממנוחה x = x₀ + ½at², ולכן מתקבל קו ישר ששיפועו a/2','כי שיפוע הגרף הוא a','כי שיפוע הגרף הוא המהירות','כי כך הגרף עובר בראשית תמיד'],'מהשיפוע: '+E('a = 2·שיפוע')+'. החיתוך עם ציר '+E('x')+' הוא '+E('x₀')+', המרחק מהחיישן ברגע השחרור.']
 ];
-const theory=()=>`<div class="card"><h2>מטרות הניסוי</h2><ol><li>למצוא את הקשר בין תאוצת גוף לבין הכוח השקול שפועל עליו.</li><li>למצוא את הקשר בין תאוצת גוף לבין מסתו.</li></ol></div>
-<div class="card"><h2>התיאוריה</h2><p>תאוצת גוף נמצאת ביחס ישר לכוח השקול ובכיוונו, וביחס הפוך למסה: <span class="f eq">a = ΣF / m</span></p>
-<p>במערכת שלנו עגלה (מסה ${E('M')}) קשורה בחוט, דרך גלגלת, למשקולת תלויה (מסה ${E('m')}). מניחים שאין חיכוך ושמסת החוט והגלגלת זניחה:</p>
-<ul><li>על העגלה, בכיוון התנועה: ${E('T = M·a')}</li><li>על המשקולת, בכיוון התנועה: ${E('mg − T = m·a')}</li><li>מחברים את המשוואות: ${E('mg = (m + M)·a')}</li></ul>
-<p><span class="f eq">a = mg / (m + M)</span> &nbsp; הכוח שמאיץ את <b>המערכת כולה</b> הוא ${E('mg')}, והמסה המואצת היא ${E('m + M')}. בניסוי הזה ${E('g = 9.81 m/s²')}.</p></div>
-<div class="card"><h2>מהלך הניסוי</h2><table class="v"><tr><th></th><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td><b>חלק א</b></td><td>הכוח ${E('mg')}</td><td>התאוצה ${E('a')}</td><td>המסה הכוללת ${E('m+M')}</td></tr><tr><td><b>חלק ב</b></td><td>המסה הכוללת ${E('m+M')}</td><td>התאוצה ${E('a')}</td><td>הכוח ${E('mg')}</td></tr></table>
-<p>בכל חלק: משערים, מבצעים 5 מדידות, ממלאים טבלה, מציירים גרף, מחשבים מהשיפוע ומסיקים מסקנה. בסוף מקבלים דוח להדפסה.</p><button class="b main" id="start">מתחילים את חלק א ←</button></div>`;
-const IA=`<p>בודקים איך התאוצה תלויה בכוח, כשהמסה הכוללת קבועה: ${E('m + M = 0.400 kg')}. מתחילים מ-${E('m = 0.001 kg')}, ${E('M = 0.399 kg')}, ובכל מדידה מעבירים ${E('0.001 kg')} מהעגלה אל המשקולת התלויה. (בציור המשקולות מוגדלות.)</p>`;
-const IB=`<p>בודקים איך התאוצה תלויה במסה, כשהכוח קבוע. כדי לקבל כוח של בערך ${E('1 N')} תולים ${E('m = 0.101 kg')} (כי ${E('0.101·9.81 = 0.991 N')}). מתחילים מ-${E('M = 0.200 kg')} ומוסיפים לעגלה ${E('0.200 kg')} בכל מדידה.</p>`;
-const IC=()=>`<p>אותו ניסוי כמו בחלק א, עם חיכוך בין העגלה למסלול. המסה הכוללת ${E('0.500 kg')}, והמשקולת התלויה גדלה מ-${E('0.020 kg')} עד ${E('0.100 kg')}. בחרו מקדם חיכוך ומדדו. שינוי של μ מוחק את המדידות.</p><div class="ctl"><label for="mu">מקדם החיכוך μ</label><input type="range" id="mu" min="0" max="0.06" step="0.005" value="${st.C.mu}"><output id="muo">${st.C.mu.toFixed(3)}</output></div>`;
 
-function relErr(k,exp,th,sym,u){return `<table class="v"><tr><th></th><th>${sym}</th></tr><tr><td>מהגרף</td><td class="eq">${f(exp,3)} ${u}</td></tr><tr><td>${k==='A'?'משקילה':'מחישוב '+E('mg')}</td><td class="eq">${f(th,3)} ${u}</td></tr><tr><td>שגיאה יחסית</td><td class="eq">${f(Math.abs(exp-th)/th*100,1)}%</td></tr></table>`;}
-function res(k){const r=st[k].rows;if(r.filter(x=>x&&!x.pend).length<5)return null;const p=SETS[k].conf.map((c,i)=>[k==='A'?c.m*g:1/(c.m+c.M),r[i].a]);const l=fit(p);return k==='A'?{l,p,v:1/l.k,th:0.4}:{l,p,v:l.k,th:0.101*g};}
-function report(){const a=res('A'),b=res('B');const miss=x=>`<p class="note">עוד לא הושלמו חמש מדידות ב${x}.</p>`;
- return reportHead()+`<div class="card"><h2>הניסוי: החוק השני של ניוטון</h2><p><b>מטרה:</b> למצוא איך תאוצת מערכת תלויה בכוח השקול ובמסה הכוללת. <b>רקע:</b> ${E('a = mg/(m+M)')}, בהנחה שאין חיכוך ושמסת החוט והגלגלת זניחה. <b>מדידה:</b> העגלה יוצאת ממנוחה, מודדים את הזמן ל-${E('0.800 m')} ומחשבים ${E('a = 2d/t²')}.</p></div>
- <div class="card"><h3>חלק א: המסה הכוללת קבועה</h3>${a?table('A')+graph(a.p,{xl:'mg (N)',line:true,title:'חלק א'})+`<p>${E('a = '+f(a.l.k,3)+'·F '+(a.l.b<0?'−':'+')+' '+Math.abs(a.l.b).toFixed(4))}. ${E('m+M = 1/'+f(a.l.k,3)+' = '+f(a.v,3)+' kg')}, לעומת ${E('0.400 kg')}: שגיאה יחסית ${E(f(Math.abs(a.v-a.th)/a.th*100,1)+'%')}.</p>`:miss('חלק א')}</div>
- <div class="card"><h3>חלק ב: הכוח קבוע</h3>${b?table('B')+graph(b.p,{xl:'1/(m+M) (1/kg)',line:true,title:'חלק ב'})+`<p>${E('a = '+f(b.l.k,3)+'·[1/(m+M)] '+(b.l.b<0?'−':'+')+' '+Math.abs(b.l.b).toFixed(3))}. ${E('F = '+f(b.v,3)+' N')}, לעומת ${E('mg = 0.991 N')}: שגיאה יחסית ${E(f(Math.abs(b.v-b.th)/b.th*100,1)+'%')}.</p>`:miss('חלק ב')}</div>
- <div class="card"><h3>מסקנות</h3>${a&&b?`<p>כשהמסה קבועה התאוצה ביחס ישר לכוח השקול, וכשהכוח קבוע התאוצה ביחס הפוך למסה. יחד: ${E('ΣF = m·a')}, החוק השני של ניוטון.</p>`:'<p class="note">המסקנות יופיעו אחרי שני החלקים.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> חיכוך, מסת החוט והגלגלת, דיוק מדידת הזמן והמרחק, שחרור העגלה עם מהירות התחלתית, מסלול לא מאוזן.</p></div>`;}
+/* ===== הדוח ===== */
+function report(){const a=resA(),b=resB(),o=findings(),miss=x=>`<p class="note">עוד לא הושלמו ${x}.</p>`;
+ return reportHead()+`<div class="card"><h2>הניסוי: יישום החוק השני של ניוטון למערכת דו-גופית</h2><p><b>מטרה:</b> לבדוק את הביטוי ${E('a = m₂g/(m₁ + m₂)')} בשתי חקירות. <b>מדידה:</b> חיישן תנועה דוגם את מקום הקרונית כל ${E('0.1 s')}; מהשיפוע של ${E('x')} כתלות ב-${E('t²')} מחשבים ${E('a = 2·שיפוע')}. המסות נשקלו במשקל שכושר ההפרדה שלו ${E('0.1 g')}.</p></div>
+ <div class="card"><h3>חקירה (i): ${E('ΣM')} קבועה</h3>${a?`<p>${E('ΣM = '+f(st.A.SM.r,4)+' ± 0.0001 kg')}</p>`+tableA()+graph(ptsA(),{xl:'m₂g (N)',line:true,title:'חקירה (i)'})+`<p>${E('a = '+f(a.k,3)+'·m₂g '+sgn(a.b))}. ${E('ΣM = 1/'+f(a.k,3)+' = '+f(o.SMg,4)+' kg')}, לעומת ${E(f(o.SM,4)+' ± 0.0001 kg')} במשקל: הפרש יחסי ${E(f(Math.abs(o.rA),1)+'%')}, ${Math.abs(o.SMg-o.SM)<=U?'בתוך':'מחוץ ל'}תחום אי הוודאות.</p>`:miss('חמש מדידות בחקירה (i)')}</div>
+ <div class="card"><h3>חקירה (ii): ${E('m₂g')} קבוע</h3>${b?`<p>${E('m₂g = '+f(o.W,4)+' ± 0.001 N')}</p>`+tableB(true)+graph(ptsBI(),{xl:'1/ΣM (1/kg)',line:true,title:'חקירה (ii)'})+`<p>${E('a = '+f(b.k,4)+'·(1/ΣM) '+sgn(b.b))}. ${E('m₂g = '+f(o.Wg,4)+' N')}, לעומת ${E(f(o.W,4)+' ± 0.001 N')} במשקל: הפרש יחסי ${E(f(Math.abs(o.rB),1)+'%')}, ${Math.abs(o.Wg-o.W)<=0.001?'בתוך':'מחוץ ל'}תחום אי הוודאות.</p>`:miss('חמש מדידות בחקירה (ii)')}</div>
+ <div class="card"><h3>בחינת ההנחות</h3><p>${st.C.sw?'מסת החוט '+E(gr(rd(H().ms)))+'. ':''}${o.dec!==undefined?'האטת הקרונית בלי חוט '+E(f(o.dec,3)+' m/s²')+', ולכן כוח החיכוך '+E('f = '+f(m1C(),4)+'·'+f(o.dec,3)+' ≈ '+f(m1C()*o.dec,3)+' N')+'.':'<span class="note">בדיקת החיכוך עוד לא בוצעה.</span>'}</p></div>
+ <div class="card"><h3>מסקנה</h3>${st.K.txt?`<p>${st.K.txt.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</p>`:a&&b?`<p>${modelConc(o)}</p>`:'<p class="note">המסקנה תופיע אחרי שתי החקירות (או כתבו אותה בלשונית "הסקת מסקנות").</p>'}</div>`;}
 
-function draw(keep,msg){cancelAnimationFrame(raf);const y=scrollY;
- tabsBar(TABS);
- const P=$('page');
- if(tab==='T'){P.innerHTML=theory();$('start').onclick=()=>{tab='A';draw();};}
- else if('ABC'.includes(tab)){const k=tab;setSim(k);P.innerHTML=labHtml(k,k==='A'?IA:k==='B'?IB:IC())+analysis(k)+(k==='C'?'':`<div class="row"><button class="b main" id="nx">${k==='A'?'לחלק ב ←':'לשאלות ←'}</button></div>`);
-  scene();$('go').onclick=release;$('undo').onclick=()=>{st[k].rows.pop();delete st.comp['s'+k];save();draw(true);};$('frc').onchange=e=>{sim.forces=e.target.checked;scene();};
-  if(msg)$('msg').innerHTML=`<div class="fb i">${msg}</div>`;
-  if($('nx'))$('nx').onclick=()=>{tab=k==='A'?'B':'Q';draw();};
-  if($('achk')){const i=st[k].rows.findIndex(r=>r&&r.pend),r=st[k].rows[i],fin=()=>{r.pend=false;save();draw(true);};
-   $('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-r.a)/r.a<=0.03)fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-r.a/2)/r.a<.03?'שכחתם להכפיל ב-2.':Math.abs(v-D/r.t)/v<.03?'זו המהירות הממוצעת d/t. צריך '+E('2d/t²')+'.':'בדקו: כופלים את d ב-2 ומחלקים ב-t בריבוע.'}</div>`;};
+/* ===== ציור העמוד ===== */
+function bindRun(k,id){const b=$(id);if(!b)return;b.onclick=()=>run(k);if($('frc'))$('frc').onchange=()=>still(k);}
+function bindSlider(id,set,after){const r=$(id);if(!r)return;r.oninput=e=>{$(id+'o').textContent=e.target.value;set(+e.target.value);save();if(after)after();};}
+function draw(keep,msg){cancelAnimationFrame(raf);anim=null;const y=scrollY;
+ tabsBar(TABS);const P=$('page');
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=()=>{tab='O';draw();};}
+ else if(tab==='O'){P.innerHTML=obsTab();still('O');bindRun('D','goO');$('nx').onclick=()=>{tab='A';draw();};}
+ else if(tab==='A'){P.innerHTML=tabA();const A=st.A;still('A');const n=A.rows.length;if(n)lastMini(A.rows[n-1].pts,'A');bindRun('A','goA');
+  bindSlider('nA',v=>{A.sel=v;},()=>{$('nAt').innerHTML=`על המתלה ${A.sel} משקולות, על הקרונית ${10-A.sel}. בערך ${E('m₂ ≈ '+(10+5*A.sel)+' g')}. לפני השחרור שוקלים את המתלה עם המשקולות, והקריאה נרשמת בטבלה.`;still('A');});
+  $('wA').onclick=()=>{A.SMw=true;save();draw(true);};
+  if($('SMc')){const chk=()=>{const v=parseFloat($('SMv').value.replace(',','.')),u=parseFloat($('SMu').value.replace(',','.')),r=rd(SMtrue());let t='';
+   if(isNaN(v)||isNaN(u))t='מלאו את שני השדות.';else if(Math.abs(v-r*1000)<0.06)t='זו הקריאה בגרמים. המירו לקילוגרמים (חלקו ב-1000).';else if(Math.abs(v-r)>0.00006)t='הקריאה לא נרשמה נכון. העתיקו את הקריאה מהמשקל, בקילוגרמים.';
+   else if(Math.abs(u-0.1)<1e-6)t='אי הוודאות כתובה בגרמים. בקילוגרמים היא 0.0001.';else if(Math.abs(u-U)>2e-5)t='אי הוודאות היא כושר ההפרדה של המשקל: '+E('0.1 g')+'.';
+   if(t){$('SMf').innerHTML=`<div class="fb no">${t}</div>`;return;}A.SM={r};save();draw(true);};$('SMc').onclick=chk;}
+  $('undoA').onclick=()=>{A.rows.pop();delete st.comp.sA;if(!readyA())A.tl=false;save();draw(true);};
+  if($('tlA'))$('tlA').onclick=()=>{A.tl=true;save();draw(true);};
+  if($('achk')){const r=A.rows.find(x=>x.pend),fin=()=>{r.pend=false;save();draw(true);};
+   $('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.')),k=fitT2(r.pts).k;if(Math.abs(v-r.a)/r.a<=0.03)fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-k)/k<0.03?'זה השיפוע עצמו. השיפוע הוא '+E('a/2')+', ולכן צריך להכפיל ב-2.':Math.abs(v-k/2)/k<0.03?'חילקתם ב-2. השיפוע הוא '+E('a/2')+', ולכן '+E('a = 2·שיפוע')+'.':'השיפוע של '+E('x')+' כתלות ב-'+E('t²')+' הוא '+E('a/2')+'.'}</div>`;};
    $('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};$('ashow').onclick=fin;}
-  if($('mu')){$('mu').oninput=e=>{$('muo').textContent=(+e.target.value).toFixed(3);};$('mu').onchange=e=>{st.C.mu=+e.target.value;st.C.rows=[];save();draw(true);};}
-  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{st.axB=b.dataset.ax;save();draw(true);});
-  const q=k!=='C'&&res(k);if(q){bindNQ('s'+k,q.v,0.02,k==='A'?E('m+M = 1/שיפוע')+'.':'השיפוע עצמו הוא הכוח, ויחידתו '+E('(m/s²)·kg = N')+'.',k==='A'?'השיפוע הוא '+E('1/(m+M)')+', ולכן המסה היא 1 חלקי השיפוע.':'במשוואה '+E('a = F·[1/(m+M)]')+' מה עומד במקום השיפוע?');
-   const show=()=>{$('err'+k).innerHTML=st.comp['s'+k]&&st.comp['s'+k].ok?relErr(k,q.v,q.th,k==='A'?'המסה הכוללת':'הכוח',k==='A'?'kg':'N'):'';};show();$('c_s'+k).addEventListener('click',show);$('n_s'+k).addEventListener('keyup',show);}
+  const q=resA();if(q&&A.tl)bindNQ('sA',1/q.k,0.02,E('ΣM = 1/שיפוע')+'.','השיפוע הוא '+E('1/ΣM')+', ולכן ΣM היא 1 חלקי השיפוע. שימו לב ליחידות: '+E('1/kg')+'.');
  }
+ else if(tab==='B'){P.innerHTML=tabB();const B=st.B;still('B');const n=B.rows.length;if(n)lastMini(B.rows[n-1].pts,'B');bindRun('B','goB');
+  bindSlider('nB',v=>{B.n2=v;},()=>still('B'));bindSlider('kB',v=>{B.sel=v;},()=>still('B'));
+  $('wB').onclick=()=>{B.Ww=true;save();draw(true);};
+  if($('chB'))$('chB').onclick=()=>{B.Ww=false;B.W=null;B.rows=[];B.inv=false;delete st.comp.sB;['b9','c9','d9','e9'].forEach(i=>delete st.q[i]);save();draw(true);};
+  if($('Wc'))$('Wc').onclick=()=>{const v=parseFloat($('Wv').value.replace(',','.')),u=parseFloat($('Wu').value.replace(',','.')),r=rd(cfgB(0).m2),W=r*g;let t='';
+   if(isNaN(v)||isNaN(u))t='מלאו את שני השדות.';else if(Math.abs(v-r)<0.00006)t='זו המסה. משקל הוא מסה כפול '+E('g')+'.';else if(Math.abs(v-W*1000)/(W*1000)<0.005)t='השתמשתם במסה בגרמים. המירו לקילוגרמים.';else if(Math.abs(v-W)/W>0.004)t='חשבו: הקריאה בקילוגרמים כפול '+E('9.8')+'.';
+   else if(u<0.0008||u>0.0011)t='אי הוודאות: '+E('g·0.0001 kg ≈ 0.001 N')+'.';
+   if(t){$('Wf').innerHTML=`<div class="fb no">${t}</div>`;return;}B.W={r};save();draw(true);};
+  $('undoB').onclick=()=>{B.rows.pop();delete st.comp.sB;if(!readyB())B.inv=false;save();draw(true);};
+  if($('invB'))$('invB').onclick=()=>{B.inv=true;save();draw(true);};
+  const q=resB();if(q&&B.inv)bindNQ('sB',q.k,0.02,'השיפוע עצמו הוא '+E('m₂g')+', ויחידתו '+E('(m/s²)·kg = N')+'.','במשוואה '+E('a = m₂g·(1/ΣM)')+' מה עומד במקום השיפוע?');
+ }
+ else if(tab==='C'){P.innerHTML=tabC();const C=st.C;still('P');if(C.push)lastMini(C.push.pts,'P');bindRun('P','goP');
+  $('wS').onclick=()=>{C.sw=true;save();draw(true);};$('wC').onclick=()=>{C.m1w=true;save();draw(true);};
+  const SM=st.A.SM?st.A.SM.r:rd(SMtrue());if($('c_str'))bindNQ('str',rd(H().ms)/SM*100,0.06,'מסת החוט חלקי ΣM, כפול 100%.','חלקו את מסת החוט ב-ΣM (באותן יחידות) והכפילו ב-100.');
+  const d=decTrue();if(d!==null){bindNQ('dec',d,0.04,'השיפוע שלילי; ההאטה היא גודלו.','גודל ההאטה הוא גודל השיפוע של '+E('v')+' כתלות ב-'+E('t')+'.');if($('c_fr'))bindNQ('fr',m1C()*d,0.05,E('f = m₁·a')+'.','כופלים את מסת הקרונית (מהמשקל, בקילוגרמים) בגודל ההאטה.');
+   ['dec','fr'].forEach(id=>{const b=$('c_'+id);if(b)b.addEventListener('click',()=>{if(st.comp[id]&&st.comp[id].ok)draw(true);});});}
+  if($('c_str'))$('c_str').addEventListener('click',()=>{if(st.comp.str&&st.comp.str.ok)draw(true);});
+ }
+ else if(tab==='K'){P.innerHTML=tabK();$('ktx').oninput=e=>{st.K.txt=e.target.value;save();};}
  else if(tab==='Q')questionsTab(QN);
- else{P.innerHTML=report();bindReport(()=>({A:{rows:[]},B:{rows:[]},C:{rows:[],mu:0.02},q:{},comp:{}}));}
+ else{P.innerHTML=report();bindReport(()=>Object.assign(NEW(),{h:st.h}));}
+ if(tab==='A'||tab==='B'){const b=$('c_s'+tab);if(b)b.addEventListener('click',()=>{if(st.comp['s'+tab]&&st.comp['s'+tab].ok)draw(true);});}
+ if(msg&&$('msg'))$('msg').innerHTML=`<div class="fb i">${msg}</div>`;
  bindMC();save();scrollTo(0,keep?y:0);}
 draw();
 </script>

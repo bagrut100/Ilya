@@ -3,109 +3,240 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ניסוי וירטואלי: כא"מ, מתח הדקים והתנגדות פנימית</title>
+<title>ניסוי וירטואלי: מתח הדקים וזרם בסוללה ובמערכת סוללות</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vlab.css">
-<style>.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Heebo;color:#94a3b8}</style>
+<style>.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Heebo;color:#94a3b8}
+.lcd{font-size:24px;min-height:48px}.lcd small{display:inline;font:600 14px Heebo;color:#86efac}
+.met select{font:600 15px Heebo;width:100%;margin-top:6px;padding:5px 8px;border:1px solid #94a3b8;border-radius:10px;background:#fff;direction:ltr}
+.warn{background:#fee2e2;border-radius:10px;padding:6px 12px;margin-top:8px;font-weight:600;color:#991b1b;font-size:14px}.tip{background:#eff6ff;border-radius:10px;padding:6px 12px;margin-top:8px;font-size:14px}
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.sel button.on{background:var(--k);border-color:var(--k);color:#fff}
+ul.st{list-style:none;padding:0;margin:6px 0}ul.st li{margin:3px 0}.leg{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 4px -1px}
+details.more{margin-top:8px}details.more summary{cursor:pointer;font-weight:700;color:var(--k)}</style>
 </head>
 <body>
-<header><h1>ניסוי וירטואלי: כא"מ, מתח הדקים והתנגדות פנימית</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<header><h1>ניסוי וירטואלי: מתח הדקים וזרם בסוללה ובמערכת סוללות</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
 <div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
 <script src="vlab.js"></script>
 <script>
 'use strict';
-/* לכל תלמיד סוללה קצת אחרת. E1 = כא"מ של סוללה אחת, r1 = ההתנגדות הפנימית שלה (הערכים הסודיים). */
-const NEW=()=>({E1:+(1.5+Math.random()*.08).toFixed(3),r1:+(.7+Math.random()*.4).toFixed(2),pos:0,open:false,A:{rows:[],oc:null},B:{rows:[],oc:null},q:{},comp:{}});
-let st=loadState('emf-vlab-v1',NEW());
-const TABS=[['T','מטרה ותיאוריה'],['A','ניסוי א: סוללה אחת'],['B','ניסוי ב: שלוש סוללות'],['P','הספק ונצילות'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
-let tab='T';const NEED=6,RMIN=.5,RMAX=20;
-const cells=k=>k==='B'?3:1,src=k=>({e:cells(k)*st.E1,r:cells(k)*st.r1});
-const Rv=()=>RMIN*(RMAX/RMIN)**st.pos; // הגררה: 0 = נקודה 1 (התנגדות קטנה)
-function meters(k,noise){const s=src(k);if(st.open)return {V:+(s.e+(noise?gauss()*.002:0)).toFixed(2),I:0};const I=s.e/(Rv()+s.r),V=s.e-I*s.r;return {V:+(V*(1+(noise?gauss()*.003:0))).toFixed(2),I:+(I*(1+(noise?gauss()*.003:0))).toFixed(3)};}
-
+/* לכל תלמיד ציוד קצת אחר (ערכים סודיים):
+   E1,r1 = הסוללה הראשונה, E2,r2 = הסוללה השנייה (כמעט זהה), Rmax = ההתנגדות המרבית של הנגד המשתנה,
+   RAm,RA10 = התנגדות מד הזרם בתחומים 200mA ו-10A. used = "מטען שנצרך" מכל סוללה: הכא"מ יורד מעט במהלך הניסוי. */
+const U=(a,b,n)=>+(a+Math.random()*(b-a)).toFixed(n);
+const NEW=()=>{const E1=U(1.53,1.6,3),r1=U(.5,.9,2);return {E1,r1,E2:+(E1+(Math.random()-.5)*.06).toFixed(3),r2:+(r1*U(.85,1.15,2)).toFixed(2),Rmax:U(15,20,1),RAm:U(.7,1.1,2),RA10:U(.15,.3,2),used:[0,0],
+ pos:1,open:false,conn:'a',m1:'OFF',m2:'OFF',cfg:'S',xp:false,C:{a:null,b:null},A:{rows:[],oc0:null,oc1:null},S:{rows:[],oc0:null},P:{rows:[],oc0:null},X:{oc:null,cl:null},q:{},comp:{},x:3};};
+let st=loadState('emf-vlab-v3',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['C','חיבור המכשירים: א או ב'],['A','סוללה אחת'],['B','שתי סוללות: טור ומקביל'],['P','הספק ונצילות'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
+let tab='T',lastTab='',view={cfg:'one',conn:'b'},cur=null;
+const NEED=9,DR=.002,RV=1e7,RW=.05;
+/* ===== הרב-מודדים ===== */
+const MODES=[['OFF','OFF (כבוי)'],['V200m','DCV 200mV'],['V2','DCV 2V'],['V20','DCV 20V'],['VAC','ACV 200V'],['A200m','DCA 200mA'],['A10','DCA 10A'],['OHM','Ω 2kΩ']];
+const isV=m=>m[0]==='V'&&m!=='VAC',isA=m=>m[0]==='A';
+const Rm=m=>m==='OFF'?Infinity:m==='A200m'?st.RAm:m==='A10'?st.RA10:m==='OHM'?1e6:RV;
+const cellE=i=>(i?st.E2:st.E1)-DR*st.used[i];
+function source(cfg){const e1=cellE(0),e2=cellE(1),a=st.r1,b=st.r2;
+ if(cfg==='one')return {e:e1,r:a};if(cfg==='S')return {e:e1+e2,r:a+b};if(cfg==='XS')return {e:e1-e2,r:a+b};
+ return {e:(e1*b+e2*a)/(a+b),r:a*b/(a+b)};}
+const par=(a,b)=>a===Infinity?b:b===Infinity?a:a*b/(a+b);
+const Rext=()=>st.open?Infinity:st.Rmax*st.pos+RW;
+function disp(m,v,i){
+ if(m==='OFF')return {t:'',u:'',val:null,w:'המכשיר כבוי. בחרו מצב בבורר.'};
+ if(m==='VAC')return {t:'0.0',u:'V~',val:null,w:'מצב AC מיועד למתח חילופין. הסוללה נותנת מתח ישר, ולכן בוחרים DC.'};
+ if(m==='OHM')return {t:(Math.random()*1.9).toFixed(3),u:'kΩ',val:null,w:'מצב Ω מודד התנגדות של רכיב מנותק. במעגל עם סוללה הקריאה חסרת משמעות, והמכשיר עלול להיפגע.'};
+ const L={V200m:[.1999,1e3,1,'mV'],V2:[1.999,1,3,'V'],V20:[19.99,1,2,'V'],A200m:[.1999,1e3,1,'mA'],A10:[9.99,1,2,'A']}[m],x=(isV(m)?v:i)*(1+gauss()*.0005);
+ if(Math.abs(x)>L[0])return {t:'OL',u:L[3],val:null,ol:1,w:'הקריאה מחוץ לתחום (OL). עברו לתחום גדול יותר בבורר.'};
+ let t=(x*L[1]).toFixed(L[2]);if(/^-[0.]+$/.test(t))t=t.slice(1);return {t:t.replace('-','−'),u:L[3],val:+(+t/L[1]).toPrecision(6)};}
+function sim(cfg,conn){const s=source(cfg),e=s.e*(1+gauss()*.0003),r=s.r,R=Rext(),r1=Rm(st.m1),r2=Rm(st.m2);let Ib,v1,i1,v2,i2;
+ if(conn==='b'){const rb=r2+R,rl=par(r1,rb);Ib=rl===Infinity?0:e/(r+rl);const vt=e-Ib*r;i2=rb===Infinity?0:vt/rb;i1=r1===Infinity?0:vt/r1;v1=vt;v2=rb===Infinity?(r2===Infinity?vt:0):i2*r2;}
+ else{const rp=par(r1,R),tot=r+r2+rp;Ib=tot===Infinity?0:e/tot;i2=Ib;v2=r2===Infinity?e:Ib*r2;v1=rp===Infinity?(r2===Infinity?0:e):Ib*rp;i1=r1===Infinity?0:v1/r1;}
+ return {Ib,vt:e-Ib*r,d1:disp(st.m1,v1,i1),d2:disp(st.m2,v2,i2)};}
+function bad(){if(!isV(st.m1)||!isA(st.m2))return 'כוונו קודם את הבוררים: רב-מודד 1 (במקום V) למתח ישר, DCV, ורב-מודד 2 (במקום A) לזרם ישר, DCA.';if(cur.d1.ol||cur.d2.ol)return 'אחת הקריאות מחוץ לתחום (OL). שנו את התחום בבורר.';return '';}
+function update(){cur=sim(view.cfg,view.conn);[cur.d1,cur.d2].forEach((d,j)=>{const el=$('d'+(j+1));if(el)el.innerHTML=d.t?`${d.t} <small>${d.u}</small>`:'<span style="opacity:.3">– – –</span>';});
+ const w=[],tp=[];if(cur.d1.w)w.push('רב-מודד 1: '+cur.d1.w);if(cur.d2.w)w.push('רב-מודד 2: '+cur.d2.w);
+ if(isA(st.m1))w.push('רב-מודד 1 מחובר במקביל להדקי הסוללה, ובמצב זרם התנגדותו קטנה מאוד: זה כמעט קצר! הסוללה מתרוקנת והנתיך עלול להישרף.');
+ if(isV(st.m2)||st.m2==='VAC')w.push('רב-מודד 2 מחובר בטור, ובמצב מתח התנגדותו עצומה: כמעט לא זורם זרם במעגל. למדידת זרם בוחרים DCA.');
+ if(st.m1==='V20'&&cur.d1.val!==null&&Math.abs(cur.d1.val)<1.9)tp.push('המתח קטן מ-2 V: בתחום DCV 2V מקבלים ספרה נוספת אחרי הנקודה.');
+ if(st.m2==='A10'&&cur.d2.val!==null&&!st.open&&Math.abs(cur.d2.val)<.18)tp.push('הזרם קטן מ-200 mA: בתחום DCA 200mA הקריאה מדויקת יותר.');
+ if(!st.open&&st.pos<.03)w.push('הגררה כמעט ב-C: ההתנגדות החיצונית כמעט אפס, זה קרוב לקצר. אל תשאירו כך זמן רב.');
+ if($('warn'))$('warn').innerHTML=w.map(t=>`<div class="warn">${t}</div>`).join('')+tp.map(t=>`<div class="tip">${t}</div>`).join('');
+ circuit(view.cfg,view.conn,cur.Ib);}
+const msg=t=>{$('msg').innerHTML=`<div class="fb no">${t}</div>`;};
 /* ===== המעגל ===== */
-function circuit(k){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),n=cells(k);c.clearRect(0,0,640,380);c.direction='ltr';c.textAlign='center';c.lineWidth=2.5;c.strokeStyle='#334155';
- const line=(...p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke();};
- const bx=320,w=n*34,yT=130,yB=310,xL=110,sl=300+st.pos*210;
- line([bx-w/2,yT],[xL,yT],[xL,195]);line([xL,245],[xL,yB],[290,yB]);line([bx+w/2,yT],[560,yT],[560,250]);
- for(let i=0;i<n;i++){const x=bx-w/2+i*34+12;c.lineWidth=5;line([x,yT-10],[x,yT+10]);c.lineWidth=2.5;line([x+10,yT-20],[x+10,yT+20]);if(i<n-1)line([x+10,yT],[x+34,yT]);}
- line([bx-w/2,yT],[bx-w/2+12,yT]);line([bx+w/2-12,yT],[bx+w/2,yT]);
- line([bx-w/2-22,yT],[bx-w/2-22,52],[bx-24,52]);line([bx+24,52],[bx+w/2+22,52],[bx+w/2+22,yT]);[-1,1].forEach(z=>{c.fillStyle='#334155';c.beginPath();c.arc(bx+z*(w/2+22),yT,4,0,7);c.fill();});
- [[bx,52,'V','#7c3aed'],[xL,220,'A','#b45309']].forEach(([x,y,t,col])=>{c.fillStyle='#fff';c.strokeStyle=col;c.beginPath();c.arc(x,y,24,0,7);c.fill();c.stroke();c.fillStyle=col;c.font='800 20px Heebo';c.fillText(t,x,y+7);});
- // נגד משתנה: החלק הפעיל בצהוב
- c.strokeStyle='#334155';c.fillStyle='#fff';c.fillRect(290,yB-12,230,24);if(!st.open){c.fillStyle='#fde68a';c.fillRect(290,yB-12,sl-290,24);}c.strokeRect(290,yB-12,230,24);
- const yA=st.open?yB-42:yB-13;line([560,250],[sl,250],[sl,yA]);c.fillStyle='#334155';c.beginPath();c.moveTo(sl,yA);c.lineTo(sl-7,yA-12);c.lineTo(sl+7,yA-12);c.fill();
- c.font='600 14px Heebo';c.fillText('1',300,yB+30);c.fillText('ε = '+(n===3?'3 × 1.5 V':'1.5 V')+' (nominal)',bx,yT+44);c.fillText('R',405,yB+32);
- if(!st.open){c.fillStyle='#b45309';c.font='700 15px Heebo';c.fillText('I →',420,yT-10);}else{c.fillStyle='#b91c1c';c.font='700 15px Heebo';c.fillText('מעגל פתוח',430,yB-52);}
- const m=meters(k);$('mv').textContent=m.V.toFixed(2)+' V';$('mi').textContent=m.I.toFixed(3)+' A';}
-
-function table(k,inv){const o=st[k],r=o.rows,n=Math.max(NEED,r.length),row=(t,g)=>`<tr><th>${t}</th>${Array.from({length:n},(_,i)=>`<td>${r[i]?g(r[i],i):''}</td>`).join('')}<td>${o.oc?g(o.oc,-1):''}</td></tr>`;
- return `<div class="tw"><table class="m"><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>מעגל פתוח</th></tr>`+row('I (A)',q=>f(q.I,3))+row('V (V)',q=>f(q.V,2))+row('R (Ω)',(q,i)=>i<0?'∞':q.pend?'?':f(q.V/q.I,2))+(inv?row('1/I (1/A)',(q,i)=>i<0?'':f(1/q.I,2)):'')+'</table></div>';}
-function ok(k){const o=st[k];return o.rows.length>=NEED&&o.oc&&!o.rows.some(r=>r.pend)&&span(k)>=4;}
+function circuit(cfg,conn,Ib){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),K='#334155';c.clearRect(0,0,640,380);c.direction='ltr';c.textAlign='center';c.lineCap='round';c.lineWidth=2.5;c.strokeStyle=K;
+ const line=(...p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke();},dot=(x,y)=>{c.fillStyle=K;c.beginPath();c.arc(x,y,4,0,7);c.fill();};
+ const yT=125,yB=310,xL=100,xR=560,bx=330,xC=290,xD=520,xP=xC+st.pos*(xD-xC);
+ const cell=(x,y,rev,col)=>{const xn=rev?x+10:x,xp=rev?x:x+10;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=5;line([xn,y-9],[xn,y+9]);c.lineWidth=2.5;line([xp,y-20],[xp,y+20]);c.font='700 14px Heebo';c.fillText('+',xp+(rev?-9:9),y-12);c.fillText('−',xn+(rev?9:-9),y-12);c.strokeStyle=K;};
+ let nL,nR;
+ if(cfg==='one'){nL=bx-30;nR=bx+30;line([nL,yT],[bx-5,yT]);line([bx+5,yT],[nR,yT]);cell(bx-5,yT,false,K);}
+ else if(cfg==='P'){nL=bx-50;nR=bx+50;line([nL,yT-30],[nL,yT+30]);line([nR,yT-30],[nR,yT+30]);[-30,30].forEach(d=>{line([nL,yT+d],[bx-5,yT+d]);line([bx+5,yT+d],[nR,yT+d]);cell(bx-5,yT+d,false,K);});}
+ else{nL=bx-55;nR=bx+55;line([nL,yT],[bx-35,yT]);line([bx-25,yT],[bx+25,yT]);line([bx+35,yT],[nR,yT]);cell(bx-35,yT,false,K);cell(bx+25,yT,cfg==='XS','#dc2626');}
+ c.fillStyle=K;c.font='600 14px Heebo';c.fillText({one:'סוללה אחת: ε, r',S:'מעגל I: שתי סוללות בטור',P:'מעגל II: שתי סוללות במקביל',XS:'סוללה אחת הפוכה (בטור)'}[cfg],bx,yT+72);
+ line([nL,yT],[xL,yT],[xL,191]);line([xL,239],[xL,yB],[xC,yB]);
+ c.fillStyle='#fff';c.fillRect(xC,yB-12,xD-xC,24);if(!st.open){c.fillStyle='#fde68a';c.fillRect(xC,yB-12,xP-xC,24);}c.strokeRect(xC,yB-12,xD-xC,24);
+ const yA=st.open?yB-45:yB-13;line([nR,yT],[xR,yT],[xR,255],[xP,255],[xP,yA]);c.fillStyle=K;c.beginPath();c.moveTo(xP,yA);c.lineTo(xP-7,yA-12);c.lineTo(xP+7,yA-12);c.fill();
+ c.font='700 15px Heebo';c.fillText('C',xC,yB+32);c.fillText('D',xD,yB+32);c.fillText('P',xP+16,yA-14);c.font='600 13px Heebo';c.fillText('נגד משתנה',(xC+xD)/2,yB+52);
+ line([bx+24,42],[nR+22,42],[nR+22,yT]);dot(nR+22,yT);
+ if(conn==='b'){line([bx-24,42],[nL-22,42],[nL-22,yT]);dot(nL-22,yT);}else{line([bx-24,42],[44,42],[44,282],[xL,282]);dot(xL,282);}
+ [[bx,42,'V','#7c3aed'],[xL,215,'A','#b45309']].forEach(([x,y,t,col])=>{c.fillStyle='#fff';c.strokeStyle=col;c.beginPath();c.arc(x,y,24,0,7);c.fill();c.stroke();c.fillStyle=col;c.font='800 20px Heebo';c.fillText(t,x,y+7);});
+ c.strokeStyle=K;c.font='700 15px Heebo';
+ if(st.open){c.fillStyle='#b91c1c';c.fillText('הגררה מנותקת',xP>420?xP-80:xP+70,yB-58);}else if(Ib>.001){c.fillStyle='#b45309';c.fillText('I →',(nR+xR)/2+10,yT-10);}
+ if(view.cfg==='one'||tab==='C'){c.fillStyle='#0f766e';c.font='700 15px Heebo';c.textAlign='left';c.fillText(conn==='a'?'אפשרות חיבור א':'אפשרות חיבור ב',12,370);c.textAlign='center';}}
+/* ===== שולחן העבודה (משותף לכל הלשוניות) ===== */
+const sel=(id,v)=>`<select id="${id}" aria-label="בורר הרב-מודד">${MODES.map(m=>`<option value="${m[0]}" ${m[0]===v?'selected':''}>${m[1]}</option>`).join('')}</select>`;
+const bench=(extra,lock)=>`<div class="grid"><canvas id="cv" width="640" height="380"></canvas><div>
+ <div class="met"><div><small>רב-מודד 1 (במקום V)</small><div class="clock lcd" id="d1"></div>${sel('m1',st.m1)}</div><div><small>רב-מודד 2 (במקום A)</small><div class="clock lcd" id="d2"></div>${sel('m2',st.m2)}</div></div>
+ <div id="warn"></div>${extra||''}
+ <div class="row"><label for="pos"><b>הגררה P</b></label><span dir="ltr" style="display:flex;flex:1;gap:6px;align-items:center"><span class="eq">C</span><input type="range" id="pos" min="0.02" max="1" step="0.005" value="${st.pos}" style="flex:1" ${st.open||lock?'disabled':''}><span class="eq">D</span></span></div>
+ <div class="note">ליד ${E('D')} ההתנגדות מרבית והזרם קטן. לא מגיעים עד ${E('C')}: זה כמעט קצר.${lock?' <b>הגררה נעולה</b> עד שתסיימו את ההשוואה.':''}</div>
+ <div class="row"><button class="b main" id="rec">✎ רשמו קריאה</button><button class="b" id="opn">${st.open?'חברו את הגררה':'נתקו את הגררה'}</button><button class="b" id="undo">↺ מחקו אחרונה</button></div><div id="msg"></div></div></div>`;
+function bindBench(rec,undo){$('m1').onchange=e=>{st.m1=e.target.value;update();save();};$('m2').onchange=e=>{st.m2=e.target.value;update();save();};
+ $('pos').oninput=e=>{st.pos=+e.target.value;update();};$('pos').onchange=save;$('opn').onclick=()=>{st.open=!st.open;draw(true);};
+ $('rec').onclick=rec;$('undo').onclick=()=>{undo();draw(true);};update();}
+function drain(cfg,I){I=Math.abs(I);if(cfg==='one')st.used[0]+=I;else if(cfg==='P'){st.used[0]+=Math.abs((cellE(0)-cur.vt)/st.r1);st.used[1]+=Math.abs((cellE(1)-cur.vt)/st.r2);}else{st.used[0]+=I;st.used[1]+=I;}}
+const reading=()=>({I:cur.d2.val,V:cur.d1.val,rg:st.m2,rv:st.m1});
+const fI=q=>q.I===0?'0':q.rg==='A200m'?f(q.I,4):f(q.I,2),fV=q=>q.rv==='V200m'?f(q.V,4):q.rv==='V20'?f(q.V,2):f(q.V,3),rgT=q=>q.rg==='A200m'?'200mA':'10A';
+/* ===== מדידות: סוללה אחת ומערכות ===== */
 const span=k=>{const i=st[k].rows.map(r=>r.I);return i.length?Math.max(...i)/Math.min(...i):0;};
-const VI=k=>st[k].rows.map(r=>[r.I,r.V]).concat([[0,st[k].oc.V]]),RI=k=>st[k].rows.map(r=>[1/r.I,r.V/r.I]);
-function res(k){if(!ok(k))return null;const a=fit(VI(k)),b=fit(RI(k));return {a,b,e1:a.b,r1:-a.k,e2:b.k,r2:-b.b};}
-function lab(k){const o=st[k],n=o.rows.length,p=o.rows.findIndex(r=>r.pend),B=k==='B',r=res(k),ra=B&&res('A');
- return `<div class="card"><h2>${B?'ניסוי ב: שלוש סוללות בטור':'ניסוי א: סוללה אחת'}</h2><p>את הזרם משנים בעזרת הגררה של הנגד המשתנה. מתחילים בנקודה 1 (התנגדות קטנה), ובכל מדידה מגדילים את ההתנגדות. צריך לפחות ${NEED} מדידות <b>בתחום רחב ככל האפשר</b>, ומדידה אחת כשהגררה מנותקת.</p></div>
- <div class="card"><h3><span class="step">1</span>השערה</h3>${B?mc('hB','מחליפים את הסוללה בשלוש סוללות זהות בטור. איך ישתנה הגרף של V כתלות ב-I?',['נקודת החיתוך עם ציר V תגדל פי 3, והשיפוע יהיה תלול פי 3','נקודת החיתוך תגדל פי 3, והשיפוע לא ישתנה','הגרף לא ישתנה','רק השיפוע יגדל פי 3'],'בטור מתחברים גם הכא"מים וגם ההתנגדויות הפנימיות. נבדוק.'):mc('hA','מגדילים את ההתנגדות R. מה יקרה לזרם ולמתח ההדקים?',['הזרם יקטן ומתח ההדקים יגדל','הזרם יקטן ומתח ההדקים יקטן','הזרם יקטן ומתח ההדקים לא ישתנה','שניהם יגדלו'],E('V = ε − Ir')+': כשהזרם קטן, המפל בתוך הסוללה קטן. נבדוק.')}</div>
- <div class="card"><h3><span class="step">2</span>מדידה</h3><div class="grid"><canvas id="cv" width="640" height="380"></canvas><div>
- <div class="met"><div class="clock" style="font-size:22px"><small>מד מתח</small><span id="mv"></span></div><div class="clock" style="font-size:22px"><small>מד זרם</small><span id="mi"></span></div></div>
- <div class="row"><label for="pos"><b>הגררה</b></label><input type="range" id="pos" min="0" max="1" step="0.01" value="${st.pos}" style="flex:1" ${st.open?'disabled':''}></div><div class="note">שמאלה בציור: נקודה 1. ימינה: התנגדות גדולה יותר.</div>
- <div class="row"><button class="b main" id="rec" ${p>=0||(!st.open&&n>=10)?'disabled':''}>✎ רשמו מדידה</button><button class="b" id="opn">${st.open?'חברו את הגררה':'נתקו את הגררה'}</button><button class="b" id="undo" ${n||o.oc?'':'disabled'}>↺ מחקו אחרונה</button></div><div id="msg"></div></div></div>
- ${p>=0?`<div class="fb i"><b>חשבו לבד את ההתנגדות הראשונה.</b> מד המתח מראה ${E('V = '+f(o.rows[p].V,2)+' V')}, מד הזרם ${E('I = '+f(o.rows[p].I,3)+' A')}. מד המתח מחובר גם להדקי הסוללה וגם (דרך התיילים) לנגד המשתנה.<div class="row"><span class="eq">R =</span><input class="num" id="ain" inputmode="decimal" aria-label="התנגדות"><span class="eq">Ω</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}</div>
- <div class="card"><h3><span class="step">3</span>טבלת התוצאות</h3>${table(k)}<div class="note">${n>=NEED&&span(k)<4?'<b>התחום צר מדי.</b> מדדו גם בהתנגדויות גדולות וקטנות מאוד: הזרם הגדול צריך להיות לפחות פי 4 מהקטן.':n>=NEED&&!o.oc?'<b>חסרה המדידה במעגל פתוח.</b> נתקו את הגררה ורשמו.':'מניחים שמד הזרם והתיילים אידיאליים, ולכן '+E('R = V/I')+'.'}</div></div>
- ${!r?`<div class="card lock"><h3><span class="step">4</span>גרפים</h3>נפתח אחרי ${NEED} מדידות בתחום רחב ומדידה במעגל פתוח.</div>`:`
- <div class="card"><h3><span class="step">4</span>גרף 1: ${E('V')} כתלות ב-${E('I')}</h3>${graph(VI(k),{xl:'I (A)',yl:'V (V)',line:true,title:'מתח הדקים כתלות בזרם',more:ra?[{p:VI('A'),c:'#16a34a'}]:[]})}${ra?'<div class="note">ירוק: סוללה אחת (ניסוי א). כחול ואדום: שלוש סוללות.</div>':''}
-  <p>משוואת קו המגמה: <span class="f eq">V = ${f(r.e1,3)} − ${f(r.r1,3)}·I</span></p>
-  ${nq('e'+k,'מה הכא"מ לפי הגרף?','V')}${nq('r'+k,'מה ההתנגדות הפנימית לפי הגרף?','Ω')}</div>
- <div class="card"><h3><span class="step">5</span>גרף 2: ${E('R')} כתלות ב-${E('1/I')}</h3>${table(k,true)}${graph(RI(k),{xl:'1/I (1/A)',yl:'R (Ω)',line:true,title:'התנגדות כתלות בהופכי הזרם',more:ra?[{p:RI('A'),c:'#16a34a'}]:[]})}
-  <p>מ-${E('ε = I(R + r)')} מקבלים <span class="f eq">R = ε·(1/I) − r</span>. עכשיו השיפוע הוא הכא"מ, ונקודת החיתוך עם ציר ${E('R')} היא ${E('−r')}.</p><p>משוואת קו המגמה: <span class="f eq">R = ${f(r.e2,3)}·(1/I) ${r.b.b<0?'−':'+'} ${f(Math.abs(r.b.b),3)}</span></p>
-  <table class="v"><tr><th></th><th>מגרף 1</th><th>מגרף 2</th><th>הפרש</th></tr><tr><td>${E('ε (V)')}</td><td>${E(f(r.e1,2))}</td><td>${E(f(r.e2,2))}</td><td>${E(f(Math.abs(r.e1-r.e2)/((r.e1+r.e2)/2)*100,1)+'%')}</td></tr><tr><td>${E('r (Ω)')}</td><td>${E(f(r.r1,2))}</td><td>${E(f(r.r2,2))}</td><td>${E(f(Math.abs(r.r1-r.r2)/((r.r1+r.r2)/2)*100,1)+'%')}</td></tr></table>
-  <p>המדידה הישירה במעגל פתוח: ${E('ε = '+f(o.oc.V,2)+' V')}.</p></div>
- <div class="card"><h3><span class="step">6</span>מסקנה</h3>${B?(ra?`<table class="v"><tr><th></th><th>סוללה אחת</th><th>שלוש בטור</th><th>יחס</th></tr><tr><td>${E('ε (V)')}</td><td>${E(f(ra.e1,2))}</td><td>${E(f(r.e1,2))}</td><td>${E(f(r.e1/ra.e1,2))}</td></tr><tr><td>${E('r (Ω)')}</td><td>${E(f(ra.r1,2))}</td><td>${E(f(r.r1,2))}</td><td>${E(f(r.r1/ra.r1,2))}</td></tr></table>`:'<p class="note">השלימו גם את ניסוי א כדי להשוות.</p>')+mc('cB','מה קורה בחיבור של שלוש סוללות זהות בטור?',['הכא"מ וההתנגדות הפנימית גדלים פי 3, וזרם הקצר לא משתנה','רק הכא"מ גדל פי 3, ולכן זרם הקצר גדל פי 3','הכא"מ גדל פי 3 וההתנגדות הפנימית קטנה פי 3','הכא"מ לא משתנה וההתנגדות גדלה פי 3'],'זרם הקצר '+E('3ε/3r = ε/r')+'. לכן שני הקווים חותכים את ציר הזרם באותה נקודה.'):mc('cA','מה המסקנה מניסוי א?',['מתח ההדקים יורד באופן ליניארי כשהזרם גדל: V = ε − Ir','מתח ההדקים קבוע ושווה לכא"מ','מתח ההדקים נמצא ביחס ישר לזרם','מתח ההדקים נמצא ביחס הפוך לזרם'],'קו ישר יורד: החיתוך '+E('ε')+', השיפוע '+E('−r')+'.')}</div>`}
- <button class="b main" id="nx">${B?'להספק ונצילות ←':'לניסוי ב ←'}</button>`;}
-function powerGraph(r){const e=r.e1,ri=r.r1,x=st.x===undefined?3:st.x,P=e*e*x/(x+ri)**2,pm=e*e/(4*ri),pts=st.A.rows.map(q=>[q.V/q.I,q.V*q.I]).sort((a,b)=>a[0]-b[0]).filter(q=>q[0]<=8);
+const ok=k=>{const o=st[k];return o.rows.length>=NEED&&!!o.oc0&&span(k)>=4;};
+const VI=k=>st[k].rows.map(r=>[r.I,r.V]).concat([[0,st[k].oc0.V]]);
+function res(k){if(!ok(k))return null;const a=fit(VI(k));return {e:a.b,r:-a.k};}
+function table(k){const o=st[k],r=o.rows,n=Math.max(NEED,r.length),cols=[{q:o.oc0,h:'פתוח'}].concat(Array.from({length:n},(_,i)=>({q:r[i],h:String(i+1)})));if(k==='A')cols.push({q:o.oc1,h:'פתוח (סוף)'});
+ const row=(t,g)=>`<tr><th>${t}</th>${cols.map(c=>`<td>${c.q?g(c.q):''}</td>`).join('')}</tr>`;
+ return `<div class="tw"><table class="m"><tr><th></th>${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr>${row('I (A)',fI)}${row('V (V)',fV)}${row('תחום מד הזרם',rgT)}</table></div>`;}
+function recSys(k){const o=st[k],b=bad();if(b)return msg(b);const rd=reading();
+ if(st.open){if(!o.oc0)o.oc0=rd;else if(k==='A'&&o.rows.length>=NEED&&!o.oc1)o.oc1=rd;else return msg(k==='A'&&!o.oc1?'את המדידה החוזרת במעגל פתוח (סעיף 7ה) עושים רק בסוף, אחרי כל המדידות.':'המדידה במעגל פתוח כבר רשומה.');}
+ else{if(!o.oc0)return msg('מתחילים במדידה במעגל פתוח (סעיף 7א): נתקו את הגררה ורשמו.');if(o.oc1)return msg('המדידה החוזרת בסוף כבר נרשמה. כדי להוסיף מדידה, מחקו אותה.');
+  if(!o.rows.length&&st.pos<.9)return msg('את המדידה הראשונה עושים כשהגררה קרובה ככל האפשר ל-D (סעיף 7ב).');if(!(rd.I>0))return msg('אין זרם במעגל.');
+  if(o.rows.some(q=>Math.abs(q.I-rd.I)/rd.I<.05))return msg('כבר מדדתם כמעט באותו זרם. הזיזו את הגררה.');if(o.rows.length>=14)return msg('מספיק מדידות.');o.rows.push(rd);drain(view.cfg,rd.I);}
+ draw(true);}
+function undoSys(k){const o=st[k];if(o.oc1)o.oc1=null;else if(o.rows.length)o.rows.pop();else o.oc0=null;['e','r'].forEach(z=>delete st.comp[z+k]);}
+const stat=(d,t)=>`<li>${d?'✅':'⬜'} ${t}</li>`;
+/* ===== לשונית: חיבור המכשירים ===== */
+function recC(){const b=bad();if(b)return msg(b);if(st.open)return msg('בהשוואה הגררה מחוברת: צריך זרם במעגל.');const rd=reading();rd.pos=st.pos;
+ if(st.conn==='a'){st.C.a=rd;st.C.b=null;}
+ else{if(!st.C.a)return msg('קודם רושמים את הקריאות באפשרות א (סעיף 6א).');if(st.m2!==st.C.a.rg)return msg('שיניתם את תחום מד הזרם מאז הקריאה באפשרות א. בכל תחום יש למד הזרם התנגדות אחרת, ולכן החזירו את התחום.');st.C.b=rd;}
+ drain('one',rd.I);draw(true);}
+function pageC(){const a=st.C.a,b=st.C.b,lock=!!a&&!b;let dv=0,ra=0;if(a&&b){dv=b.V-a.V;ra=dv/a.I;}
+ return `<div class="card"><h2>חיבור מכשירי המדידה: אפשרות א או אפשרות ב (משימות 4 עד 6)</h2><p>הוולטמטר צריך למדוד את <b>מתח ההדקים</b> של הסוללה, והאמפרמטר את <b>הזרם בסוללה</b>. בתדריך מוצגות שתי אפשרויות לחבר את שניהם יחד:</p>
+ <ul><li><b>אפשרות א:</b> האמפרמטר מחובר בטור מיד אחרי ההדק השלילי של הסוללה, והוולטמטר מחובר על הסוללה ועל האמפרמטר יחד (כלומר במקביל לנגד המשתנה).</li><li><b>אפשרות ב:</b> הוולטמטר מחובר ישירות להדקי הסוללה בלבד, והאמפרמטר בענף החיצוני, בטור עם הנגד המשתנה.</li></ul>
+ <p>מכשירי מדידה אמיתיים אינם אידיאליים: לוולטמטר התנגדות גדולה מאוד (כ-${E('10 MΩ')}), ולאמפרמטר התנגדות קטנה, אבל לא אפס. כאן תגלו מה זה עושה.</p></div>
+ <div class="card"><h3><span class="step">1</span>לפני שמודדים</h3>${mc('c4','באפשרות א, מה מודד הוולטמטר?',['את מתח ההדקים פחות המתח על האמפרמטר, V − I·R_A','בדיוק את מתח ההדקים','את הכא"מ של הסוללה','רק את המתח על האמפרמטר'],'הוולטמטר מחובר על הסוללה ועל האמפרמטר יחד. רק אם '+E('R_A = 0')+' הוא מודד את מתח ההדקים.')}
+ ${mc('c5a','מרכיבים את המעגל כשהגררה P קרובה ככל האפשר ל-D. למה?',['ליד D ההתנגדות החיצונית מרבית, ולכן הזרם ברגע הסגירה הכי קטן: לא מקצרים ולא מחממים את הסוללה ולא מסכנים את מד הזרם','ליד D הזרם הכי גדול, ולכן הקריאה מדויקת','ליד D מתח ההדקים הכי קטן','זה לא משנה, רק נוח'],'מתחילים בזרם קטן ומגדילים בהדרגה.')}</div>
+ <div class="card"><h3><span class="step">2</span>כיוון הבוררים והמדידה (משימות 5ב, 6א, 6ב)</h3><p>בחרו בבורר של כל רב-מודד מצב ותחום מתאימים (נסו גם מצב שגוי ותראו מה קורה). רשמו קריאה באפשרות א, ואז, <b>בלי להזיז את הגררה</b>, עברו לאפשרות ב ורשמו שוב.</p>
+ ${bench(`<div class="sel"><b>חיבור המכשירים:</b><button class="b ${st.conn==='a'?'on':''}" id="cnA">אפשרות א</button><button class="b ${st.conn==='b'?'on':''}" id="cnB">אפשרות ב</button></div>`,lock)}</div>
+ <div class="card"><h3><span class="step">3</span>השוואה</h3><table class="v"><tr><th></th><th>${E('I (A)')}</th><th>${E('V (V)')}</th></tr><tr><td>אפשרות א</td><td>${a?E(fI(a)):''}</td><td>${a?E(fV(a)):''}</td></tr><tr><td>אפשרות ב</td><td>${b?E(fI(b)):''}</td><td>${b?E(fV(b)):''}</td></tr>${a&&b?`<tr><td>הפרש</td><td>${E(f(Math.abs(a.I-b.I),4))}</td><td>${E(f(dv,3))}</td></tr>`:''}</table>
+ ${!(a&&b)?'<p class="note">השאלות ייפתחו אחרי שתי הקריאות.</p>':dv<=0?'<p class="fb no">ההפרש קטן מדי לקריאה. מחקו, הגדילו את הזרם (הזיזו את הגררה לכיוון C) ומדדו שוב.</p>':`
+ ${mc('c6c','למה התבקשתם לא להזיז את הגררה במעבר בין אפשרויות החיבור?',['כדי שההתנגדות החיצונית והזרם יישארו אותו דבר, וההבדל בקריאות ינבע רק מאופן החיבור','כדי שהסוללה לא תתרוקן','כדי שמד המתח לא יעבור את התחום','כי אסור לגעת בגררה כשהמעגל סגור'],'משנים רק גורם אחד בכל פעם.')}
+ ${mc('c6d','למה קריאת האמפרמטר כמעט לא השתנתה, וקריאת הוולטמטר השתנתה הרבה?',['הזרם בוולטמטר זניח בשני החיבורים, אבל באפשרות א הוולטמטר מודד גם את המתח על האמפרמטר, שהתנגדותו לא זניחה','כי הסוללה נחלשה בין המדידות','כי באפשרות ב הזרם גדל מאוד','כי לוולטמטר התנגדות קטנה'],'ההפרש במתח הוא '+E('I·R_A')+'.')}
+ ${nq('ra','העריכו מההפרש את התנגדות מד הזרם בתחום שבו עבדתם: R_A = ΔV / I','Ω')}
+ ${st.comp.ra&&st.comp.ra.ok?`<p class="note">ההתנגדות האמיתית של מד הזרם שלכם בתחום ${rgT(a)}: ${E(f(a.rg==='A200m'?st.RAm:st.RA10,2)+' Ω')}. היא מאותו סדר גודל כמו ההתנגדות הפנימית של סוללה, ולכן אי אפשר להזניח אותה.</p>`:''}
+ ${mc('c6e','האם התוצאות תומכות בתשובה למשימה 4ב(2), שבאפשרות ב שני המכשירים מודדים את מה שצריך? באיזו אפשרות תעבדו?',['כן: קריאת האמפרמטר כמעט לא השתנתה, כלומר הזרם בוולטמטר זניח. ההפרש במתח הוא המתח על האמפרמטר באפשרות א, ולכן עובדים באפשרות ב','כן: אין הבדל, אפשר לעבוד בשתיהן','לא: עובדים באפשרות א כי בה האמפרמטר מודד בדיוק את זרם הסוללה','לא: הוולטמטר באפשרות ב מושך זרם גדול, ולכן עובדים באפשרות א'],'באפשרות ב הוולטמטר מודד בדיוק את מתח ההדקים, והשגיאה באמפרמטר היא רק הזרם הזעיר בוולטמטר. באפשרות א האמפרמטר אמנם מודד בדיוק את זרם הסוללה, אבל הוולטמטר טועה ב-'+E('I·R_A')+', ולכן השיפוע היה נותן '+E('r + R_A')+' במקום '+E('r')+'.')}`}
+ <button class="b main" id="nx">לסוללה אחת ←</button></div>`;}
+/* ===== לשונית: סוללה אחת ===== */
+function pageA(){const o=st.A,n=o.rows.length,r=res('A');
+ return `<div class="card"><h2>סוללה אחת: הקשר בין מתח ההדקים לזרם (משימות 7 עד 9)</h2><p>עובדים באפשרות חיבור ב: הוולטמטר ישירות על הדקי הסוללה. משנים את הזרם בעזרת הגררה, ובכל מצב רושמים את קריאות שני המכשירים. הסוללה אמיתית: בזרמים גדולים היא נחלשת מעט, ולכן כדאי לעבוד ברצף ולא להשאיר את הגררה ליד ${E('C')}.</p>
+ ${mc('hA','מזיזים את הגררה מ-D לכיוון C. מה יקרה לזרם ולמתח ההדקים?',['הזרם יגדל ומתח ההדקים יקטן','שניהם יגדלו','הזרם יגדל ומתח ההדקים לא ישתנה','שניהם יקטנו'],E('R')+' קטן, ולכן '+E('I = ε/(R + r)')+' גדל, והמפל הפנימי '+E('Ir')+' גדל: '+E('V = ε − Ir')+' קטן.')}</div>
+ <div class="card"><h3><span class="step">1</span>מדידה</h3><ul class="st">${stat(o.oc0,'7א: מדידה כשהגררה מנותקת (מעגל פתוח)')}${stat(n>0,'7ב: מדידה ראשונה כשהגררה קרובה ככל האפשר ל-D')}${stat(n>=NEED&&span('A')>=4,`7ג: לפחות ${NEED} מדידות בתחום רחב של זרמים (${n} עד עכשיו)`)}${stat(o.oc1,'7ה: מדידה חוזרת במעגל פתוח, בסוף')}</ul>${bench()}</div>
+ <div class="card"><h3><span class="step">2</span>טבלת התוצאות</h3>${table('A')}<div class="note">${n>=NEED&&span('A')<4?'<b>התחום צר מדי.</b> הזרם הגדול צריך להיות לפחות פי 4 מהקטן: הזיזו את הגררה גם קרוב ל-C.':'עמודת "פתוח" היא חלק מהטבלה: נקודה שבה '+E('I = 0')+'.'}</div></div>
+ ${!r?`<div class="card lock"><h3><span class="step">3</span>גרף וקו מגמה (משימה 8)</h3>נפתח אחרי המדידה במעגל פתוח ו-${NEED} מדידות בתחום רחב.</div>`:`
+ <div class="card"><h3><span class="step">3</span>דיאגרמת פיזור וקו מגמה (משימה 8)</h3>${graph(VI('A'),{xl:'I (A)',yl:'V (V)',line:true,title:'מתח הדקים כתלות בזרם'})}
+  <p>משוואת קו המגמה: <span class="f eq">V = ${f(r.e,3)} − ${f(r.r,3)}·I</span></p>
+  ${nq('eA','9ג: מה הכא"מ של הסוללה לפי הגרף?','V')}${nq('rA','9ג: מה ההתנגדות הפנימית לפי הגרף?','Ω')}</div>
+ <div class="card"><h3><span class="step">4</span>מסקנות (משימות 7ד, 9)</h3>
+  ${mc('a9a','9א: במה דומים ובמה שונים הגרף שקיבלתם והגרף האיכותי ממשימה 2א?',['בשניהם קו ישר יורד; בגרף הניסויי יש מספרים, פיזור קטן סביב הקו, ותחום זרמים סופי','הם זהים לגמרי','הגרף הניסויי עולה והאיכותי יורד','הגרף הניסויי עובר בראשית'],'לא מגיעים לחיתוך עם ציר '+E('I')+' (זרם הקצר): אותו רק מאריכים מהקו.')}
+  ${mc('a9b1','9ב(1): האם הגרף תומך בהנחה ש-ε ו-r קבועים בניסוי?',['כן: הנקודות על קו ישר, כלומר השיפוע −r והחיתוך ε זהים בכל התחום','לא: הנקודות על קו ישר, ולכן r משתנה','אי אפשר לדעת מגרף','כן, כי הקו עובר בראשית'],'אילו '+E('r')+' או '+E('ε')+' היו משתנים עם הזרם, הנקודות היו יוצרות עקומה.')}
+  ${mc('a7d','7ד: האם היה צורך לשנות את הבורר במהלך המדידות?',['כן: כשהזרם עבר 200 mA, מד הזרם הראה OL ועברנו לתחום 10A. את מד המתח לא היה צריך לשנות, כי V לא עולה על ε','לא, אף פעם','כן: את מד המתח העברנו ל-200mV כשהמתח ירד','כן: כשהזרם גדל עברנו ממצב DCA למצב DCV'],'בתחום אחר משתנה גם התנגדות מד הזרם, אבל באפשרות ב זה לא משפיע על קריאת הוולטמטר.')}
+  ${o.oc1?`<table class="v"><tr><th></th><th>בהתחלה (7א)</th><th>בסוף (7ה)</th><th>שינוי</th></tr><tr><td>${E('V (V)')}</td><td>${E(fV(o.oc0))}</td><td>${E(fV(o.oc1))}</td><td>${E(f((o.oc1.V-o.oc0.V)/o.oc0.V*100,2)+'%')}</td></tr></table>
+  ${mc('a9b2','9ב(2): האם המדידה החוזרת (7ה) תומכת בהנחה שהכא"מ קבוע?',['בקירוב כן: השינוי קטן מאוד. הירידה הקטנה נובעת מכך שהסוללה נחלשה מעט בזרמים הגדולים','לא: הכא"מ השתנה מאוד','כן, ולכן הסוללה לא איבדה אנרגיה בכלל','המדידה החוזרת לא קשורה לכא"מ'],'במעגל פתוח '+E('V = ε')+'. ההנחה טובה לניסוי קצר.')}`:'<p class="note">אחרי המדידה החוזרת במעגל פתוח (7ה) תופיע כאן ההשוואה.</p>'}
+  <details class="more"><summary>העשרה: גרף של ${E('V/I')} כתלות ב-${E('1/I')}</summary>${(()=>{const p=o.rows.map(q=>[1/q.I,q.V/q.I]),g=fit(p);return graph(p,{xl:'1/I (1/A)',yl:'V/I (Ω)',line:true,title:'V/I כתלות ב-1/I'})+`<p>מ-${E('V = ε − Ir')} מקבלים ${E('V/I = ε·(1/I) − r')}: השיפוע הוא הכא"מ והחיתוך הוא ${E('−r')}. קו המגמה: ${E('V/I = '+f(g.k,3)+'·(1/I) '+(g.b<0?'−':'+')+' '+f(Math.abs(g.b),3))}, כלומר ${E('ε = '+f(g.k,2)+' V')}, ${E('r = '+f(-g.b,2)+' Ω')}.</p>`;})()}</details></div>`}
+ <button class="b main" id="nx">לשתי סוללות ←</button>`;}
+/* ===== לשונית: שתי סוללות ===== */
+const CFGN={S:'מעגל I: בטור',P:'מעגל II: במקביל',XS:'סוללה הפוכה (בטור)'};
+function sysCard(k){const o=st[k],n=o.rows.length,r=res(k),ra=res('A'),S=k==='S';
+ return `<div class="card"><h3><span class="step">3</span>${CFGN[k]}: טבלה (משימה 11${S?'א':'ב'})</h3><ul class="st">${stat(o.oc0,'מדידה במעגל פתוח')}${stat(n>=NEED&&span(k)>=4,`לפחות ${NEED} מדידות בתחום רחב (${n} עד עכשיו), הראשונה ליד D`)}</ul>${table(k)}</div>
+ ${!r?`<div class="card lock"><h3><span class="step">4</span>גרף (משימה 12א)</h3>נפתח אחרי ${NEED} מדידות בתחום רחב ומדידה במעגל פתוח.</div>`:`
+ <div class="card"><h3><span class="step">4</span>גרף על אותה מערכת צירים (משימה 12א${S?'(1)':'(2)'})</h3>${graph(VI(k),{xl:'I (A)',yl:'V (V)',line:true,title:CFGN[k],more:ra?[{p:VI('A'),c:'#16a34a'}]:[]})}
+  <div class="note"><span class="leg" style="background:#1d4ed8"></span>${S?'שתי סוללות בטור':'שתי סוללות במקביל'} ${ra?'<span class="leg" style="background:#16a34a"></span>סוללה אחת':'(השלימו את לשונית "סוללה אחת" כדי לראות גם אותה)'}</div>
+  <p>משוואת קו המגמה: <span class="f eq">V = ${f(r.e,3)} − ${f(r.r,3)}·I</span></p>${nq('e'+k,'מה הכא"מ של מערכת הסוללות?','V')}${nq('r'+k,'מה ההתנגדות הפנימית של מערכת הסוללות?','Ω')}</div>`}`;}
+function recX(){const b=bad();if(b)return msg(b);const rd=reading();if(st.open)st.X.oc=rd;else{st.X.cl=rd;drain('XS',rd.I);}draw(true);}
+function pageB(){const k=st.cfg,a=res('A'),s=res('S'),p=res('P'),x=st.X;
+ return `<div class="card"><h2>הכא"מ וההתנגדות הפנימית של מערכת סוללות (משימות 10 עד 13)</h2><p>מוסיפים סוללה שנייה של ${E('1.5 V')} (היא כמעט זהה לראשונה, אבל לא לגמרי). מעגל I: שתי הסוללות בטור. מעגל II: שתיהן במקביל. מכשירי המדידה מחוברים כמו באפשרות ב: האמפרמטר בקו הראשי, בין מערכת הסוללות לנגד המשתנה, והוולטמטר ישירות על שני ההדקים החיצוניים של המערכת.</p>
+ ${mc('b10','10א: איך מחוברות הסוללות?',['במעגל I בטור: ההדק החיובי של אחת מחובר לשלילי של השנייה. במעגל II במקביל: חיובי עם חיובי ושלילי עם שלילי','במעגל I במקביל, במעגל II בטור','בשני המעגלים בטור','בשני המעגלים במקביל'],'בטור כל הזרם עובר דרך שתיהן. במקביל הזרם מתפצל ביניהן.')}</div>
+ <div class="card"><h3><span class="step">1</span>השערות</h3>${mc('hS','שתי סוללות כמעט זהות בטור. מה יקרה לכא"מ ולהתנגדות הפנימית של המערכת?',['שניהם יוכפלו בערך: 2ε ו-2r','הכא"מ יוכפל וההתנגדות תקטן פי 2','רק הכא"מ יוכפל','שום דבר לא ישתנה'],'נבדוק במדידה.')}
+ ${mc('hP','שתי סוללות כמעט זהות במקביל. מה יקרה?',['הכא"מ יישאר בערך ε, וההתנגדות הפנימית תקטן בערך פי 2','הכא"מ יוכפל וההתנגדות לא תשתנה','הכא"מ יקטן פי 2','שניהם יוכפלו'],'נבדוק במדידה.')}</div>
+ <div class="card"><h3><span class="step">2</span>מדידה</h3><p>בחרו מעגל. בכל מעגל: מדידה כשהגררה מנותקת, ואז כ-10 מדידות, מ-${E('D')} לכיוון ${E('C')}. שימו לב לתחומי הבוררים: מה מראה מד המתח בתחום 2V כשיש שתי סוללות בטור?</p>
+ ${bench(`<div class="sel">${['S','P','XS'].map(c=>`<button class="b ${k===c?'on':''}" id="cf${c}">${CFGN[c]}</button>`).join('')}</div>`)}</div>
+ ${k==='XS'?`<div class="card"><h3><span class="step">3</span>סוללה אחת הפוכה (משימה 13ב)</h3>${mc('x1','שערו: מה יהיו הכא"מ וההתנגדות הפנימית של שתי סוללות בטור כשאחת מהן הפוכה?',['הכא"מ כמעט אפס, וההתנגדות הפנימית עדיין בערך 2r','הכא"מ 2ε וההתנגדות אפס','הכא"מ ε וההתנגדות r','הכא"מ אפס וההתנגדות אפס'],'הכא"מים מנוגדים ומבטלים זה את זה, אבל הזרם עדיין עובר דרך שתי ההתנגדויות הפנימיות.')}
+  <p>עכשיו בדקו: נתקו את הגררה ורשמו את קריאת מד המתח (נסו גם את התחום 200mV), ואז חברו את הגררה ורשמו שוב.</p>
+  <table class="v"><tr><th></th><th>${E('I (A)')}</th><th>${E('V (V)')}</th></tr><tr><td>גררה מנותקת</td><td>${x.oc?E(fI(x.oc)):''}</td><td>${x.oc?E(fV(x.oc)):''}</td></tr><tr><td>גררה מחוברת</td><td>${x.cl?E(fI(x.cl)):''}</td><td>${x.cl?E(fV(x.cl)):''}</td></tr></table>
+  ${x.oc?`<p>הכא"מ של המערכת: ${E('ε ≈ '+f(x.oc.V*1000,1)+' mV')}, כמעט אפס לעומת ${E('≈ 1.5 V')} של סוללה אחת. הוא לא בדיוק אפס כי הסוללות לא זהות לגמרי: ${E('ε = ε₁ − ε₂')}. גם כשהגררה מחוברת כמעט לא זורם זרם, ולכן קשה למדוד כאן את ${E('r')}: לפי התיאוריה ${E('r = r₁ + r₂ ≈ 2r')}.</p>`:''}</div>`:sysCard(k)}
+ <div class="card"><h3><span class="step">5</span>טבלת סיכום (משימה 12ב)</h3>${a&&s&&p?`<table class="v"><tr><th>מערכת</th><th>${E('ε (V)')}</th><th>${E('r (Ω)')}</th><th>${E('ε/ε₁')}</th><th>${E('r/r₁')}</th><th>צפוי</th></tr>
+  <tr><td>סוללה אחת</td><td>${E(f(a.e,2))}</td><td>${E(f(a.r,2))}</td><td>${E('1')}</td><td>${E('1')}</td><td></td></tr>
+  <tr><td>שתיים בטור</td><td>${E(f(s.e,2))}</td><td>${E(f(s.r,2))}</td><td>${E(f(s.e/a.e,2))}</td><td>${E(f(s.r/a.r,2))}</td><td>${E('2ε, 2r')}</td></tr>
+  <tr><td>שתיים במקביל</td><td>${E(f(p.e,2))}</td><td>${E(f(p.r,2))}</td><td>${E(f(p.e/a.e,2))}</td><td>${E(f(p.r/a.r,2))}</td><td>${E('ε, r/2')}</td></tr></table>
+  <p class="note">היחסים לא בדיוק 2 ו-0.5: הסוללה השנייה קצת שונה מהראשונה, ויש פיזור במדידות.</p>
+  ${mc('b13a','13א: איך מסבירים את התוצאה במקביל?',['לשתי הסוללות אותו מתח הדקים, והזרם מתחלק ביניהן שווה בשווה: V = ε − (I/2)·r, כלומר ε נשאר ו-r קטן פי 2','במקביל הכא"מים מתחברים','במקביל ההתנגדויות הפנימיות מתחברות בטור','במקביל כל סוללה נותנת את כל הזרם'],'זו גם התוצאה של שני נגדים '+E('r')+' במקביל. בטור: כל מטען עובר בשתי הסוללות, ולכן '+E('2ε')+' ו-'+E('2r')+'.')}`:'<p class="note">הטבלה תיבנה אחרי שתשלימו סוללה אחת, מעגל I ומעגל II.</p>'}</div>
+ <div class="card"><h3><span class="step">6</span>ומה עם סוללה הפוכה במקביל?</h3>${mc('xp','משערים: אחת משתי הסוללות שבמקביל מחוברת הפוך. מה יקרה?',['שתי הסוללות יוצרות לולאה סגורה שבה הכא"מים מצטרפים: זורם בה זרם של כ-ε/r גם בלי מעגל חיצוני, כמו קצר. את זה לא בודקים בפועל','הכא"מ יוכפל','שום דבר מיוחד: הכא"מ יהיה ε','לא יזרום זרם בכלל'],'בלולאה: '+E('I = 2ε/(2r) = ε/r')+'. בסוללות שלכם זה בערך '+E(f(st.E1/st.r1,1)+' A')+': הן מתחממות ומתרוקנות. כלפי חוץ הכא"מ של המערכת כמעט אפס.')}</div>
+ <button class="b main" id="nx">להספק ונצילות ←</button>`;}
+/* ===== הספק ונצילות (העשרה) ===== */
+function powerGraph(r){const e=r.e,ri=r.r,x=st.x===undefined?3:st.x,P=e*e*x/(x+ri)**2,pm=e*e/(4*ri),pts=st.A.rows.map(q=>[q.V/q.I,q.V*q.I]).sort((a,b)=>a[0]-b[0]).filter(q=>q[0]<=8);
  const W=560,H=300,X=v=>62+v/8*478,Y=v=>26+(pm*1.15-v)/(pm*1.15)*228;let d='',h='';for(let i=0;i<=120;i++){const v=i/120*8;d+=`${X(v)},${Y(e*e*v/(v+ri)**2)} `;h+=`${X(v)},${Y(pm*1.1*v/(v+ri))} `;}
  return `<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="הספק כתלות בהתנגדות">${[0,2,4,6,8].map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="26" y2="254" stroke="#e5e7eb"/><text x="${X(v)}" y="272" text-anchor="middle">${v}</text>`).join('')}${[0,.25,.5,.75,1].map(z=>`<text x="55" y="${Y(pm*z)+4}" text-anchor="end">${(pm*z).toFixed(2)}</text>`).join('')}<line x1="62" x2="540" y1="254" y2="254" stroke="#0f172a" stroke-width="1.6"/><line x1="62" x2="62" y1="18" y2="254" stroke="#0f172a" stroke-width="1.6"/><text class="ax" x="540" y="292" text-anchor="end">R (Ω)</text><text class="ax" x="68" y="18">P (W)</text><polyline points="${h}" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(7)}" y="${Y(pm*1.1*7/(7+ri))-8}" style="fill:#16a34a">η</text><polyline points="${d}" fill="none" stroke="#dc2626" stroke-width="2.4"/>${pts.map(q=>`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="5" fill="#1d4ed8"/>`).join('')}<line x1="${X(x)}" x2="${X(x)}" y1="26" y2="254" stroke="#7c3aed" stroke-dasharray="4 4"/><circle cx="${X(x)}" cy="${Y(P)}" r="6" fill="#7c3aed"/></svg><table class="v"><tr><td>${E('I')}</td><td>${E(f(e/(x+ri),3)+' A')}</td><td>${E('V')}</td><td>${E(f(e*x/(x+ri),2)+' V')}</td></tr><tr><td>${E('P')}</td><td>${E(f(P,3)+' W')}</td><td>${E('η')}</td><td>${E(f(x/(x+ri)*100,0)+'%')}</td></tr></table>`;}
-function power(){const r=res('A');if(!r)return `<div class="card">קודם משלימים את ניסוי א ומוצאים את ${E('ε')} ואת ${E('r')}. <button class="b main" id="toA">לניסוי א ←</button></div>`;
- const e=r.e1,ri=r.r1,x=st.x===undefined?3:st.x;
- return `<div class="card"><h2>מתי ההספק בנגד המשתנה מרבי?</h2><p>ההספק בנגד: ${E('P = VI = ε²R/(R+r)²')}. הנצילות: ${E('η = V/ε = R/(R+r)')}. הנקודות הן המדידות שלכם מניסוי א (${E('P = V·I')}), והעקומה מחושבת מ-${E('ε')} ו-${E('r')} שמצאתם. הזיזו את ${E('R')} וחפשו את השיא.</p>
- <div id="pg">${powerGraph(r)}</div>
- <div class="ctl"><label for="x">ההתנגדות R</label><input type="range" id="x" min="0" max="8" step="0.05" value="${x}"><output id="xo">${x.toFixed(2)} Ω</output></div>
- </div>
- <div class="card">${nq('pm','חשבו את ההספק המרבי בנגד, לפי הערכים שמצאתם מגרף 1: ε = '+f(e,2)+' V, r = '+f(ri,2)+' Ω.','W')}</div>
- <div class="card">${mc('w1','מתי ההספק בנגד המשתנה מרבי?',['כאשר R = r','כאשר R מרבי','כאשר R = 0, כי אז הזרם מרבי','כאשר R = 2r'],'כש-'+E('R = 0')+' הזרם מרבי אבל אין מתח על הנגד. כש-'+E('R')+' גדול מאוד יש מתח אבל כמעט אין זרם.')}</div>
- <div class="card">${mc('w2','מה הנצילות כשההספק בנגד מרבי?',['50%','100%','25%','תלוי בכא"מ'],E('η = R/(R+r)')+', וכש-'+E('R = r')+' מתקבל חצי. חצי מההספק מתבזבז כחום בתוך הסוללה.')}</div><button class="b main" id="nx">לשאלות ←</button>`;}
-const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>למצוא את הכא"מ ואת ההתנגדות הפנימית של מקור מתח, ולאמת את הקשר בין מתח ההדקים לעוצמת הזרם במקור.</p></div>
-<div class="card"><h2>התיאוריה</h2><p><b>כא"מ</b> (${E('ε')}): האנרגיה שהמקור נותן לכל יחידת מטען. <b>מתח הדקים</b> (${E('V')}): המתח בין הדקי המקור בפועל. למקור יש התנגדות פנימית ${E('r')}, וכשזורם זרם חלק מהאנרגיה "נשאר" בתוכו:</p><p><span class="f eq">V = ε − I·r</span></p><p>כשהזרם אפס (מעגל פתוח) מתח ההדקים שווה לכא"מ. בנגד החיצוני ${E('V = I·R')}, ולכן ${E('ε = I(R + r)')}.</p></div>
-<div class="card"><h2>הציוד והמעגל</h2><p>שלוש סוללות של ${E('1.5 V')}, בית סוללה, נגד משתנה, שני רב-מודדים (מד מתח ומד זרם), תיבת נגדים, תיילים. מד הזרם מחובר <b>בטור</b>, מד המתח <b>במקביל</b> להדקי הסוללה.</p>
-<table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>ההתנגדות ${E('R')}, ודרכה הזרם ${E('I')}</td><td>מתח ההדקים ${E('V')}</td><td>הסוללה: ${E('ε')} ו-${E('r')}</td></tr></table><button class="b main" id="start">מתחילים את ניסוי א ←</button></div>`;
+function power(){const r=res('A');if(!r)return `<div class="card">קודם משלימים את המדידות של סוללה אחת ומוצאים את ${E('ε')} ואת ${E('r')}. <button class="b main" id="toA">לסוללה אחת ←</button></div>`;
+ const x=st.x===undefined?3:st.x;
+ return `<div class="card"><h2>העשרה: מתי ההספק במעגל החיצוני מרבי?</h2><p>${E('R')} כאן היא ההתנגדות החיצונית כולה (הנגד המשתנה ומד הזרם). ההספק בה: ${E('P = VI = ε²R/(R+r)²')}. הנצילות: ${E('η = V/ε = R/(R+r)')}. הנקודות הן המדידות שלכם (${E('R = V/I')}, ${E('P = V·I')}), והעקומה מחושבת מ-${E('ε')} ו-${E('r')} שמצאתם. הזיזו את ${E('R')} וחפשו את השיא.</p>
+ <div id="pg">${powerGraph(r)}</div><div class="ctl"><label for="x">ההתנגדות R</label><input type="range" id="x" min="0" max="8" step="0.05" value="${x}"><output id="xo">${x.toFixed(2)} Ω</output></div></div>
+ <div class="card">${nq('pm','חשבו את ההספק המרבי במעגל החיצוני, לפי הערכים שמצאתם: ε = '+f(r.e,2)+' V, r = '+f(r.r,2)+' Ω.','W')}</div>
+ <div class="card">${mc('w1','מתי ההספק במעגל החיצוני מרבי?',['כאשר R = r','כאשר R מרבי','כאשר R = 0, כי אז הזרם מרבי','כאשר R = 2r'],'כש-'+E('R = 0')+' הזרם מרבי אבל אין מתח על הנגד. כש-'+E('R')+' גדול מאוד יש מתח אבל כמעט אין זרם.')}</div>
+ <div class="card">${mc('w2','מה הנצילות כשההספק במעגל החיצוני מרבי?',['50%','100%','25%','תלוי בכא"מ'],E('η = R/(R+r)')+', וכש-'+E('R = r')+' מתקבל חצי. חצי מההספק מתבזבז כחום בתוך הסוללה.')}</div><button class="b main" id="nx">לשאלות ←</button>`;}
+/* ===== מטרה ותיאוריה ===== */
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לחקור את הקשר בין מתח ההדקים של סוללה לבין הזרם בסוללה, ולהפיק ממנו את הכא"מ ${E('ε')} ואת ההתנגדות הפנימית ${E('r')}. בחלק השני מפיקים את ${E('ε')} ואת ${E('r')} של סוללה אחת השקולה לשתי סוללות בטור ולשתי סוללות במקביל.</p></div>
+<div class="card"><h2>המודל (משימה 1)</h2><p>לפי חוק שימור האנרגיה במעגל (חוק הלולאה): האנרגיה שהסוללה נותנת לכל יחידת מטען, ${E('ε')}, שווה לסכום מפלי המתח: ${E('ε = IR + Ir')}. המתח על המעגל החיצוני הוא מתח ההדקים ${E('V = IR')} (חוק אוהם), ולכן:</p><p><span class="f eq">V = ε − I·r</span></p>
+<p>${E('ε')}: הכא"מ, האנרגיה שהסוללה מעניקה לכל קולון. ${E('V')}: מתח ההדקים, המתח בין שני הדקי הסוללה. ${E('I')}: הזרם בסוללה. ${E('r')}: ההתנגדות הפנימית. ${E('I·r')}: מפל המתח בתוך הסוללה.</p></div>
+<div class="card"><h2>ההנחה והגרף הצפוי (משימה 2)</h2><p>מניחים ש-${E('ε')} ו-${E('r')} קבועים: לא תלויים בזרם ובמתח.</p>
+${mc('t2','לפי ההנחה, איך ייראה הגרף של V כתלות ב-I, ומה מפיקים ממנו?',['קו ישר יורד: החיתוך עם ציר V הוא ε, והשיפוע הוא −r','קו ישר עולה דרך הראשית: השיפוע הוא r','עקומה יורדת, כי r משתנה','קו אופקי בגובה ε'],'כי '+E('r')+' קבוע, השיפוע זהה בכל נקודה. ב-'+E('I = 0')+' אין מפל פנימי, ולכן החיתוך הוא '+E('ε')+'.')}</div>
+<div class="card"><h2>הנגד המשתנה (משימה 3)</h2>${mc('t3','איך הנגד המשתנה משרת את המטרה?',['הזזת הגררה משנה את ההתנגדות החיצונית, ולכן את הזרם, וכך מקבלים זוגות רבים של (I, V) בתחום רחב','הוא שומר על זרם קבוע','הוא מודד את מתח ההדקים','הוא מקטין את ההתנגדות הפנימית'],E('I = ε/(R + r)')+'. '+E('R')+' עצמו לא מופיע בקשר הנחקר: הוא רק האמצעי לשנות את הזרם.')}</div>
+<div class="card"><h2>הציוד</h2><p>סוללה ${E('1.5 V')} ובית סוללות (בחלק השני סוללה נוספת), נגד משתנה שהתנגדותו המרבית ${E('15–20 Ω')} עם גררה ${E('P')} בין הקצוות ${E('C')} ו-${E('D')}, שני רב-מודדים, תיילים. ברב-מודד יש בורר: בוחרים בו מצב (מתח ישר DCV, זרם ישר DCA, ועוד) ותחום.</p>
+<table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>מקום הגררה, ודרכו הזרם ${E('I')}</td><td>מתח ההדקים ${E('V')}</td><td>הסוללה: ${E('ε')} ו-${E('r')}</td></tr></table>
+<p><b>סדר העבודה:</b> חיבור המכשירים ובחירה בין אפשרות א לאפשרות ב (משימות 4 עד 6) ← סוללה אחת (7 עד 9) ← שתי סוללות בטור ובמקביל, וסוללה הפוכה (10 עד 13) ← שאלות ודוח.</p><button class="b main" id="start">מתחילים: חיבור המכשירים ←</button></div>`;
 const QN=[
  ['q1','איזה קו מתקבל בגרף של V כתלות ב-I, ומה המשוואה שלו?',['קו ישר יורד, V = ε − rI','קו ישר עולה דרך הראשית, V = RI','היפרבולה, V = ε/I','קו אופקי, V = ε'],'השוו ל-'+E('y = ax + b')+': '+E('a = −r')+', '+E('b = ε')+'.'],
- ['q2','מה מציינת נקודת החיתוך של הגרף V(I) עם הציר האנכי?',['את הכא"מ, כי שם I = 0','את ההתנגדות הפנימית','את מתח ההדקים בקצר','את זרם הקצר'],'כש-'+E('I = 0')+' אין מפל על '+E('r')+', ולכן '+E('V = ε')+'.'],
- ['q3','מה מציינת נקודת החיתוך של הגרף V(I) עם הציר האופקי?',['את זרם הקצר ε/r, כשמתח ההדקים אפס','את הכא"מ','את הזרם כשהמעגל פתוח','את ההתנגדות הפנימית'],E('0 = ε − Ir')+', ולכן '+E('I = ε/r')+'. לא מודדים אותה ישירות: ממשיכים את הקו.'],
- ['q4','מה מציין שיפוע הגרף V(I)?',['מינוס ההתנגדות הפנימית','מינוס ההתנגדות של הנגד המשתנה','הכא"מ','ההספק'],'השיפוע קבוע, אף ש-'+E('R')+' משתנה מנקודה לנקודה.'],
- ['q5','בגרף R כתלות ב-1/I, מה מציינים השיפוע והחיתוך עם ציר R?',['השיפוע ε, החיתוך −r','השיפוע r, החיתוך ε','השיפוע −r, החיתוך ε','השיפוע 1/ε, החיתוך r'],E('R = ε·(1/I) − r')+'.'],
- ['q6','מה מציינת נקודת החיתוך של אותו גרף עם ציר 1/I?',['את r/ε, ההופכי של זרם הקצר','את ε/r','את r','את 1/ε'],E('0 = ε(1/I) − r')+', ולכן '+E('1/I = r/ε')+'.'],
- ['q7','מה ההבדל בין כא"מ למתח הדקים?',['כא"מ הוא תכונה של המקור; מתח ההדקים תלוי גם בזרם','אין הבדל, אלה שני שמות לאותו גודל','מתח ההדקים קבוע, והכא"מ תלוי בזרם','כא"מ נמדד באמפר, מתח בוולט'],'הם שווים רק כשלא זורם זרם (או במקור אידיאלי).'],
- ['q8','מהן הדרישות ממד מתח וממד זרם?',['התנגדות מד המתח גדולה מאוד, התנגדות מד הזרם קטנה מאוד','התנגדות שניהם קטנה מאוד','התנגדות שניהם גדולה מאוד','התנגדות מד המתח קטנה, התנגדות מד הזרם גדולה'],'כך מד המתח כמעט לא מושך זרם, ומד הזרם כמעט לא מוסיף התנגדות. המכשיר לא אמור לשנות את מה שהוא מודד.'],
- ['q9','הגררה אינה מחוברת לנגד המשתנה. מה מראה מד המתח?',['את הכא"מ, ששווה כאן למתח ההדקים','אפס, כי אין זרם','פחות מהכא"מ, בגלל ההתנגדות הפנימית','את המתח על הנגד המשתנה'],'אין זרם, ולכן '+E('Ir = 0')+' ו-'+E('V = ε')+'. (מניחים מד מתח אידיאלי.)'],
- ['q10','מדוע חשוב למדוד בתחום רחב של זרמים?',['כדי שהשיפוע ונקודות החיתוך ייקבעו בדיוק טוב','כדי שהסוללה לא תתרוקן','כדי שהקו יעבור בראשית','כדי שההתנגדות הפנימית תישאר קבועה'],'כשהנקודות צפופות, שגיאה קטנה במדידה משנה מאוד את שיפוע הקו.'],
- ['q11','בסוף הניסוי מודדים שוב את המתח במעגל פתוח והוא ירד. מה זה אומר?',['הסוללה נחלשה במהלך הניסוי, וזה מקור שגיאה','מד הזרם חובר במקביל','ההתנגדות הפנימית היא אפס','המדידה הראשונה הייתה בקצר'],'זרם גדול לאורך זמן מחליש ומחמם את הסוללה. לכן מודדים מהר ומנתקים בין המדידות.']
+ ['q2','מה מציינת נקודת החיתוך של הגרף V(I) עם ציר V, ומה עם ציר I?',['עם ציר V: הכא"מ. עם ציר I: זרם הקצר ε/r','עם ציר V: ההתנגדות הפנימית. עם ציר I: הכא"מ','עם ציר V: זרם הקצר. עם ציר I: הכא"מ','שתיהן מציינות את הכא"מ'],'את זרם הקצר לא מודדים ישירות, כדי לא להרוס את הסוללה: מאריכים את הקו.'],
+ ['q3','למה מתחילים כשהגררה ליד D?',['ליד D ההתנגדות החיצונית מרבית והזרם הכי קטן, ולכן הסוללה ומד הזרם מוגנים','ליד D הזרם מרבי','ליד D מתח ההדקים אפס','כדי שהגרף יעבור בראשית'],'מגדילים את הזרם בהדרגה.'],
+ ['q4','לאיזה מצב מכוונים את הרב-מודד שמודד את מתח ההדקים של סוללה אחת?',['DCV, בתחום 2V: הקטן ביותר שעדיין גדול מ-1.5 V','ACV 200V','DCV 200mV, כי הוא הכי מדויק','DCA 10A'],'בתחום 200mV תתקבל קריאת OL. בתחום 20V יש ספרה אחת פחות. לשתי סוללות בטור (כ-3 V) צריך 20V.'],
+ ['q5','מה קורה אם מחברים את הוולטמטר על הסוללה ועל האמפרמטר יחד (אפשרות א)?',['הוולטמטר מראה פחות ממתח ההדקים, בדיוק ב-I·R_A, והשיפוע ייתן r + R_A','הוולטמטר מראה בדיוק את מתח ההדקים','האמפרמטר מראה זרם גדול מדי','אין שום הבדל, גם במכשירים אמיתיים'],'התנגדות האמפרמטר יכולה להיות עשירית אוהם עד כאוהם, מאותו סדר גודל כמו '+E('r')+'.'],
+ ['q6','מהן הדרישות ממד מתח וממד זרם?',['התנגדות מד המתח גדולה מאוד, התנגדות מד הזרם קטנה מאוד','התנגדות שניהם קטנה מאוד','התנגדות שניהם גדולה מאוד','התנגדות מד המתח קטנה, התנגדות מד הזרם גדולה'],'כך מד המתח כמעט לא מושך זרם, ומד הזרם כמעט לא מוסיף התנגדות.'],
+ ['q7','הגררה מנותקת. מה מראה הוולטמטר?',['את הכא"מ, כי אין זרם ולכן אין מפל פנימי','אפס, כי אין זרם','פחות מהכא"מ','את המתח על הנגד המשתנה'],E('I = 0')+', ולכן '+E('V = ε')+'. הזרם הזעיר שעובר בוולטמטר זניח.'],
+ ['q8','בסוף הניסוי מודדים שוב את המתח במעגל פתוח והוא ירד מעט. מה זה אומר?',['הסוללה נחלשה מעט במהלך הניסוי, והכא"מ קבוע רק בקירוב','מד הזרם חובר במקביל','ההתנגדות הפנימית היא אפס','המדידה הראשונה הייתה בקצר'],'זרם גדול לאורך זמן מחליש את הסוללה. לכן מודדים ברצף ולא משאירים זרם גדול.'],
+ ['q9','מה הכא"מ וההתנגדות הפנימית של שתי סוללות זהות בטור?',['2ε ו-2r','ε ו-r/2','2ε ו-r/2','ε ו-2r'],'זרם הקצר '+E('2ε/2r = ε/r')+' לא משתנה: שני הקווים חותכים את ציר '+E('I')+' באותה נקודה.'],
+ ['q10','מה הכא"מ וההתנגדות הפנימית של שתי סוללות זהות במקביל?',['ε ו-r/2','2ε ו-2r','ε/2 ו-r','2ε ו-r/2'],'הזרם מתחלק בין הסוללות: '+E('V = ε − (I/2)·r')+'. הקו מתחיל באותה נקודה כמו סוללה אחת, אבל מתון פי 2.'],
+ ['q11','שתי סוללות בטור, אחת הפוכה. מה מראה הוולטמטר כשהגררה מנותקת?',['כמעט אפס, כי הכא"מים מבטלים זה את זה','כ-3 V','כ-1.5 V','OL'],'נשאר רק ההפרש '+E('ε₁ − ε₂')+', כמה מיליוולטים. ההתנגדות הפנימית עדיין '+E('2r')+'.'],
+ ['q12','מדוע חשוב למדוד בתחום רחב של זרמים?',['כדי שהשיפוע ונקודות החיתוך ייקבעו בדיוק טוב','כדי שהסוללה לא תתרוקן','כדי שהקו יעבור בראשית','כדי שההתנגדות הפנימית תישאר קבועה'],'כשהנקודות צפופות, שגיאה קטנה במדידה משנה מאוד את שיפוע הקו.']
 ];
-function report(){const one=k=>{const r=res(k);return r?table(k,true)+graph(VI(k),{xl:'I (A)',yl:'V (V)',line:true,title:'V(I)'})+`<p>${E('V = '+f(r.e1,3)+' − '+f(r.r1,3)+'·I')}, ולכן ${E('ε = '+f(r.e1,2)+' V')}, ${E('r = '+f(r.r1,2)+' Ω')}.</p>`+graph(RI(k),{xl:'1/I (1/A)',yl:'R (Ω)',line:true,title:'R(1/I)'})+`<p>${E('R = '+f(r.e2,3)+'·(1/I) '+(r.b.b<0?'−':'+')+' '+f(Math.abs(r.b.b),3))}, ולכן ${E('ε = '+f(r.e2,2)+' V')}, ${E('r = '+f(r.r2,2)+' Ω')}. במעגל פתוח נמדד ${E(f(st[k].oc.V,2)+' V')}: הפרש של ${E(f(Math.abs(r.e1-st[k].oc.V)/st[k].oc.V*100,1)+'%')} מגרף 1.</p>`:'<p class="note">הניסוי עוד לא הושלם.</p>';};const a=res('A'),b=res('B');
- return reportHead()+`<div class="card"><h2>הניסוי: כא"מ, מתח הדקים והתנגדות פנימית</h2><p><b>מטרה:</b> למצוא את ${E('ε')} ואת ${E('r')} ולאמת את הקשר ${E('V = ε − Ir')}. <b>שיטה:</b> משנים את הזרם בעזרת נגד משתנה ומודדים את מתח ההדקים.</p></div><div class="card"><h3>ניסוי א: סוללה אחת</h3>${one('A')}</div><div class="card"><h3>ניסוי ב: שלוש סוללות בטור</h3>${one('B')}</div>
- <div class="card"><h3>מסקנות</h3>${a&&b?`<p>מתח ההדקים יורד באופן ליניארי עם הזרם. בשלוש סוללות בטור הכא"מ גדול פי ${E(f(b.e1/a.e1,2))} וההתנגדות הפנימית פי ${E(f(b.r1/a.r1,2))}, קרוב ל-3 כצפוי. ההספק המרבי מסוללה אחת: ${E('ε²/4r = '+f(a.e1**2/4/a.r1,2)+' W')}, כש-${E('R = r')}.</p>`:'<p class="note">המסקנות יופיעו אחרי שני הניסויים.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> הסוללה נחלשת ומתחממת, מכשירי המדידה לא אידיאליים, התנגדות של תיילים ומגעים, רזולוציה של המכשירים.</p></div>`;}
-function draw(keep){const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.open=false;st.pos=0;draw();};
- if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('A');}
- else if(tab==='A'||tab==='B'){const k=tab,o=st[k];P.innerHTML=lab(k);circuit(k);
-  $('pos').oninput=e=>{st.pos=+e.target.value;circuit(k);};$('opn').onclick=()=>{st.open=!st.open;draw(true);};
-  $('undo').onclick=()=>{if(o.last==='oc'&&o.oc)o.oc=null;else if(o.rows.length)o.rows.pop();else o.oc=null;o.last='';['e','r'].forEach(z=>delete st.comp[z+k]);draw(true);};
-  $('rec').onclick=()=>{const m=meters(k,true);if(st.open){o.oc=m;o.last='oc';draw(true);return;}if(o.rows.some(r=>Math.abs(r.I-m.I)/m.I<.06)){$('msg').innerHTML='<div class="fb no">כבר מדדתם כמעט באותו זרם. הזיזו את הגררה.</div>';return;}m.pend=k==='A'&&!o.rows.length;o.rows.push(m);o.last='row';draw(true);};
-  if($('achk')){const r=o.rows.find(r=>r.pend),v0=r.V/r.I,fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;$('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)/v0<=.02)fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-1/v0)*v0<.03?'הפוך: צריך V חלקי I.':'חוק אוהם לנגד: '+E('R = V/I')+'.'}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
-  const r=res(k);if(r){bindNQ('e'+k,r.e1,.01,'זו נקודת החיתוך עם ציר '+E('V')+': הזרם שם אפס.','השוו את משוואת הקו ל-'+E('V = ε − rI')+'.');bindNQ('r'+k,r.r1,.02,'השיפוע הוא '+E('−r')+', ולכן '+E('r')+' הוא הערך המוחלט שלו.','הסתכלו על השיפוע. ההתנגדות עצמה חיובית.');}
-  $('nx').onclick=go(k==='A'?'B':'P');}
- else if(tab==='P'){P.innerHTML=power();if($('toA'))$('toA').onclick=go('A');else{const r=res('A');$('x').oninput=e=>{st.x=+e.target.value;$('xo').textContent=st.x.toFixed(2)+' Ω';$('pg').innerHTML=powerGraph(r);save();};bindNQ('pm',r.e1**2/4/r.r1,.03,E('P = ε²/(4r)')+'.','כש-'+E('R = r')+': '+E('I = ε/(2r)')+', ואז '+E('P = I²R')+'.');$('nx').onclick=go('Q');}}
+/* ===== הדוח ===== */
+function report(){const one=(k,t)=>{const r=res(k),o=st[k];return `<div class="card"><h3>${t}</h3>`+(r?table(k)+graph(VI(k),{xl:'I (A)',yl:'V (V)',line:true,title:t,more:k!=='A'&&res('A')?[{p:VI('A'),c:'#16a34a'}]:[]})+`<p>קו המגמה: ${E('V = '+f(r.e,3)+' − '+f(r.r,3)+'·I')}, ולכן ${E('ε = '+f(r.e,2)+' V')}, ${E('r = '+f(r.r,2)+' Ω')}.${o.oc1?` במעגל פתוח: ${E(fV(o.oc0)+' V')} בהתחלה ו-${E(fV(o.oc1)+' V')} בסוף.`:''}</p>`:'<p class="note">עוד לא הושלם.</p>')+'</div>';};
+ const C=st.C,a=res('A'),s=res('S'),p=res('P');
+ return reportHead()+`<div class="card"><h2>הניסוי: מתח הדקים וזרם בסוללה ובמערכת סוללות</h2><p><b>מטרה:</b> לחקור את הקשר ${E('V = ε − Ir')} ולהפיק את ${E('ε')} ואת ${E('r')} של סוללה אחת, של שתי סוללות בטור ושל שתי סוללות במקביל. <b>שיטה:</b> משנים את הזרם בעזרת נגד משתנה (מתחילים כשהגררה ליד ${E('D')}) ומודדים בשני רב-מודדים את הזרם ואת מתח ההדקים.</p></div>
+ <div class="card"><h3>חיבור המכשירים: אפשרות א מול אפשרות ב</h3>${C.a&&C.b?`<table class="v"><tr><th></th><th>${E('I (A)')}</th><th>${E('V (V)')}</th></tr><tr><td>אפשרות א</td><td>${E(fI(C.a))}</td><td>${E(fV(C.a))}</td></tr><tr><td>אפשרות ב</td><td>${E(fI(C.b))}</td><td>${E(fV(C.b))}</td></tr></table><p>הזרם כמעט לא השתנה, ובאפשרות ב המתח גבוה ב-${E('V_ב − V_א = '+f(C.b.V-C.a.V,3)+' V')}: זה המתח על מד הזרם באפשרות א. ההערכה להתנגדות מד הזרם: ${E('R_A ≈ (V_ב − V_א)/I ≈ '+f((C.b.V-C.a.V)/C.a.I,2)+' Ω')}. באפשרות ב הוולטמטר מחובר ישירות להדקי הסוללה, ולכן עבדנו באפשרות ב.</p>`:'<p class="note">עוד לא הושלם.</p>'}</div>
+ ${one('A','סוללה אחת')}${one('S','שתי סוללות בטור (מעגל I)')}${one('P','שתי סוללות במקביל (מעגל II)')}
+ <div class="card"><h3>סיכום ומסקנות</h3>${a&&s&&p?`<table class="v"><tr><th>מערכת</th><th>${E('ε (V)')}</th><th>${E('r (Ω)')}</th></tr><tr><td>סוללה אחת</td><td>${E(f(a.e,2))}</td><td>${E(f(a.r,2))}</td></tr><tr><td>שתיים בטור</td><td>${E(f(s.e,2))}</td><td>${E(f(s.r,2))}</td></tr><tr><td>שתיים במקביל</td><td>${E(f(p.e,2))}</td><td>${E(f(p.r,2))}</td></tr></table>
+ <p>מתח ההדקים יורד באופן ליניארי עם הזרם. בטור הכא"מ גדל פי ${E(f(s.e/a.e,2))} וההתנגדות הפנימית פי ${E(f(s.r/a.r,2))}, קרוב ל-2 כצפוי. במקביל הכא"מ פי ${E(f(p.e/a.e,2))} וההתנגדות פי ${E(f(p.r/a.r,2))}, קרוב ל-1 ול-0.5.</p>`:'<p class="note">המסקנות יופיעו אחרי כל שלושת החלקים.</p>'}
+ ${st.X.oc?`<p>סוללה אחת הפוכה בטור: במעגל פתוח נמדד ${E(f(st.X.oc.V*1000,1)+' mV')}, כלומר הכא"מים כמעט מבטלים זה את זה.</p>`:''}
+ <p><b>מקורות אי ודאות:</b> התנגדות מכשירי המדידה, הסוללה נחלשת ומתחממת בזרמים גדולים, הסוללות אינן זהות לגמרי, כושר ההפרדה של המכשירים (במיוחד בתחום 10A).</p></div>`;}
+/* ===== ציור העמוד ===== */
+function draw(keep){const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;draw();};
+ if(tab!==lastTab){st.open=false;st.pos=tab==='C'&&st.C.a&&!st.C.b?st.C.a.pos:1;lastTab=tab;}
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('C');}
+ else if(tab==='C'){view={cfg:'one',conn:st.conn};P.innerHTML=pageC();bindBench(recC,()=>{if(st.C.b)st.C.b=null;else st.C.a=null;delete st.comp.ra;});
+  $('cnA').onclick=()=>{st.conn='a';draw(true);};$('cnB').onclick=()=>{st.conn='b';draw(true);};
+  if(st.C.a&&st.C.b&&st.C.b.V>st.C.a.V)bindNQ('ra',(st.C.b.V-st.C.a.V)/st.C.a.I,.03,'מההפרש במתח: '+E('R_A = ΔV/I')+'.','ההפרש במתח נובע מהמתח על מד הזרם: '+E('ΔV = I·R_A')+'.');$('nx').onclick=go('A');}
+ else if(tab==='A'){view={cfg:'one',conn:'b'};P.innerHTML=pageA();bindBench(()=>recSys('A'),()=>undoSys('A'));
+  const r=res('A');if(r){bindNQ('eA',r.e,.01,'זו נקודת החיתוך עם ציר '+E('V')+': הזרם שם אפס.','השוו את משוואת הקו ל-'+E('V = ε − rI')+'.');bindNQ('rA',r.r,.02,'השיפוע הוא '+E('−r')+', ולכן '+E('r')+' הוא הערך המוחלט שלו.','הסתכלו על השיפוע. ההתנגדות עצמה חיובית.');}$('nx').onclick=go('B');}
+ else if(tab==='B'){const k=st.cfg;view={cfg:k,conn:'b'};P.innerHTML=pageB();bindBench(k==='XS'?recX:()=>recSys(k),k==='XS'?()=>{if(st.X.cl)st.X.cl=null;else st.X.oc=null;}:()=>undoSys(k));
+  ['S','P','XS'].forEach(c=>$('cf'+c).onclick=()=>{st.cfg=c;st.open=false;st.pos=1;draw(true);});
+  const r=k!=='XS'&&res(k);if(r){bindNQ('e'+k,r.e,.01,'החיתוך עם ציר '+E('V')+'.','החיתוך של קו המגמה עם ציר '+E('V')+'.');bindNQ('r'+k,r.r,.02,'מינוס השיפוע.','השיפוע הוא '+E('−r')+'.');}$('nx').onclick=go('P');}
+ else if(tab==='P'){P.innerHTML=power();if($('toA'))$('toA').onclick=go('A');else{const r=res('A');$('x').oninput=e=>{st.x=+e.target.value;$('xo').textContent=st.x.toFixed(2)+' Ω';$('pg').innerHTML=powerGraph(r);save();};bindNQ('pm',r.e**2/4/r.r,.03,E('P = ε²/(4r)')+'.','כש-'+E('R = r')+': '+E('I = ε/(2r)')+', ואז '+E('P = I²R')+'.');$('nx').onclick=go('Q');}}
  else if(tab==='Q')questionsTab(QN);
  else{P.innerHTML=report();bindReport(NEW);}
  bindMC();save();scrollTo(0,keep?y:0);}
