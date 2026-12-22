@@ -493,6 +493,14 @@ UNIT_CARDS = {  # folder: (description, svg inner) for the unit cards on the hom
 UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
 UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
     'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
+# Subjects that always have a heading on the home page. Until the subject has its first unit
+# (a SECTIONS entry with this subject name and a *_learning_unit.html file) a "coming soon" card is shown.
+SOON_SUBJECTS = {  # subject: (colour, tint, card title, description, svg inner)
+ 'מעבדה': ('#0F766E', '#DDF4F1', 'ניסויי מעבדה', 'ניסויים, עיבוד תוצאות, גרפים והכנה לבגרות במעבדה.',
+  '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>'),
+ 'חטיבת ביניים': ('#C2410C', '#FFEDE3', 'פיזיקה לחטיבת הביניים', 'חומרי לימוד ותרגול לכיתות ז׳ עד ט׳.',
+  '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><line x1="22" y1="9" x2="22" y2="15"/>'),
+}
 UNITS_START, UNITS_END = '<!-- units:start (built by _tools/build_site.py) -->', '<!-- units:end -->'
 
 
@@ -501,11 +509,19 @@ def units_page(items):
     of index.html. A new unit appears automatically after this script runs. units.html redirects there."""
     its = [i for i in items if i['kind'] == 'path']
     out = []
-    for parent in dict.fromkeys(v[2] for v in SECTIONS.values()):
+    for parent in dict.fromkeys([v[2] for v in SECTIONS.values()] + list(SOON_SUBJECTS)):
         g = [i for i in its if SECTIONS[i['folder']][2] == parent]
-        if not g:
+        if not g and parent not in SOON_SUBJECTS:
             continue
         out.append('    <h2 class="subject">%s</h2>\n    <div class="cards-container">' % esc(parent))
+        if not g:
+            c, t, name, desc, svg = SOON_SUBJECTS[parent]
+            out.append(
+                '        <div class="card soon" style="--c:%s;--t:%s">\n'
+                '            <span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg></span>\n'
+                '            <h3>%s</h3>\n            <p>%s</p>\n'
+                '            <span class="card-btn">בקרוב</span>\n        </div>' % (c, t, svg, esc(name), esc(desc)))
         for i in g:
             c, t = TOPIC[i['folder']]
             desc, svg = UNIT_CARDS.get(i['folder'], (SECTIONS[i['folder']][1], ''))
