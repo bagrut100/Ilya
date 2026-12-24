@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניסוי וירטואלי: אופיינים של רכיבים חשמליים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Heebo;color:#94a3b8}.warn{background:#fee2e2;border-radius:10px;padding:6px 12px;margin-top:8px;font-weight:700;color:#991b1b}
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.sel button.on{background:var(--k);border-color:var(--k);color:#fff}.leg{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 4px -1px}</style>
+</head>
+<body>
+<header><h1>ניסוי וירטואלי: אופיינים של רכיבים חשמליים</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab.js"></script>
+<script>
+'use strict';
+/* ערכים סודיים לכל תלמיד: הנגד, הנורה, חומר התיל וקוטרו, מתח הסף של ה-LED והתנגדות מד הזרם. */
+const MAT={cu:['נחושת',1.7e-8],al:['אלומיניום',2.7e-8],w:['טונגסטן',5.6e-8],fe:['ברזל',1.0e-7],con:['קונסטנטן',4.9e-7],nic:['ניכרום',1.1e-6]};
+const LEDC={red:['אדום','#ef4444'],yellow:['צהוב','#eab308'],green:['ירוק','#22c55e']};
+const BANDS={22:['#dc2626','#dc2626','#111'],27:['#dc2626','#7c3aed','#111'],33:['#f97316','#f97316','#111'],39:['#f97316','#f8fafc','#111'],47:['#eab308','#7c3aed','#111']};
+function NEW(){const U=(a,b)=>a+Math.random()*(b-a),P=a=>a[Math.floor(Math.random()*a.length)];
+ const Rn=P([22,27,33,39,47]),lamp=P([[6,0.3],[6,0.5],[3.5,0.3]]),mat=P(['con','nic']),d=mat==='con'?P([0.20,0.25]):P([0.25,0.30]),led=P(['red','yellow','green']),v0={red:[1.72,1.84],yellow:[1.92,2.02],green:[2.02,2.15]}[led];
+ return {h:{Rn,R:+(Rn*(1+U(-0.04,0.04))).toFixed(2),lv:lamp[0],li:lamp[1],lh:+(lamp[0]/lamp[1]*(1+U(-0.04,0.04))).toFixed(2),lq:+U(0.48,0.55).toFixed(3),lc:+U(11,13).toFixed(2),
+  mat,rho:+(MAT[mat][1]*(1+U(-0.02,0.02))).toPrecision(3),d,rc:+U(0.05,0.15).toFixed(3),led,V0:+U(v0[0],v0[1]).toFixed(3),rd:+U(12,18).toFixed(1),RA:+U(0.8,1.3).toFixed(2)},
+  conn:'',E:0,x:0,pol:1,Lw:50,R:{rows:[]},L:{rows:[]},W:{rows:[]},D:{rows:[]},q:{},comp:{}};}
+let st=loadState('characteristics-vlab-v1',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['S','הכרת המעגל'],['R','נגד'],['L','נורה'],['W','תיל מתכתי'],['D','LED'],['Q','שאלות ומסקנות'],['P','דוח הניסוי']];
+const NAME={R:'נגד',L:'נורה',W:'תיל מתכתי',D:'LED'};
+let tab='T',gid=0;const RP=33,RS=0.2,RV=1e7,RPROT=50,NEED=12,NW=8;
+const lim=k=>k==='L'?st.h.lv:k==='D'?4.5:3;
+const area=()=>Math.PI*(st.h.d/1000)**2/4;
+const wireR=L=>st.h.rho*L/area()+st.h.rc;
+/* I(V) של הרכיב עצמו, בוולט ובאמפר */
+function g(k,V,L){const h=st.h;
+ if(k==='R')return V/h.R;
+ if(k==='W')return V/wireR(L);
+ if(k==='L'){const R0=h.lh/h.lc;return V/(R0+(h.lh-R0)*Math.pow(Math.abs(V)/h.lv,h.lq));}
+ if(V<=0)return V*1e-9;const s=0.035,sp=z=>z>30?z:Math.log1p(Math.exp(z));return s/h.rd*(sp((V-h.V0)/s)-sp(-h.V0/s));}
+/* המעגל: מקור עם התנגדות פנימית, נגד משתנה CD כמחלק מתח, ענף הרכיב עם מד זרם ומד מתח */
+function solve(k){const E=st.E*st.pol,a=st.x*RP,b=(1-st.x)*RP,den=a+b+RS,Vth=E*a/den,Rth=a*(b+RS)/den+(k==='D'?RPROT:0),RA=st.h.RA,B=st.conn==='B',L=st.Lw/100;
+ const calc=Vc=>{const Ic=g(k,Vc,L);let It,Vm,Im,Vn;if(!B){It=Ic+Vc/RV;Vn=Vc+It*RA;Vm=Vc;Im=It;}else{Im=Ic;Vm=Vc+Ic*RA;It=Ic+Vm/RV;Vn=Vm;}return {h:Vn+It*Rth-Vth,Vm,Im,Vc,Ic};};
+ let lo=Math.min(0,Vth),hi=Math.max(0,Vth);for(let i=0;i<60;i++){const m=(lo+hi)/2;if(calc(m).h>0)hi=m;else lo=m;}return calc((lo+hi)/2);}
+const over=(k,s)=>k==='D'?st.E>4.5:Math.abs(s.Vc)>lim(k)*(k==='L'?1.04:1);
+const rI=I=>Math.abs(I)<199.95?Math.round(I*10)/10:Math.round(I);
+function meters(k,noise){const s=solve(k),n=noise?1:0;return {V:Math.round(s.Vm*(1+n*0.003*gauss())*100)/100,I:rI(s.Im*1000*(1+n*0.003*gauss())+n*0.03*gauss()),s};}
+const shI=I=>Math.abs(I)<199.95?f(I,1):f(I,0);
+/* ===== גרף אופיין: צירים דרך הראשית, גם ערכים שליליים ===== */
+function ivG(S,o){const W=580,H=360,L=54,R=16,T=26,B=40,all=[].concat(...S.map(s=>s.p)),id='iv'+(++gid);
+ let x0=Math.min(0,...all.map(q=>q[0])),x1=Math.max(0.1,...all.map(q=>q[0])),y0=Math.min(0,...all.map(q=>q[1])),y1=Math.max(0.1,...all.map(q=>q[1]));
+ const px=(x1-x0)*0.08,py=(y1-y0)*0.1;if(x0<0)x0-=px;x1+=px;if(y0<0)y0-=py;y1+=py;
+ const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B),sx=nice(x1-x0),sy=nice(y1-y0);
+ let s=`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}">`;
+ for(let i=Math.ceil(x0/sx);i*sx<=x1;i++)s+=`<line x1="${X(i*sx)}" x2="${X(i*sx)}" y1="${T}" y2="${H-B}" stroke="#e5e7eb"/>`+(i?`<text x="${X(i*sx)}" y="${Math.min(H-B+18,Y(0)+17)}" text-anchor="middle">${f(i*sx,dec(sx))}</text>`:'');
+ for(let i=Math.ceil(y0/sy);i*sy<=y1;i++)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(i*sy)}" y2="${Y(i*sy)}" stroke="#e5e7eb"/>`+(i?`<text x="${X(0)-6}" y="${Y(i*sy)+4}" text-anchor="end">${f(i*sy,dec(sy))}</text>`:'');
+ s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#0f172a" stroke-width="1.6"/><line x1="${X(0)}" x2="${X(0)}" y1="${T-8}" y2="${H-B}" stroke="#0f172a" stroke-width="1.6"/>`;
+ s+=`<text class="ax" x="${W-R}" y="${Y(0)-8}" text-anchor="end">${o.xl||'V (V)'}</text><text class="ax" x="${X(0)+6}" y="${T-8}">${o.yl||'I (mA)'}</text>`;
+ s+=`<clipPath id="${id}"><rect x="${L}" y="${T-6}" width="${W-L-R}" height="${H-T-B+6}"/></clipPath><g clip-path="url(#${id})">`;
+ S.forEach(q=>{if(q.fit){const a=q.fa!==undefined?q.fa:x0,b=q.fb!==undefined?q.fb:x1;s+=`<line x1="${X(a)}" y1="${Y(q.fit.k*a+q.fit.b)}" x2="${X(b)}" y2="${Y(q.fit.k*b+q.fit.b)}" stroke="${q.lc||q.c}" stroke-width="2.4"${q.dash?' stroke-dasharray="6 4"':''}/>`;}
+  if(q.poly){const p=q.p.slice().sort((a,b)=>a[0]-b[0]);s+=`<polyline points="${p.map(z=>X(z[0])+','+Y(z[1])).join(' ')}" fill="none" stroke="${q.lc||q.c}" stroke-width="2.2"/>`;}});
+ s+='</g>';S.forEach(q=>q.p.forEach(z=>s+=`<circle cx="${X(z[0])}" cy="${Y(z[1])}" r="4.5" fill="${q.c}" stroke="#fff"/>`));
+ return s+'</svg>';}
+function sci(x,n){const e=Math.floor(Math.log10(Math.abs(x))),m=x/10**e;return f(m,n===undefined?2:n)+'·10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);}
+
+/* ===== ציור המעגל ===== */
+function circuit(k){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),h=st.h,m=meters(k),s=m.s,B=st.conn==='B';c.clearRect(0,0,640,380);c.direction='ltr';c.textAlign='center';c.lineWidth=2.5;c.strokeStyle='#334155';
+ const line=(...p)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke();},xs=120+st.x*280,dot=(x,y)=>{c.fillStyle='#334155';c.beginPath();c.arc(x,y,4,0,7);c.fill();};
+ // מקור המתח
+ line([120,300],[120,60],[300,60]);line([340,60],[400,60],[400,300]);c.lineWidth=5;line([300,46],[300,74]);c.lineWidth=2.5;line([316,36],[316,84]);line([316,60],[340,60]);
+ const pl=st.pol>0;c.font='800 17px Heebo';c.fillStyle='#b91c1c';c.fillText(pl?'+':'−',332,40);c.fillStyle='#1d4ed8';c.fillText(pl?'−':'+',286,40);
+ c.fillStyle='#334155';c.font='600 14px Heebo';c.fillText('מקור מתח: '+st.E.toFixed(1)+' V',308,104);
+ // נגד משתנה CD וגררה P
+ c.fillStyle='#fff';c.fillRect(120,288,280,24);c.fillStyle='#fde68a';c.fillRect(120,288,xs-120,24);c.strokeRect(120,288,280,24);
+ c.fillStyle='#334155';c.font='700 15px Heebo';c.fillText('C',108,330);c.fillText('D',412,330);c.fillText('P',xs+14,268);
+ line([xs,200],[xs,276]);c.beginPath();c.moveTo(xs,287);c.lineTo(xs-7,275);c.lineTo(xs+7,275);c.fill();
+ // ענף הרכיב
+ line([xs,200],[445,200]);line([495,200],[560,200],[560,215]);line([560,305],[560,340],[360,340]);line([300,340],[120,340],[120,312]);dot(120,340);
+ if(k==='D'){c.fillStyle='#fff';c.fillRect(300,330,60,20);c.strokeRect(300,330,60,20);c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText('50 Ω',330,366);}else line([300,340],[360,340]);
+ // מד זרם
+ c.fillStyle='#fff';c.strokeStyle='#b45309';c.beginPath();c.arc(470,200,24,0,7);c.fill();c.stroke();c.fillStyle='#b45309';c.font='800 20px Heebo';c.fillText('A',470,207);c.strokeStyle='#334155';
+ // מד מתח
+ const vy=260;c.strokeStyle='#7c3aed';c.lineWidth=2;if(!B){line([560,222],[615,222],[615,vy-24]);line([615,vy+24],[615,298],[560,298]);dot(560,222);dot(560,298);}
+ else{line([425,200],[425,140],[615,140],[615,vy-24]);line([615,vy+24],[615,320],[560,320]);dot(425,200);dot(560,320);}
+ c.fillStyle='#fff';c.beginPath();c.arc(615,vy,22,0,7);c.fill();c.stroke();c.fillStyle='#7c3aed';c.font='800 19px Heebo';c.fillText('V',615,vy+7);c.strokeStyle='#334155';c.lineWidth=2.5;
+ // הרכיב (בין y=215 ל-y=305, x=560)
+ c.fillStyle='#fbfcff';c.fillRect(528,215,64,90);
+ if(k==='R'){line([560,215],[560,228]);line([560,292],[560,305]);c.fillStyle='#e7d3a8';c.fillRect(546,228,28,64);c.strokeRect(546,228,28,64);BANDS[h.Rn].concat(['#ca8a04']).forEach((col,i)=>{c.fillStyle=col;c.fillRect(546,236+i*12+(i===3?6:0),28,6);});}
+ else if(k==='L'){const P=Math.max(0,s.Vc*s.Ic),pr=h.lv*h.li,gl=Math.min(1,P/pr);line([560,215],[560,236]);line([560,284],[560,305]);
+  if(gl>0.02){const gr=c.createRadialGradient(560,260,4,560,260,46);gr.addColorStop(0,`rgba(253,224,71,${0.95*gl})`);gr.addColorStop(1,'rgba(253,224,71,0)');c.fillStyle=gr;c.beginPath();c.arc(560,260,46,0,7);c.fill();}
+  c.beginPath();c.arc(560,260,24,0,7);c.stroke();line([543,243],[577,277]);line([577,243],[543,277]);c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText(h.lv+' V, '+h.li+' A',560,372);}
+ else if(k==='W'){line([560,215],[560,222]);line([560,298],[560,305]);c.fillStyle='#fde68a';c.fillRect(536,222,10,76);c.strokeStyle='#92400e';c.lineWidth=1.5;for(let i=0;i<=10;i++)line([536,222+i*7.6],[541,222+i*7.6]);c.strokeStyle='#b45309';c.lineWidth=2;line([552,222],[552,298]);c.strokeStyle='#334155';c.lineWidth=2.5;
+  [[222],[222+76*st.Lw/100]].forEach(([y])=>{c.fillStyle='#16a34a';c.fillRect(548,y-4,20,8);});line([560,222],[560,222]);line([566,222+76*st.Lw/100],[575,222+76*st.Lw/100],[575,298],[560,298]);c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText('L = '+st.Lw+' cm',500,262);}
+ else{const on=s.Ic>5e-4,col=LEDC[h.led][1];line([560,215],[560,244]);line([560,276],[560,305]);
+  if(on){const gl=Math.min(1,s.Ic/0.02),gr=c.createRadialGradient(560,260,3,560,260,40);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(255,255,255,0)');c.globalAlpha=0.3+0.7*gl;c.fillStyle=gr;c.beginPath();c.arc(560,260,40,0,7);c.fill();c.globalAlpha=1;}
+  c.fillStyle=on?col:'#fff';c.beginPath();c.moveTo(544,244);c.lineTo(576,244);c.lineTo(560,274);c.closePath();c.fill();c.stroke();line([544,276],[576,276]);c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText('LED '+LEDC[h.led][0],500,262);}
+ c.fillStyle='#b45309';c.font='700 15px Heebo';if(Math.abs(s.Ic)>1e-5)c.fillText(st.pol>0?'I ↓':'I ↑',515,262-(k==='W'||k==='D'?30:0));
+ $('mv').textContent=f(m.V,2)+' V';$('mi').textContent=shI(m.I)+' mA';const w=$('warn');if(w)w.innerHTML=over(k,s)?`<div class="warn">${k==='D'?'מתח המקור גבוה מ-'+E('4.5 V')+'. הורידו אותו לפני המדידה.':k==='L'?'המתח על הנורה גבוה מהמתח הרשום עליה. הזיזו את הגררה לאחור.':'המתח על הרכיב גבוה מ-'+E('3 V')+'. הזיזו את הגררה או הורידו את מתח המקור.'}</div>`:'';}
+
+/* ===== טבלה ===== */
+function sorted(rows){return rows.slice().sort((a,b)=>a.V-b.V);}
+function tableHtml(rows,lamp){const r=sorted(rows),n=r.length;if(!n)return '<p class="note">עוד אין מדידות.</p>';
+ const row=(t,gf)=>`<tr><th>${t}</th>${r.map(q=>`<td>${gf(q)}</td>`).join('')}</tr>`;
+ return `<div class="tw"><table class="m"><tr><th></th>${r.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr>`+row('V (V)',q=>f(q.V,2))+row('I (mA)',q=>q.pend?'?':shI(q.I))+(lamp?row('R = V/I (Ω)',q=>Math.abs(q.I)>0.5?f(q.V/q.I*1000,1):'–'):'')+'</table></div>';}
+const pol=rows=>({p:rows.filter(r=>r.V>0.05).length,n:rows.filter(r=>r.V<-0.05).length});
+const pts=rows=>rows.map(r=>[r.V,r.I]);
+const lens=()=>[...new Set(st.W.rows.map(r=>r.L))].sort((a,b)=>a-b);
+function ok(k){if(k==='W'){const L=lens();return L.length===2&&L.every(l=>{const r=st.W.rows.filter(q=>q.L===l),p=pol(r);return r.length>=NW&&p.p>=3&&p.n>=3;});}
+ const r=st[k].rows,p=pol(r);if(r.length<NEED||p.p<4||p.n<4||r.some(q=>q.pend))return false;if(k==='D')return r.filter(q=>q.I>2).length>=3;return true;}
+function why(k){if(k==='W'){const L=lens();if(!L.length)return 'מדדו באורך אחד לפחות '+NW+' מדידות, בשתי הקוטביות, ואחר כך באורך שני.';return L.map(l=>{const r=st.W.rows.filter(q=>q.L===l),p=pol(r);return `באורך ${E(l+' cm')}: ${r.length} מדידות (${p.p} חיוביות, ${p.n} שליליות).`;}).join(' ')+(L.length<2?' חסר אורך שני.':'');}
+ const r=st[k].rows,p=pol(r);return `${r.length} מדידות מתוך ${NEED} לפחות: ${p.p} במתח חיובי, ${p.n} במתח שלילי (צריך לפחות 4 מכל סוג).`+(k==='D'&&r.length>=NEED&&r.filter(q=>q.I>2).length<3?' <b>חסרות מדידות באזור שבו ה-LED מוליך</b> (זרם של כמה mA).':'');}
+function res(k){if(!ok(k))return null;const h=st.h;
+ if(k==='R'){const l=fit(pts(st.R.rows));return {l,R:1000/l.k};}
+ if(k==='L'){const r=st.L.rows.filter(q=>Math.abs(q.V)>0.05&&Math.abs(q.I)>0.5),hi=r.reduce((a,b)=>Math.abs(b.V)>Math.abs(a.V)?b:a),lo=r.reduce((a,b)=>Math.abs(b.V)<Math.abs(a.V)?b:a);return {hi,lo,Rhi:hi.V/hi.I*1000,Rlo:lo.V/lo.I*1000,Rr:h.lv/h.li};}
+ if(k==='W'){const L=lens(),o=L.map(l=>{const ft=fit(pts(st.W.rows.filter(q=>q.L===l))),R=1000/ft.k;return {L:l,l:ft,R,rho:R*area()/(l/100)};});return {o,rho:(o[0].rho+o[1].rho)/2,rhoD:(o[1].R-o[0].R)*area()/((o[1].L-o[0].L)/100)};}
+ const c=st.D.rows.filter(q=>q.I>2);const l=fit(pts(c));return {l,V0:-l.b/l.k};}
+const COLW=['#1d4ed8','#16a34a'];
+
+/* ===== לשונית הכרת המעגל ===== */
+const setup=()=>`<div class="card"><h2>הכרת מערכת הניסוי (משימה 1)</h2><p>המקור מחובר לקצוות של נגד משתנה ${E('CD')}. הרכיב מחובר בין הגררה ${E('P')} לבין הקצה ${E('C')}. כך הרכיב מקבל רק חלק מהמתח של המקור: ככל שהגררה רחוקה יותר מ-${E('C')}, המתח על הרכיב גדול יותר.</p></div>
+<div class="card"><h3><span class="step">1</span>איך מחברים את מכשירי המדידה?</h3><p>יש שתי אפשרויות. בשתיהן מד הזרם בטור עם הרכיב ומד המתח במקביל:</p>
+<table class="v"><tr><th>חיבור א</th><td>מד המתח מחובר <b>ישירות לקצות הרכיב</b>, ומד הזרם מחוץ לקטע הזה. מד הזרם מודד גם את הזרם הזעיר שעובר במד המתח.</td></tr><tr><th>חיבור ב</th><td>מד המתח מחובר <b>לקצות הרכיב ומד הזרם יחד</b>. מד המתח מודד גם את המתח על מד הזרם.</td></tr></table>
+${mc('s1','להתנגדות של מד הזרם יש סדר גודל של 1 Ω, ולמד המתח הדיגיטלי בערך 10 MΩ. הרכיבים בניסוי הם בעלי התנגדות של כמה אוהמים עד עשרות אוהמים. איזה חיבור עדיף?',['חיבור א: ההתנגדות של מד המתח עצומה לעומת הרכיב, ולכן הזרם שעובר בו זניח','חיבור ב: מד הזרם מודד בדיוק את הזרם ברכיב, ולכן אין שום שגיאה','אין הבדל, מכשירי המדידה אידיאליים','חיבור ב: המתח על מד הזרם גדול לעומת המתח על הרכיב'],'בחיבור ב המתח שנמדד כולל את '+E('I·R<sub>A</sub>')+'. עם '+E('R<sub>A</sub> ≈ 1 Ω')+' ורכיב של '+E('20 Ω')+' זו שגיאה של כ-5%. בחיבור א הזרם במד המתח הוא בערך '+E('V/10⁷')+', זניח לגמרי.')}
+<div class="row"><b>באיזה חיבור תמדדו?</b><span class="sel"><button class="b ${st.conn==='A'?'on':''}" data-cn="A">חיבור א</button><button class="b ${st.conn==='B'?'on':''}" data-cn="B">חיבור ב</button></span></div><div class="note">אפשר לנסות גם את החיבור השני ולראות איך הוא משפיע על התוצאות. החיבור נשמר בכל מדידה.</div></div>
+<div class="card"><h3><span class="step">2</span>הנגד המשתנה</h3>${mc('s2','איך הנגד המשתנה עוזר לבנות אופיין?',['הזזת הגררה משנה בהדרגה את המתח על הרכיב מאפס עד מתח המקור','הוא מגן על מד הזרם מקצר','הוא קובע זרם קבוע ברכיב','הוא מקטין את ההתנגדות הפנימית של המקור'],'כך אפשר לקבל הרבה נקודות מדידה, מכל המתחים בתחום, ולא רק את מתח המקור.')}
+${mc('s3','לאיזו נקודה מחברים את הגררה P לפני המדידה הראשונה?',['ל-C: אז המתח על הרכיב אפס, ומעלים אותו בהדרגה','ל-D: כדי להתחיל במתח המרבי','לאמצע, כדי שהזרם יהיה בינוני','לא משנה'],'כשהגררה ב-'+E('C')+' הרכיב מחובר בין שתי נקודות עם אותו פוטנציאל. מתחילים מאפס, וכך גם לא חורגים בטעות מהמתח המותר.')}
+${mc('s4','איך נקרא החיבור של הנגד המשתנה במעגל הזה?',['מחלק מתח (פוטנציומטר)','חיבור בטור של ריאוסטט להגבלת זרם','גשר וינסטון','חיבור קצר'],'המקור מחובר לכל הנגד, והרכיב "לוקח" את המתח שבין '+E('C')+' ל-'+E('P')+'.')}</div>
+<div class="card"><h3><span class="step">3</span>מה קובעים ומה מודדים? (משימה 3)</h3>${mc('s5','האם בכל מדידה קובעים את המתח ומודדים זרם, או להפך?',['קובעים את המתח בעזרת הגררה (משתנה בלתי תלוי) ומודדים את הזרם (תלוי)','קובעים את הזרם ומודדים את המתח, כי מד הזרם בטור','קובעים את ההתנגדות ומודדים את המתח','מודדים את שניהם, ואין משתנה בלתי תלוי'],'מחלק המתח שולט ישירות במתח. ב-LED, למשל, יש תחום רחב של מתחים שבו הזרם אפס, ורק כשקובעים את המתח אפשר לסרוק אותו בצורה מסודרת.')}
+<button class="b main" id="nx" ${st.conn?'':'disabled'}>לרכיב הראשון: נגד ←</button>${st.conn?'':'<span class="note"> קודם בחרו חיבור.</span>'}</div>`;
+
+/* ===== לשונית מדידה לרכיב ===== */
+const INTRO={R:()=>`<p>על הנגד מסומנים פסי צבע. לפי נתוני היצרן: ${E(st.h.Rn+' Ω')}, סבולת ${E('±5%')} (פס זהב). המתח המרבי המותר על הנגד ${E('3 V')}.</p>`,
+ L:()=>`<p>נורה בתוך בית נורה. על הנורה רשם היצרן: <b>${E(st.h.lv+' V, '+st.h.li+' A')}</b>. אל תעלו את המתח על הנורה מעל ${E(st.h.lv+' V')}.</p>`,
+ W:()=>`<p>תיל מתכתי מתוח על סרגל. התנין השני נע על התיל, וכך בוחרים את אורך התיל שבמעגל. קוטר התיל, שנמדד במיקרומטר: ${E('d = '+f(st.h.d,2)+' mm')}. המתח המרבי ${E('3 V')}. מודדים בשני אורכים שונים (הפרש של ${E('20 cm')} לפחות), לפחות ${NW} מדידות בכל אורך.</p>`,
+ D:()=>`<p>LED ${LEDC[st.h.led][0]}. בטור אליו מחובר נגד הגנה של ${E('50 Ω')}, ומתח המקור לכל היותר ${E('4.5 V')}. מד המתח מודד את המתח על ה-LED בלבד.</p>`};
+const HYP={R:['hR','איך ייראה, לדעתכם, האופיין של הנגד?',['קו ישר שעובר בראשית','קו ישר שלא עובר בראשית','עקומה שהולכת ומתכופפת','קו אופקי'],'נבדוק. אם הזרם ביחס ישר למתח, ההתנגדות קבועה.'],
+ L:['hL','מה יקרה להתנגדות של חוט הלהט כשהמתח עליו יגדל?',['תגדל, כי החוט מתחמם','לא תשתנה','תקטן, כי עובר יותר זרם','תתאפס כשהנורה מאירה'],'חוט הלהט עשוי טונגסטן, והתנגדות של מתכת גדלה עם הטמפרטורה. נבדוק.'],
+ W:['hW','מגדילים את אורך התיל פי 2. מה יקרה לשיפוע של האופיין I(V)?',['יקטן פי 2','יגדל פי 2','לא ישתנה','יקטן פי 4'],'השיפוע הוא '+E('1/R')+', ואם ההתנגדות גדלה פי 2 השיפוע קטן פי 2. נבדוק.'],
+ D:['hD','מה יקרה כשנהפוך את הקוטביות של המקור?',['זרם יעבור רק בכיוון אחד, ורק מעל מתח מסוים','יעבור אותו זרם בשני הכיוונים','יעבור זרם בשני הכיוונים, אבל חלש יותר בכיוון אחד','לא יעבור זרם אף פעם'],'נבדוק בשתי הקוטביות.']};
+function lab(k){const o=st[k],n=o.rows.length,p=o.rows.findIndex(r=>r.pend),r=res(k),full=k==='W'?false:n>=20;
+ return `<div class="card"><h2>האופיין של ${NAME[k]==='LED'?'ה-LED':NAME[k]==='נגד'?'הנגד':NAME[k]==='נורה'?'הנורה':'התיל המתכתי'}</h2>${INTRO[k]()}<p class="note">קבעו את מתח המקור לפי המתח המותר. הגררה מתחילה ב-${E('C')}. מזיזים אותה בהדרגה ורושמים מדידה. אחרי חלק מהמדידות הופכים את הקוטביות של המקור. צריך לפחות ${k==='W'?NW+' מדידות בכל אורך':NEED+' מדידות'}, חלק בכל קוטביות.</p></div>
+ <div class="card"><h3><span class="step">1</span>השערה</h3>${mc(...HYP[k])}</div>
+ <div class="card"><h3><span class="step">2</span>מדידה</h3><div class="grid"><canvas id="cv" width="640" height="380"></canvas><div>
+ <div class="met"><div class="clock" style="font-size:22px"><small>מד מתח</small><span id="mv"></span></div><div class="clock" style="font-size:22px"><small>מד זרם</small><span id="mi"></span></div></div>
+ <div class="ctl" style="margin-top:8px"><label for="sup">מתח המקור</label><input type="range" id="sup" min="0" max="6" step="0.1" value="${st.E}"><output id="supo">${st.E.toFixed(1)} V</output>
+ <label for="pos">הגררה P</label><input type="range" id="pos" min="0" max="1" step="0.005" value="${st.x}"><output id="poso">${st.x<0.003?'C':st.x>0.997?'D':''}</output>
+ ${k==='W'?`<label for="len">אורך התיל</label><input type="range" id="len" min="30" max="100" step="5" value="${st.Lw}"><output id="leno">${st.Lw} cm</output>`:''}</div>
+ <div class="row"><button class="b" id="pol">⇄ הפיכת קוטביות</button><span class="note">חיבור ${st.conn==='B'?'ב':'א'} של המדים</span></div>
+ <div class="row"><button class="b main" id="rec" ${p>=0||full?'disabled':''}>✎ רשמו מדידה</button><button class="b" id="undo" ${n?'':'disabled'}>↺ מחקו אחרונה</button></div><div id="warn"></div><div id="msg"></div></div></div>
+ ${p>=0?`<div class="fb i"><b>חשבו לבד את ההתנגדות במדידה הזאת.</b> מד המתח מראה ${E('V = '+f(o.rows[p].V,2)+' V')}, ומד הזרם ${E('I = '+shI(o.rows[p].I)+' mA')}. שימו לב ליחידות.<div class="row"><span class="eq">R =</span><input class="num" id="ain" inputmode="decimal" aria-label="התנגדות"><span class="eq">Ω</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}</div>
+ <div class="card"><h3><span class="step">3</span>טבלת המדידות</h3>${k==='W'?(lens().map(l=>`<p><b>${E('L = '+l+' cm')}</b></p>`+tableHtml(st.W.rows.filter(q=>q.L===l))).join('')||'<p class="note">עוד אין מדידות.</p>'):tableHtml(o.rows,k==='L')}<div class="note">${ok(k)?'יש מספיק מדידות.':why(k)} הטבלה מסודרת לפי המתח.</div></div>
+ ${analysis(k,r)}<div class="row"><button class="b main" id="nx">${{R:'לנורה ←',L:'לתיל המתכתי ←',W:'ל-LED ←',D:'לשאלות ←'}[k]}</button></div>`;}
+
+function analysis(k,r){if(!r)return `<div class="card lock"><h3><span class="step">4</span>האופיין ועיבוד</h3>נפתח אחרי מספיק מדידות בשתי הקוטביות.</div>`;const h=st.h;
+ if(k==='R'){const conB=st.R.rows.some(q=>q.c==='B'),dev=Math.abs(r.R-h.Rn)/h.Rn,inT=dev<=0.05;
+  return `<div class="card"><h3><span class="step">4</span>האופיין של הנגד</h3>${ivG([{p:pts(st.R.rows),c:'#1d4ed8',fit:r.l,lc:'#dc2626'}],{title:'אופיין הנגד'})}
+  <p>משוואת קו המגמה: <span class="f eq">I = ${f(r.l.k,2)}·V ${r.l.b<0?'−':'+'} ${f(Math.abs(r.l.b),2)}</span> (${E('I')} ב-${E('mA')}, ${E('V')} בוולט)</p><p>קו ישר שעובר (בקירוב) בראשית: הזרם ביחס ישר למתח, בשתי הקוטביות. השיפוע הוא ${E('1/R')}.</p>
+  ${nq('R_s','מה ההתנגדות של הנגד לפי השיפוע?','Ω')}<div id="errR"></div></div>
+  <div class="card ${st.comp.R_s&&st.comp.R_s.ok?'':'lock'}"><h3><span class="step">5</span>השוואה לנתוני היצרן (משימה 7ג)</h3>${errTable('ההתנגדות',r.R,h.Rn,1,'Ω','נתוני היצרן')}
+  ${mc('R_tol','האם ההתנגדות שחישבתם מתאימה לנתוני היצרן?',inT?['כן: הסטייה '+f(dev*100,1)+'% קטנה מהסבולת 5%, ולכן הנגד תקין','לא: ההתנגדות חייבת לצאת בדיוק '+h.Rn+' Ω','לא ניתן להשוות, כי היצרן לא נותן אופיין','כן, אבל רק בקוטביות החיובית']:['לא: הסטייה '+f(dev*100,1)+'% גדולה מהסבולת 5%. צריך לבדוק את המדידה'+(conB?' (למשל את חיבור המדים)':''),'כן: כל סטייה קטנה מ-20% מתאימה','לא ניתן להשוות, כי היצרן לא נותן אופיין','כן, כי הקו עובר בראשית'],'היצרן מתחייב שההתנגדות בתחום '+E(h.Rn+' Ω ± 5%')+', כלומר בין '+E(f(h.Rn*0.95,1))+' ל-'+E(f(h.Rn*1.05,1)+' Ω')+'.'+(conB?' בחיבור ב מד המתח מודד גם את המתח על מד הזרם, ולכן יוצא '+E('R + R<sub>A</sub>')+', גדול מדי.':''))}</div>
+  <div class="card"><h3><span class="step">6</span>מסקנה</h3>${mc('R_c','מה המסקנה לגבי הנגד?',['ההתנגדות קבועה: הנגד מקיים את חוק אוהם (רכיב אוהמי)','ההתנגדות גדלה עם המתח','ההתנגדות תלויה בכיוון הזרם','הנגד מוליך רק מעל מתח מסוים'],'קו ישר דרך הראשית: '+E('V/I')+' זהה בכל הנקודות.')}</div>`;}
+ if(k==='L'){return `<div class="card"><h3><span class="step">4</span>האופיין של הנורה</h3>${ivG([{p:pts(st.L.rows),c:'#1d4ed8',poly:true,lc:'#dc2626'}],{title:'אופיין הנורה'})}
+  <p>העקומה עוברת בראשית, אבל <b>אינה קו ישר</b>: ככל שהמתח גדל, הזרם גדל לאט יותר. הגרף סימטרי: בקוטביות הפוכה מתקבל אותו גודל זרם.</p></div>
+  <div class="card"><h3><span class="step">5</span>ההתנגדות של הנורה</h3><p>ההתנגדות בנקודה היא ${E('R = V/I')} של <b>אותה נקודה</b>, ולא ההופכי של שיפוע המשיק.</p>
+  ${nq('L_lo','מה התנגדות הנורה במדידה עם המתח הקטן ביותר (חוץ מאפס): V = '+f(r.lo.V,2)+' V, I = '+shI(r.lo.I)+' mA?','Ω')}
+  ${nq('L_hi','מה התנגדות הנורה במדידה עם המתח הגדול ביותר: V = '+f(r.hi.V,2)+' V, I = '+shI(r.hi.I)+' mA?','Ω')}
+  ${nq('L_rr','חשבו את התנגדות הנורה לפי הנתונים שרשם היצרן ('+h.lv+' V, '+h.li+' A).','Ω')}
+  ${Math.abs(r.hi.V)>=0.95*h.lv?`<p>במדידה הקרובה למתח הרשום נמדד זרם של ${E(shI(Math.abs(r.hi.I))+' mA')}, לעומת ${E(h.li*1000+' mA')} הרשומים על הנורה.</p>`:`<p class="note">כדי להשוות לנתוני היצרן, מדדו גם קרוב ל-${E(h.lv+' V')}.</p>`}</div>
+  <div class="card"><h3><span class="step">6</span>מסקנות</h3>${mc('L_c','מה המסקנה לגבי התנגדות הנורה?',['ההתנגדות גדלה כשהמתח והזרם גדלים, כי חוט הלהט מתחמם','ההתנגדות קטנה כשהמתח גדל, כי השיפוע קטן','ההתנגדות קבועה, כי העקומה עוברת בראשית','ההתנגדות שווה להופכי של שיפוע המשיק'],'מ-'+E(f(r.Rlo,1)+' Ω')+' במתח נמוך עד '+E(f(r.Rhi,1)+' Ω')+' במתח הגבוה. הנורה אינה רכיב אוהמי.')}
+  ${mc('L_m','מה מתארים הנתונים שרשם היצרן על הנורה? (משימה 8)',['את המתח שבו הנורה פועלת כרגיל, ואת הזרם שעובר בה במתח הזה','את המתח המרבי ואת הזרם המרבי בכל מתח','את ההתנגדות של הנורה כשהיא קרה','את ההספק של הנורה ואת המתח של הסוללה'],'במתח '+E(h.lv+' V')+' עובר זרם '+E(h.li+' A')+'. מכאן ההספק הנומינלי '+E('P = VI = '+f(h.lv*h.li,2)+' W')+' וההתנגדות בחום העבודה '+E(f(h.lv/h.li,1)+' Ω')+'.')}</div>`;}
+ if(k==='W'){const [a,b]=r.o,opts=[h.mat].concat(Object.keys(MAT).filter(x=>x!==h.mat).sort((x,y)=>Math.abs(Math.log(MAT[x][1]/MAT[h.mat][1]))-Math.abs(Math.log(MAT[y][1]/MAT[h.mat][1]))).slice(0,3));
+  return `<div class="card"><h3><span class="step">4</span>שני אופיינים על אותם צירים</h3>${ivG(r.o.map((q,i)=>({p:pts(st.W.rows.filter(z=>z.L===q.L)),c:COLW[i],fit:q.l})),{title:'אופיינים של התיל בשני אורכים'})}
+  <p>${r.o.map((q,i)=>`<span class="leg" style="background:${COLW[i]}"></span>${E('L = '+q.L+' cm')}: <span class="f eq">I = ${f(q.l.k,2)}·V ${q.l.b<0?'−':'+'} ${f(Math.abs(q.l.b),2)}</span>`).join('<br>')}</p><p>שני הקווים ישרים ועוברים בראשית: התיל רכיב אוהמי. לתיל הארוך שיפוע קטן יותר, כלומר התנגדות גדולה יותר.</p>
+  ${nq('W_r1','מה התנגדות התיל באורך '+a.L+' cm?','Ω')}${nq('W_r2','מה התנגדות התיל באורך '+b.L+' cm?','Ω')}</div>
+  <div class="card ${st.comp.W_r1&&st.comp.W_r1.ok&&st.comp.W_r2&&st.comp.W_r2.ok?'':'lock'}"><h3><span class="step">5</span>מאיזה חומר התיל? (משימה 7ד)</h3>
+  <table class="v"><tr><th></th><th>${E('L = '+a.L+' cm')}</th><th>${E('L = '+b.L+' cm')}</th><th>יחס</th></tr><tr><td>${E('R (Ω)')}</td><td>${E(f(a.R,2))}</td><td>${E(f(b.R,2))}</td><td>${E(f(b.R/a.R,2))}</td></tr><tr><td>${E('L (cm)')}</td><td>${E(String(a.L))}</td><td>${E(String(b.L))}</td><td>${E(f(b.L/a.L,2))}</td></tr></table>
+  ${mc('W_L','מה הקשר בין התנגדות התיל לאורכו?',['ההתנגדות ביחס ישר לאורך: R = ρL/A','ההתנגדות ביחס הפוך לאורך','ההתנגדות לא תלויה באורך','ההתנגדות ביחס ישר לריבוע האורך'],'היחס בין ההתנגדויות קרוב ליחס בין האורכים. הפרש קטן נובע מהתנגדות המגעים (התנינים) ומשגיאות מדידה.')}
+  <p>שטח החתך: ${E('A = πd²/4 = '+sci(area(),3)+' m²')} (שימו לב: ${E('d = '+f(h.d,2)+' mm = '+f(h.d/1000,5)+' m')}). ההתנגדות הסגולית: ${E('ρ = R·A/L')}.</p>
+  ${nq('W_rho','חשבו את ρ לכל אחד מהאורכים, ורשמו את הממוצע (ביחידות 10⁻⁷ Ω·m).','×10⁻⁷ Ω·m')}
+  <table class="v"><tr><th>חומר</th><th>${E('ρ (Ω·m)')} בטמפרטורת החדר</th></tr>${Object.keys(MAT).map(x=>`<tr><td>${MAT[x][0]}</td><td>${E(sci(MAT[x][1],1))}</td></tr>`).join('')}</table>
+  ${mc('W_mat','לפי הטבלה, מאיזה חומר עשוי התיל?',opts.map(x=>MAT[x][0]+' ('+sci(MAT[x][1],1)+' Ω·m)'),'מצאתם '+E('ρ ≈ '+sci(r.rho,2)+' Ω·m')+'. הקרוב ביותר בטבלה: '+MAT[h.mat][0]+'. אפשר גם לחשב מההפרש: '+E('ρ = ΔR·A/ΔL = '+sci(r.rhoD,2)+' Ω·m')+', וכך התנגדות המגעים מתקזזת.')}</div>`;}
+ const lc=LEDC[h.led];return `<div class="card"><h3><span class="step">4</span>האופיין של ה-LED</h3>${ivG([{p:pts(st.D.rows),c:'#1d4ed8'},{p:[],c:'#dc2626',fit:r.l,fa:r.V0,lc:'#dc2626',dash:true}],{title:'אופיין LED'})}
+  <p>במתח שלילי אין זרם בכלל. במתח חיובי קטן גם אין זרם, ומעל מתח מסוים הזרם עולה בחדות. הקו המקווקו הוא קו המגמה של החלק התלול (המדידות שבהן ${E('I > 2 mA')}):</p><p><span class="f eq">I = ${f(r.l.k,1)}·V − ${f(Math.abs(r.l.b),1)}</span></p>
+  ${nq('D_v0','מתח הסף: איפה הקו המקווקו חותך את ציר V?','V')}</div>
+  <div class="card"><h3><span class="step">5</span>מסקנות (משימה 9)</h3>${mc('D_c','מה מראה האופיין על ה-LED?',['הוא מוליך רק בכיוון אחד, ורק מעל מתח הסף: זו דיודה','הוא רכיב אוהמי עם התנגדות גדולה','הוא מוליך בשני הכיוונים, כמו נורה','ההתנגדות שלו קבועה מעל מתח הסף'],'ה-LED הוא דיודה פולטת אור, עשויה מחומר מוליך למחצה. ההתנגדות שלו תלויה מאוד במתח ובכיוון שלו.')}
+  ${mc('D_s','מה פירוש "מוליך למחצה"?',['חומר שמוליכותו בין זו של מוליכים לזו של מבודדים, ותלויה מאוד בתנאים, כמו טמפרטורה וחומרים מוספים','חומר שמוליך רק חצי מהזרם','מתכת עם התנגדות גבוהה במיוחד','חומר שמוליך רק בטמפרטורה נמוכה'],'בדיודה מחברים שני סוגים של מוליך למחצה, ולכן היא מוליכה בכיוון אחד בלבד.')}
+  ${mc('D_p','למה מחברים נגד הגנה בטור ל-LED?',['כדי להגביל את הזרם: מעל מתח הסף הזרם גדל מאוד בשינוי קטן של מתח','כדי להגדיל את מתח הסף','כדי שה-LED יאיר גם בקוטביות הפוכה','כדי למדוד את המתח'],'בלי נגד, עלייה קטנה במתח מעל '+E(f(r.V0,2)+' V')+' הייתה נותנת זרם גדול ששורף את ה-LED. LED '+lc[0]+': מתח הסף כ-'+E(f(r.V0,1)+' V')+'.')}</div>`;}
+
+/* ===== שאלות ===== */
+const QN=[
+ ['q1','מהו אופיין של רכיב חשמלי?',['גרף של הזרם ברכיב כתלות במתח בין הדקיו','גרף של ההתנגדות כתלות בזמן','גרף של המתח כתלות בהתנגדות','טבלה של נתוני היצרן'],'בניסוי ציר אופקי '+E('V')+' (בלתי תלוי) וציר אנכי '+E('I')+'.'],
+ ['q2','איך נראה האופיין של רכיב אוהמי, ומה מייצג השיפוע?',['קו ישר דרך הראשית, השיפוע הוא 1/R','קו ישר דרך הראשית, השיפוע הוא R','קו ישר שחותך את ציר I, השיפוע הוא R','עקומה, והשיפוע בכל נקודה הוא R'],'מ-'+E('I = V/R')+' השיפוע של '+E('I(V)')+' הוא '+E('1/R')+'. רק בגרף '+E('V(I)')+' השיפוע הוא '+E('R')+'.'],
+ ['q3','באופיין של נגד השיפוע 40 mA/V. מה ההתנגדות?',['25 Ω','40 Ω','0.025 Ω','2.5 Ω'],E('40 mA/V = 0.040 A/V')+', ולכן '+E('R = 1/0.040 = 25 Ω')+'. טעות נפוצה: לשכוח להמיר '+E('mA')+' ל-'+E('A')+'.'],
+ ['q4','מדוע האופיין של הנורה אינו קו ישר?',['ככל שהזרם גדל חוט הלהט מתחמם, והתנגדותו גדלה','מד הזרם אינו אידיאלי','הנורה מוליכה רק בכיוון אחד','מתח המקור יורד'],'התנגדות של מתכת גדלה עם הטמפרטורה. לכן במתח גבוה הזרם גדל פחות.'],
+ ['q5','בנקודה על אופיין הנורה V = 4.0 V ו-I = 0.25 A. שיפוע המשיק שם 0.04 A/V. מה ההתנגדות בנקודה זו?',['16 Ω','25 Ω','0.0625 Ω','1 Ω'],'התנגדות היא תמיד '+E('R = V/I = 4.0/0.25 = 16 Ω')+'. ההופכי של שיפוע המשיק (25 Ω) הוא לא ההתנגדות של הנורה.'],
+ ['q6','מדוע בניסוי עדיף לחבר את מד המתח ישירות לקצות הרכיב?',['כי התנגדות מד הזרם אינה זניחה לעומת הרכיבים, וההתנגדות של מד המתח עצומה לעומתם','כי כך מד המתח מוגן מזרם גדול','כי אחרת מד הזרם יראה אפס','כי אין שום הבדל, זו מוסכמה'],'בחיבור השני מד המתח מוסיף למדידה את המתח על מד הזרם, וזו שגיאה שיטתית של '+E('R<sub>A</sub>/R')+'.'],
+ ['q7','איך ישתנה האופיין של תיל אם נחליף אותו בתיל מאותו חומר, באותו אורך ובקוטר כפול?',['השיפוע יגדל פי 4','השיפוע יגדל פי 2','השיפוע יקטן פי 4','השיפוע לא ישתנה'],'שטח החתך '+E('πd²/4')+' גדל פי 4, ההתנגדות '+E('R = ρL/A')+' קטנה פי 4, והשיפוע '+E('1/R')+' גדל פי 4.'],
+ ['q8','מה רואים באופיין של LED?',['אין זרם בקוטביות הפוכה ובמתח נמוך, ומעל מתח הסף הזרם עולה בחדות','קו ישר דרך הראשית','זרם שווה בשני הכיוונים','זרם שקטן כשהמתח גדל'],'מתח הסף תלוי בצבע: בערך '+E('1.8–2 V')+' ל-LED אדום, צהוב או ירוק.'],
+ ['q9','מה תפקיד נגד ההגנה במעגל ה-LED?',['להגביל את הזרם, כי מעל מתח הסף שינוי קטן במתח נותן שינוי גדול בזרם','להגדיל את מתח הסף','לאפשר זרם בקוטביות הפוכה','להחליף את מד הזרם'],'בלי נגד ההגנה הזרם עלול לגדול מאוד ולשרוף את ה-LED.'],
+ ['q10','מדוע מבצעים מדידות גם בקוטביות הפוכה של המקור?',['כדי לבדוק אם התנהגות הרכיב תלויה בכיוון הזרם','כדי לבטל את ההתנגדות של מד הזרם','כדי שהגרף יעבור בראשית','כדי לקבל יותר מ-12 מדידות'],'לנגד, לנורה ולתיל אין הבדל בין הכיוונים, ול-LED יש.'],
+ ['q11','תלמיד חיבר את הגררה ל-D לפני שהדליק את המקור. מה הבעיה?',['המדידה הראשונה תהיה במתח המרבי, ואפשר לחרוג מהמתח המותר על הרכיב','אין בעיה','מד הזרם יראה אפס','המתח על הרכיב יהיה אפס'],'מתחילים כשהגררה ב-'+E('C')+' (מתח אפס) ומעלים בהדרגה.']
+];
+
+/* ===== תיאוריה ===== */
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לבנות את האופיינים של ארבעה רכיבים חשמליים, נגד, נורה, תיל מתכתי ו-LED, וללמוד מכל אופיין על אופי הרכיב.</p></div>
+<div class="card"><h2>התיאוריה</h2><p><b>אופיין</b> הוא גרף של הזרם ${E('I')} ברכיב כתלות במתח ${E('V')} בין הדקיו. ההתנגדות בכל נקודה: <span class="f eq">R = V / I</span></p>
+<ul><li><b>רכיב אוהמי</b> (נגד, תיל מתכתי בטמפרטורה קבועה): ${E('R')} קבועה, ולכן ${E('I = V/R')}. האופיין קו ישר דרך הראשית, והשיפוע ${E('1/R')}.</li>
+<li><b>תיל מתכתי</b>: ${E('R = ρL/A')}. ${E('ρ')} היא ההתנגדות הסגולית, תכונה של החומר, ו-${E('A = πd²/4')} שטח החתך.</li>
+<li><b>נורה</b>: חוט הלהט מתחמם כשעובר בו זרם, והתנגדות המתכת גדלה עם הטמפרטורה. האופיין מתכופף.</li>
+<li><b>LED</b>: דיודה פולטת אור מחומר מוליך למחצה. מוליכה בכיוון אחד בלבד, ורק מעל מתח סף.</li></ul></div>
+<div class="card"><h2>הציוד והמשתנים</h2><p>מקור מתח, נגד משתנה, מד זרם ומד מתח דיגיטליים, תיילים ותנינים, והרכיבים. נגד ותיל: מתח מרבי ${E('3 V')}. LED: נגד הגנה של כ-${E('50 Ω')} בטור, ומתח המקור לכל היותר ${E('4.5 V')}.</p>
+<table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>המתח ${E('V')} על הרכיב, בעזרת הגררה</td><td>הזרם ${E('I')} ברכיב</td><td>הרכיב (ובתיל: האורך בכל סדרה), חיבור המדים</td></tr></table>
+<p class="note">לכל תלמיד רכיבים קצת אחרים, כמו במעבדה אמיתית.</p><button class="b main" id="start">להכרת המעגל ←</button></div>`;
+
+/* ===== דוח ===== */
+function report(){const h=st.h,miss='<p class="note">עוד אין מספיק מדידות.</p>';const R=res('R'),L=res('L'),W=res('W'),D=res('D');
+ return reportHead()+`<div class="card"><h2>הניסוי: אופיינים של רכיבים חשמליים</h2><p><b>מטרה:</b> לבנות את האופיין ${E('I(V)')} של נגד, נורה, תיל מתכתי ו-LED, ולהסיק מסקנות על ההתנגדות שלהם. <b>שיטה:</b> מחלק מתח (נגד משתנה), מד זרם בטור, מד מתח ${st.conn==='B'?'על הרכיב ומד הזרם יחד (חיבור ב)':'ישירות על הרכיב (חיבור א)'}. המתח הוא המשתנה הבלתי תלוי, ומדדנו בשתי הקוטביות.</p></div>
+ <div class="card"><h3>נגד (${E(h.Rn+' Ω ± 5%')})</h3>${R?tableHtml(st.R.rows)+ivG([{p:pts(st.R.rows),c:'#1d4ed8',fit:R.l,lc:'#dc2626'}],{title:'נגד'})+`<p>${E('I = '+f(R.l.k,2)+'·V '+(R.l.b<0?'−':'+')+' '+f(Math.abs(R.l.b),2))} (mA). ${E('R = 1/שיפוע = '+f(R.R,1)+' Ω')}. סטייה מנתוני היצרן: ${E(f(Math.abs(R.R-h.Rn)/h.Rn*100,1)+'%')} (${Math.abs(R.R-h.Rn)/h.Rn<=0.05?'בתחום הסבולת':'מחוץ לתחום הסבולת'}). הנגד רכיב אוהמי.</p>`:miss}</div>
+ <div class="card"><h3>נורה (${E(h.lv+' V, '+h.li+' A')})</h3>${L?tableHtml(st.L.rows,true)+ivG([{p:pts(st.L.rows),c:'#1d4ed8',poly:true,lc:'#dc2626'}],{title:'נורה'})+`<p>האופיין עקום וסימטרי. ההתנגדות גדלה מ-${E(f(L.Rlo,1)+' Ω')} (ב-${E(f(L.lo.V,2)+' V')}) עד ${E(f(L.Rhi,1)+' Ω')} (ב-${E(f(L.hi.V,2)+' V')}), כי חוט הלהט מתחמם. לפי נתוני היצרן ${E('R = '+f(L.Rr,1)+' Ω')} ו-${E('P = '+f(h.lv*h.li,2)+' W')} בתנאי העבודה.</p>`:miss}</div>
+ <div class="card"><h3>תיל מתכתי (${E('d = '+f(h.d,2)+' mm')})</h3>${W?W.o.map(q=>`<p><b>${E('L = '+q.L+' cm')}</b></p>`+tableHtml(st.W.rows.filter(z=>z.L===q.L))).join('')+ivG(W.o.map((q,i)=>({p:pts(st.W.rows.filter(z=>z.L===q.L)),c:COLW[i],fit:q.l})),{title:'תיל'})+`<p>${W.o.map(q=>E('L = '+q.L+' cm: R = '+f(q.R,2)+' Ω')).join(', ')}. יחס ההתנגדויות ${E(f(W.o[1].R/W.o[0].R,2))}, יחס האורכים ${E(f(W.o[1].L/W.o[0].L,2))}: ההתנגדות ביחס ישר לאורך. ${E('ρ = RA/L ≈ '+sci(W.rho,2)+' Ω·m')} (מההפרש: ${E(sci(W.rhoD,2))}). החומר: כנראה ${MAT[Object.keys(MAT).reduce((a,b)=>Math.abs(Math.log(MAT[b][1]/W.rho))<Math.abs(Math.log(MAT[a][1]/W.rho))?b:a)][0]}.</p>`:miss}</div>
+ <div class="card"><h3>LED ${LEDC[h.led][0]}</h3>${D?tableHtml(st.D.rows)+ivG([{p:pts(st.D.rows),c:'#1d4ed8'},{p:[],c:'#dc2626',fit:D.l,fa:D.V0,lc:'#dc2626',dash:true}],{title:'LED'})+`<p>בקוטביות הפוכה ובמתח נמוך אין זרם. מתח הסף (חיתוך החלק התלול עם ציר ${E('V')}): ${E(f(D.V0,2)+' V')}. ה-LED מוליך בכיוון אחד בלבד: דיודה מחומר מוליך למחצה.</p>`:miss}</div>
+ <div class="card"><h3>מסקנות</h3><p>לנגד ולתיל אופיין ישר דרך הראשית (רכיבים אוהמיים). לנורה אופיין עקום: ההתנגדות גדלה עם הטמפרטורה. ה-LED מוליך רק בכיוון אחד ומעל מתח סף.</p><p><b>מקורות שגיאה:</b> התנגדות מד הזרם והמגעים, רזולוציה של המכשירים, התחממות של התיל ושל הנגד בזרם גדול, קריאה של קוטר התיל.</p></div>`;}
+
+/* ===== ציור העמוד ===== */
+function clearComp(k){Object.keys(st.comp).forEach(z=>{if(z.startsWith(k+'_'))delete st.comp[z];});Object.keys(st.q).forEach(z=>{if(z.startsWith(k+'_')){delete st.q[z];if(st.ord)delete st.ord[z];}});}
+function draw(keep){const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.x=0;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('S');}
+ else if(tab==='S'){P.innerHTML=setup();document.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{st.conn=b.dataset.cn;save();draw(true);});$('nx').onclick=go('R');}
+ else if('RLWD'.includes(tab)){const k=tab,o=st[k];if(!st.conn)st.conn='A';P.innerHTML=lab(k);circuit(k);
+  const live=()=>{$('supo').textContent=st.E.toFixed(1)+' V';$('poso').textContent=st.x<0.003?'C':st.x>0.997?'D':'';circuit(k);save();};
+  $('sup').oninput=e=>{st.E=+e.target.value;live();};$('pos').oninput=e=>{st.x=+e.target.value;live();};
+  if($('len'))$('len').oninput=e=>{st.Lw=+e.target.value;$('leno').textContent=st.Lw+' cm';circuit(k);save();};
+  $('pol').onclick=()=>{st.pol=-st.pol;circuit(k);save();};
+  $('undo').onclick=()=>{const z=o.rows.pop();if(z&&z.pend)o.pd=0;clearComp(k);draw(true);};
+  $('rec').onclick=()=>{const m=meters(k,true),msg=t=>$('msg').innerHTML=`<div class="fb no">${t}</div>`;
+   if(over(k,m.s))return msg('אי אפשר לרשום: חריגה מהמתח המותר.');
+   if(k==='W'){const L=lens();if(L.length===2&&!L.includes(st.Lw))return msg('כבר מדדתם בשני אורכים. החזירו את התנין לאחד מהם: '+L.join(' cm או ')+' cm.');
+    if(L.length===1&&!L.includes(st.Lw)&&Math.abs(st.Lw-L[0])<20)return msg('האורך השני צריך להיות שונה מהראשון ב-'+E('20 cm')+' לפחות.');
+    if(o.rows.filter(q=>q.L===st.Lw).length>=14)return msg('מספיק מדידות באורך הזה.');}
+   const same=o.rows.filter(q=>k!=='W'||q.L===st.Lw);if(same.some(q=>Math.abs(q.V-m.V)<0.03))return msg('כבר מדדתם כמעט באותו מתח. הזיזו את הגררה.');
+   const row={V:m.V,I:m.I,c:st.conn};if(k==='W')row.L=st.Lw;if(k==='R'&&!o.pd&&Math.abs(m.V)>0.2){row.pend=true;o.pd=1;}
+   o.rows.push(row);clearComp(k);draw(true);};
+  if($('achk')){const r=o.rows.find(q=>q.pend),v0=r.V/r.I*1000,fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;
+   $('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)/Math.abs(v0)<=.02)fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v*1000-v0)/Math.abs(v0)<.03?'הזרם רשום ב-'+E('mA')+'. המירו ל-'+E('A')+' לפני החלוקה.':Math.abs(v-1/v0)*Math.abs(v0)<.03||Math.abs(v-r.I/r.V)/Math.abs(r.I/r.V)<.03?'הפוך: '+E('R = V/I')+'.':'חוק אוהם: '+E('R = V/I')+', עם '+E('I')+' באמפר.'}</div>`;};
+   $('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
+  const r=res(k);
+  if(r&&k==='R'){bindNQ('R_s',r.R,.02,E('R = 1/שיפוע')+', כשהשיפוע ב-'+E('A/V')+': '+E('1000/'+f(r.l.k,2)+' = '+f(r.R,1)+' Ω')+'.','השיפוע הוא '+E('1/R')+', והזרם ב-'+E('mA')+'. המירו לפני החישוב.');$('c_R_s').addEventListener('click',()=>setTimeout(()=>draw(true)));}
+  if(r&&k==='L'){bindNQ('L_lo',r.Rlo,.02,'זו התנגדות של חוט להט כמעט קר.','חלקו את המתח בזרם, והמירו '+E('mA')+' ל-'+E('A')+'.');bindNQ('L_hi',r.Rhi,.02,'ההתנגדות גדלה פי '+E(f(r.Rhi/r.Rlo,1))+' לעומת המתח הנמוך.',E('R = V/I')+' באותה נקודה, עם '+E('I')+' באמפר.');bindNQ('L_rr',r.Rr,.02,E(h0().lv+'/'+h0().li+' = '+f(r.Rr,1)+' Ω')+'. זו ההתנגדות כשהנורה מאירה כרגיל.',E('R = V/I')+' עם הנתונים הרשומים.');}
+  if(r&&k==='W'){bindNQ('W_r1',r.o[0].R,.02,E('R = 1/שיפוע')+'.','השיפוע ב-'+E('mA/V')+'. '+E('R = 1000/שיפוע')+'.');bindNQ('W_r2',r.o[1].R,.02,E('R = 1/שיפוע')+'.','השיפוע ב-'+E('mA/V')+'. '+E('R = 1000/שיפוע')+'.');bindNQ('W_rho',r.rho*1e7,.06,E('ρ ≈ '+sci(r.rho,2)+' Ω·m')+'.','בדקו את היחידות: '+E('d')+' במטרים, '+E('L')+' במטרים, ו-'+E('A = πd²/4')+'.');
+   ['W_r1','W_r2'].forEach(z=>$('c_'+z).addEventListener('click',()=>setTimeout(()=>draw(true))));}
+  if(r&&k==='D')bindNQ('D_v0',r.V0,.03,'מתח הסף '+E(f(r.V0,2)+' V')+'. מציבים '+E('I = 0')+': '+E('V = '+f(Math.abs(r.l.b),1)+'/'+f(r.l.k,1))+'.','מציבים '+E('I = 0')+' במשוואת הקו.');
+  $('nx').onclick=go({R:'L',L:'W',W:'D',D:'Q'}[k]);}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+const h0=()=>st.h;
+draw();
+</script>
+</body>
+</html>

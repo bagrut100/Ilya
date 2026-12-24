@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: קבלים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#4F46E5;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #c7d2fe;background:#fff;color:#3730a3;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#eef2ff;font-weight:800;color:#3730a3;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: קבלים</h1><a href="index.html">← חזרה לקבלים</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a" class="on">קבל לוחות</button>
+ <button data-m="b">טור ומקביל</button>
+ <button data-m="c">חיבור קבלים טעונים</button>
+ <button data-m="d">טיפה בין הלוחות</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="400"></canvas>
+ <div class="lg" id="lg"></div>
+ <canvas id="gr" width="640" height="300"></canvas>
+ <div class="btns" id="acts"></div>
+ <div class="ctl" id="ctl"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table>
+ <div class="note">שומרים מדידה, משנים גודל אחד בלבד, שומרים שוב ומשווים.</div>
+</div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const E0=8.85e-12,G=10;
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+function sci(x,u){if(x===0)return '0 '+u;const a=Math.abs(x);
+  const P=[[1e-12,'p'],[1e-9,'n'],[1e-6,'μ'],[1e-3,'m'],[1,'']];
+  if(u&&a>=1e-12&&a<1e4){let k=P.length-1;while(k>0&&a<P[k][0])k--;return +(x/P[k][0]).toPrecision(3)+' '+P[k][1]+u;}
+  const e=Math.floor(Math.log10(a));const m=+(x/Math.pow(10,e)).toPrecision(3);return m+'·10'+String(e).split('').map(c=>SUP[c]).join('')+(u?' '+u:'');}
+const P={a:{A:200,d:4,er:1,fill:0,V:12,conn:1,Q0:null},b:{C1:2,C2:6,V:12,mode:'s'},c:{C1:4,V1:30,C2:2,V2:0,pol:1,joined:0},d:{m:2,q:4,d:10,V:500,run:0,y:0,v:0,t:0,start:0.5}};
+let mode=new URLSearchParams(location.search).get('m')||'a';
+if(!P[mode])mode='a';
+const cv=$('cv'),cx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d');
+let saved=[];
+/* ---------- controls ---------- */
+const CTL={
+ a:[['A','שטח לוח A',50,400,10,'cm²'],['d','מרחק d',1,10,0.5,'mm'],['er','מקדם דיאלקטרי εᵣ',1,6,0.5,''],['fill','החומר ממלא',0,1,1,'sel',[[0,'את כל הרווח'],[1,'חצי מהשטח']]],['V','מתח המקור',2,24,1,'V']],
+ b:[['C1','C₁',1,10,1,'μF'],['C2','C₂',1,10,1,'μF'],['V','מתח המקור',2,24,1,'V'],['mode','חיבור',0,1,1,'sel',[['s','בטור'],['p','במקביל']]]],
+ c:[['C1','C₁',1,10,1,'μF'],['V1','המתח ההתחלתי על C₁',0,40,2,'V'],['C2','C₂',1,10,1,'μF'],['V2','המתח ההתחלתי על C₂',0,40,2,'V'],['pol','איך מחברים',0,1,1,'sel',[[1,'+ ל-+ ו- − ל-−'],[-1,'+ ל-− ו- − ל-+']]]],
+ d:[['m','מסת הטיפה',1,5,0.5,'·10⁻¹⁵ kg'],['q','מטען הטיפה',1,10,1,'e'],['d','מרחק בין הלוחות',5,20,1,'mm'],['V','מתח בין הלוחות',0,2000,10,'V'],['start','מקום התחלתי (מהלוח התחתון)',0.1,0.9,0.05,'·d']]
+};
+const HINT={
+ a:'משנים את המרחק, השטח או החומר. מנתקים את המקור (כפתור "ניתוק") ובודקים מה נשאר קבוע. הגרף מראה איך Q, V, E ו-U משתנים כשמשנים את d, במצב הנוכחי (מחובר או מנותק).',
+ b:'בוחרים בטור או במקביל ומשנים את הקיבולים. בטור על שני הקבלים אותו מטען; במקביל אותו מתח.',
+ c:'טוענים את שני הקבלים בנפרד, ואז לוחצים "חיבור". המטען הכולל נשמר, המתחים משתווים, והאנרגיה קטנה.',
+ d:'מכוונים את המתח עד שהטיפה מרחפת. אחר כך משנים את המתח ולוחצים ▶ כדי לראות לאן היא נעה.'
+};
+function buildCtl(){
+  const c=CTL[mode],p=P[mode];
+  $('ctl').innerHTML=c.map(([k,lab,mn,mx,st,u,opts])=>u==='sel'?
+   `<div class="row"><label>${lab}</label><select id="k_${k}">${opts.map(([v,t])=>`<option value="${v}" ${String(p[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select><output></output></div>`:
+   `<div class="row"><label>${lab}</label><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}" value="${p[k]}"><output id="o_${k}">${p[k]} ${u}</output></div>`).join('');
+  c.forEach(([k,,,,,u])=>{const el=$('k_'+k);el.oninput=()=>{p[k]=u==='sel'?(isNaN(+el.value)?el.value:+el.value):+el.value;if(u!=='sel')$('o_'+k).textContent=p[k]+' '+u;
+    if(mode==='c')p.joined=0; if(mode==='d'){p.run=0;p.y=p.start;p.v=0;p.t=0;} draw();};});
+  $('hint').textContent=HINT[mode];
+  let a='';
+  if(mode==='a')a=`<button class="pri" id="bconn">${P.a.conn?'ניתוק מהמקור':'חיבור למקור'}</button><button id="bfill">${P.a.er>1?'להוציא את החומר (εᵣ = 1)':'להכניס חומר (εᵣ = 3)'}</button>`;
+  if(mode==='c')a=`<button class="pri" id="bjoin">${P.c.joined?'↺ הפרדה וטעינה מחדש':'חיבור הקבלים'}</button>`;
+  if(mode==='d')a=`<button class="pri" id="bgo">▶ שחרור הטיפה</button><button id="bhover">כיוון למצב ריחוף</button><button id="brst">↺ איפוס</button>`;
+  $('acts').innerHTML=a;
+  if(mode==='a'){$('bconn').onclick=()=>{const s=calcA();if(P.a.conn){P.a.conn=0;P.a.Q0=s.Q;}else{P.a.conn=1;P.a.Q0=null;}buildCtl();draw();};
+    $('bfill').onclick=()=>{const s=calcA();if(!P.a.conn&&P.a.Q0===null)P.a.Q0=s.Q;P.a.er=P.a.er>1?1:3;buildCtl();draw();};}
+  if(mode==='c')$('bjoin').onclick=()=>{P.c.joined=P.c.joined?0:1;buildCtl();draw();};
+  if(mode==='d'){$('bgo').onclick=()=>{P.d.run=1;P.d.y=P.d.start;P.d.v=0;P.d.t=0;last=0;requestAnimationFrame(tick);};
+    $('bhover').onclick=()=>{const p=P.d;p.V=Math.round(p.m*1e-15*G*p.d*1e-3/(p.q*1.6e-19));buildCtl();draw();};
+    $('brst').onclick=()=>{P.d.run=0;P.d.y=P.d.start;P.d.v=0;P.d.t=0;draw();};}
+}
+/* ---------- physics ---------- */
+function Cof(A,d,er,fill){const C0=E0*A*1e-4/(d*1e-3);return fill?C0*(1+er)/2:C0*er;}
+function calcA(){const p=P.a;const C=Cof(p.A,p.d,p.er,p.fill);let Q,V;
+  if(p.conn){V=p.V;Q=C*V;}else{Q=p.Q0;V=Q/C;}
+  const E=V/(p.d*1e-3);return {C,Q,V,E,U:0.5*C*V*V};}
+function calcB(){const p=P.b,C1=p.C1*1e-6,C2=p.C2*1e-6;let C,Q1,Q2,V1,V2;
+  if(p.mode==='s'){C=C1*C2/(C1+C2);Q1=Q2=C*p.V;V1=Q1/C1;V2=Q2/C2;}else{C=C1+C2;V1=V2=p.V;Q1=C1*p.V;Q2=C2*p.V;}
+  return {C,Q1,Q2,V1,V2,Q:C*p.V,U:0.5*C*p.V*p.V,U1:0.5*C1*V1*V1,U2:0.5*C2*V2*V2};}
+function calcC(){const p=P.c,C1=p.C1*1e-6,C2=p.C2*1e-6,Q1=C1*p.V1,Q2=C2*p.V2;
+  const Ub=0.5*C1*p.V1*p.V1+0.5*C2*p.V2*p.V2;const Qt=Q1+p.pol*Q2;const V=Qt/(C1+C2);
+  const Ua=0.5*(C1+C2)*V*V;return {Q1,Q2,Ub,Qt,V,Ua,q1:C1*V,q2:C2*V};}
+function calcD(){const p=P.d,m=p.m*1e-15,q=p.q*1.6e-19,E=p.V/(p.d*1e-3),FE=q*E,W=m*G;return {m,q,E,FE,W,a:(FE-W)/m};}
+/* ---------- drawing helpers ---------- */
+function arrow(c,x1,y1,x2,y2,col,w){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w||2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  const a=Math.atan2(y2-y1,x2-x1),h=9;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a-0.4),y2-h*Math.sin(a-0.4));c.lineTo(x2-h*Math.cos(a+0.4),y2-h*Math.sin(a+0.4));c.closePath();c.fill();}
+function txt(c,s,x,y,col,f,al){c.fillStyle=col||'#1d2433';c.font=f||'600 15px Heebo, sans-serif';c.textAlign=al||'center';c.fillText(s,x,y);}
+function battery(c,x,y,lab,on){c.strokeStyle='#1d2433';c.lineWidth=3;c.beginPath();c.moveTo(x-6,y-16);c.lineTo(x-6,y+16);c.stroke();c.lineWidth=5;c.beginPath();c.moveTo(x+6,y-9);c.lineTo(x+6,y+9);c.stroke();txt(c,lab,x,y-24,'#1d2433');}
+function capV(c,x,y,h,q,lab,col){ // vertical-plate capacitor drawn horizontally (plates vertical)
+  c.fillStyle='#dc2626';c.fillRect(x-14,y-h/2,6,h);c.fillStyle='#2563eb';c.fillRect(x+8,y-h/2,6,h);
+  const n=Math.min(8,Math.round(Math.abs(q)));for(let i=0;i<n;i++){const yy=y-h/2+(i+0.5)*h/n;txt(c,q>=0?'+':'−',x-20,yy+5,'#dc2626','700 13px Heebo');txt(c,q>=0?'−':'+',x+20,yy+5,'#2563eb','700 13px Heebo');}
+  if(lab)txt(c,lab,x,y+h/2+20,col||'#1d2433');}
+/* ---------- graph ---------- */
+function graph(o){const W=gr.width,H=gr.height,L=56,R=16,T=18,B=36;gx.clearRect(0,0,W,H);gx.fillStyle='#fff';gx.fillRect(0,0,W,H);
+  const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>H-B-(v)/(o.y1)*(H-T-B);
+  gx.strokeStyle='#e5e7eb';gx.lineWidth=1;gx.font='12px Heebo';gx.fillStyle='#5b6478';gx.textAlign='center';
+  o.xt.forEach(t=>{gx.beginPath();gx.moveTo(X(t),T);gx.lineTo(X(t),H-B);gx.stroke();gx.fillText(t,X(t),H-B+15);});
+  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.lineTo(W-R+4,H-B);gx.stroke();
+  txt(gx,o.xl,W-R-30,H-6,'#1d2433','700 13px Heebo');txt(gx,'יחסית לערך הנוכחי',L+70,T-4,'#5b6478','12px Heebo');
+  o.s.forEach(s=>{gx.strokeStyle=s.c;gx.lineWidth=2.6;gx.setLineDash(s.dash||[]);gx.beginPath();for(let i=0;i<=80;i++){const x=o.x0+(o.x1-o.x0)*i/80,v=s.f(x);const yy=Y(Math.min(v,o.y1));i?gx.lineTo(X(x),yy):gx.moveTo(X(x),yy);}gx.stroke();gx.setLineDash([]);
+    const v=s.f(o.cur);gx.fillStyle=s.c;gx.beginPath();gx.arc(X(o.cur),Y(Math.min(v,o.y1)),5,0,7);gx.fill();});
+  gx.strokeStyle='#94a3b8';gx.setLineDash([5,4]);gx.beginPath();gx.moveTo(X(o.cur),T);gx.lineTo(X(o.cur),H-B);gx.stroke();gx.setLineDash([]);
+  gx.font='12px Heebo';gx.fillStyle='#5b6478';gx.textAlign='right';[0.5,1,1.5,2,2.5].forEach(v=>{if(v<=o.y1)gx.fillText(v,L-6,Y(v)+4);});
+}
+/* ---------- modes ---------- */
+function drawA(){const p=P.a,s=calcA(),c=cx,W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const cxm=320,gap=20+p.d*22,h=Math.min(300,90+p.A*0.55),yc=190,xl=cxm-gap/2,xr=cxm+gap/2;
+  if(p.er>1){c.fillStyle='rgba(250,204,21,.35)';if(p.fill)c.fillRect(xl,yc,gap,h/2);else c.fillRect(xl,yc-h/2,gap,h);txt(c,'εᵣ = '+p.er,cxm,yc+h/2+22,'#a16207');}
+  const nE=Math.max(2,Math.min(16,Math.round(s.E/400)));
+  for(let i=0;i<nE;i++){const y=yc-h/2+(i+0.5)*h/nE;const inside=p.er>1&&(!p.fill||y>yc);const col=inside?'#f59e0b':'#be123c';arrow(c,xl+8,y,xr-8,y,col,inside?1.4:2);}
+  c.fillStyle='#dc2626';c.fillRect(xl-8,yc-h/2,8,h);c.fillStyle='#2563eb';c.fillRect(xr,yc-h/2,8,h);
+  const nq=Math.max(1,Math.min(16,Math.round(s.Q/1.5e-10)));for(let i=0;i<nq;i++){const y=yc-h/2+(i+0.5)*h/nq;txt(c,'+',xl-18,y+5,'#dc2626','800 16px Heebo');txt(c,'−',xr+18,y+5,'#2563eb','800 16px Heebo');}
+  c.strokeStyle='#1d2433';c.lineWidth=2;c.beginPath();c.moveTo(xl-4,yc-h/2);c.lineTo(xl-4,30);c.lineTo(200,30);c.moveTo(xr+4,yc-h/2);c.lineTo(xr+4,30);c.lineTo(440,30);c.stroke();
+  if(p.conn){c.beginPath();c.moveTo(200,30);c.lineTo(300,30);c.moveTo(340,30);c.lineTo(440,30);c.stroke();battery(c,320,30,'',1);txt(c,p.V+' V',320,62,'#1d2433');}
+  else{c.beginPath();c.moveTo(200,30);c.lineTo(240,30);c.moveTo(400,30);c.lineTo(440,30);c.stroke();txt(c,'מנותק: המטען קבוע',320,36,'#b45309','700 15px Heebo');}
+  c.strokeStyle='#64748b';c.lineWidth=1;arrow(c,xl,yc+h/2+40,xr,yc+h/2+40,'#64748b',1);arrow(c,xr,yc+h/2+40,xl,yc+h/2+40,'#64748b',1);txt(c,'d = '+p.d+' mm',cxm,yc+h/2+58,'#475569','13px Heebo');
+  txt(c,'A = '+p.A+' cm²',80,yc,'#475569','14px Heebo');
+  $('lg').innerHTML='<span style="color:#be123c">קווי שדה</span><span style="color:#2563eb">Q (יחסי)</span><span style="color:#15803d">V (יחסי)</span><span style="color:#be123c">E (יחסי)</span><span style="color:#7c3aed">U (יחסי)</span>';
+  const C0=Cof(p.A,p.d,p.er,p.fill),cur=p.d;
+  const Cd=d=>Cof(p.A,d,p.er,p.fill);
+  let fQ,fV,fE,fU;
+  if(p.conn){fQ=d=>Cd(d)/C0;fV=d=>1;fE=d=>cur/d;fU=d=>Cd(d)/C0;}else{fQ=d=>1;fV=d=>C0/Cd(d);fE=d=>1;fU=d=>C0/Cd(d);}
+  graph({x0:1,x1:10,cur,xt:[1,2,4,6,8,10],xl:'d (mm)',y1:2.6,s:[{c:'#2563eb',f:fQ},{c:'#15803d',f:fV,dash:[8,5]},{c:'#be123c',f:fE,dash:[3,4]},{c:'#7c3aed',f:fU,dash:[12,4,2,4]}]});
+  $('res').textContent=p.conn?'מחובר למקור: המתח קבוע':'מנותק: המטען קבוע';
+  rows([['קבל','sec'],['קיבול C',sci(s.C,'F')],['מטען על לוח Q',sci(s.Q,'C')],['מתח V',+s.V.toPrecision(3)+' V'],['שדה E',sci(s.E,'V/m')],['אנרגיה U',sci(s.U,'J')],['צפיפות מטען σ',sci(s.Q/(p.A*1e-4),'C/m²')],['כוח בין הלוחות',p.er===1?sci(s.Q*s.E/2,'N'):'— (רק בלי חומר)']]);
+  return [['A (cm²)',p.A],['d (mm)',p.d],['εᵣ',p.er],['מצב',p.conn?'מחובר':'מנותק'],['C',sci(s.C,'F')],['Q',sci(s.Q,'C')],['V',+s.V.toPrecision(3)],['U',sci(s.U,'J')]];
+}
+function capH(c,x,y,w,q){c.fillStyle='#dc2626';c.fillRect(x-w/2,y-9,w,6);c.fillStyle='#2563eb';c.fillRect(x-w/2,y+3,w,6);
+  const n=Math.min(7,Math.max(1,Math.round(Math.abs(q))));for(let i=0;i<n;i++){const xx=x-w/2+(i+0.5)*w/n;txt(c,'+',xx,y-13,'#dc2626','700 13px Heebo');txt(c,'−',xx,y+24,'#2563eb','700 13px Heebo');}}
+function wire(c,pts){c.strokeStyle='#1d2433';c.lineWidth=2;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}
+function drawB(){const p=P.b,s=calcB(),c=cx,W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  if(p.mode==='s'){wire(c,[[216,90],[80,90],[80,310],[314,310]]);wire(c,[[326,310],[560,310],[560,90],[424,90]]);wire(c,[[244,90],[396,90]]);
+    capV(c,230,90,60,s.Q1*1e6/8,'C₁ = '+p.C1+' μF');capV(c,410,90,60,s.Q2*1e6/8,'C₂ = '+p.C2+' μF');
+    battery(c,320,310,'');txt(c,p.V+' V',320,350);txt(c,'V₁ = '+(+s.V1.toPrecision(3))+' V',230,165,'#15803d');txt(c,'V₂ = '+(+s.V2.toPrecision(3))+' V',410,165,'#15803d');
+    txt(c,'הלוחות האמצעיים יחד: +Q − Q = 0',320,215,'#be123c','600 14px Heebo');}
+  else{wire(c,[[140,70],[500,70]]);wire(c,[[140,320],[500,320]]);wire(c,[[170,70],[170,186]]);wire(c,[[170,204],[170,320]]);wire(c,[[330,70],[330,186]]);wire(c,[[330,204],[330,320]]);
+    wire(c,[[480,70],[480,180]]);wire(c,[[480,210],[480,320]]);
+    capH(c,170,192,80,s.Q1*1e6/10);capH(c,330,192,80,s.Q2*1e6/10);
+    c.save();c.translate(480,195);c.rotate(-Math.PI/2);battery(c,0,0,'');c.restore();txt(c,p.V+' V',535,200);
+    txt(c,'C₁ = '+p.C1+' μF',170,250,'#1d2433','600 14px Heebo');txt(c,'C₂ = '+p.C2+' μF',330,250,'#1d2433','600 14px Heebo');
+    txt(c,'Q₁ = '+sci(s.Q1,'C'),170,275,'#2563eb','600 14px Heebo');txt(c,'Q₂ = '+sci(s.Q2,'C'),330,275,'#2563eb','600 14px Heebo');
+    txt(c,'על שניהם V = '+p.V+' V',250,40,'#15803d');}
+  $('lg').innerHTML='';gx.clearRect(0,0,gr.width,gr.height);
+  // bar chart of charges and voltages
+  const bars=[['Q₁',s.Q1*1e6,'#2563eb','μC'],['Q₂',s.Q2*1e6,'#2563eb','μC'],['V₁',s.V1,'#15803d','V'],['V₂',s.V2,'#15803d','V']];const mx=Math.max(...bars.map(b=>b[1]))||1;
+  bars.forEach((b,i)=>{const x=80+i*140,h=b[1]/mx*200;gx.fillStyle=b[2];gx.fillRect(x,250-h,70,h);txt(gx,b[0],x+35,272,'#1d2433');txt(gx,+b[1].toPrecision(3)+' '+b[3],x+35,240-h,'#1d2433','600 13px Heebo');});
+  $('res').textContent=p.mode==='s'?'בטור: אותו מטען על שני הקבלים':'במקביל: אותו מתח על שני הקבלים';
+  rows([['צירוף','sec'],['קיבול שקול C',sci(s.C,'F')],['מטען מהמקור',sci(s.Q,'C')],['אנרגיה כוללת',sci(s.U,'J')],['קבל 1','sec'],['Q₁',sci(s.Q1,'C')],['V₁',+s.V1.toPrecision(3)+' V'],['U₁',sci(s.U1,'J')],['קבל 2','sec'],['Q₂',sci(s.Q2,'C')],['V₂',+s.V2.toPrecision(3)+' V'],['U₂',sci(s.U2,'J')]]);
+  return [['חיבור',p.mode==='s'?'טור':'מקביל'],['C₁',p.C1],['C₂',p.C2],['V',p.V],['C',sci(s.C,'F')],['Q₁',sci(s.Q1,'C')],['V₁',+s.V1.toPrecision(3)],['V₂',+s.V2.toPrecision(3)]];
+}
+function drawC(){const p=P.c,s=calcC(),c=cx,W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const j=p.joined,v1=j?s.V:p.V1,v2=j?s.V*p.pol:p.V2;
+  capV(c,200,180,140,(j?s.q1:s.Q1)*1e6/15,'C₁ = '+p.C1+' μF');capV(c,440,180,140,(j?s.q2*p.pol:s.Q2)*1e6/15,'C₂ = '+p.C2+' μF');
+  txt(c,'V₁ = '+(+v1.toPrecision(3))+' V',200,90,'#15803d');txt(c,'V₂ = '+(+Math.abs(v2).toPrecision(3))+' V',440,90,'#15803d');
+  c.strokeStyle=j?'#1d2433':'#cbd5e1';c.lineWidth=2;c.setLineDash(j?[]:[6,5]);c.beginPath();
+  if(p.pol>0){c.moveTo(186,110);c.lineTo(186,60);c.lineTo(426,60);c.lineTo(426,110);c.moveTo(214,250);c.lineTo(214,300);c.lineTo(454,300);c.lineTo(454,250);}
+  else{c.moveTo(186,110);c.lineTo(186,60);c.lineTo(454,60);c.lineTo(454,110);c.moveTo(214,250);c.lineTo(214,300);c.lineTo(426,300);c.lineTo(426,250);}
+  c.stroke();c.setLineDash([]);
+  txt(c,j?'מחוברים: המטען מתחלק עד שהמתחים שווים':'עדיין לא מחוברים (קו מקווקו)',320,350,j?'#15803d':'#64748b');
+  $('lg').innerHTML='';gx.clearRect(0,0,gr.width,gr.height);
+  const bars=[['U לפני',s.Ub*1e3,'#7c3aed'],['U אחרי',s.Ua*1e3,'#a78bfa'],['חום',(s.Ub-s.Ua)*1e3,'#f97316']];const mx=Math.max(...bars.map(b=>b[1]))||1;
+  bars.forEach((b,i)=>{const x=110+i*170,h=b[1]/mx*200;gx.fillStyle=b[2];gx.fillRect(x,250-h,90,h);txt(gx,b[0],x+45,272);txt(gx,+b[1].toPrecision(3)+' mJ',x+45,240-h,'#1d2433','600 13px Heebo');});
+  $('res').textContent=j?'אחרי החיבור: V = Q כולל / (C₁ + C₂)':'לפני החיבור';
+  rows([['לפני','sec'],['Q₁',sci(s.Q1,'C')],['Q₂',sci(s.Q2,'C')],['אנרגיה כוללת',sci(s.Ub,'J')],['אחרי','sec'],['מטען כולל',sci(Math.abs(s.Qt),'C')],['מתח משותף',+Math.abs(s.V).toPrecision(3)+' V'],['Q₁ אחרי',sci(Math.abs(s.q1),'C')],['Q₂ אחרי',sci(Math.abs(s.q2),'C')],['אנרגיה כוללת',sci(s.Ua,'J')],['הפכה לחום',sci(s.Ub-s.Ua,'J')]]);
+  return [['C₁',p.C1],['V₁',p.V1],['C₂',p.C2],['V₂',p.V2],['חיבור',p.pol>0?'+ ל-+':'+ ל-−'],['V אחרי',+Math.abs(s.V).toPrecision(3)],['U לפני',sci(s.Ub,'J')],['U אחרי',sci(s.Ua,'J')]];
+}
+function drawD(){const p=P.d,s=calcD(),c=cx,W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const top=60,bot=330,yy=bot-(bot-top)*p.y;
+  c.fillStyle=p.V>=0?'#2563eb':'#dc2626';c.fillRect(100,top-10,440,10);c.fillStyle='#dc2626';c.fillRect(100,bot,440,10);txt(c,'−',90,top,'#2563eb','800 18px Heebo');txt(c,'+',90,bot+10,'#dc2626','800 18px Heebo');
+  for(let x=150;x<540;x+=70)arrow(c,x,bot-6,x,top+6,'rgba(190,18,60,.35)',1.4);
+  c.fillStyle='#f59e0b';c.beginPath();c.arc(320,yy,10,0,7);c.fill();txt(c,'+',320,yy+5,'#fff','800 14px Heebo');
+  const k=60/Math.max(s.W,s.FE);arrow(c,320,yy,320,yy+s.W*k+12,'#1d2433',3);txt(c,'mg',350,yy+s.W*k+12,'#1d2433','700 14px Heebo');
+  if(s.FE>0){arrow(c,305,yy,305,yy-s.FE*k-12,'#be123c',3);txt(c,'qE',275,yy-s.FE*k-12,'#be123c','700 14px Heebo');}
+  txt(c,'d = '+p.d+' mm, V = '+p.V+' V',320,385,'#475569','14px Heebo');
+  $('lg').innerHTML='';gx.clearRect(0,0,gr.width,gr.height);
+  txt(gx,'מיקום הטיפה (חלקי d) כפונקציה של הזמן',320,24,'#1d2433','700 14px Heebo');
+  gx.strokeStyle='#1d2433';gx.beginPath();gx.moveTo(50,30);gx.lineTo(50,260);gx.lineTo(620,260);gx.stroke();
+  if(trace.length>1){gx.strokeStyle='#f59e0b';gx.lineWidth=2.6;gx.beginPath();const tm=Math.max(0.2,trace[trace.length-1][0]);trace.forEach(([t,y],i)=>{const X=50+t/tm*560,Y=260-y*220;i?gx.lineTo(X,Y):gx.moveTo(X,Y);});gx.stroke();gx.lineWidth=1;}
+  const st=Math.abs(s.a)<0.05*G?'הטיפה מרחפת: qE = mg':(s.a>0?'הכוח השקול כלפי מעלה':'הכוח השקול כלפי מטה');$('res').textContent=st;
+  rows([['טיפה','sec'],['מטען q',sci(s.q,'C')],['משקל mg',sci(s.W,'N')],['שדה E = V/d',sci(s.E,'V/m')],['כוח חשמלי qE',sci(s.FE,'N')],['תאוצה',+(s.a).toPrecision(3)+' m/s² '+(s.a>=0?'(מעלה)':'(מטה)')],['מתח לריחוף',+(s.m*G*p.d*1e-3/s.q).toPrecision(3)+' V'],['זמן',+p.t.toFixed(3)+' s']]);
+  return [['m',p.m],['q (e)',p.q],['d (mm)',p.d],['V',p.V],['qE',sci(s.FE,'N')],['mg',sci(s.W,'N')],['a',+(s.a).toPrecision(3)],['','']];
+}
+let trace=[],last=0;
+function tick(ts){const p=P.d;if(!p.run||mode!=='d')return;if(!last)last=ts;const dt=Math.min(0.05,(ts-last)/1000)*0.3;last=ts;
+  const s=calcD(),D=p.d*1e-3;p.v+=s.a*dt;p.y+=p.v*dt/D;p.t+=dt;trace.push([p.t,p.y]);
+  if(p.y>=1||p.y<=0){p.y=Math.max(0,Math.min(1,p.y));p.run=0;}draw();if(p.run)requestAnimationFrame(tick);}
+function rows(r){$('rd').innerHTML=r.map(x=>x[1]==='sec'?`<tr class="sec"><td colspan="2">${x[0]}</td></tr>`:`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');}
+let lastRow=null;
+function draw(){if(mode==='d'&&!P.d.run&&P.d.t===0){trace=[];P.d.y=P.d.start;}lastRow=({a:drawA,b:drawB,c:drawC,d:drawD})[mode]();}
+function renderSaved(){if(!saved.length){$('saved').innerHTML='';return;}const hd=saved[0].map(x=>x[0]);
+  $('saved').innerHTML='<tr>'+hd.map(h=>`<th>${h}</th>`).join('')+'</tr>'+saved.map(r=>'<tr>'+r.map(x=>`<td>${x[1]}</td>`).join('')+'</tr>').join('');}
+$('save').onclick=()=>{if(saved.length&&saved[0][0][0]!==lastRow[0][0])saved=[];saved.push(lastRow);renderSaved();};
+$('clr').onclick=()=>{saved=[];renderSaved();};
+document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));saved=[];renderSaved();buildCtl();draw();};});
+buildCtl();draw();
+</script>
+</body>
+</html>

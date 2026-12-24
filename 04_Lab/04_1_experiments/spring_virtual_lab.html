@@ -3,102 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ניסוי וירטואלי: כוח אלסטי וחוק הוק</title>
+<title>ניסוי וירטואלי: התארכות קפיץ והכוח הפועל עליו</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vlab.css">
+<style>.lens{max-width:220px;margin:0 auto}.mass{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mass output{font:800 22px Consolas,monospace;direction:ltr;background:#0f172a;color:#4ade80;border-radius:10px;padding:4px 12px;min-width:96px;text-align:center}
+button.opt svg{background:#fbfcff;border:1px solid #e5e7eb;border-radius:8px}</style>
 </head>
 <body>
-<header><h1>ניסוי וירטואלי: כוח אלסטי וחוק הוק</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
+<header><h1>ניסוי וירטואלי: התארכות קפיץ והכוח הפועל עליו</h1><a href="index.html">← חזרה לניסויי המעבדה</a></header>
 <div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
 <script src="vlab.js"></script>
 <script>
 'use strict';
-const g=9.81,L0=12; // אורך רפוי בס"מ
-const NEW=()=>({k:+(19+Math.random()*7).toFixed(1),A:{rows:[]},B:{cfg:'h',h:[],s:[],p:[]},C:{up:[],down:[]},q:{},comp:{}});
-let st=loadState('spring-vlab-v2',NEW());
-const TABS=[['T','מטרה ותיאוריה'],['A','חלק א: קבוע הקפיץ'],['B','חלק ב: קפיץ קצר, טור ומקביל'],['C','מה אם מעמיסים יותר מדי?'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
-let tab='T';const N=7,FL=6,EX=1.03; // 0 עד 300 גרם; מעל 6 ניוטון הקפיץ מתחיל להתעוות
-/* h = אורך פעיל קצר: תופסים את הקפיץ כך שרק שני שלישים ממנו פעילים */
-const kOf=c=>c==='s'?st.k/2:c==='p'?st.k*2:c==='h'?st.k*1.5:st.k,l0=c=>c==='s'?2*L0:c==='h'?L0*2/3:L0;
-/* התארכות בס"מ */
-const ext=(F,k)=>F/k*100;
-const extC=F=>ext(F,st.k)+(F>FL?EX*(F-FL)**2:0);
-const read=x=>+(x+gauss()*.05).toFixed(1);
-const FD=(r)=>r.slice(1).map((l,i)=>[(l-r[0])/100,(i+1)*.05*g]);
-const done=r=>r.length===N;
+const g=9.81,NEED=5,NEEDC=4,MMAX=500;
+/* לכל תלמיד קפיץ קצת אחר: k0 = קבוע הכוח של הקפיץ המלא (N/m), L0 = האורך הרפוי שלו (m). אלה הערכים הסודיים. */
+const NEW=()=>({k0:+(18+Math.random()*12).toFixed(1),L0:+(0.19+Math.random()*0.02).toFixed(4),m:0,fr:0.5,A:{L0:null,rows:[]},B:{L0:null,rows:[]},C:{cfg:'1',r:{1:[],2:[],3:[]},L0:{}},q:{},comp:{}});
+let st=loadState('spring-vlab-v1',NEW());
+const TABS=[['T','מטרה ותיאוריה'],['A','חלק א: אורך מלא'],['B','חלק ב: אורך פעיל קצר'],['C','חלק ג: טור ומקביל'],['Q','שאלות ומסקנות'],['R','דוח הניסוי']];
+let tab='T',raf=0,cur=null;
+const FS=E('F<sub>sp</sub>'),CFG={1:'קפיץ אחד',2:'שני קפיצים בטור',3:'שני קפיצים במקביל'},COL={1:'#1d4ed8',2:'#16a34a',3:'#d97706'};
+/* המערכת בכל לשונית: L0 (m), k (N/m), Fl = הכוח שבו מגיעים לגבול האלסטיות (N) */
+function app(k){const Fl=0.8*st.k0*st.L0;
+ if(k==='B')return {L0:st.L0*st.fr,k:st.k0/st.fr,Fl};
+ if(k==='C'){const c=st.C.cfg;if(c==='2')return {L0:2*st.L0,k:st.k0/2,Fl};if(c==='3')return {L0:st.L0,k:2*st.k0,Fl:2*Fl};}
+ return {L0:st.L0,k:st.k0,Fl};}
+const ext=(a,F)=>F/a.k+(F>a.Fl?(F-a.Fl)/a.k*1.8:0);
+const key=()=>tab+(tab==='B'?st.fr:'')+(tab==='C'?st.C.cfg:'');
+const eqPos=(a,F)=>a.L0+ext(a,F)+gauss()*0.0004; // מיקום שיווי המשקל: קצת רעש (מתלה לא יציב, זווית ראייה)
+const now=()=>performance.now();
+function pos(t){if(!cur)return 0;const d=(t-cur.t0)/1000;return cur.e+cur.A*Math.exp(-d/0.7)*Math.cos(2*Math.PI*1.3*d);}
+function atRest(){return !cur||Math.abs(cur.A)*Math.exp(-(now()-cur.t0)/700)<0.0003;}
+const reading=()=>Math.round(cur.e*1000)/10; // הקריאה הנכונה, בס"מ, לפי שנתות של מילימטר
+const sc=()=>tab==='C'?420:700; // פיקסלים למטר
 
-/* ===== הקפיץ, הסרגל וזכוכית המגדלת ===== */
-function coil(c,x,y1,y2,n,w){c.strokeStyle='#475569';c.lineWidth=2.4;c.beginPath();c.moveTo(x,y1);c.lineTo(x,y1+6);const h=(y2-y1-12)/(n*2);for(let i=0;i<n*2;i++)c.lineTo(x+(i%2?-w:w),y1+6+h*(i+.5));c.lineTo(x,y2-6);c.lineTo(x,y2);c.stroke();}
-function scene(cfg,L,m,px,lens){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),y0=26,yE=y0+L*px,xs=170;c.clearRect(0,0,640,480);c.direction='ltr';c.textAlign='left';
- c.fillStyle='#94a3b8';c.fillRect(60,10,250,12);c.fillRect(60,10,12,460);c.fillRect(30,462,120,10);
- c.fillStyle='#fef3c7';c.fillRect(268,y0,40,440);c.strokeStyle='#92400e';c.lineWidth=1;c.strokeRect(268,y0,40,440);c.fillStyle='#78350f';c.font='11px Heebo';const big=px<6?10:5;for(let i=0;i*px<=436;i++){const y=y0+i*px;c.fillRect(268,y,i%5?7:13,1);if(i%big===0)c.fillText(i,285,y+4);}c.fillText('cm',285,y0+452);
- if(cfg==='p'){coil(c,xs-22,22,yE,11,11);coil(c,xs+22,22,yE,11,11);c.fillStyle='#0f172a';c.fillRect(xs-34,yE,68,4);}
- else if(cfg==='s'){const mid=(22+yE)/2;coil(c,xs,22,mid,11,12);coil(c,xs,mid,yE,11,12);c.fillStyle='#0f172a';c.beginPath();c.arc(xs,mid,4,0,7);c.fill();}
- else coil(c,xs,22,yE,cfg==='h'?7:11,14);
- c.strokeStyle='#dc2626';c.lineWidth=2;c.beginPath();c.moveTo(xs,yE);c.lineTo(268,yE);c.stroke();
- if(m>0){const n=Math.max(1,Math.round(m/(px<6?.1:.05))),h=Math.min(10,60/n);c.strokeStyle='#334155';c.beginPath();c.moveTo(xs,yE);c.lineTo(xs,yE+14);c.stroke();for(let i=0;i<n;i++){c.fillStyle='#facc15';c.fillRect(xs-22,yE+14+i*h,44,h);c.strokeStyle='#92400e';c.lineWidth=1;c.strokeRect(xs-22,yE+14+i*h,44,h);}
-  if($('frc')&&$('frc').checked){arrow(c,xs-40,yE+30,0,46,'#dc2626','mg',-30,0);arrow(c,xs-40,yE+30,0,-46,'#1d4ed8','F',-16,6);}}
- c.fillStyle='#334155';c.font='700 15px Heebo';c.fillText('m = '+m.toFixed(2)+' kg',400,300);c.fillText('mg = '+(m*g).toFixed(3)+' N',400,324);
- if(lens){const X=350,W=250,yc=140,s=58;c.save();c.beginPath();c.rect(X,yc-85,W,170);c.fillStyle='#fffbeb';c.fill();c.strokeStyle='#0f766e';c.lineWidth=3;c.stroke();c.clip();c.fillStyle='#78350f';c.font='700 15px Heebo';for(let i=Math.floor((L-1.7)*10);i<=(L+1.7)*10;i++){if(i<0)continue;const y=yc+(i/10-L)*s;c.fillRect(X,y,i%10===0?70:i%5===0?50:30,i%10===0?2:1);if(i%10===0)c.fillText(i/10+' cm',X+78,y+5);}c.fillStyle='#dc2626';c.fillRect(X+W-100,yc-1.5,100,3);c.setLineDash([5,4]);c.strokeStyle='#dc2626';c.lineWidth=1.5;c.beginPath();c.moveTo(X,yc);c.lineTo(X+W,yc);c.stroke();c.restore();c.fillStyle='#0f766e';c.font='700 13px Heebo';c.fillText('🔍 ×8',X,yc-93);}}
-const rowsOf=t=>t==='A'?st.A.rows:st.B[st.B.cfg];
-function table(r,pend){return `<div class="tw"><table class="m"><tr><th>m (kg)</th>${Array.from({length:N},(_,i)=>`<td>${f(i*.05,2)}</td>`).join('')}</tr><tr><th>F = mg (N)</th>${Array.from({length:N},(_,i)=>`<td>${f(i*.05*g,3)}</td>`).join('')}</tr><tr><th>L (cm)</th>${Array.from({length:N},(_,i)=>`<td>${r[i]!==undefined?(pend&&i===r.length-1?'?':f(r[i],1)):''}</td>`).join('')}</tr><tr><th>Δℓ = L − L₀ (m)</th>${Array.from({length:N},(_,i)=>`<td>${r[i]!==undefined&&!(pend&&i===r.length-1)?f((r[i]-r[0])/100,3):''}</td>`).join('')}</tr></table></div>`;}
-const resOf=r=>done(r)?fit(FD(r)):null;
-const rA=()=>st.A.pend?null:resOf(st.A.rows);
-function rig(c,r,pend){const i=Math.max(0,r.length-1);return `<div class="grid"><canvas id="cv" width="640" height="480"></canvas><div><p>${r.length?`על הקפיץ תלויים ${E(f(i*50,0)+' g')}.`:'הקפיץ רפוי. מתחילים בקריאת האורך בלי משקולת.'}</p>
- <div class="row"><button class="b main" id="add" ${done(r)||pend?'disabled':''}>${r.length?'＋ הוסיפו 50 גרם ורשמו':'✎ רשמו את האורך הרפוי'}</button><button class="b" id="undo" ${r.length?'':'disabled'}>↺ מחקו אחרונה</button></div><div class="row"><label><input type="checkbox" id="frc"> הצגת הכוחות</label></div><div class="note">האפס של הסרגל בקצה העליון של הקפיץ. המחוג האדום מחובר לקצה התחתון.</div></div></div>`;}
-function partA(){const r=st.A.rows,l=rA();return `<div class="card"><h2>חלק א: הכוח וההתארכות</h2><p>תולים משקולות על קפיץ וקוראים בסרגל את האורך ${E('L')}. ההתארכות היא ${E('Δℓ = L − L₀')}. במנוחה הכוח האלסטי שווה למשקל: ${E('F = mg')}.</p></div>
- <div class="card"><h3><span class="step">1</span>השערה</h3>${mc('hA','מכפילים את המשקל התלוי פי 2. מה יקרה?',['ההתארכות תגדל פי 2','האורך הכולל של הקפיץ יגדל פי 2','ההתארכות תגדל פי 4','ההתארכות תגדל פי 2 רק אם הקפיץ חלש'],'לפי חוק הוק הכוח ביחס ישר ל<b>התארכות</b>, לא לאורך הכולל. נבדוק.')}</div>
- <div class="card"><h3><span class="step">2</span>מדידה</h3>${rig('A',r,st.A.pend)}
- ${st.A.pend?`<div class="fb i"><b>קראו לבד את הסרגל.</b> הסתכלו בזכוכית המגדלת: באיזה סימון נמצא הקו האדום?<div class="row"><span class="eq">L =</span><input class="num" id="ain" inputmode="decimal" aria-label="אורך הקפיץ"><span class="eq">cm</span><button class="b main" id="achk">בדיקה</button><button class="b" id="ashow">הראו לי</button></div><div id="afb"></div></div>`:''}</div>
- <div class="card"><h3><span class="step">3</span>טבלת התוצאות</h3>${table(r,st.A.pend)}<div class="note">רזולוציית הסרגל ${E('1 mm')}. במדידות הראשונות ההתארכות קטנה, ולכן האי-ודאות היחסית שלהן הגדולה ביותר.</div></div>
- ${!l?'<div class="card lock"><h3><span class="step">4</span>גרף</h3>נפתח אחרי 7 קריאות.</div>':`
- <div class="card"><h3><span class="step">4</span>גרף: מה שמים בכל ציר?</h3><div class="row"><button class="b ${st.ax==='L'?'main':''}" data-ax="L">${E('Δℓ')} כתלות ב-${E('F')}</button><button class="b ${st.ax==='L'?'':'main'}" data-ax="F">${E('F')} כתלות ב-${E('Δℓ')}</button></div>${st.ax==='L'?graph(FD(r).map(q=>[q[1],q[0]]),{xl:'F (N)',yl:'Δℓ (m)',line:true,title:'התארכות כתלות בכוח'})+`<p>משוואת קו המגמה: <span class="f eq">Δℓ = ${f(fit(FD(r).map(q=>[q[1],q[0]])).k,4)}·F ${fit(FD(r).map(q=>[q[1],q[0]])).b<0?'−':'+'} ${Math.abs(fit(FD(r).map(q=>[q[1],q[0]])).b).toFixed(4)}</span></p><p>כך מציירים כשהמשתנה התלוי בציר האנכי, כמו בתדריך. השיפוע הוא ${E('1/k')}.</p>`:graph(FD(r),{xl:'Δℓ (m)',yl:'F (N)',line:true,title:'כוח כתלות בהתארכות'})+`<p>משוואת קו המגמה: <span class="f eq">F = ${f(l.k,2)}·Δℓ ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(3)}</span></p><p>קו ישר שעובר (בקירוב) בראשית: ${E('F = k·Δℓ')}. השיפוע הוא ${E('k')}, והשטח מתחת לקו הוא האנרגיה.</p>`}</div>
- <div class="card"><h3><span class="step">5</span>מה אומרים השיפוע והשטח?</h3>${nq('kA','מהו קבוע הקפיץ?','N/m')}${nq('uA','מה האנרגיה האלסטית האגורה בקפיץ כשתלויים עליו 300 גרם? (השטח מתחת לקו)','J')}</div>
- <div class="card"><h3><span class="step">6</span>מסקנה</h3>${mc('cA','מה המסקנה מחלק א?',['הכוח האלסטי ביחס ישר להתארכות, והיחס ביניהם הוא קבוע הקפיץ','הכוח האלסטי ביחס ישר לאורך הקפיץ','קבוע הקפיץ גדל כשמוסיפים משקולות','ההתארכות ביחס הפוך לכוח'],'קבוע הקפיץ הוא תכונה של הקפיץ. הוא לא תלוי במשקולות.')}</div>`}<button class="b main" id="nx">לחלק ב ←</button>`;}
-function partB(){const c=st.B.cfg,r=st.B[c],l=rA(),lh=resOf(st.B.h),ls=resOf(st.B.s),lp=resOf(st.B.p),ok=l&&lh&&ls&&lp;return `<div class="card"><h2>חלק ב: משנים את הקפיץ</h2><p>קודם תופסים את אותו קפיץ כך שרק ${E('8 cm')} מתוך ${E('12 cm')} שלו פעילים, וחוזרים על המדידה (זה מה שהתדריך מבקש). אחר כך בודקים שני קפיצים שלמים, בטור ובמקביל.</p><div class="row"><button class="b ${c==='h'?'main':''}" data-c="h">אורך פעיל קצר</button><button class="b ${c==='s'?'main':''}" data-c="s">בטור (זה מתחת לזה)</button><button class="b ${c==='p'?'main':''}" data-c="p">במקביל (זה ליד זה)</button></div></div>
- <div class="card"><h3><span class="step">1</span>השערה</h3>${mc('hH','תולים את אותו משקל על אותו קפיץ, אבל עם אורך פעיל קצר יותר. מה תהיה ההתארכות?',['קטנה יותר','גדולה יותר','אותו דבר, כי זה אותו קפיץ','אפס'],'כל כריכה מתארכת באותה מידה, ויש פחות כריכות פעילות. לכן ההתארכות הכוללת קטנה, והקבוע גדול.')}${mc('hB','מחברים שני קפיצים זהים. מה יהיה קבוע הקפיץ השקול?',['בטור קטן פי 2, במקביל גדול פי 2','בטור גדול פי 2, במקביל קטן פי 2','בשני המקרים גדול פי 2','בשני המקרים לא ישתנה'],'בטור כל קפיץ נושא את <b>כל</b> המשקל ומתארך, ולכן ההתארכות כפולה. במקביל כל קפיץ נושא חצי מהמשקל.')}</div>
- <div class="card"><h3><span class="step">2</span>מדידה: ${c==='h'?'אורך פעיל קצר':c==='s'?'בטור':'במקביל'}</h3>${rig(c,r)}${table(r)}</div>
- ${!ok?`<div class="card lock"><h3><span class="step">3</span>השוואה</h3>נפתח אחרי חלק א ושלוש המדידות: אורך קצר, טור ומקביל.</div>`:`<div class="card"><h3><span class="step">3</span>השוואה</h3>${graph(FD(st.A.rows),{xl:'Δℓ (m)',yl:'F (N)',line:true,title:'קפיץ אחד, קצר, טור ומקביל',more:[{p:FD(st.B.h),c:'#ea580c'},{p:FD(st.B.s),c:'#16a34a'},{p:FD(st.B.p),c:'#7c3aed'}]})}<div class="note">כחול ואדום: קפיץ אחד. כתום: אורך פעיל קצר. ירוק: בטור. סגול: במקביל.</div>
- <table class="v"><tr><th></th><th>k (N/m)</th><th>יחס לקפיץ אחד</th></tr><tr><td>קפיץ אחד</td><td>${E(f(l.k,1))}</td><td>${E('1')}</td></tr><tr><td>אורך פעיל ${E('8 cm')}</td><td>${E(f(lh.k,1))}</td><td>${E(f(lh.k/l.k,2))}</td></tr><tr><td>בטור</td><td>${E(f(ls.k,1))}</td><td>${E(f(ls.k/l.k,2))}</td></tr><tr><td>במקביל</td><td>${E(f(lp.k,1))}</td><td>${E(f(lp.k/l.k,2))}</td></tr></table>
- <p>קבוע הקפיץ ביחס הפוך לאורך הפעיל: ${E('12/8 = 1.5')}. בטור: ${E('1/k = 1/k₁ + 1/k₂')}. במקביל: ${E('k = k₁ + k₂')}.</p>${mc('cB','חותכים קפיץ לשני חצאים זהים. מה קבוע הקפיץ של כל חצי?',['גדול פי 2','קטן פי 2','לא משתנה','גדול פי 4'],'הקפיץ השלם הוא שני החצאים בטור, ולכן הוא רך פי 2 מכל חצי.')}</div>`}<button class="b main" id="nx">למה אם ←</button>`;}
-const cU=()=>st.C.up.map((x,i)=>[x/100,i*.1*g]),cD=()=>st.C.down.map((x,i)=>[x/100,(10-i)*.1*g]);
-function gC(){const p=cU().slice(1),d=cD(),all=p.concat(d),W=560,H=330,xm=Math.max(.2,...all.map(q=>q[0]))*1.1,ym=11,X=x=>62+x/xm*478,Y=y=>284-y/ym*258,sx=nice(xm);let s=`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="כוח כתלות בהתארכות בהעמסה ובפריקה">`;for(let i=0;i*sx<=xm;i++)s+=`<line x1="${X(i*sx)}" x2="${X(i*sx)}" y1="26" y2="284" stroke="#e5e7eb"/><text x="${X(i*sx)}" y="302" text-anchor="middle">${(i*sx).toFixed(dec(sx))}</text>`;for(let v=0;v<=10;v+=2)s+=`<line x1="62" x2="540" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="55" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
- s+=`<path d="M62,18V284H540" fill="none" stroke="#0f172a" stroke-width="1.6"/><text class="ax" x="540" y="322" text-anchor="end">Δℓ (m)</text><text class="ax" x="68" y="18">F (N)</text>`;const lin=p.filter(q=>q[1]<FL);if(lin.length>2){const k=lin.reduce((a,q)=>a+q[0]*q[1],0)/lin.reduce((a,q)=>a+q[0]**2,0),x1=Math.min(xm,ym/k);s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(k*x1)}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>`;}
- [[p,'#1d4ed8'],[d,'#ea580c']].forEach(([a,c])=>{if(a.length>1)s+=`<polyline points="${a.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`;a.forEach(q=>s+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="5" fill="${c}" stroke="#fff"/>`);});return s+'</svg>';}
-function partC(){const u=st.C.up,d=st.C.down,full=u.length===11,fin=d.length===11;return `<div class="card"><h2>מה אם מעמיסים יותר מדי?</h2><p>לוקחים קפיץ חדש, זהה לקודם, ומעמיסים אותו עד ${E('1.0 kg')} בקפיצות של ${E('100 g')}. אחר כך מורידים את המשקולות אחת אחת. במעבדה לא עושים את זה: הקפיץ נהרס.</p></div>
- <div class="card"><h3><span class="step">1</span>העמסה ופריקה</h3><div class="grid"><canvas id="cv" width="640" height="480"></canvas><div><div class="row"><button class="b main" id="up" ${full?'disabled':''}>＋ 100 גרם</button><button class="b main" id="dn" ${!full||fin?'disabled':''}>− 100 גרם</button><button class="b" id="new" ${u.length?'':'disabled'}>קפיץ חדש</button></div><p>${fin?`הקפיץ ריק, אבל ארוך מהמצב המקורי ב-${E(f(d[10],1)+' cm')}.`:full?'עכשיו מורידים את המשקולות.':''}</p></div></div></div>
- <div class="card"><h3><span class="step">2</span>גרף</h3>${u.length>1?gC():'<p class="note">התחילו להעמיס.</p>'}<div class="note">כחול: העמסה. כתום: פריקה. מקווקו: המשך הקו הישר לפי חוק הוק.</div></div>
- ${fin?`<div class="card"><h3><span class="step">3</span>מה קרה?</h3><p>עד בערך ${E('6 N')} הקפיץ מקיים את חוק הוק. מעבר לזה הוא מתארך יותר מהצפוי: עברנו את <b>גבול האלסטיות</b>. בפריקה הוא לא חוזר לאורך ההתחלתי, נשארה בו התארכות קבועה.</p>${mc('cC','איך יודעים מהגרף עד איפה תקף חוק הוק?',['עד הנקודה שבה המדידות מתחילות לסטות מהקו הישר','עד הנקודה שבה הכוח מקסימלי','חוק הוק תקף תמיד','עד אמצע הגרף'],'לכן לא ממשיכים את הקו (אקסטרפולציה) לכוחות שלא נבדקו.')}</div>`:''}<button class="b main" id="nx">לשאלות ←</button>`;}
-const theory=()=>`<div class="card"><h2>מטרות הניסוי</h2><ol><li>למצוא את הקשר בין הכוח האלסטי להתארכות של קפיץ.</li><li>למדוד את קבוע הקפיץ.</li><li>לבדוק איך הקבוע תלוי באורך הפעיל של הקפיץ, ומה קורה בחיבור בטור ובמקביל.</li></ol></div>
-<div class="card"><h2>התיאוריה</h2><p><b>חוק הוק</b>: בתחום האלסטי, הכוח שמפעיל הקפיץ ביחס ישר להתארכות שלו:</p><p><span class="f eq">F = k·Δℓ</span></p><p>${E('k')} הוא <b>קבוע הקפיץ</b>, ביחידות ${E('N/m')}. קפיץ קשיח: ${E('k')} גדול. כיוון הכוח מנוגד לכיוון ההתארכות. כשמשקולת תלויה במנוחה הכוח השקול עליה אפס, ולכן ${E('k·Δℓ = mg')}.</p><p>העבודה הדרושה למתיחת הקפיץ היא השטח מתחת לגרף ${E('F(Δℓ)')}: ${E('U = ½k·(Δℓ)²')}.</p></div>
-<div class="card"><h2>הציוד ומהלך הניסוי</h2><p>עמוד, קפיץ, מחוג, סרגל (רזולוציה ${E('1 mm')}) ומשקולות של ${E('50 g')}. קוראים את הסרגל <b>בגובה העיניים</b>, אחרי שהמשקולת נחה.</p><table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>המשקל התלוי ${E('mg')}</td><td>ההתארכות ${E('Δℓ')}</td><td>הקפיץ</td></tr></table>
-<p class="note">לפי הכלל, המשתנה התלוי ${E('Δℓ')} בציר האנכי, והשיפוע ${E('1/k')}. מקובל גם להפוך את הצירים, ואז השיפוע הוא ישירות ${E('k')}. בניסוי אפשר לעבור בין שני הגרפים. מבוסס על תדריך משרד החינוך "חקירת התלות של התארכות הקפיץ בכוח הפועל עליו".</p><button class="b main" id="start">מתחילים את חלק א ←</button></div>`;
+/* ===== הציור ===== */
+function coil(c,x,y1,y2,n,w,col){const h=6,L=y2-y1-2*h;c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.moveTo(x,y1);c.lineTo(x,y1+h);for(let i=0;i<n;i++){c.lineTo(x+w/2,y1+h+L*(i+.25)/n);c.lineTo(x-w/2,y1+h+L*(i+.75)/n);}c.lineTo(x,y2-h);c.lineTo(x,y2);c.stroke();}
+function scene(){const cv=$('cv');if(!cv||!cur)return;const c=cv.getContext('2d'),s=sc(),P=pos(now()),xs=290,xr=400,a=app(tab);
+ c.clearRect(0,0,640,460);c.direction='ltr';c.textAlign='center';
+ c.fillStyle='#64748b';c.fillRect(40,446,230,10);c.fillRect(70,24,10,424);c.fillRect(70,24,250,12);
+ let yz=36;
+ if(tab==='B'){const yc=36+(1-st.fr)*st.L0*s;coil(c,xs,36,yc,Math.round(24*(1-st.fr)),18,'#cbd5e1');c.fillStyle='#475569';c.fillRect(80,yc-4,xs-62-80+40,8);c.fillRect(xs-26,yc-7,52,14);c.fillStyle='#fff';c.font='700 11px Heebo';c.fillText('תפס',xs,yc+4);yz=yc;}
+ const yb=yz+P*s,cfg=tab==='C'?st.C.cfg:'1';
+ if(tab==='A')coil(c,xs,yz,yb,24,22,'#334155');
+ else if(tab==='B')coil(c,xs,yz+7,yb,Math.round(24*st.fr),22,'#334155');
+ else if(cfg==='1')coil(c,xs,yz,yb,24,18,'#334155');
+ else if(cfg==='2'){const ym=yz+(yb-yz)/2;coil(c,xs,yz,ym-3,24,18,'#334155');c.strokeStyle='#0f172a';c.lineWidth=2;c.beginPath();c.arc(xs,ym,4,0,7);c.stroke();coil(c,xs,ym+3,yb,24,18,'#334155');}
+ else{c.fillStyle='#475569';c.fillRect(xs-30,yz,60,6);coil(c,xs-20,yz+6,yb-4,24,14,'#334155');coil(c,xs+20,yz+6,yb-4,24,14,'#334155');c.fillRect(xs-30,yb-4,60,6);}
+ // משקולות
+ const n=Math.round(st.m/50);c.strokeStyle='#0f172a';c.lineWidth=2;c.beginPath();c.moveTo(xs,yb);c.lineTo(xs,yb+8);c.stroke();
+ for(let i=0;i<n;i++){c.fillStyle=i%2?'#f59e0b':'#fbbf24';c.fillRect(xs-17,yb+8+i*7,34,7);c.strokeStyle='#92400e';c.lineWidth=1;c.strokeRect(xs-17,yb+8+i*7,34,7);}
+ if(n){c.fillStyle='#0f172a';c.font='700 14px Heebo';c.textAlign='right';c.fillText(st.m+' g',xs-24,yb+14+n*3.5);c.textAlign='center';}
+ // סמן הקצה התחתון וסרגל
+ c.strokeStyle='#dc2626';c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.moveTo(xs+14,yb);c.lineTo(xr,yb);c.stroke();c.setLineDash([]);
+ c.fillStyle='#fef9c3';c.fillRect(xr,yz-6,34,452-yz);c.strokeStyle='#a16207';c.lineWidth=1;c.strokeRect(xr,yz-6,34,452-yz);
+ c.fillStyle='#713f12';c.font='600 11px Heebo';c.textAlign='left';const st5=tab==='C'?10:5;
+ for(let i=0;yz+i/100*s<450;i++){const y=yz+i/100*s;c.fillRect(xr,y,i%st5===0?14:i%5===0?10:6,1.2);if(i%st5===0)c.fillText(i+(i===0?' cm':''),xr+38,y+4);}
+ c.textAlign='center';c.fillStyle='#334155';c.font='600 13px Heebo';c.fillText(tab==='C'?CFG[cfg]:tab==='B'?'אורך פעיל: '+(st.fr===0.5?'חצי':'שלושה רבעים'):'אורך מלא',520,440);
+ if(st.m/1000*g>a.Fl){c.fillStyle='#b91c1c';c.font='800 15px Heebo';c.fillText('⚠ מעבר לגבול האלסטיות',520,410);}
+ lens(P);}
+function lens(P){const cv=$('lens');if(!cv)return;const c=cv.getContext('2d'),W=220,H=250,cc=cur.e,k=7000,Y=v=>H/2+(v-cc)*k;c.clearRect(0,0,W,H);c.direction='ltr';
+ c.fillStyle='#fef9c3';c.fillRect(0,0,W,H);c.fillStyle='#713f12';c.font='700 16px Heebo';c.textAlign='left';
+ for(let i=Math.floor((cc-0.02)*1000);i<=Math.ceil((cc+0.02)*1000);i++){const y=Y(i/1000);if(y<-5||y>H+5)continue;const L=i%10===0?46:i%5===0?30:18;c.fillRect(0,y-0.7,L,1.4);if(i%10===0)c.fillText(String(i/10),52,y+6);}
+ const y=Y(P);c.strokeStyle='#dc2626';c.lineWidth=2.5;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.fillStyle='#dc2626';c.font='700 12px Heebo';c.textAlign='right';c.fillText('הקצה התחתון',W-6,y-6);
+ c.fillStyle='#64748b';c.font='600 12px Heebo';c.fillText('cm',W-6,16);}
+function loop(){cancelAnimationFrame(raf);const step=()=>{if(!$('cv'))return;scene();if(!atRest())raf=requestAnimationFrame(step);else upd();};raf=requestAnimationFrame(step);}
+function setMass(m){const a=app(tab),old=pos(now());st.m=m;const e=eqPos(a,m/1000*g);cur={k:key(),e,A:old-e,t0:now()};save();upd();loop();}
+function canRec(){if(tab==='C')return true;const o=st[tab];return o.L0!==null&&!o.rows.some(r=>r.pend);}
+function upd(){if(!$('mo'))return;const a=app(tab),r=atRest(),over=st.m/1000*g>a.Fl;$('mo').textContent=st.m+' g';$('mm').disabled=st.m<=0;$('mp').disabled=st.m>=MMAX;
+ $('stat').innerHTML=over?'<div class="fb no"><b>⚠ חרגתם מגבול האלסטיות.</b> הקפיץ מתארך יותר מהצפוי ועלול להתעוות לצמיתות. במדידה כזו החוק כבר לא תקף, והיא לא תיכנס לטבלה. הורידו משקולות.</div>':r?'<span class="note">✓ הקפיץ במנוחה. אפשר לקרוא את הסרגל.</span>':'<span class="note">⏳ הקפיץ מתנודד. מודדים רק כשהוא במנוחה.</span>';
+ $('rec').disabled=!r||over||!canRec();}
+
+/* ===== טבלאות ותוצאות ===== */
+const span=r=>{const m=r.map(q=>q.m);return m.length?Math.max(...m)/Math.min(...m):0;};
+function res(k){const o=st[k];if(o.L0===null||o.rows.length<NEED||o.rows.some(r=>r.pend)||span(o.rows)<3)return null;const p=o.rows.map(r=>[r.m*g,(r.L-o.L0)/100]),l=fit(p);return {p,l,k:1/l.k};}
+function resC(c){const r=st.C.r[c],L0=st.C.L0[c];if(L0==null||r.length<NEEDC)return null;const p=r.map(q=>[q.m*g,(q.L-L0)/100]),l=fit(p);return {p,l,k:1/l.k};}
+function table(rows,L0){return `<p>${E('L<sub>0</sub> = '+(L0===null||L0===undefined?'?':f(L0,1)+' cm'))}</p><div class="tw"><table class="m"><tr><th>#</th><th>m (kg)</th><th>F<sub>sp</sub> (N)</th><th>L (cm)</th><th>ΔL (cm)</th></tr>`+
+ (rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${f(r.m,3)}</td><td>${r.pend?'?':f(r.m*g,3)}</td><td>${f(r.L,1)}</td><td>${L0==null?'':f(r.L-L0,1)}</td></tr>`).join(''):'<tr><td colspan="5" class="note">עוד אין מדידות</td></tr>')+'</table></div>';}
+const eqn=l=>`<span class="f eq">ΔL = ${f(l.k,4)}·F ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(4)}</span>`;
+
+function measureCard(k){const o=k==='C'?null:st[k],L0=k==='C'?st.C.L0[st.C.cfg]:o.L0,pend=o&&o.rows.find(r=>r.pend);
+ return `<div class="card"><h3><span class="step">${k==='C'?2:2}</span>מדידה</h3><div class="grid"><canvas id="cv" width="640" height="460"></canvas><div>
+ <div class="mass"><b>המסה התלויה</b><button class="b" id="mm">−50 g</button><output id="mo">${st.m} g</output><button class="b" id="mp">+50 g</button></div>
+ <div class="note" style="margin:4px 0">משקולות של ${E('50 g')}. מסת המתלה כלולה.</div>
+ <p style="margin:6px 0 2px"><b>זכוכית מגדלת על הסרגל</b> <span class="note">(שנתה קטנה = ${E('1 mm')})</span></p><canvas id="lens" class="lens" width="220" height="250"></canvas>
+ <div id="stat" style="margin-top:6px"></div>
+ <div class="row"><button class="b main" id="rec">✎ רשמו מדידה</button><button class="b" id="undo">↺ מחקו אחרונה</button></div><div id="msg"></div></div></div>
+ ${k!=='C'&&L0===null?`<div class="fb i"><b>מדידה ראשונה: האורך הרפוי ${E('L<sub>0</sub>')}.</b> בלי משקולות, חכו שהקפיץ יהיה במנוחה וקראו בזכוכית המגדלת את מיקום הקצה התחתון (הקו האדום), בדיוק של מילימטר.<div class="row"><span class="eq">L<sub>0</sub> =</span><input class="num" id="l0in" inputmode="decimal" aria-label="אורך רפוי"><span class="eq">cm</span><button class="b main" id="l0chk">רשמו</button></div><div id="l0fb"></div></div>`:''}
+ ${pend?`<div class="fb i"><b>חשבו לבד את הכוח הראשון.</b> המסה התלויה ${E('m = '+Math.round(pend.m*1000)+' g')}, ו-${E('F<sub>sp</sub> = mg')} עם ${E('g = 9.81 m/s²')}.<div class="row"><span class="eq">F<sub>sp</sub> =</span><input class="num" id="fin" inputmode="decimal" aria-label="כוח"><span class="eq">N</span><button class="b main" id="fchk">בדיקה</button><button class="b" id="fshow">הראו לי</button></div><div id="ffb"></div></div>`:''}</div>`;}
+
+function lab(k){const o=st[k],r=res(k),ra=k==='B'&&res('A'),n=o.rows.length,lock=o.L0!==null||n;
+ const intro=k==='A'?`<p>משתמשים בכל אורכו של הקפיץ. קודם מודדים את ${E('L<sub>0</sub>')}, האורך הרפוי (בלי משקולת). אחר כך תולים משקולות ובכל פעם מודדים את אורך הקפיץ ${E('L')}: מנקודת התלייה (אפס הסרגל) עד הקצה התחתון. צריך לפחות ${NEED} מדידות במסות שונות, בתחום רחב.</p>`
+ :`<p>עכשיו תפס אוחז בקפיץ באחת הכריכות, ורק החלק שמתחת לתפס נמתח: <b>האורך הפעיל קצר יותר</b>. החלק שמעל התפס לא נמתח. אפס הסרגל בגובה התפס. בחרו אורך פעיל ומדדו כמו בחלק א.</p><div class="row"><b>האורך הפעיל:</b><button class="b ${st.fr===0.5?'main':''}" data-fr="0.5" ${lock?'disabled':''}>חצי מהקפיץ</button><button class="b ${st.fr===0.75?'main':''}" data-fr="0.75" ${lock?'disabled':''}>שלושה רבעים מהקפיץ</button></div>${lock?'<div class="note">אחרי שהתחלתם למדוד אי אפשר לשנות. למחיקת כל המדידות של החלק: "מחקו אחרונה" עד הסוף.</div>':''}`;
+ return `<div class="card"><h2>${k==='A'?'חלק א: הקפיץ באורכו המלא':'חלק ב: אורך פעיל קצר יותר'}</h2>${intro}</div>
+ <div class="card"><h3><span class="step">1</span>השערה</h3>${k==='A'?mc('hA','תולים משקולת כפולה (הכוח גדל פי 2). מה יקרה להתארכות ΔL?',['תגדל פי 2','תגדל פי 4','לא תשתנה','אורך הקפיץ L יגדל פי 2'],'נבדוק. שימו לב להבדל בין '+E('L')+', אורך הקפיץ, לבין '+E('ΔL')+', השינוי באורך.'):mc('hB','אותה משקולת תלויה על קפיץ שהאורך הפעיל שלו חצי. מה יקרה להתארכות?',['תקטן לחצי','תגדל פי 2','לא תשתנה','תקטן פי 4'],'כל כריכה מתארכת באותה מידה, אבל יש חצי כריכות. נבדוק.')}</div>
+ ${measureCard(k)}
+ <div class="card"><h3><span class="step">3</span>טבלת התוצאות</h3>${table(o.rows,o.L0)}<div class="note">${n>=NEED&&span(o.rows)<3?'<b>התחום צר מדי.</b> המסה הגדולה צריכה להיות לפחות פי 3 מהקטנה.':'אחרי החישוב הראשון המחשב מחשב את '+E('F<sub>sp</sub> = mg')+' ואת '+E('ΔL = L − L<sub>0</sub>')+' בעצמו.'}</div></div>
+ ${!r?`<div class="card lock"><h3><span class="step">4</span>גרף ועיבוד</h3>נפתח אחרי ${NEED} מדידות בתחום רחב.</div>`:`
+ <div class="card"><h3><span class="step">4</span>גרף: ${E('ΔL')} כתלות ב-${FS}</h3>${graph(r.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'התארכות כתלות בכוח',more:ra?[{p:ra.p,c:'#16a34a'}]:[]})}${ra?'<div class="note">ירוק: אורך מלא (חלק א). כחול ואדום: האורך הקצר.</div>':''}
+  <p>משוואת קו המגמה (${E('ΔL')} במטרים, ${E('F')} בניוטונים): ${eqn(r.l)}</p>
+  <p>לפי חוק הוק ${E('F = k·ΔL')}, כלומר ${E('ΔL = (1/k)·F')}: קו ישר דרך הראשית, והשיפוע הוא ${E('1/k')}.</p>
+  ${nq('k'+k,'מה קבוע הכוח של הקפיץ לפי השיפוע?','N/m')}</div>
+ <div class="card"><h3><span class="step">5</span>מסקנה</h3>${k==='A'?mc('cA','מה המסקנה מחלק א?',['ההתארכות נמצאת ביחס ישר לכוח: ΔL = F/k','אורך הקפיץ L נמצא ביחס ישר לכוח','ההתארכות קבועה','ההתארכות נמצאת ביחס הפוך לכוח'],'הנקודות על קו ישר שעובר (בקירוב) בראשית. זה חוק הוק, בתוך גבול האלסטיות.'):
+  (ra?`<table class="v"><tr><th></th><th>אורך מלא</th><th>אורך קצר</th><th>יחס</th></tr><tr><td>${E('L<sub>0</sub> (cm)')}</td><td>${E(f(st.A.L0,1))}</td><td>${E(f(o.L0,1))}</td><td>${E('L<sub>0א</sub>/L<sub>0ב</sub> = '+f(st.A.L0/o.L0,2))}</td></tr><tr><td>${E('k (N/m)')}</td><td>${E(f(ra.k,1))}</td><td>${E(f(r.k,1))}</td><td>${E('k<sub>ב</sub>/k<sub>א</sub> = '+f(r.k/ra.k,2))}</td></tr></table>`:'<p class="note">השלימו גם את חלק א כדי להשוות.</p>')+
+  mc('gB','האם להציג את שני האורכים הפעילים באותה מערכת צירים?',['כן: כך רואים מיד איזה קו תלול יותר ומשווים את השיפועים','לא: כל גרף חייב מערכת צירים משלו','לא משנה בכלל','כן, אבל רק אם לשני הקפיצים אותו L0'],'באותה מערכת צירים (עם מקרא) ההשוואה ישירה. צריך רק שהתחומים יהיו דומים.')+
+  mc('cB','מה המסקנה מחלק ב?',['ככל שהאורך הפעיל קצר יותר קבוע הכוח גדול יותר: k ביחס הפוך לאורך הפעיל','קבוע הכוח לא תלוי באורך הפעיל','ככל שהאורך הפעיל קצר יותר קבוע הכוח קטן יותר','האורך הקצר מתארך יותר'],'כל כריכה מתארכת באותה מידה בכוח נתון. בחצי קפיץ יש חצי כריכות, ולכן חצי התארכות: '+E('k')+' כפול.')}</div>`}
+ <button class="b main" id="nx">${k==='A'?'לחלק ב ←':'לחלק ג ←'}</button>`;}
+
+function mini(sl,same){const W=170,H=112,L=24,B=20,T=10,R=10,X=x=>L+x*(W-L-R),Y=y=>H-B-y*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="direction:ltr;display:block;margin:4px auto"><line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#0f172a" stroke-width="1.4"/><line x1="${L}" y1="${H-B}" x2="${L}" y2="${T-4}" stroke="#0f172a" stroke-width="1.4"/><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" font-weight="700">F<tspan font-size="8" dy="2">sp</tspan></text><text x="${L+4}" y="${T+4}" font-size="11" font-weight="700">ΔL</text>`;
+ Object.keys(sl).forEach((n,i)=>{const m=sl[n],x1=Math.min(1,1/m),y1=m*x1;s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="${same?'#334155':COL[n]}" stroke-width="2.4"/>`;if(!same||i===0)s+=`<text x="${X(x1)-(x1<1?0:4)}" y="${Y(y1)+(x1<1?-4:-5)}" text-anchor="${x1<1?'middle':'end'}" font-size="11" font-weight="700" fill="${same?'#334155':COL[n]}">${same?'(1) (2) (3)':'('+n+')'}</text>`;});
+ return s+'</svg>';}
+function partC(){const c=st.C.cfg,rr=st.C.r[c],L0=st.C.L0[c],R={1:resC('1'),2:resC('2'),3:resC('3')},main=R[1];
+ const more=['2','3'].filter(x=>R[x]).map(x=>({p:R[x].p,c:COL[x]}));
+ return `<div class="card"><h2>חלק ג: שני קפיצים בטור ובמקביל</h2><p>לרשותכם שני קפיצים זהים לקפיץ של חלק א, עם אותו קבוע כוח. מבצעים את הניסוי שלוש פעמים: עם קפיץ אחד, עם שני הקפיצים מחוברים זה לזה בטור (זה מתחת לזה), ועם שני הקפיצים במקביל (זה לצד זה, המשקולת תלויה על מוט שמחבר את קצותיהם). בכל מצב: ${E('L<sub>0</sub>')} בלי משקולת (כאן נרשם אוטומטית) ולפחות ${NEEDC} מדידות.</p>
+ <div class="row">${['1','2','3'].map(x=>`<button class="b ${c===x?'main':''}" data-cfg="${x}">${CFG[x]} ${resC(x)?'✓':'('+st.C.r[x].length+')'}</button>`).join('')}</div></div>
+ <div class="card"><h3><span class="step">1</span>השערה</h3>${mc('hC','תולים אותה משקולת על שני קפיצים בטור. מה תהיה ההתארכות הכוללת לעומת קפיץ אחד?',['פי 2: כל קפיץ נמתח בכוח המלא ומתארך כמו קפיץ בודד','חצי: הכוח מתחלק בין שני הקפיצים','אותה התארכות','פי 4'],'בטור הכוח עובר דרך כל קפיץ במלואו. במקביל, לעומת זאת, כל קפיץ נושא חצי מהכוח. נבדוק.')}</div>
+ ${measureCard('C')}
+ <div class="card"><h3><span class="step">3</span>טבלה: ${CFG[c]}</h3>${table(rr,L0==null?null:L0)}</div>
+ ${!main?`<div class="card lock"><h3><span class="step">4</span>גרף</h3>נפתח אחרי ${NEEDC} מדידות עם קפיץ אחד. כל מצב נוסף שתמדדו יתווסף לגרף.</div>`:`
+ <div class="card"><h3><span class="step">4</span>גרף משותף: ${E('ΔL')} כתלות ב-${FS}</h3>${graph(main.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'טור ומקביל',more})}
+ <div class="note">כחול ואדום: קפיץ אחד. ירוק: בטור. כתום: במקביל.</div>
+ <table class="v"><tr><th></th>${['1','2','3'].map(x=>`<th>${CFG[x]}</th>`).join('')}</tr><tr><td>${E('k (N/m)')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k,1)):'?'}</td>`).join('')}</tr><tr><td>${E('k/k<sub>1</sub>')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k/main.k,2)):'?'}</td>`).join('')}</tr></table></div>`}
+ <div class="card"><h3><span class="step">5</span>שאלה 11 בתדריך: איזה גרף מתאים?</h3><p>(1) קפיץ אחד, (2) שני קפיצים בטור, (3) שני קפיצים במקביל.</p>
+ ${mc('gC','איזו אפשרות מתארת נכון את שלושת הגרפים של ΔL כתלות ב-Fsp?',[mini({1:.45,2:.9,3:.225}),mini({1:.45,2:.225,3:.9}),mini({1:.45,2:.45,3:.45},1),mini({1:.3,2:1.2,3:.075})],'בטור כל קפיץ נושא את מלוא הכוח, וההתארכויות מתחברות: '+E('ΔL = 2F/k')+', קבוע הכוח השקול '+E('k/2')+', השיפוע כפול. במקביל כל קפיץ נושא '+E('F/2')+': '+E('ΔL = F/(2k)')+', קבוע הכוח '+E('2k')+', השיפוע חצי.')}
+ ${mc('wC','מדוע ההתארכות של שני קפיצים במקביל היא חצי מזו של קפיץ אחד?',['כל קפיץ נושא חצי מהכוח, ולכן מתארך חצי','שני הקפיצים שוקלים יותר','הכוח בכל קפיץ כפול','הקפיצים במקביל קצרים יותר'],'בשיווי משקל של המוט התחתון: '+E('2F<sub>1</sub> = mg')+'. כל קפיץ מתארך '+E('F<sub>1</sub>/k = mg/(2k)')+'.')}</div>
+ <button class="b main" id="nx">לשאלות ←</button>`;}
+
+const theory=()=>`<div class="card"><h2>מטרת הניסוי</h2><p>לחקור כיצד תלוי ${E('ΔL')}, השינוי באורך הקפיץ ממצבו הרפוי, בגודל הכוח ${FS} שמופעל על כל אחד מקצותיו, ולבדוק כיצד האורך הפעיל של הקפיץ משפיע על התלות. <b>מצב רפוי</b>: לא פועל על הקפיץ כוח.</p></div>
+<div class="card"><h2>תצפית והשערה (משימות 1 עד 3)</h2><p>אוחזים קפיץ בשני קצותיו ומושכים בעדינות לכיוונים מנוגדים: הקפיץ מתארך, וככל שמושכים חזק יותר הוא מתארך יותר. כשמשחררים, הוא חוזר לאורכו. כשאוחזים בקצה אחד ובערך באמצע הקפיץ (<b>אורך פעיל</b> קצר יותר), צריך למשוך חזק יותר כדי לקבל אותה התארכות: הקפיץ "קשיח" יותר.</p>
+${mc('h1','מה אפשר לשער על התלות של ΔL ב-Fsp?',['ΔL גדל כש-Fsp גדל, ואולי ביחס ישר','ΔL קטן כש-Fsp גדל','ΔL לא תלוי ב-Fsp','אורך הקפיץ L ביחס ישר ל-Fsp'],'השערה טובה אומרת מה יקרה ולמה: הקפיץ "מתנגד" למתיחה בכוח שגדל ככל שהוא נמתח יותר.')}
+${mc('h2','אותו כוח Fsp על קפיץ מאותו סוג אבל קצר יותר. מה יקרה ל-ΔL?',['ΔL יהיה קטן יותר','ΔL יהיה גדול יותר','ΔL לא ישתנה','הקפיץ הקצר לא יתארך בכלל'],'בתצפית הקפיץ הקצר התארך פחות באותה משיכה.')}</div>
+<div class="card"><h2>מערכת הניסוי ומשתנים (משימה 4)</h2><p>קפיץ תלוי אנכית: הקצה העליון על כן (סטטיב), ובקצה התחתון תולים משקולות. המצב הרפוי: בלי משקולת. סרגל אנכי לצד הקפיץ, האפס בנקודת התלייה.</p>
+<table class="v"><tr><th>משנים (בלתי תלוי)</th><th>מודדים (תלוי)</th><th>קבוע (בקרה)</th></tr><tr><td>${FS}, דרך המסה התלויה</td><td>ההתארכות ${E('ΔL = L − L<sub>0</sub>')}</td><td>אותו קפיץ ואותו אורך פעיל בכל סדרה, אותה נקודת אפס בסרגל, מדידה רק במנוחה, בתוך גבול האלסטיות</td></tr></table></div>
+<div class="card"><h2>למה ${E('F<sub>sp</sub> = mg')}? (משימה 5ב)</h2><p>על המשקולת במנוחה פועלים שני כוחות: כוח הכובד ${E('mg')} כלפי מטה, והכוח שהקפיץ מפעיל עליה כלפי מעלה. לפי <b>החוק הראשון</b> של ניוטון (מנוחה, כוח שקול אפס) הם שווים בגודלם. לפי <b>החוק השלישי</b>, המשקולת מפעילה על הקפיץ כוח שווה בגודלו לכוח שהקפיץ מפעיל עליה. לכן:</p><p><span class="f eq">F<sub>sp</sub> = mg</span></p><p>מסת הקפיץ זניחה, ולכן גם הכן מושך את הקצה העליון בכוח שגודלו ${FS}: על שני הקצוות פועל כוח באותו גודל. התיאוריה (חוק הוק): ${E('F<sub>sp</sub> = k·ΔL')}, כאשר ${E('k')} הוא <b>קבוע הכוח</b> של הקפיץ, ביחידות ${E('N/m')}.</p></div>
+<div class="card"><h2>מכשירי מדידה ותחום המדידות (משימות 5 עד 7)</h2><ul><li>${E('L')}: סרגל, רגישות ${E('1 mm')}. ${E('L<sub>0</sub>')} נמדד באותו סרגל.</li><li>המסה: מאזניים, ואז ${E('F<sub>sp</sub> = mg')}.</li><li>היתרון של קפיץ אנכי: הכוח ידוע מהמשקל, ואין חיכוך עם השולחן (קפיץ אופקי שוכב על השולחן ונגרר).</li></ul>
+${mc('h3','הסרגל מדויק ל-1 mm. מאיזה סדר גודל כדאי שיהיו ערכי ΔL?',['כ-10 cm','כמה מילימטרים','כ-1 cm','כמה מטרים'],'אי-הוודאות בקריאה כ-'+E('1 mm')+'. ב-'+E('ΔL ≈ 10 cm')+' זו שגיאה יחסית של כ-1%, ובמילימטרים בודדים השגיאה כמעט 100%. מטרים כבר מעבר לגבול האלסטיות של קפיץ כזה.')}
+<p>לקפיץ שלנו (${E('k')} בין ${E('18')} ל-${E('30 N/m')}) התארכות של כ-${E('10 cm')} דורשת כוח של כ-${E('2–3 N')}: משקולות של ${E('50 g')} עד ${E('250 g')} בצעדים של ${E('50 g')}, כלומר 5 מדידות ויותר. <b>הערך המרבי</b> מוגבל בגבול האלסטיות: מעליו הקפיץ מתעוות לצמיתות והקשר כבר לא ליניארי.</p><button class="b main" id="start">מתחילים את חלק א ←</button></div>`;
+
 const QN=[
- ['q1','מה מציין השיפוע בגרף של F כתלות ב-Δℓ?',['את קבוע הקפיץ','את האנרגיה האגורה','את ההופכי של קבוע הקפיץ','את האורך הרפוי'],E('F = k·Δℓ')+', והיחידה '+E('N/m')+'.'],
- ['q2','תלמיד צייר את Δℓ בציר האנכי ואת F באופקי. מה השיפוע שלו?',['ההופכי של קבוע הקפיץ','קבוע הקפיץ','מינוס קבוע הקפיץ','ריבוע קבוע הקפיץ'],E('Δℓ = (1/k)·F')+'. תמיד בודקים מה בכל ציר לפני שמפרשים שיפוע.'],
- ['q3','תלמיד צייר את F כתלות באורך הכולל L. איך ייראה הגרף?',['קו ישר עם אותו שיפוע, שחותך את ציר L באורך הרפוי','קו ישר דרך הראשית','פרבולה','קו ישר עם שיפוע אחר'],E('F = k(L − L₀)')+'. קשר ליניארי, אבל לא יחס ישר.'],
- ['q4','מה מציין השטח שמתחת לגרף F(Δℓ)?',['את העבודה למתיחת הקפיץ, ששווה לאנרגיה האגורה בו','את קבוע הקפיץ','את המשקל הכולל','את ההתארכות המרבית'],'משולש: '+E('½·Δℓ·kΔℓ = ½k(Δℓ)²')+'.'],
- ['q5','קפיץ שקבועו 20 N/m קוצר, ונשאר פעיל רק חצי מאורכו. מה הקבוע עכשיו?',['40 N/m','10 N/m','20 N/m','80 N/m'],'יחס הפוך לאורך הפעיל. אותו כוח מאריך כל כריכה באותה מידה, ויש חצי ממספר הכריכות.'],
- ['q6','מדוע מחכים שהמשקולת תנוח לפני הקריאה?',['כי רק במנוחה הכוח האלסטי שווה למשקל','כי קבוע הקפיץ משתנה בזמן התנודות','כי המשקל משתנה בזמן התנועה','כי הסרגל זז'],'בזמן תנודה יש תאוצה, ולכן '+E('kΔℓ ≠ mg')+'.'],
- ['q7','הקו שהתקבל לא עובר בראשית אלא מעט מתחתיה, כי האורך הרפוי נמדד קצר מדי. מה ההשפעה על k?',['השיפוע לא משתנה, ולכן k נכון','k יוצא גדול מדי','k יוצא קטן מדי','אי אפשר למצוא k'],'לכל ההתארכויות נוסף אותו ערך. הקו זז הצידה ושומר על השיפוע.'],
- ['q8','מה היתרון של קפיץ תלוי אנכית על פני קפיץ מונח על שולחן?',['אין חיכוך עם המשטח, ובמנוחה הכוח שווה בדיוק למשקל','הקפיץ מתארך יותר','קבוע הקפיץ גדול יותר','לא צריך סרגל'],'במצב אופקי החיכוך היה חלק מהכוחות על הגוף, וקשה למדוד אותו.'],
- ['q9','שני קפיצים שונים, 10 N/m ו-40 N/m, מחוברים בטור. מה הקבוע השקול?',['8 N/m','50 N/m','25 N/m','30 N/m'],E('1/k = 1/10 + 1/40 = 5/40')+'. בטור הקבוע השקול קטן מהקטן שביניהם.'],
- ['q10','איזה קפיץ עדיף כדי למדוד במדויק משקלים קטנים?',['קפיץ רך, k קטן, כי ההתארכות גדולה','קפיץ קשיח, k גדול','אין הבדל','קפיץ ארוך יותר, בלי קשר ל-k'],'אותו כוח נותן התארכות גדולה יותר, ולכן האי-ודאות היחסית של הסרגל קטנה.'],
- ['q11','איך אפשר למדוד את k בלי למדוד התארכות?',['מודדים זמן מחזור T של מסה מתנדנדת ומציירים T² מול m','שוקלים את הקפיץ','מודדים את האורך הרפוי','מודדים את קוטר הכריכות'],E('T² = (4π²/k)·m')+', ולכן השיפוע הוא '+E('4π²/k')+'. זו השיטה הדינמית.']
+ ['q1','בניסוי, מהו המשתנה הבלתי תלוי ומהו התלוי?',['בלתי תלוי: Fsp. תלוי: ΔL','בלתי תלוי: ΔL. תלוי: Fsp','בלתי תלוי: L0. תלוי: L','בלתי תלוי: k. תלוי: ΔL'],'את הכוח קובעים (בוחרים משקולת), ואת ההתארכות מודדים בעקבותיו.'],
+ ['q2','בעזרת אילו חוקים מראים ש-Fsp = mg כשהמשקולת במנוחה?',['החוק הראשון (כוח שקול אפס על המשקולת) והחוק השלישי (כוח המשקולת על הקפיץ)','החוק השני בלבד: F = ma','חוק הוק בלבד','שימור אנרגיה'],'החוק הראשון נותן: הקפיץ מושך את המשקולת ב-'+E('mg')+'. החוק השלישי: המשקולת מושכת את הקפיץ באותו גודל.'],
+ ['q3','מה היתרון של קפיץ אנכי על פני קפיץ אופקי?',['הכוח ידוע (המשקל), ואין חיכוך עם המשטח','הקפיץ מתארך יותר','אין צורך למדוד את L0','אפשר למדוד בזמן תנודות'],'בקפיץ אופקי צריך מד כוח, והחיכוך עם השולחן משבש.'],
+ ['q4','הסרגל מדויק ל-1 mm. למה לא כדאי לעבוד עם התארכויות של מילימטרים בודדים?',['השגיאה היחסית תהיה גדולה מאוד','הקפיץ יחרוג מגבול האלסטיות','הגרף לא יעבור בראשית','חוק הוק לא תקף בכוחות קטנים'],'ב-'+E('ΔL = 3 mm')+' שגיאה של '+E('1 mm')+' היא כ-33%. ב-'+E('10 cm')+' היא 1%.'],
+ ['q5','מה מגביל את המסה המרבית שכדאי לתלות?',['גבול האלסטיות: מעליו הקפיץ מתעוות לצמיתות והקשר כבר לא ליניארי','אורך הסרגל בלבד','המאזניים','אין מגבלה'],'מעבר לגבול האלסטיות הקפיץ לא חוזר לאורכו, והנקודות סוטות מהקו הישר. בדקו בניסוי עם מסה גדולה.'],
+ ['q6','תלמיד שרטט את L (אורך הקפיץ) כתלות ב-Fsp, במקום ΔL. איך ייראה הגרף?',['קו ישר עם אותו שיפוע, שחותך את הציר האנכי ב-L0','קו ישר דרך הראשית','קו אופקי','עקומה'],E('L = L<sub>0</sub> + F/k')+'. השיפוע לא משתנה, ולכן עדיין אפשר למצוא ממנו את '+E('k')+'.'],
+ ['q7','בגרף של ΔL (m) כתלות ב-Fsp (N) השיפוע 0.040 m/N. מהו קבוע הכוח?',['25 N/m','0.040 N/m','4.0 N/m','40 N/m'],E('k = 1/שיפוע = 1/0.040 = 25 N/m')+'. אם הצירים הפוכים (כוח כתלות בהתארכות), השיפוע עצמו הוא '+E('k')+'.'],
+ ['q8','תולים אותה משקולת על חצי מאותו קפיץ. מה נכון?',['ההתארכות חצי, וקבוע הכוח כפול','ההתארכות כפולה, וקבוע הכוח חצי','ההתארכות וקבוע הכוח לא משתנים','ההתארכות חצי, וקבוע הכוח לא משתנה'],'כל כריכה נושאת את מלוא הכוח ומתארכת כמו קודם, אבל יש חצי כריכות.'],
+ ['q9','חותכים קפיץ שקבוע הכוח שלו k לשלושה חלקים שווים. מה קבוע הכוח של כל חלק?',['3k','k/3','k','9k'],E('k')+' ביחס הפוך לאורך הפעיל.'],
+ ['q10','שני קפיצים זהים (קבוע k): פעם בטור ופעם במקביל. מה קבועי הכוח השקולים?',['בטור k/2, במקביל 2k','בטור 2k, במקביל k/2','בשניהם 2k','בשניהם k/2'],'בטור כל קפיץ נושא את מלוא הכוח וההתארכויות מתחברות. במקביל כל קפיץ נושא חצי מהכוח.'],
+ ['q11','קו המגמה לא עובר בדיוק בראשית. מה הסבר סביר?',['שגיאות מדידה, למשל בקריאה של L0','חוק הוק לא נכון','קבוע הכוח משתנה בכל מדידה','הכוח לא שווה למשקל'],'שגיאה בקריאת '+E('L<sub>0</sub>')+' מזיזה את כל ההתארכויות באותו ערך. השיפוע, ולכן '+E('k')+', כמעט לא מושפע. בחלק מהקפיצים יש גם מתיחות התחלתית בין הכריכות.'],
+ ['q12','למה מודדים רק כשהקפיץ במנוחה?',['רק במנוחה Fsp = mg; בתנודה אורך הקפיץ משתנה כל הזמן','כדי שהקפיץ לא יתחמם','כי הסרגל זז','אין חשיבות'],'בתנודה המשקולת מאיצה, ולכן הכוח של הקפיץ שונה מ-'+E('mg')+' (החוק השני).']
 ];
-function report(){const l=rA(),ls=resOf(st.B.s),lp=resOf(st.B.p),lh=resOf(st.B.h),miss='<p class="note">החלק עוד לא הושלם.</p>';return reportHead()+`<div class="card"><h2>הניסוי: כוח אלסטי וחוק הוק</h2><p><b>מטרה:</b> למצוא את הקשר בין הכוח האלסטי להתארכות ולמדוד את ${E('k')}. <b>רקע:</b> ${E('F = k·Δℓ')}, ובמנוחה ${E('F = mg')}. <b>שיטה:</b> תולים משקולות של ${E('50 g')} וקוראים את אורך הקפיץ בסרגל.</p></div>
- <div class="card"><h3>חלק א: קפיץ אחד</h3>${l?table(st.A.rows)+graph(FD(st.A.rows),{xl:'Δℓ (m)',yl:'F (N)',line:true,title:'F מול Δℓ'})+`<p>${E('F = '+f(l.k,2)+'·Δℓ '+(l.b<0?'−':'+')+' '+Math.abs(l.b).toFixed(3))}, ולכן ${E('k = '+f(l.k,1)+' N/m')}. ערך היצרן: ${E(f(st.k,1)+' N/m')}, שגיאה יחסית ${E(f(Math.abs(l.k/st.k-1)*100,1)+'%')}.</p>`:miss}</div>
- <div class="card"><h3>חלק ב: אורך קצר, טור ומקביל</h3>${l&&lh&&ls&&lp?`<h4>אורך פעיל 8 ס"מ</h4>${table(st.B.h)}<p>${E('k = '+f(lh.k,1)+' N/m')}, פי ${E(f(lh.k/l.k,2))} מהקפיץ השלם (${E('12/8 = 1.5')}).</p><h4>בטור</h4>${table(st.B.s)}<h4>במקביל</h4>${table(st.B.p)}<p>בטור ${E('k = '+f(ls.k,1)+' N/m')}, במקביל ${E('k = '+f(lp.k,1)+' N/m')}. ביחס לקפיץ אחד: ${E(f(ls.k/l.k,2))} ו-${E(f(lp.k/l.k,2))}, לעומת ${E('0.5')} ו-${E('2')} לפי התיאוריה.</p>`:miss}</div>
- <div class="card"><h3>מסקנות</h3>${l?'<p>הכוח האלסטי ביחס ישר להתארכות (חוק הוק), והשיפוע הוא קבוע הקפיץ.</p>':'<p class="note">המסקנות יופיעו אחרי חלק א.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> פרלקסה בקריאת הסרגל, רזולוציית הסרגל, משקל הקפיץ עצמו, קריאה לפני שהמשקולת נחה, מעבר לגבול האלסטיות.</p></div>`;}
-function draw(keep){const y=scrollY,P=$('page'),go=t=>()=>{tab=t;draw();};tabsBar(TABS);
+
+function report(){const a=res('A'),b=res('B'),miss=x=>`<p class="note">עוד לא הושלמו ${NEED} מדידות ב${x}.</p>`,R={1:resC('1'),2:resC('2'),3:resC('3')};
+ return reportHead()+`<div class="card"><h2>הניסוי: התארכות קפיץ כתלות בכוח הפועל עליו</h2><p><b>מטרה:</b> לחקור כיצד תלוי ${E('ΔL')} ב-${FS}, ואיך משפיע האורך הפעיל. <b>שיטה:</b> קפיץ אנכי על כן, משקולות בצעדים של ${E('50 g')}, ${E('F<sub>sp</sub> = mg')} (חוק ראשון ושלישי של ניוטון), אורך נמדד בסרגל ברגישות ${E('1 mm')}. <b>תיאוריה:</b> ${E('F<sub>sp</sub> = k·ΔL')}.</p></div>
+ <div class="card"><h3>חלק א: אורך מלא</h3>${a?table(st.A.rows,st.A.L0)+graph(a.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'חלק א'})+`<p>${eqn(a.l)}, ולכן ${E('k = 1/'+f(a.l.k,4)+' = '+f(a.k,1)+' N/m')}.</p>`:miss('חלק א')}</div>
+ <div class="card"><h3>חלק ב: אורך פעיל קצר (${st.fr===0.5?'חצי':'שלושה רבעים'})</h3>${b?table(st.B.rows,st.B.L0)+graph(b.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'חלק ב',more:a?[{p:a.p,c:'#16a34a'}]:[]})+(a?'<div class="note">ירוק: אורך מלא.</div>':'')+`<p>${eqn(b.l)}, ולכן ${E('k = '+f(b.k,1)+' N/m')}.</p>`:miss('חלק ב')}</div>
+ ${R[1]?`<div class="card"><h3>חלק ג: טור ומקביל</h3><table class="v"><tr><th></th>${['1','2','3'].map(x=>`<th>${CFG[x]}</th>`).join('')}</tr><tr><td>${E('k (N/m)')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k,1)):'לא נמדד'}</td>`).join('')}</tr><tr><td>${E('k/k<sub>1</sub>')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k/R[1].k,2)):''}</td>`).join('')}</tr></table><p>לפי התיאוריה: בטור ${E('k/2')}, במקביל ${E('2k')}.</p></div>`:''}
+ <div class="card"><h3>מסקנות</h3>${a&&b?`<p>בתוך גבול האלסטיות ההתארכות נמצאת ביחס ישר לכוח (חוק הוק). קיצור האורך הפעיל פי ${E(f(st.A.L0/st.B.L0,2))} הגדיל את קבוע הכוח פי ${E(f(b.k/a.k,2))}: ${E('k')} ביחס הפוך לאורך הפעיל.</p>`:'<p class="note">המסקנות יופיעו אחרי חלקים א ו-ב.</p>'}<p><b>מקורות שגיאה בניסוי אמיתי:</b> קריאת הסרגל (זווית ראייה, ${E('1 mm')}), קריאה לפני שהקפיץ נרגע, שגיאה ב-${E('L<sub>0</sub>')}, מסות המשקולות לא מדויקות, מסת הקפיץ עצמו, חריגה מגבול האלסטיות.</p></div>`;}
+
+function bindLab(k){const o=k==='C'?null:st[k],msg=t=>{$('msg').innerHTML=`<div class="fb no">${t}</div>`;};
+ if(!cur||cur.k!==key()){st.m=0;cur={k:key(),e:eqPos(app(k),0),A:0,t0:0};}
+ $('mm').onclick=()=>setMass(Math.max(0,st.m-50));$('mp').onclick=()=>setMass(Math.min(MMAX,st.m+50));
+ const un=()=>{['kA','kB'].forEach(z=>delete st.comp[z]);};
+ $('undo').disabled=k==='C'?!st.C.r[st.C.cfg].length&&st.C.L0[st.C.cfg]==null:!o.rows.length&&o.L0===null;
+ $('undo').onclick=()=>{if(k==='C'){const c=st.C.cfg;if(st.C.r[c].length)st.C.r[c].pop();else delete st.C.L0[c];}else{if(o.rows.length)o.rows.pop();else o.L0=null;un();}draw(true);};
+ $('rec').onclick=()=>{const F=st.m/1000*g,a=app(k);if(!atRest())return msg('הקפיץ עדיין מתנודד. חכו שיגיע למנוחה.');if(F>a.Fl)return msg('מעבר לגבול האלסטיות. הורידו משקולות.');
+  if(k==='C'){const c=st.C.cfg,r=st.C.r[c];if(st.m===0){if(st.C.L0[c]!=null)return msg(E('L<sub>0</sub>')+' כבר נמדד. תלו משקולת.');st.C.L0[c]=reading();return draw(true);}
+   if(st.C.L0[c]==null)return msg('קודם מודדים את '+E('L<sub>0</sub>')+': הורידו את כל המשקולות ורשמו.');if(r.some(q=>Math.abs(q.m*1000-st.m)<.5))return msg('כבר מדדתם במסה הזו. שנו את המסה.');if(r.length>=8)return msg('מספיק מדידות במצב הזה.');
+   r.push({m:st.m/1000,L:reading()});return draw(true);}
+  if(st.m===0)return msg('תלו משקולת.');if(o.rows.some(q=>Math.abs(q.m*1000-st.m)<.5))return msg('כבר מדדתם במסה הזו. שנו את המסה.');if(o.rows.length>=10)return msg('מספיק מדידות.');
+  o.rows.push({m:st.m/1000,L:reading(),pend:!o.rows.length});un();draw(true);};
+ if($('l0chk')){const run=()=>{const v=parseFloat($('l0in').value.replace(',','.')),fb=t=>{$('l0fb').innerHTML=`<div class="fb no">${t}</div>`;};
+   if(st.m>0)return fb('קודם הורידו את כל המשקולות: '+E('L<sub>0</sub>')+' הוא האורך בלי כוח.');if(!atRest())return fb('חכו שהקפיץ יגיע למנוחה.');if(isNaN(v))return fb('הקלידו מספר בסנטימטרים.');
+   const t=reading();if(Math.abs(v-t)<=0.1001){o.L0=Math.round(v*10)/10;draw(true);}else fb(Math.abs(v*10-t)<=1.001||Math.abs(v/10-t)<=0.1001?'בדקו את היחידות: מבקשים סנטימטרים.':'קראו שוב: המספרים הם סנטימטרים, וכל שנתה קטנה היא '+E('1 mm')+'. הקו האדום מראה את הקצה התחתון.');};
+  $('l0chk').onclick=run;$('l0in').onkeydown=e=>{if(e.key==='Enter')run();};}
+ if($('fchk')){const r=o.rows.find(q=>q.pend),F0=r.m*g,fin=()=>{r.pend=false;draw(true);};$('fshow').onclick=fin;
+  $('fchk').onclick=()=>{const v=parseFloat($('fin').value.replace(',','.'));if(Math.abs(v-F0)/F0<=.02)fin();else $('ffb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-F0*1000)/(F0*1000)<.02?'המרו גרמים לקילוגרמים: '+E('1 g = 0.001 kg')+'.':Math.abs(v-r.m)/r.m<.02?'זו המסה. צריך להכפיל ב-'+E('g')+'.':Math.abs(v-r.m*1000)<1?'המרו לקילוגרמים והכפילו ב-'+E('g')+'.':'כופלים את המסה בקילוגרמים ב-'+E('9.81 m/s²')+'.'}</div>`;};
+  $('fin').onkeydown=e=>{if(e.key==='Enter')$('fchk').click();};}
+ scene();upd();if(!atRest())loop();}
+
+function draw(keep){cancelAnimationFrame(raf);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.m=0;cur=null;draw();};
  if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('A');}
- else if(tab==='A'||tab==='B'){const A=tab==='A',c=A?'A':st.B.cfg,r=rowsOf(tab);P.innerHTML=A?partA():partB();const i=Math.max(0,r.length-1),sc=()=>scene(c,r.length?r[i]:l0(c),i*.05,A?11:7,A);sc();$('frc').onchange=sc;
-  $('add').onclick=()=>{const i=r.length;r.push(read(l0(c)+ext(i*.05*g,kOf(c))));if(A&&i===1)st.A.pend=1;draw(true);};$('undo').onclick=()=>{r.pop();if(A)st.A.pend=0;['kA','uA'].forEach(z=>A&&delete st.comp[z]);draw(true);};$('nx').onclick=go(A?'B':'C');
-  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{st.ax=b.dataset.ax;draw(true);});document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{st.B.cfg=b.dataset.c;draw(true);});
-  if($('achk')){const v0=r[1],fin=()=>{st.A.pend=0;draw(true);};$('ashow').onclick=()=>{$('afb').innerHTML=`<div class="fb i">${E('L = '+f(v0,1)+' cm')} <button class="b" id="acont">ממשיכים</button></div>`;$('acont').onclick=fin;};$('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)<=.11)fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'הקלידו מספר.':Math.abs(v-(v0-r[0]))<.15?'זו ההתארכות. כאן שואלים על קריאת הסרגל, האורך '+E('L')+'.':'בין שני קווים ארוכים יש '+E('1 cm')+', ובין שני קווים קצרים '+E('1 mm')+'. המספרים גדלים כלפי מטה.'}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
-  const l=A&&rA();if(l){const dl=(r[6]-r[0])/100;bindNQ('kA',l.k,.02,'השיפוע של '+E('F(Δℓ)')+' הוא '+E('k')+'.','השוו את משוואת הקו ל-'+E('F = k·Δℓ')+'. ההתארכות במטרים.');bindNQ('uA',.5*l.k*dl*dl,.04,E('U = ½k(Δℓ)²')+'.','השטח הוא משולש: חצי כפול הבסיס '+E('Δℓ')+' (במטרים) כפול הגובה '+E('F')+'.');}}
- else if(tab==='C'){P.innerHTML=partC();const u=st.C.up,d=st.C.down,x=d.length?d[d.length-1]:u.length?u[u.length-1]:0,m=d.length?(11-d.length)*.1:Math.max(0,u.length-1)*.1;scene('A',L0+x,m,5.2,false);
-  $('up').onclick=()=>{if(!u.length)u.push(0);u.push(read(extC(u.length*.1*g)));draw(true);};$('dn').onclick=()=>{const Fm=g;if(!d.length)d.push(u[10]);const F=(10-d.length)*.1*g;d.push(read(ext(F,st.k)+EX*(Fm-FL)**2));draw(true);};$('new').onclick=()=>{st.C={up:[],down:[]};draw(true);};$('nx').onclick=go('Q');}
+ else if(tab==='A'||tab==='B'){const k=tab;P.innerHTML=lab(k);bindLab(k);
+  document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{st.fr=+b.dataset.fr;st.m=0;cur=null;save();draw(true);});
+  const r=res(k);if(r)bindNQ('k'+k,r.k,.03,'השיפוע הוא '+E('1/k')+', ולכן '+E('k = 1/שיפוע')+'.','במשוואה '+E('ΔL = (1/k)·F')+' השיפוע הוא '+E('1/k')+'. שימו לב: '+E('ΔL')+' במטרים.');
+  $('nx').onclick=go(k==='A'?'B':'C');}
+ else if(tab==='C'){P.innerHTML=partC();bindLab('C');document.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>{st.C.cfg=b.dataset.cfg;st.m=0;cur=null;save();draw(true);});$('nx').onclick=go('Q');}
  else if(tab==='Q')questionsTab(QN);
  else{P.innerHTML=report();bindReport(NEW);}
  bindMC();save();scrollTo(0,keep?y:0);}
