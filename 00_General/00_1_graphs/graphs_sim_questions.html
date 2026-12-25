@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת הגרפים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לגרפים</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="graphs_lab.html" target="_blank" rel="noopener">מעבדת הגרפים בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). בכל שאלה יש קישור שפותח את הגרף המתאים. קודם נחשו, אחר כך בדקו, ורק אז בחרו תשובה.
+<div>נכונות: <span id="score">0 מתוך 17</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "בגרף מהירות-זמן עם <span class=\"eq\">v₀ = 8 m/s</span> ו-<span class=\"eq\">a = −2 m/s²</span>, באיזה רגע הגוף עוצר?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=vt\" target=\"_blank\" rel=\"noopener\">מהירות-זמן</a>\", ערכים התחלתיים. הסתכלו על החיתוך עם הציר האופקי.", "o": ["<span class=\"eq\">t = 4 s</span>", "<span class=\"eq\">t = 8 s</span>", "<span class=\"eq\">t = 2 s</span>"], "c": 0, "e": "החיתוך עם ציר הזמן: <span class=\"eq\">8/2 = 4 s</span>."}, {"t": "באותו גרף, מה ההעתק מ-<span class=\"eq\">t = 0</span> עד <span class=\"eq\">t = 8 s</span>?", "tr": "הזיזו את הנקודה ל-<span class=\"eq\">t = 8 s</span> וקראו את השטח.", "o": ["אפס", "<span class=\"eq\">16 m</span>", "<span class=\"eq\">32 m</span>"], "c": 0, "e": "משולש מעל הציר ומשולש שווה מתחתיו: ההעתק אפס (הדרך <span class=\"eq\">32 m</span>)."}, {"t": "בגרף מהירות-זמן, מה קורה לשיפוע המשיק כשמזיזים את הנקודה לאורך הקו?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=vt\" target=\"_blank\" rel=\"noopener\">מהירות-זמן</a>\": הזיזו את הנקודה.", "o": ["לא משתנה: התאוצה קבועה", "גדל", "מתאפס כשהגוף עוצר"], "c": 0, "e": "קו ישר: שיפוע קבוע. גם ברגע העצירה התאוצה <span class=\"eq\">−2 m/s²</span>."}, {"t": "בגרף מקום-זמן, איפה המשיק אופקי?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=xt\" target=\"_blank\" rel=\"noopener\">מקום-זמן</a>\": חפשו את הנקודה שבה השיפוע אפס.", "o": ["בקודקוד, כשהמהירות אפס", "כשהגוף עובר בראשית", "בהתחלה"], "c": 0, "e": "בקודקוד <span class=\"eq\">v = 0</span>: הגוף מחליף כיוון."}, {"t": "בגרף מקום-זמן, הגדילו את <span class=\"eq\">x₀</span>. מה משתנה?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=xt\" target=\"_blank\" rel=\"noopener\">מקום-זמן</a>\": הזיזו את הסרגל <span class=\"eq\">x₀</span>.", "o": ["הגרף זז למעלה, השיפועים לא משתנים", "השיפוע גדל", "הקודקוד זז ימינה"], "c": 0, "e": "<span class=\"eq\">x₀</span> הוא החיתוך עם הציר האנכי. המהירות בכל רגע לא תלויה בו."}, {"t": "בגרף כוח קפיץ-התארכות, הכפילו את <span class=\"eq\">k</span>. מה קורה לשטח עד אותה התארכות?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=fx\" target=\"_blank\" rel=\"noopener\">כוח קפיץ-התארכות</a>\": קראו את השטח, הכפילו את k וקראו שוב.", "o": ["גדל פי 2", "גדל פי 4", "לא משתנה"], "c": 0, "e": "<span class=\"eq\">½kx²</span>: פרופורציוני ל-<span class=\"eq\">k</span>."}, {"t": "בגרף אנרגיה קינטית-מקום, הגדילו את הכוח נגד התנועה. מה קורה?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=ekx\" target=\"_blank\" rel=\"noopener\">אנרגיה קינטית-מקום</a>\".", "o": ["הקו תלול יותר והגוף עוצר מוקדם יותר", "החיתוך עם הציר האנכי עולה", "הגוף עוצר מאוחר יותר"], "c": 0, "e": "השיפוע הוא הכוח השקול. מקום העצירה <span class=\"eq\">E₀/F</span>."}, {"t": "בגרף כוח-זמן, הכפילו את משך המגע והשאירו את הכוח המרבי. מה קורה למתקף?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=ft\" target=\"_blank\" rel=\"noopener\">כוח-זמן</a>\": הזיזו את הנקודה לסוף, קראו שטח, ושנו את המשך.", "o": ["גדל פי 2", "לא משתנה", "קטן פי 2"], "c": 0, "e": "השטח פרופורציוני לרוחב הפולס."}, {"t": "בגרף מקום-זמן הרמוני, איפה שיפוע המשיק הכי גדול?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=shm\" target=\"_blank\" rel=\"noopener\">מקום-זמן הרמוני</a>\".", "o": ["בחיתוך עם ציר הזמן (x = 0)", "בשיא", "בשפל"], "c": 0, "e": "במעבר בשיווי המשקל המהירות מרבית."}, {"t": "בגרף מתח הדקים-זרם, הגדילו את <span class=\"eq\">r</span>. מה קורה לזרם הקצר?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=vi\" target=\"_blank\" rel=\"noopener\">מתח הדקים-זרם</a>\": הסתכלו על החיתוך עם הציר האופקי.", "o": ["קטן", "גדל", "לא משתנה"], "c": 0, "e": "<span class=\"eq\">ε/r</span>: r גדל, זרם הקצר קטן. החיתוך עם הציר האנכי לא זז."}, {"t": "בגרף פוטנציאל-מקום, מה השדה בקטע האופקי בתחילת הגרף?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=vx\" target=\"_blank\" rel=\"noopener\">פוטנציאל-מקום</a>\": שימו את הנקודה בקטע הראשון.", "o": ["אפס", "מרבי", "שווה ל-<span class=\"eq\">V₀</span>"], "c": 0, "e": "שיפוע אפס = שדה אפס."}, {"t": "בגרף שטף-זמן, מתי הכא״מ המושרה אפס?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=phi\" target=\"_blank\" rel=\"noopener\">שטף-זמן</a>\": הזיזו את הנקודה וראו את השיפוע.", "o": ["כשהשטף קבוע", "כשהשטף מרבי ומשתנה", "כשהשטף אפס"], "c": 0, "e": "כא״מ = מינוס השיפוע. בקטע האופקי השיפוע אפס."}, {"t": "בגרף זרם-זמן בפריקה, שימו את הנקודה ב-<span class=\"eq\">t = 5τ</span>. מה השטח לעומת <span class=\"eq\">I₀·τ</span>?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=it\" target=\"_blank\" rel=\"noopener\">זרם-זמן בפריקת קבל</a>\".", "o": ["כמעט שווה", "כפול", "חצי"], "c": 0, "e": "כל השטח <span class=\"eq\">I₀τ = Q₀</span>, ואחרי 5τ כבר יצא כמעט הכול."}, {"t": "בגרף ln I, הכפילו את <span class=\"eq\">τ</span>. מה קורה לקו?", "tr": "גרף \"<a class=\"sim\" href=\"graphs_lab.html?g=ln\" target=\"_blank\" rel=\"noopener\">ln I-זמן</a>\".", "o": ["השיפוע קטן פי 2, החיתוך נשאר", "החיתוך יורד", "השיפוע גדל פי 2"], "c": 0, "e": "שיפוע <span class=\"eq\">−1/τ</span>, חיתוך <span class=\"eq\">ln I₀</span>."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

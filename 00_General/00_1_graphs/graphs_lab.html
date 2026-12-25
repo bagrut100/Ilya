@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: מעבדת גרפים, שיפוע, שטח וחיתוכים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--acc:#9A3412}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:16px;line-height:1.55}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .86rem Heebo;cursor:pointer;color:var(--ink)}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grp{font-size:13px;color:var(--mute);font-weight:700;margin:6px 0 2px}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+svg#gr{width:100%;height:auto;display:block;background:#fff;border-radius:10px}
+.law{direction:ltr;font-family:"Cambria Math","Times New Roman",serif;font-size:18px;text-align:center;margin:4px 0}
+.sl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;margin:6px 0}
+.sl label{font-weight:700;font-size:14px}
+.sl output{font-family:"Cambria Math",serif;direction:ltr;min-width:80px;text-align:left}
+input[type=range]{width:100%}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0;font-weight:700;font-size:14px}
+.tools label{cursor:pointer}
+.info .row{border-right:5px solid;border-radius:8px;background:#f8fafc;padding:7px 10px;margin:6px 0}
+.info .row b{display:block;font-size:14px}
+.info .row .v{font-family:"Cambria Math",serif;direction:ltr;unicode-bidi:isolate;font-size:17px}
+.info .row .m{font-size:14.5px;color:#334155}
+.r-s{border-color:#dc2626}.r-a{border-color:#d97706}.r-y{border-color:#7c3aed}.r-x{border-color:#be123c}.r-p{border-color:#2563eb}
+.note{font-size:14px;color:var(--mute)}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+svg text{font-family:Heebo,sans-serif}
+</style>
+</head>
+<body>
+<header><h1>משחקים: מעבדת גרפים</h1><a href="index.html">← חזרה לגרפים</a></header>
+<div class="wrap">
+<div class="card">
+  <div class="note">בוחרים גרף, משנים את הנתונים בסרגלים, ומזיזים את <b>הנקודה</b> על הגרף. בצד רואים בכל רגע מה השיפוע בנקודה, מה השטח מתחת לגרף עד הנקודה, ומה החיתוכים עם הצירים, ומה כל אחד מהם אומר בפיזיקה.</div>
+  <div id="pick"></div>
+</div>
+<div class="main">
+  <div class="card">
+    <div class="law" id="law"></div>
+    <svg id="gr" viewBox="0 0 560 360" dir="ltr" role="img" aria-label="גרף"></svg>
+    <div class="tools">
+      <label><input type="checkbox" id="tS" checked> משיק ושיפוע</label>
+      <label><input type="checkbox" id="tA" checked> שטח עד הנקודה</label>
+      <label><input type="checkbox" id="tI" checked> חיתוכים</label>
+    </div>
+    <div class="sl"><label for="pt">הנקודה</label><input type="range" id="pt" min="0" max="1000" value="400"><output id="ptv"></output></div>
+    <div id="params"></div>
+  </div>
+  <div class="card info" id="info"></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=v=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<0.01||a>=1e5))return v.toExponential(2).replace('e','·10^');return String(+v.toFixed(a<1?3:(a<10?2:1))).replace('-','−');};
+/* g: key, nm, grp, xl/yl (axis names), xu/yu (units), law, p: params, f(t,P), xmax(P),
+   s/a/y/x: meaning of slope, area, y-intercept, x-intercept (null = no meaning), su/au: units */
+const GR=[
+ {key:'xt',grp:'קינמטיקה',nm:'מקום-זמן',xl:'t',yl:'x',xu:'s',yu:'m',law:'x = x₀ + v₀t + ½at²',
+  p:[{k:'x0',l:'x₀',min:-10,max:10,st:1,v:2,u:'m'},{k:'v0',l:'v₀',min:-6,max:10,st:0.5,v:6,u:'m/s'},{k:'a',l:'a',min:-4,max:4,st:0.5,v:-1.5,u:'m/s²'}],
+  f:(t,P)=>P.x0+P.v0*t+0.5*P.a*t*t,xmax:()=>8,
+  s:'המהירות ברגע זה',su:'m/s',a:null,y:'המקום ההתחלתי x₀',x:'הגוף עובר בראשית (x = 0)',
+  ex:'בקודקוד הפרבולה המשיק אופקי: הגוף עוצר ומחליף כיוון.'},
+ {key:'vt',grp:'קינמטיקה',nm:'מהירות-זמן',xl:'t',yl:'v',xu:'s',yu:'m/s',law:'v = v₀ + at',
+  p:[{k:'v0',l:'v₀',min:-8,max:12,st:0.5,v:8,u:'m/s'},{k:'a',l:'a',min:-4,max:4,st:0.25,v:-2,u:'m/s²'}],
+  f:(t,P)=>P.v0+P.a*t,xmax:()=>8,
+  s:'התאוצה',su:'m/s²',a:'ההעתק מ-t = 0 עד הנקודה (מתחת לציר: שלילי)',au:'m',y:'המהירות ההתחלתית v₀',x:'הגוף עוצר ומחליף כיוון',
+  ex:'ההעתק הוא השטח עם סימן. הדרך היא סכום השטחים בלי סימן.'},
+ {key:'at',grp:'קינמטיקה',nm:'תאוצה-זמן',xl:'t',yl:'a',xu:'s',yu:'m/s²',law:'a(t) יורדת: צנחן עם התנגדות אוויר',
+  p:[{k:'g',l:'a₀',min:2,max:10,st:0.5,v:9.8,u:'m/s²'},{k:'T',l:'קבוע זמן',min:0.5,max:4,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>P.g*Math.exp(-t/P.T),xmax:()=>10,
+  s:'קצב השינוי של התאוצה (לא נדרש)',su:'m/s³',a:'שינוי המהירות Δv עד הנקודה',au:'m/s',y:'התאוצה ההתחלתית',x:null,
+  ex:'כשהתאוצה שואפת לאפס, המהירות שואפת לערך הסופי. השטח כולו = המהירות הסופית (אם התחיל ממנוחה).'},
+ {key:'fx',grp:'כוחות ואנרגיה',nm:'כוח קפיץ-התארכות',xl:'x',yl:'F',xu:'m',yu:'N',law:'F = k·x',
+  p:[{k:'k',l:'k',min:10,max:200,st:10,v:80,u:'N/m'}],
+  f:(t,P)=>P.k*t,xmax:()=>0.5,
+  s:'קבוע הקפיץ k',su:'N/m',a:'העבודה למתיחה = האנרגיה האלסטית ½kx²',au:'J',y:'בלי התארכות אין כוח',x:'אורך רפוי',ex:''},
+ {key:'ekx',grp:'כוחות ואנרגיה',nm:'אנרגיה קינטית-מקום',xl:'x',yl:'Eₖ',xu:'m',yu:'J',law:'Eₖ = Eₖ₀ − F·x  (כוח בלימה קבוע)',
+  p:[{k:'E0',l:'Eₖ₀',min:5,max:60,st:5,v:40,u:'J'},{k:'F',l:'כוח נגד',min:1,max:20,st:1,v:8,u:'N'}],
+  f:(t,P)=>Math.max(0,P.E0-P.F*t),xmax:P=>Math.min(30,1.3*P.E0/P.F),
+  s:'הכוח השקול (סימן מינוס: נגד התנועה)',su:'N',a:null,y:'האנרגיה הקינטית ההתחלתית',x:'הגוף עוצר',ex:'משפט עבודה-אנרגיה: ΔEₖ = ΣF·Δx.'},
+ {key:'ft',grp:'מתקף ותנע',nm:'כוח-זמן',xl:'t',yl:'F',xu:'ms',yu:'N',law:'פולס כוח בבעיטה (גרף פעמון)',
+  p:[{k:'F',l:'כוח מרבי',min:100,max:1000,st:50,v:600,u:'N'},{k:'d',l:'משך',min:2,max:20,st:1,v:8,u:'ms'}],
+  f:(t,P)=>t<0||t>P.d?0:P.F*Math.sin(Math.PI*t/P.d),xmax:P=>P.d*1.4,ascale:1e-3,
+  s:'קצב השינוי של הכוח (לא נדרש)',su:'N/ms',a:'המתקף עד הנקודה = שינוי התנע',au:'N·s',y:null,x:'תחילת המגע וסוף המגע',
+  ex:'כוח ממוצע = כל השטח חלקי זמן המגע.'},
+ {key:'shm',grp:'הרמונית וכבידה',nm:'מקום-זמן הרמוני',xl:'t',yl:'x',xu:'s',yu:'cm',law:'x = A·sin(2πt/T)',
+  p:[{k:'A',l:'A',min:1,max:10,st:0.5,v:5,u:'cm'},{k:'T',l:'T',min:0.5,max:4,st:0.25,v:2,u:'s'}],
+  f:(t,P)=>P.A*Math.sin(2*Math.PI*t/P.T),xmax:P=>2.25*P.T,
+  s:'המהירות ברגע זה',su:'cm/s',a:null,y:'המקום ההתחלתי',x:'מעבר בנקודת שיווי המשקל: מהירות מרבית',
+  ex:'בשיאים המשיק אופקי: המהירות אפס והתאוצה מרבית. המרחק בין שני שיאים = T.'},
+ {key:'kep',grp:'הרמונית וכבידה',nm:'T² מול r³',xl:'r³',yl:'T²',xu:'AU³',yu:'שנה²',law:'T² = (4π²/GM)·r³',
+  p:[{k:'M',l:'מסת הכוכב',min:0.5,max:3,st:0.25,v:1,u:'מסות שמש'}],
+  f:(t,P)=>t/P.M,xmax:()=>10,
+  s:'4π²/(GM): ככל שהכוכב כבד יותר, השיפוע קטן',su:'שנה²/AU³',a:null,y:'אפס',x:null,ex:'כל הכוכבים שסובבים אותו גוף מרכזי על אותו קו.'},
+ {key:'vi',grp:'חשמל',nm:'מתח הדקים-זרם',xl:'I',yl:'V',xu:'A',yu:'V',law:'V = ε − I·r',
+  p:[{k:'e',l:'ε',min:2,max:24,st:1,v:12,u:'V'},{k:'r',l:'r',min:0.5,max:6,st:0.5,v:2,u:'Ω'}],
+  f:(t,P)=>P.e-P.r*t,xmax:P=>1.2*P.e/P.r,
+  s:'מינוס ההתנגדות הפנימית (−r)',su:'Ω',a:null,y:'הכא״מ ε (אין זרם)',x:'זרם הקצר ε/r',ex:'V·I בנקודה = ההספק שהמקור נותן למעגל החיצוני.'},
+ {key:'vx',grp:'חשמל',nm:'פוטנציאל-מקום',xl:'x',yl:'V',xu:'cm',yu:'V',law:'בין לוחות: V = V₀ − E·x',
+  p:[{k:'V0',l:'V₀',min:20,max:200,st:10,v:120,u:'V'},{k:'d',l:'מרחק הלוחות',min:2,max:10,st:1,v:6,u:'cm'}],
+  f:(t,P)=>t<1?P.V0:(t>1+P.d?0:P.V0*(1-(t-1)/P.d)),xmax:P=>P.d+3,sscale:100,
+  s:'מינוס השדה (E = −ΔV/Δx)',su:'V/m',a:null,y:'הפוטנציאל של הלוח הראשון',x:'נקודה שבה הפוטנציאל אפס',ex:'קטע אופקי: אין שדה. בין הלוחות: שדה אחיד E = V/d.'},
+ {key:'phi',grp:'חשמל',nm:'שטף-זמן',xl:'t',yl:'Φ',xu:'s',yu:'mWb',law:'מסגרת נכנסת לשדה, נשארת ויוצאת',
+  p:[{k:'P',l:'שטף מרבי',min:2,max:12,st:1,v:8,u:'mWb'},{k:'r',l:'זמן כניסה',min:0.5,max:4,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>t<P.r?P.P*t/P.r:(t<P.r+3?P.P:(t<2*P.r+3?P.P*(1-(t-P.r-3)/P.r):0)),xmax:P=>2*P.r+4,
+  s:'מינוס הכא״מ המושרה',su:'mV',a:null,y:'השטף ההתחלתי',x:'המסגרת מחוץ לשדה: אין שטף',ex:'כשהשטף קבוע (גם גדול) אין כא״מ. ביציאה הכא״מ בכיוון הפוך.'},
+ {key:'it',grp:'חשמל',nm:'זרם-זמן בפריקת קבל',xl:'t',yl:'I',xu:'s',yu:'mA',law:'I = I₀·e^(−t/τ)',
+  p:[{k:'I0',l:'I₀',min:1,max:20,st:1,v:10,u:'mA'},{k:'tau',l:'τ',min:0.5,max:5,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>P.I0*Math.exp(-t/P.tau),xmax:P=>5*P.tau,ascale:1e-3,
+  s:'קצב השינוי של הזרם',su:'mA/s',a:'המטען שיצא מהקבל עד הנקודה',au:'C',y:'הזרם ההתחלתי V₀/R',x:null,
+  ex:'המשיק ב-t = 0 חותך את ציר הזמן ב-t = τ. כל השטח = המטען ההתחלתי Q₀.'},
+ {key:'ln',grp:'חשמל',nm:'ln I-זמן',xl:'t',yl:'ln I',xu:'s',yu:'',law:'ln I = ln I₀ − t/τ',
+  p:[{k:'I0',l:'I₀',min:1,max:20,st:1,v:10,u:'mA'},{k:'tau',l:'τ',min:0.5,max:5,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>Math.log(P.I0)-t/P.tau,xmax:P=>4*P.tau,
+  s:'−1/τ',su:'1/s',a:null,y:'ln I₀ (וממנו I₀ = e^b)',x:'הזרם 1 mA',ex:'מתחת לציר: זרם קטן מ-1 mA, לא שלילי.'},
+];
+let G=null,P={};
+function pickHtml(){
+  const groups=[...new Set(GR.map(g=>g.grp))];
+  $('pick').innerHTML=groups.map(gp=>`<div class="grp">${gp}</div><div class="chips">`+GR.filter(g=>g.grp===gp).map(g=>`<button data-k="${g.key}" class="${G&&G.key===g.key?'on':''}">${g.nm}</button>`).join('')+'</div>').join('');
+  $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.k));
+}
+function choose(k){
+  G=GR.find(g=>g.key===k)||GR[0];P={};G.p.forEach(p=>P[p.k]=p.v);
+  pickHtml();$('law').textContent=G.law;
+  $('params').innerHTML=G.p.map(p=>`<div class="sl"><label for="p_${p.k}">${p.l}</label><input type="range" id="p_${p.k}" min="${p.min}" max="${p.max}" step="${p.st}" value="${p.v}"><output id="o_${p.k}"></output></div>`).join('');
+  G.p.forEach(p=>$('p_'+p.k).oninput=e=>{P[p.k]=+e.target.value;draw();});
+  draw();
+}
+function roots(f,a,b){const n=400,r=[];let x0=a,y0=f(a);if(Math.abs(y0)<1e-12)r.push(a);
+  for(let i=1;i<=n;i++){const x1=a+(b-a)*i/n,y1=f(x1);
+    if(Math.abs(y1)<1e-12){if(Math.abs(y0)>=1e-12){let lo=x0,hi=x1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(Math.abs(f(m))<1e-12||f(m)*y0<0)hi=m;else lo=m;}r.push(hi);}}
+    else if(Math.abs(y0)>=1e-12&&y0*y1<0){let lo=x0,hi=x1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m;}r.push((lo+hi)/2);}
+    x0=x1;y0=y1;}
+  return r.slice(0,4);}
+function draw(){
+  G.p.forEach(p=>$('o_'+p.k).textContent=fmt(P[p.k])+' '+p.u);
+  const f=t=>G.f(t,P),X1=G.xmax(P),W=560,H=360,L=56,R=16,T=18,B=40;
+  let lo=Infinity,hi=-Infinity;for(let i=0;i<=200;i++){const v=f(X1*i/200);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  lo=Math.min(lo,0);hi=Math.max(hi,0);const pad=(hi-lo)*0.12||1;lo=lo<0?lo-pad:0;hi+=pad;
+  const X=t=>L+t/X1*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const tp=X1*(+$('pt').value)/1000,vp=f(tp),e=X1/2000;
+  const sl=(f(Math.min(X1,tp+e))-f(Math.max(0,tp-e)))/(Math.min(X1,tp+e)-Math.max(0,tp-e));
+  let area=0;const n=400;for(let i=0;i<n;i++){const a=tp*i/n,b=tp*(i+1)/n;area+=(f(a)+f(b))/2*(b-a);}
+  let s='';
+  // grid
+  const step=(r)=>{const raw=r/6,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;};
+  const xs=step(X1),ys=step(hi-lo);
+  for(let t=xs;t<X1*1.0001;t+=xs)s+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" stroke="#eef2f7"/><text x="${X(t)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="#64748b">${fmt(t)}</text>`;
+  for(let v=Math.ceil(lo/ys)*ys;v<=hi;v+=ys){if(Math.abs(v)<ys/1e6)continue;s+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#eef2f7"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#64748b">${fmt(v)}</text>`;}
+  // area
+  if($('tA').checked&&G.a){let pts=`${X(0)},${Y(0)} `;for(let i=0;i<=n;i+=4){const t=tp*i/n;pts+=`${X(t).toFixed(1)},${Y(f(t)).toFixed(1)} `;}pts+=`${X(tp)},${Y(0)}`;s+=`<polygon points="${pts}" fill="#fde68a" opacity=".8"/>`;}
+  // axes
+  s+=`<line x1="${L}" y1="${Y(0)}" x2="${W-6}" y2="${Y(0)}" stroke="#1d2433" stroke-width="1.6"/><line x1="${L}" y1="${H-B+4}" x2="${L}" y2="${T-6}" stroke="#1d2433" stroke-width="1.6"/>`;
+  s+=`<text x="${W-8}" y="${Y(0)-7}" text-anchor="end" font-size="14" font-weight="700">${G.xl} (${G.xu})</text><text x="${L+6}" y="${T+2}" font-size="14" font-weight="700">${G.yl}${G.yu?' ('+G.yu+')':''}</text>`;
+  // curve
+  let c='';for(let i=0;i<=400;i++){const t=X1*i/400;c+=`${X(t).toFixed(1)},${Y(f(t)).toFixed(1)} `;}
+  s+=`<polyline points="${c}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>`;
+  // intercepts
+  const xr=roots(f,0,X1);
+  if($('tI').checked){s+=`<circle cx="${X(0)}" cy="${Y(f(0))}" r="5" fill="#7c3aed"/>`;xr.forEach(r=>s+=`<circle cx="${X(r)}" cy="${Y(0)}" r="5" fill="#be123c"/>`);}
+  // tangent
+  if($('tS').checked){const d=X1*0.18;s+=`<line x1="${X(Math.max(0,tp-d))}" y1="${Y(vp+sl*(Math.max(0,tp-d)-tp))}" x2="${X(Math.min(X1,tp+d))}" y2="${Y(vp+sl*(Math.min(X1,tp+d)-tp))}" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7 4"/>`;}
+  s+=`<line x1="${X(tp)}" y1="${Y(0)}" x2="${X(tp)}" y2="${Y(vp)}" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="${X(tp)}" cy="${Y(vp)}" r="6" fill="#dc2626" stroke="#fff" stroke-width="2"/>`;
+  $('gr').innerHTML=s;
+  $('ptv').textContent=G.xl+' = '+fmt(tp)+' '+G.xu;
+  // info
+  const ss=G.sscale||1,as=G.ascale||1;
+  let h=`<div class="row r-p"><b>הנקודה</b><span class="v">${G.xl} = ${fmt(tp)} ${G.xu} ,  ${G.yl} = ${fmt(vp)} ${G.yu}</span></div>`;
+  h+=`<div class="row r-s"><b>שיפוע המשיק בנקודה</b><span class="v">${fmt(sl*ss)} ${G.su}</span><div class="m">${G.s}</div></div>`;
+  h+=`<div class="row r-a"><b>שטח מתחת לגרף עד הנקודה</b>`+(G.a?`<span class="v">${fmt(area*as)} ${G.au}</span><div class="m">${G.a}</div>`:`<div class="m">לשטח כאן אין משמעות פיזיקלית (${G.yl}·${G.xl}).</div>`)+'</div>';
+  h+=`<div class="row r-y"><b>חיתוך עם הציר האנכי</b><span class="v">${G.yl} = ${fmt(f(0))} ${G.yu}</span><div class="m">${G.y||'—'}</div></div>`;
+  h+=`<div class="row r-x"><b>חיתוך עם הציר האופקי</b>`+(xr.length?`<span class="v">${xr.map(r=>G.xl+' = '+fmt(r)+' '+G.xu).join(' ,  ')}</span><div class="m">${G.x||'—'}</div>`:'<div class="m">בתחום הזה הגרף לא חותך את הציר האופקי.</div>')+'</div>';
+  if(G.ex)h+=`<div class="note">💡 ${G.ex}</div>`;
+  $('info').innerHTML=h;
+}
+['pt','tS','tA','tI'].forEach(id=>$(id).addEventListener('input',draw));
+const q=new URLSearchParams(location.search).get('g');
+choose(q||'vt');
+</script>
+</body>
+</html>

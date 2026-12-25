@@ -20,6 +20,7 @@ SECTIONS = {
  '02_Electricity/02_5_capacitors': ('קיבול וקבלים', 'קיבול, קבל לוחות, חומר דיאלקטרי, טור ומקביל ואנרגיה בקבל: יחידה מלאה, 9 שאלות בגרות ובוני פתרון', 'חשמל'),
  '02_Electricity/02_6_rc_circuits': ('טעינה ופריקה של קבל', 'טעינה ופריקה דרך נגד, קבוע זמן, גרפים וגרף ln כקו ישר: יחידה מלאה, 14 שאלות בגרות ובוני פתרון', 'חשמל'),
  '04_Lab/04_1_experiments': ('ניסויי מעבדה', 'שבעת הניסויים של התדריכים הרשמיים ועוד ניסוי העשרה: שמונה ניסויים וירטואליים, בוני פתרון ופתרון מודרך של התדריכים', 'מעבדה'),
+ '00_General/00_1_graphs': ('גרפים בפיזיקה', 'שיפוע, שטח וחיתוכים בכל גרף בתוכנית: יחידה מלאה, 134 שאלות בגרות עם גרפים ובוני פתרון', 'חומר עזר'),
 }
 TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on the 'mechanics' page
  '01_Mechanics/01_1_kinematics': ('#1D4ED8', '#E6F1FB'), '01_Mechanics/01_2_projectiles': ('#EA580C', '#FFF1E7'),
@@ -31,6 +32,7 @@ TOPIC = {  # folder: (strong colour, light tint) - same colours as the cards on 
  '02_Electricity/02_5_capacitors': ('#4D7C0F', '#ECFCCB'),
  '02_Electricity/02_6_rc_circuits': ('#0369A1', '#E0F2FE'),
  '04_Lab/04_1_experiments': ('#0F766E', '#DDF4F1'),
+ '00_General/00_1_graphs': ('#9A3412', '#FFEDD5'),
 }
 # kind: (section heading, tint bg, dark text, strong colour, open label)
 KINDS = [
@@ -44,13 +46,25 @@ KINDS = [
  ('pdf',     'סיכומים PDF',          '#FAEEDA', '#633806', '#B45309', 'פתח PDF'),
 ]
 K = {k[0]: k for k in KINDS}
-SIMS = {'newton_virtual_lab.html', 'collision_virtual_lab.html', 'emf_virtual_lab.html', 'galvanometer_virtual_lab.html',
+SIMS = {'graphs_lab.html', 'newton_virtual_lab.html', 'collision_virtual_lab.html', 'emf_virtual_lab.html', 'galvanometer_virtual_lab.html',
         'falling_virtual_lab.html', 'spring_virtual_lab.html', 'characteristics_virtual_lab.html', 'magnet_virtual_lab.html',
         'kinematics_simulation.html', 'forces_simulation.html', 'projectiles_simulation.html', 'circular_motion_dynamics.html',
         'work_energy_simulation.html', 'momentum-conservation.html', 'gravity_simulation.html'}
 B_FORCES = 'בונים את הפתרון צעד אחר צעד: תרשים כוחות, משוואות תנועה וחישוב.'
 B_PROJ = 'בונים את הפתרון צעד אחר צעד: רכיבי המהירות, משוואות התנועה וחישוב.'
 META = {
+ # graphs unit (00_General/00_1_graphs)
+ 'graphs_learning_unit.html': ('גרפים בפיזיקה: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות: שיפוע, שטח וחיתוכים בכל גרף בתוכנית. יחידה אחת, מעבר חופשי בין השלבים.'),
+ 'graphs_concepts.html': ('מושגי יסוד: גרפים בפיזיקה', '48 כללים ו-40 כרטיסי גרף מכל הנושאים: מה השיפוע, מה השטח ומה החיתוכים עם הצירים, עם קישורים לשאלות בגרות.'),
+ 'graphs_flashcards.html': ('כרטיסיות לחזרה: גרפים בפיזיקה', '75 כרטיסיות שמתהפכות, עם יודע / לא יודע. מה שלא זוכרים חוזר יותר. ההתקדמות נשמרת.'),
+ 'graphs_lab.html': ('מעבדת גרפים', '13 גרפים מכל הנושאים: מזיזים נקודה ורואים שיפוע, שטח וחיתוכים, ומה כל אחד מהם אומר.'),
+ 'graphs_sim_questions.html': ('שאלות למעבדת הגרפים', '14 שאלות שבודקים במעבדת הגרפים.'),
+ 'graphs_test.html': ('מבחן מלכודות בגרפים', '58 שאלות בזמן מוגבל, רבות עם גרף, בחירת חלק או מבחן מלא, ציון לכל חלק והסבר לכל שאלה.'),
+ 'graphs_practice.html': ('תרגול עצמי בגרפים', '40 תרגילים בשלוש רמות, 17 עם גרף, עם בדיקה אוטומטית, רמזים ופתרון מלא.'),
+ 'graphs_bagrut_solutions.html': ('בגרות: שאלות עם גרפים מכל הנושאים', '134 שאלות בגרות עם גרפים מכל היחידות, עם הדף המקורי, סוג הגרף וקישור לפתרון המלא.'),
+ 'graphs_builder_motion.html': ('בונה פתרון: גרפים של תנועה', 'שיפוע ושטח בגרפי מקום, מהירות ותאוצה. כמו בבגרות 1992, 2013, 2014.'),
+ 'graphs_builder_area.html': ('בונה פתרון: שטח מתחת לגרף', 'מתקף, עבודה, מטען ואנרגיה מהשטח מתחת לגרף. כמו בבגרות 1997, 2002, 2024.'),
+ 'graphs_builder_line.html': ('בונה פתרון: קו ישר מניסוי', 'שיפוע וחיתוכים של קו מגמה: מקור לא אידאלי, מטוטלת והחוק השני. כמו בבגרות 2005, 2021.'),
  # flashcards
  'kinematics_flashcards.html': ('כרטיסיות לחזרה: קינמטיקה', '55 כרטיסיות שמתהפכות, עם יודע / לא יודע. מה שלא זוכרים חוזר יותר. ההתקדמות נשמרת.'),
  'forces_flashcards.html': ('כרטיסיות לחזרה: כוחות וחוקי ניוטון', '55 כרטיסיות שמתהפכות, עם יודע / לא יודע. מה שלא זוכרים חוזר יותר. ההתקדמות נשמרת.'),
@@ -569,6 +583,8 @@ UNIT_CARDS = {  # folder: (description, svg inner) for the unit cards on the hom
 UNIT_CARDS['04_Lab/04_1_experiments'] = ('8 ניסויים וירטואליים (7 התדריכים הרשמיים ועוד אחד), עיבוד תוצאות, בחינה בעל פה ושאלה 7.',
   '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/>')
 UNIT_CARDS.update({f: (d, svg) for f, d, svg in ELEC_CARDS})
+UNIT_CARDS['00_General/00_1_graphs'] = ('שיפוע, שטח וחיתוכים עם הצירים בכל גרף: מקינמטיקה ועד השראה וקבלים, וליניאריזציה בניסוי.',
+  '<line x1="3" y1="21" x2="21" y2="21"/><line x1="3" y1="21" x2="3" y2="3"/><polyline points="5 17 10 12 14 14 20 6"/>')
 UNIT_CARDS['02_Electricity/02_1_electrostatics'] = (
     'מטען, חוק קולון, שדה חשמלי, פוטנציאל ואנרגיה.', UNIT_CARDS['02_Electricity/02_1_electrostatics'][1])
 # Subjects that always have a heading on the home page, with the units that are planned for them.
