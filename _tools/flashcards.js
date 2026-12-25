@@ -80,9 +80,9 @@ function render(){
   }
   const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">חדש</span>':(x.b===0?'<span class="tg bad">חוזר</span>':'');
   area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="הפוך כרטיס">
-    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec">${D.sections[cur.s]||''}</span>${tag}</div>
-      <div class="txt">${cur.q}</div><div class="hint">לחצו על הכרטיס כדי לראות תשובה</div></div>
-    <div class="face back"><div class="meta"><span class="k">תשובה</span></div><div class="txt">${cur.a}</div></div>
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">לחצו על הכרטיס כדי לראות תשובה</div></div>
+    <div class="face back"><div class="meta"><span class="k">תשובה</span></div><div class="txt"><div>${cur.a}</div></div></div>
   </div></div>
   <div class="btns" id="btns"><button class="no" id="bNo">✗ לא יודע<small>יחזור עוד מעט</small></button><button class="yes" id="bYes">✓ יודע<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'יחזור '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'יחזור מחר'}</small></button></div>
   <button class="b flipb" id="bFlip">הפוך ↻</button>`;
@@ -96,7 +96,7 @@ function init(){
   $('ttl').textContent='כרטיסיות לחזרה: '+D.title;
   $('back').href=D.back||'index.html';
   $('cnt').textContent=D.cards.length;
-  $('chips').innerHTML=`<button data-s="-1">הכול (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}">${t} (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').innerHTML=`<button data-s="-1">הכול (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
   $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
   $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
   $('reset').onclick=()=>{if(confirm('למחוק את כל ההתקדמות בכרטיסיות של היחידה הזו?')){S={};save();build();}};

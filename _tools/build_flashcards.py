@@ -54,7 +54,7 @@ header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;marg
 .txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
 .back .txt{font-size:1.08rem;text-align:start}
 .hint{text-align:center;color:#94a3b8;font-size:.8rem}
-.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;font-weight:600;white-space:nowrap}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
 .txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
 .btns{display:none;gap:12px;margin-top:14px}
 .btns.show{display:flex}
