@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כרטיסיות לחזרה: מתקף ותנע</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Heebo,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;font-weight:600;white-space:nowrap}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Heebo,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Heebo,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">כרטיסיות לחזרה</h1><a id="back" href="index.html">← חזרה למתקף ותנע</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> כרטיסיות על כל היחידה. קוראים את השאלה, עונים בראש, הופכים את הכרטיס ומסמנים בכנות: <b>יודע</b> או <b>לא יודע</b>. כרטיס שלא ידעתם חוזר עוד באותו סבב ושוב מחר. כרטיס שידעתם חוזר אחרי יום, ואחר כך אחרי 2, 4, 8 ו-16 ימים. ההתקדמות נשמרת בדפדפן.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>חדשות: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>בלמידה: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>יודעים: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">חזרה חכמה</button><button id="mAll">כל הכרטיסיות</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>מקלדת: רווח = הפוך, 1 = לא יודע, 2 = יודע</span><button id="reset">איפוס התקדמות</button></div>
+</div>
+<script>
+window.FC = {"key": "momentum", "title": "מתקף ותנע", "back": "index.html", "color": "#DB2777", "sections": ["א. תנע ומתקף", "ב. כוח משתנה וגרפים", "ג. שימור תנע", "ד. התנגשויות ואנרגיה", "ה. שני ממדים ושילובים"], "cards": [{"s": 0, "k": "נוסחה", "q": "מהו התנע של גוף?", "a": "<span class=\"eq\">p = m·v<\/span>: m מסה (kg), v מהירות (m/s). היחידה kg·m/s."}, {"s": 0, "k": "מושג", "q": "האם תנע הוא סקלר או וקטור?", "a": "וקטור, בכיוון המהירות. לכן בוחרים כיוון חיובי ושמים סימן: גוף שנע נגד הכיוון החיובי ב-3 m/s, <span class=\"eq\">v = −3 m/s<\/span>."}, {"s": 0, "k": "מלכודת", "q": "שני גופים זהים נעים זה מול זה באותה מהירות. האם התנע הכולל והאנרגיה הקינטית הכוללת אפס?", "a": "התנע הכולל אפס (הסימנים הפוכים), אבל האנרגיה הקינטית לא אפס: היא סקלר חיובי."}, {"s": 0, "k": "נוסחה", "q": "מה הקשר בין תנע לאנרגיה קינטית?", "a": "<span class=\"eq\">E_k = p²/(2m)<\/span>. באותו תנע, לגוף הקל יש יותר אנרגיה קינטית."}, {"s": 0, "k": "נוסחה", "q": "מהו המתקף של כוח קבוע?", "a": "<span class=\"eq\">J = F·Δt<\/span>: F הכוח, Δt זמן הפעולה. היחידה N·s, ששווה ל-kg·m/s. וקטור בכיוון הכוח."}, {"s": 0, "k": "נוסחה", "q": "מהו משפט מתקף ותנע?", "a": "המתקף של הכוח השקול שווה לשינוי בתנע: <span class=\"eq\">ΣF·Δt = m·v₂ − m·v₁<\/span>, כלומר <span class=\"eq\">J = Δp<\/span>."}, {"s": 0, "k": "נוסחה", "q": "איך כותבים את החוק השני של ניוטון בעזרת תנע?", "a": "<span class=\"eq\">ΣF = Δp/Δt<\/span>: הכוח השקול שווה לקצב השינוי בתנע."}, {"s": 0, "k": "מושג", "q": "איך כרית אוויר או קפיצה עם כיפוף ברכיים מקטינות את הכוח?", "a": "שינוי התנע זהה, אבל זמן העצירה ארוך יותר, ולכן <span class=\"eq\">F = Δp/Δt<\/span> קטן יותר."}, {"s": 0, "k": "מלכודת", "q": "נכון או לא נכון? כדור שפוגע בקיר וחוזר באותה מהירות לא שינה את התנע שלו.", "a": "לא נכון. הכיוון התהפך: <span class=\"eq\">Δp = m(−v) − m·v = −2mv<\/span>, כלומר <span class=\"eq\">|Δp| = 2mv<\/span>."}, {"s": 0, "k": "מלכודת", "q": "על גוף פועלים כמה כוחות. האם מותר להציב ב-<span class=\"eq\">J = Δp<\/span> רק את הכוח של הקיר?", "a": "לא. <span class=\"eq\">J = Δp<\/span> מתייחס למתקף של הכוח השקול. אם גם הכובד משמעותי, צריך לכלול אותו."}, {"s": 0, "k": "נוסחה", "q": "מהו כוח הרתע הממוצע של מקלע?", "a": "<span class=\"eq\">F = n·m·v<\/span>: n מספר הקליעים בשנייה, m מסת קליע, v מהירותו."}, {"s": 0, "k": "חישוב", "q": "מה התנע של כדור במסה 0.2 kg שנע ב-15 m/s?", "a": "<span class=\"eq\">p = 0.2·15 = 3 kg·m/s<\/span>."}, {"s": 0, "k": "חישוב", "q": "כדור של 0.5 kg פוגע בקיר ב-6 m/s וחוזר ב-4 m/s, זמן המגע 0.02 s. מה הכוח הממוצע?", "a": "<span class=\"eq\">|Δp| = 0.5·(4 + 6) = 5 N·s<\/span>, ולכן <span class=\"eq\">F = 5/0.02 = 250 N<\/span>."}, {"s": 0, "k": "חישוב", "q": "לשני גופים אותו תנע, ומסה של אחד גדולה פי 4. למי יותר אנרגיה קינטית ופי כמה?", "a": "לגוף הקל, פי 4: <span class=\"eq\">E_k = p²/2m<\/span>."}, {"s": 1, "k": "גרף", "q": "מה מייצג השטח מתחת לגרף <span class=\"eq\">F(t)<\/span>?", "a": "את המתקף. שטח מעל ציר הזמן הוא מתקף חיובי, ומתחתיו מתקף שלילי."}, {"s": 1, "k": "גרף", "q": "מה מייצג השיפוע של גרף <span class=\"eq\">p(t)<\/span>?", "a": "את הכוח השקול: <span class=\"eq\">ΣF = Δp/Δt<\/span>. קטע אופקי פירושו כוח שקול אפס."}, {"s": 1, "k": "גרף", "q": "מה נותן השטח מתחת לגרף <span class=\"eq\">a(t)<\/span>, וכיצד מקבלים ממנו את שינוי התנע?", "a": "השטח הוא השינוי במהירות Δv, ולכן <span class=\"eq\">m·(שטח) = Δp<\/span>."}, {"s": 1, "k": "גרף", "q": "בגרף <span class=\"eq\">v(t)<\/span> של שני גופים מתנגשים, מה הקשר בין השינויים במהירות?", "a": "הם ביחס הפוך למסות: <span class=\"eq\">m₁·|Δv₁| = m₂·|Δv₂|<\/span>."}, {"s": 1, "k": "מושג", "q": "מה אומר החוק השלישי על הכוחות בין שני גופים מתנגשים?", "a": "בכל רגע הכוחות שווים בגודלם והפוכים בכיוונם, גם אם המסות שונות מאוד. גרפי <span class=\"eq\">F(t)<\/span> הם תמונת ראי."}, {"s": 1, "k": "מושג", "q": "מה הקשר בין שינויי התנע של שני גופים בהתנגשות?", "a": "<span class=\"eq\">Δp_A = −Δp_B<\/span>: המתקפים שווים והפוכים, ומה שגוף אחד מאבד מהתנע השני מקבל."}, {"s": 1, "k": "מלכודת", "q": "נכון או לא נכון? משאית שמתנגשת ביתוש מפעילה עליו כוח גדול יותר ממה שהוא מפעיל עליה.", "a": "לא נכון. הכוחות שווים בגודלם. ליתוש תאוצה עצומה כי המסה שלו קטנה."}, {"s": 1, "k": "מלכודת", "q": "בגרף <span class=\"eq\">F(t)<\/span> הזמן נתון במילישניות. מה צריך לזכור?", "a": "להמיר: <span class=\"eq\">1 ms = 10⁻³ s<\/span>. בלי ההמרה התשובה גדולה פי 1000."}, {"s": 1, "k": "חישוב", "q": "גרף <span class=\"eq\">F(t)<\/span> משולש: הכוח עולה מ-0 ל-400 N ויורד ל-0 תוך 0.05 s. מה המתקף?", "a": "<span class=\"eq\">J = ½·400·0.05 = 10 N·s<\/span>."}, {"s": 1, "k": "חישוב", "q": "בגרף <span class=\"eq\">p(t)<\/span> של עגלה התנע יורד בקו ישר מ-6 ל-2 kg·m/s תוך 2 s. מה הכוח השקול?", "a": "<span class=\"eq\">F = (2 − 6)/2 = −2 N<\/span>: 2 N נגד כיוון התנועה."}, {"s": 1, "k": "חישוב", "q": "עגלה של 1 kg ועגלה של 3 kg מתנגשות. המהירות של הקלה משתנה ב-6 m/s. ובכבדה?", "a": "<span class=\"eq\">1·6 = 3·Δv<\/span>, ולכן <span class=\"eq\">Δv = 2 m/s<\/span>, בכיוון ההפוך."}, {"s": 2, "k": "מושג", "q": "מה ההבדל בין כוח פנימי לכוח חיצוני למערכת?", "a": "כוח פנימי פועל בין גופי המערכת. כוח חיצוני פועל עליה מגופים מחוצה לה (כובד, נורמל, חיכוך עם הרצפה)."}, {"s": 2, "k": "נוסחה", "q": "מהו חוק שימור התנע?", "a": "אם הכוח החיצוני השקול אפס: <span class=\"eq\">m₁v₁ + m₂v₂ = m₁u₁ + m₂u₂<\/span> (v לפני, u אחרי)."}, {"s": 2, "k": "מושג", "q": "כדור נופל לתוך עגלה נוסעת. באיזה ציר התנע נשמר?", "a": "רק בציר האופקי. באנכי הרצפה דוחפת (כוח חיצוני), ולכן התנע האנכי לא נשמר."}, {"s": 2, "k": "מלכודת", "q": "נכון או לא נכון? בהתנגשות על רצפה עם חיכוך אסור להשתמש בשימור תנע.", "a": "לא נכון. ברגע ההתנגשות הקצרה המתקף החיצוני זניח. אסור רק לחבר את הרגע הזה עם התנועה הארוכה שאחריו."}, {"s": 2, "k": "מושג", "q": "מה קורה בפיצוץ או ברתע של מערכת שהייתה במנוחה?", "a": "<span class=\"eq\">0 = m₁u₁ + m₂u₂<\/span>: החלקים נעים בכיוונים הפוכים, והקל נע מהר יותר."}, {"s": 2, "k": "מלכודת", "q": "בפיצוץ לשני חלקים, האם <span class=\"eq\">m₁|u₁| + m₂|u₂| = 0<\/span>?", "a": "לא. השימור וקטורי: <span class=\"eq\">m₁u₁ + m₂u₂ = 0<\/span>, אבל סכום הגדלים חיובי."}, {"s": 2, "k": "מושג", "q": "אדם הולך על עגלה בלי חיכוך עם הרצפה. מה עושה העגלה?", "a": "נעה לכיוון ההפוך, ומרכז המסה של המערכת לא זז."}, {"s": 2, "k": "מושג", "q": "גשם נופל אנכית לתוך עגלה נוסעת. מה קורה למהירות העגלה?", "a": "התנע האופקי נשמר והמסה גדלה, ולכן המהירות קטנה."}, {"s": 2, "k": "מלכודת", "q": "חול נשפך החוצה דרך חור ברצפת עגלה נוסעת. האם העגלה מאיצה?", "a": "לא. החול יוצא עם המהירות של העגלה, ולכן מהירות העגלה לא משתנה."}, {"s": 2, "k": "מושג", "q": "האם התנע של כדור שנופל חופשית נשמר?", "a": "לא: הכובד הוא כוח חיצוני על הכדור. התנע של המערכת כדור + כדור הארץ כן נשמר."}, {"s": 2, "k": "חישוב", "q": "רובה של 4 kg יורה קליע של 0.01 kg ב-400 m/s. מה מהירות הרתע?", "a": "<span class=\"eq\">0 = 0.01·400 + 4·u<\/span>, ולכן <span class=\"eq\">u = −1 m/s<\/span>: 1 m/s לאחור."}, {"s": 3, "k": "מושג", "q": "מה נשמר בכל התנגשות (כשהכוח החיצוני זניח), ומה לא תמיד?", "a": "התנע נשמר תמיד. האנרגיה הקינטית לא תמיד נשמרת."}, {"s": 3, "k": "נוסחה", "q": "מהי המהירות המשותפת בהתנגשות פלסטית?", "a": "<span class=\"eq\">u = (m₁v₁ + m₂v₂)/(m₁ + m₂)<\/span>. בהתנגשות זו הפסד האנרגיה הקינטית מרבי."}, {"s": 3, "k": "מושג", "q": "לאן הולכת האנרגיה הקינטית שאבדה בהתנגשות פלסטית?", "a": "לחום, לעיוות של הגופים (אנרגיה פנימית) ולקול."}, {"s": 3, "k": "מושג", "q": "מהי התנגשות אלסטית?", "a": "התנגשות שבה גם התנע וגם האנרגיה הקינטית הכוללת נשמרים."}, {"s": 3, "k": "נוסחה", "q": "מהו קיצור הדרך להתנגשות אלסטית חזיתית?", "a": "המהירות היחסית מתהפכת: <span class=\"eq\">v₁ − v₂ = −(u₁ − u₂)<\/span>. פותרים יחד עם שימור התנע."}, {"s": 3, "k": "מושג", "q": "מה קורה בהתנגשות אלסטית חזיתית של גופים שווי מסה, כשהשני במנוחה?", "a": "הם מחליפים מהירויות: הראשון נעצר, והשני ממשיך במהירות של הראשון."}, {"s": 3, "k": "מושג", "q": "באלסטית, גוף קל פוגע בגוף כבד מאוד במנוחה. מה קורה לקל?", "a": "הוא חוזר כמעט באותה מהירות. (גוף כבד שפוגע בקל: הקל יוצא כמעט במהירות כפולה.)"}, {"s": 3, "k": "מלכודת", "q": "נכון או לא נכון? בהתנגשות אלסטית כל גוף שומר על האנרגיה הקינטית שלו.", "a": "לא נכון. נשמרת האנרגיה הקינטית הכוללת; גוף אחד מוסר אנרגיה לשני."}, {"s": 3, "k": "מלכודת", "q": "במטוטלת בליסטית, האם מותר לכתוב <span class=\"eq\">½mv² = (m + M)gh<\/span>?", "a": "לא. בהתנגשות רוב האנרגיה הופכת לחום. קודם שימור תנע <span class=\"eq\">mv = (m + M)u<\/span>, ורק אחר כך שימור אנרגיה בעלייה."}, {"s": 3, "k": "מושג", "q": "התנגשות דרך קפיץ: מה קורה ברגע הכיווץ המרבי?", "a": "לשני הגופים אותה מהירות, והאנרגיה הקינטית ה\"חסרה\" אגורה בקפיץ: <span class=\"eq\">½kΔl² = E_k לפני − E_k ברגע המשותף<\/span>."}, {"s": 3, "k": "חישוב", "q": "עגלה של 2 kg ב-6 m/s נצמדת לעגלה של 1 kg במנוחה. מה המהירות המשותפת וכמה אנרגיה אבדה?", "a": "<span class=\"eq\">u = 12/3 = 4 m/s<\/span>. לפני 36 J, אחרי <span class=\"eq\">½·3·16 = 24 J<\/span>: אבדו 12 J."}, {"s": 3, "k": "חישוב", "q": "קליע של 0.02 kg ננעץ בגוש של 1.98 kg, והגוש עולה לגובה 0.2 m. מה מהירות הקליע?", "a": "<span class=\"eq\">u = √(2gh) = 2 m/s<\/span>, ולכן <span class=\"eq\">v = 2·2/0.02 = 200 m/s<\/span>."}, {"s": 4, "k": "מושג", "q": "איך מפעילים שימור תנע בהתנגשות במישור?", "a": "בכל ציר בנפרד: <span class=\"eq\">ΣP_x<\/span> לפני = אחרי, ו-<span class=\"eq\">ΣP_y<\/span> לפני = אחרי. מפרקים מהירויות לרכיבים."}, {"s": 4, "k": "מלכודת", "q": "נכון או לא נכון? בשני ממדים אפשר לחבר את גדלי התנעים של הגופים.", "a": "לא נכון. מפרקים לרכיבים, מחברים כל ציר לבד, ורק בסוף מחשבים גודל."}, {"s": 4, "k": "מושג", "q": "גוף במנוחה מתפוצץ לשלושה חלקים. מה אפשר לומר על וקטורי התנע שלהם?", "a": "הם יוצרים משולש סגור (סכומם אפס). בשני חלקים: התנעים שווים והפוכים, על קו אחד."}, {"s": 4, "k": "נוסחה", "q": "כדור פוגע אלכסונית ואלסטית בקיר חלק בזווית α מהניצב. מהו המתקף?", "a": "הרכיב הניצב מתהפך והמקביל לא משתנה: <span class=\"eq\">|J| = 2mv·cosα<\/span>, ניצב לקיר."}, {"s": 4, "k": "מושג", "q": "גופים מתנגשים על שפת שולחן ונופלים. איך מחשבים איפה ינחתו?", "a": "שימור תנע נותן את המהירות האופקית u; זריקה אופקית: <span class=\"eq\">H = ½gt²<\/span> נותן t, ו-<span class=\"eq\">x = u·t<\/span>."}, {"s": 4, "k": "חישוב", "q": "דיסקית של 1 kg ב-10 m/s לאורך x פוגעת בזהה במנוחה; הראשונה יוצאת ב-(6, 4) m/s. מה מהירות השנייה?", "a": "x: 10 = 6 + u_x ⇒ 4; y: 0 = 4 + u_y ⇒ −4. <span class=\"eq\">u = 4√2 ≈ 5.66 m/s<\/span>, ב-45° מתחת לציר x."}, {"s": 4, "k": "חישוב", "q": "גוש של 0.5 kg ב-4 m/s נצמד לגוש של 1.5 kg על שפת שולחן בגובה 0.8 m. כמה רחוק ינחתו?", "a": "<span class=\"eq\">u = 2/2 = 1 m/s<\/span>, <span class=\"eq\">t = √(2·0.8/10) = 0.4 s<\/span>, ולכן <span class=\"eq\">x = 0.4 m<\/span>."}]};
+</script>
+<script>
+/* כרטיסיות לחזרה: מנוע משותף לכל היחידות.
+   הנתונים: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   חזרה מרווחת פשוטה (שיטת לייטנר): "לא יודע" מחזיר את הכרטיס לתא 0 והוא חוזר באותו סבב אחרי כמה כרטיסים,
+   "יודע" מקדם אותו תא אחד, והוא חוזר רק אחרי 1, 2, 4, 8 או 16 ימים. ההתקדמות נשמרת בדפדפן. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // חוזר אחרי 3-5 כרטיסים
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'מחר':`בעוד ${d} ימים`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>סיימתם את הסבב!</h3><p>ידעתם <b>${tally.k}</b> פעמים, לא ידעתם <b>${tally.u}</b> פעמים, ב-${tally.seen.size} כרטיסיות.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>אין כרגע כרטיסיות לחזרה</h3><p>כל מה שלמדתם עדיין זכור.${nd?` הכרטיסייה הבאה תחזור ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>אין כרטיסיות בחלק הזה</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">לסבב הבא ←</button>':'<button class="b main" id="allNow">לתרגל את כל הכרטיסיות בכל זאת</button>'):'<button class="b main" id="again">שוב, בסדר אחר ←</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">חדש</span>':(x.b===0?'<span class="tg bad">חוזר</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="הפוך כרטיס">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec">${D.sections[cur.s]||''}</span>${tag}</div>
+      <div class="txt">${cur.q}</div><div class="hint">לחצו על הכרטיס כדי לראות תשובה</div></div>
+    <div class="face back"><div class="meta"><span class="k">תשובה</span></div><div class="txt">${cur.a}</div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ לא יודע<small>יחזור עוד מעט</small></button><button class="yes" id="bYes">✓ יודע<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'יחזור '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'יחזור מחר'}</small></button></div>
+  <button class="b flipb" id="bFlip">הפוך ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`נשארו בסבב: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='כרטיסיות לחזרה: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='כרטיסיות לחזרה: '+D.title;
+  $('back').href=D.back||'index.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">הכול (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}">${t} (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('למחוק את כל ההתקדמות בכרטיסיות של היחידה הזו?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+</body>
+</html>

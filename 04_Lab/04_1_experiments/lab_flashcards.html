@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כרטיסיות לחזרה: ניסויי מעבדה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Heebo,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;font-weight:600;white-space:nowrap}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Heebo,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Heebo,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">כרטיסיות לחזרה</h1><a id="back" href="index.html">← חזרה לניסויי מעבדה</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> כרטיסיות על כל היחידה. קוראים את השאלה, עונים בראש, הופכים את הכרטיס ומסמנים בכנות: <b>יודע</b> או <b>לא יודע</b>. כרטיס שלא ידעתם חוזר עוד באותו סבב ושוב מחר. כרטיס שידעתם חוזר אחרי יום, ואחר כך אחרי 2, 4, 8 ו-16 ימים. ההתקדמות נשמרת בדפדפן.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>חדשות: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>בלמידה: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>יודעים: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">חזרה חכמה</button><button id="mAll">כל הכרטיסיות</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>מקלדת: רווח = הפוך, 1 = לא יודע, 2 = יודע</span><button id="reset">איפוס התקדמות</button></div>
+</div>
+<script>
+window.FC = {"key": "lab", "title": "ניסויי מעבדה", "back": "index.html", "color": "#0F766E", "sections": ["א. תכנון ניסוי ומשתנים", "ב. מדידה, אי-ודאות ושגיאות", "ג. טבלה, גרף ועיבוד", "ד. החוק השני של ניוטון", "ה. התנגשות בשני ממדים", "ו. כא\"מ ומתח הדקים", "ז. גלוונומטר טנגנטי", "ח. נפילת גופים", "ט. כוח אלסטי (קפיץ)", "י. אופיינים של רכיבים", "יא. מגנט במסילת אלומיניום"], "cards": [{"s": 0, "k": "מושג", "q": "מהו <b>משתנה בלתי תלוי<\/b>, ובאיזה ציר מסמנים אותו?", "a": "הגודל שאנחנו קובעים ומשנים בכוונה. מסמנים אותו בדרך כלל בציר האופקי."}, {"s": 0, "k": "מושג", "q": "מהו <b>משתנה תלוי<\/b>, ובאיזה ציר מסמנים אותו?", "a": "הגודל שמשתנה בעקבות המשתנה הבלתי תלוי, ואותו מודדים או מחשבים. מסמנים אותו בציר האנכי."}, {"s": 0, "k": "מושג", "q": "מהם <b>גורמים קבועים<\/b> (בקרה) בניסוי?", "a": "כל מה שעלול להשפיע על המשתנה התלוי, ואנחנו דואגים שלא ישתנה במהלך סדרת המדידות."}, {"s": 0, "k": "מלכודת", "q": "נכון או לא נכון? \"גורם קבוע\" ו\"משתנה בלתי תלוי\" הם אותו דבר.", "a": "<b>לא נכון.<\/b> את המשתנה הבלתי תלוי משנים בכוונה; את הגורם הקבוע שומרים בלי שינוי."}, {"s": 0, "k": "מושג", "q": "מהו <b>בידוד משתנים<\/b>, ולמה הוא חשוב?", "a": "בכל סדרת מדידות משנים גורם אחד בלבד. אם שני גורמים משתנים יחד, אי אפשר לדעת מי מהם השפיע על המשתנה התלוי."}, {"s": 0, "k": "ניסוי", "q": "בודקים איך זמן המחזור של מטוטלת תלוי באורכה. מה המשתנים ומה הקבועים?", "a": "בלתי תלוי: האורך <span class=\"eq\">L<\/span>. תלוי: <span class=\"eq\">T<\/span>. קבועים: המסה, המשרעת (קטנה) והמקום (<span class=\"eq\">g<\/span>)."}, {"s": 0, "k": "מושג", "q": "כמה ערכים של המשתנה הבלתי תלוי מתכננים, ואיך מפזרים אותם?", "a": "לפחות 5 או 6 ערכים, בטווח רחב ככל שהציוד מאפשר, עם חזרות אם יש פיזור. היכן שהמשתנה התלוי משתנה מהר מודדים יותר נקודות."}, {"s": 0, "k": "מושג", "q": "איך בנויה הבחינה בעל פה במעבדה, ואילו חלקים בה הכבדים ביותר?", "a": "בוחן חיצוני בוחן על ניסוי אחד מתוך 7, שנקבע בהגרלה; משקלה 10% מ-5 יחידות. הכבדים: המערכת ואיסוף הנתונים, 18% כל אחד."}, {"s": 1, "k": "מושג", "q": "מהי <b>רזולוציה<\/b> של מכשיר מדידה?", "a": "השינוי הקטן ביותר שהמכשיר מראה: בסרגל רגיל <span class=\"eq\">1 mm<\/span>, במכשיר דיגיטלי יחידה אחת בספרה האחרונה."}, {"s": 1, "k": "נוסחה", "q": "מהי <b>אי-ודאות יחסית<\/b>, ומה ערכה במדידה <span class=\"eq\">20.0 ± 0.1 cm<\/span>?", "a": "<span class=\"eq\">Δx / x<\/span>, בלי יחידות, בדרך כלל באחוזים. כאן <span class=\"eq\">0.1/20.0 = 0.5%<\/span>."}, {"s": 1, "k": "חישוב", "q": "מחזור אחד נמדד <span class=\"eq\">1.4 ± 0.2 s<\/span>, ועשרה מחזורים <span class=\"eq\">14.0 ± 0.2 s<\/span>. מה האי-ודאות היחסית של T בכל דרך?", "a": "<span class=\"eq\">0.2/1.4 ≈ 14%<\/span> לעומת <span class=\"eq\">0.2/14.0 ≈ 1.4%<\/span>: פי 10 פחות. מדידת גודל גדול יותר מקטינה את האי-ודאות היחסית."}, {"s": 1, "k": "מושג", "q": "מהי <b>שגיאה אקראית<\/b>, ואיך מקטינים אותה?", "a": "שגיאה שפעם מעלה את התוצאה ופעם מורידה אותה (זמן תגובה, קריאה בעין). חזרות וממוצע מקטינים אותה."}, {"s": 1, "k": "מושג", "q": "מהי <b>שגיאה שיטתית<\/b>, ואיך מטפלים בה?", "a": "שגיאה שתמיד באותו כיוון (מכשיר לא מאופס, חיכוך שלא נלקח בחשבון). ממוצע לא עוזר: מתקנים את השיטה או את המכשיר."}, {"s": 1, "k": "מלכודת", "q": "נכון או לא נכון? חזרה רבה על מדידה וחישוב ממוצע מתקנים גם שגיאה שיטתית.", "a": "<b>לא נכון.<\/b> שעון שמקדים יקדים גם במדידה המאה. ממוצע מקטין רק שגיאה אקראית."}, {"s": 1, "k": "נוסחה", "q": "איך מחשבים <b>שגיאה יחסית<\/b> של תוצאה לעומת ערך ידוע <span class=\"eq\">x₀<\/span>?", "a": "<span class=\"eq\">|x − x₀| / x₀ · 100%<\/span>: ההפרש מהערך הידוע, חלקי הערך הידוע."}, {"s": 1, "k": "נוסחה", "q": "איך משווים שתי תוצאות כשאין ערך ידוע (<b>הפרש יחסי<\/b>)?", "a": "<span class=\"eq\">|x₁ − x₂| / x̄ · 100%<\/span>: ההפרש ביניהן חלקי הממוצע שלהן, כי אין סיבה להעדיף אחת מהן."}, {"s": 1, "k": "מלכודת", "q": "נכון או לא נכון? ממדידה בסטופר התקבל <span class=\"eq\">a = 0.0983471 m/s²<\/span>, וכך רושמים את התוצאה.", "a": "<b>לא נכון.<\/b> לא כותבים יותר ספרות ממה שהמדידה מאפשרת; הספרות הנוספות חסרות משמעות."}, {"s": 2, "k": "מושג", "q": "מה רושמים בכותרת של כל עמודה בטבלת מדידות?", "a": "סימון ויחידה, למשל <span class=\"eq\">t (s)<\/span>. בתוך הטבלה רק מספרים, עם אותו מספר ספרות אחרי הנקודה."}, {"s": 2, "k": "גרף", "q": "איך מעבירים <b>קו מגמה<\/b> בגרף של תוצאות ניסוי?", "a": "קו חלק שעובר קרוב לכל הנקודות, חלקן מעליו וחלקן מתחתיו. לא מחברים נקודה לנקודה."}, {"s": 2, "k": "מלכודת", "q": "נכון או לא נכון? קו ישר שאינו עובר בראשית מבטא יחס ישר.", "a": "<b>לא נכון.<\/b> זה קשר ליניארי. יחס ישר הוא קו ישר שגם עובר בראשית."}, {"s": 2, "k": "גרף", "q": "איך מחשבים שיפוע של קו מגמה, ומה היחידה שלו?", "a": "<span class=\"eq\">Δy / Δx<\/span> משתי נקודות רחוקות על הקו (לא משורות בטבלה). היחידה: יחידת y חלקי יחידת x."}, {"s": 2, "k": "מושג", "q": "מהי <b>החלפת משתנה<\/b> (לינאריזציה), ואיך בוחרים את הביטוי?", "a": "כשהגרף עקום, משרטטים מול ביטוי אחר כך שיתקבל קו ישר. משווים את הנוסחה ל-<span class=\"eq\">y = kx + b<\/span> ומזהים מה בכל ציר."}, {"s": 2, "k": "גרף", "q": "מטוטלת: <span class=\"eq\">T = 2π√(L/g)<\/span>. מה משרטטים כדי לקבל קו ישר, ומה השיפוע?", "a": "<span class=\"eq\">T²<\/span> מול <span class=\"eq\">L<\/span>: קו ישר דרך הראשית, והשיפוע <span class=\"eq\">4π²/g<\/span>."}, {"s": 2, "k": "חישוב", "q": "השיפוע בגרף <span class=\"eq\">x (m)<\/span> מול <span class=\"eq\">t² (s²)<\/span> הוא 1.5, והגוף יצא ממנוחה. מה התאוצה?", "a": "<span class=\"eq\">x = ½a·t²<\/span>, ולכן <span class=\"eq\">½a = 1.5<\/span> ו-<span class=\"eq\">a = 3 m/s²<\/span>."}, {"s": 3, "k": "נוסחה", "q": "מהי התאוצה של עגלה <span class=\"eq\">M<\/span> ומשקולת תלויה <span class=\"eq\">m<\/span> (בלי חיכוך)?", "a": "<span class=\"eq\">a = mg / (m + M)<\/span>. הכוח <span class=\"eq\">mg<\/span> מאיץ את שני הגופים יחד."}, {"s": 3, "k": "מלכודת", "q": "נכון או לא נכון? על העגלה פועל בכיוון התנועה הכוח <span class=\"eq\">mg<\/span>.", "a": "<b>לא נכון.<\/b> על העגלה פועלת המתיחות <span class=\"eq\">T = Ma<\/span>, והיא קטנה מ-<span class=\"eq\">mg<\/span>."}, {"s": 3, "k": "ניסוי", "q": "בחלק א משנים את <span class=\"eq\">mg<\/span>. איך שומרים על <span class=\"eq\">m + M<\/span> קבוע?", "a": "מעבירים משקולות מהעגלה אל המתלה. אם רק מוסיפים משקולות למתלה, משתנים גם הכוח וגם המסה הכוללת."}, {"s": 3, "k": "גרף", "q": "חלק א: מה משרטטים, מה צורת הגרף ומה השיפוע?", "a": "<span class=\"eq\">a<\/span> מול <span class=\"eq\">mg<\/span>: קו ישר דרך הראשית, והשיפוע <span class=\"eq\">1/(m + M)<\/span>."}, {"s": 3, "k": "גרף", "q": "חלק ב: <span class=\"eq\">mg<\/span> קבוע ומוסיפים מסה לעגלה. איזה גרף ישר, ומה השיפוע?", "a": "<span class=\"eq\">a<\/span> מול <span class=\"eq\">m + M<\/span> עקום; <span class=\"eq\">a<\/span> מול <span class=\"eq\">1/(m + M)<\/span> ישר, והשיפוע הוא הכוח <span class=\"eq\">mg<\/span>."}, {"s": 3, "k": "גרף", "q": "הקו של <span class=\"eq\">a<\/span> מול <span class=\"eq\">mg<\/span> חותך את ציר <span class=\"eq\">mg<\/span> בערך חיובי. מה המשמעות?", "a": "יש חיכוך: צריך כוח מינימלי כדי שהמערכת תזוז. <span class=\"eq\">a = (mg − μMg)/(m + M)<\/span>; הקו נשאר ישר אבל לא עובר בראשית."}, {"s": 3, "k": "ניסוי", "q": "איך מודדים את התאוצה כשהעגלה יוצאת ממנוחה?", "a": "מודדים מרחק <span class=\"eq\">d<\/span> וזמן <span class=\"eq\">t<\/span>: <span class=\"eq\">a = 2d/t²<\/span>. אפשר גם בחיישן תנועה: השיפוע של <span class=\"eq\">v(t)<\/span>."}, {"s": 4, "k": "ניסוי", "q": "בניסוי ההתנגשות, למה ההעתק האופקי של כל כדור מייצג את מהירותו?", "a": "שני הכדורים יוצאים אופקית מאותו גובה, ולכן נמצאים באוויר אותו זמן. ההעתק האופקי פרופורציונלי למהירות האופקית."}, {"s": 4, "k": "נוסחה", "q": "מהו שימור התנע בהתנגשות של כדורים בעלי מסות שוות?", "a": "<span class=\"eq\">v = u₁ + u₂<\/span>, חיבור וקטורי: המקבילית של שני ההעתקים צריכה לתת את <span class=\"eq\">CM<\/span>."}, {"s": 4, "k": "מלכודת", "q": "נכון או לא נכון? במסות שוות, סכום הגדלים <span class=\"eq\">u₁ + u₂<\/span> שווה ל-<span class=\"eq\">v<\/span>.", "a": "<b>לא נכון.<\/b> החיבור וקטורי: מחברים במקבילית, לא מחברים מספרים."}, {"s": 4, "k": "ניסוי", "q": "למה מחסרים קוטר אחד מהמרחק <span class=\"eq\">CP₂<\/span>?", "a": "ברגע ההתנגשות מרכז כדור המטרה נמצא במרחק קוטר אחד ממרכז הכדור הפוגע, ולא בנקודה C."}, {"s": 4, "k": "חישוב", "q": "מסות שוות, התנגשות אלסטית, <span class=\"eq\">CM = 40 cm<\/span> ו-<span class=\"eq\">u₁ = 24 cm<\/span>. מה <span class=\"eq\">u₂<\/span>?", "a": "באלסטית במסות שוות הזווית ביניהם 90°: <span class=\"eq\">u₂ = √(40² − 24²) = 32 cm<\/span>."}, {"s": 5, "k": "נוסחה", "q": "מהו הקשר בין מתח ההדקים לזרם בסוללה?", "a": "<span class=\"eq\">V = ε − I·r<\/span>. <span class=\"eq\">I·r<\/span> הוא מפל המתח בתוך הסוללה, על ההתנגדות הפנימית."}, {"s": 5, "k": "גרף", "q": "בגרף <span class=\"eq\">V<\/span> מול <span class=\"eq\">I<\/span> של סוללה, מה החיתוכים ומה השיפוע?", "a": "קו ישר יורד: החיתוך עם ציר V הוא <span class=\"eq\">ε<\/span>, השיפוע <span class=\"eq\">−r<\/span>, והחיתוך עם ציר I הוא זרם הקצר <span class=\"eq\">ε/r<\/span> (מהמשך הקו, לא במדידה)."}, {"s": 5, "k": "מלכודת", "q": "נכון או לא נכון? השיפוע של <span class=\"eq\">V(I)<\/span> הוא <span class=\"eq\">−R<\/span> של הנגד החיצוני.", "a": "<b>לא נכון.<\/b> השיפוע הוא <span class=\"eq\">−r<\/span>. הנגד החיצוני משתנה מנקודה לנקודה, והשיפוע קבוע."}, {"s": 5, "k": "חישוב", "q": "מד המתח מראה <span class=\"eq\">1.5 V<\/span> במעגל פתוח ו-<span class=\"eq\">1.2 V<\/span> כשזורם <span class=\"eq\">0.5 A<\/span>. מה <span class=\"eq\">r<\/span>?", "a": "<span class=\"eq\">r = (1.5 − 1.2)/0.5 = 0.6 Ω<\/span>."}, {"s": 5, "k": "ניסוי", "q": "למה מחברים את הוולטמטר ישירות להדקי הסוללה, ולא על הסוללה והאמפרמטר יחד?", "a": "אחרת הוולטמטר מודד גם את המתח על האמפרמטר, <span class=\"eq\">I·R<sub>A<\/sub><\/span>, שאינו זניח, והשיפוע נותן <span class=\"eq\">r + R<sub>A<\/sub><\/span>. הזרם בוולטמטר זניח."}, {"s": 5, "k": "ניסוי", "q": "למה מודדים את המתח במעגל פתוח גם בסוף הניסוי?", "a": "בקרה: אם המתח ירד, הסוללה נחלשה במהלך המדידות. לכן גם מודדים מהר ומנתקים בין מדידות."}, {"s": 5, "k": "חישוב", "q": "מה הכא\"מ וההתנגדות הפנימית של שתי סוללות זהות בטור, ושל שתיים במקביל?", "a": "בטור: <span class=\"eq\">2ε<\/span> ו-<span class=\"eq\">2r<\/span>. במקביל: <span class=\"eq\">ε<\/span> ו-<span class=\"eq\">r/2<\/span>."}, {"s": 6, "k": "נוסחה", "q": "מהו השדה המגנטי במרכז סליל דק, ומה הנוסחה שמתבלבלים איתה?", "a": "<span class=\"eq\">B<sub>I<\/sub><\/span> = <span class=\"eq\">μ₀NI/(2r)<\/span>, ניצב למישור הסליל. <span class=\"eq\">μ₀I/(2πr)<\/span> הוא השדה ליד תיל ישר ארוך."}, {"s": 6, "k": "ניסוי", "q": "איך מכוונים את הסליל בגלוונומטר הטנגנטי, ולמה?", "a": "בלי זרם, מישור הסליל צפון–דרום (המחט במישור הסליל). אז <span class=\"eq\">B<sub>I<\/sub><\/span> ניצב ל-<span class=\"eq\">B<sub>E<\/sub><\/span>, ו-<span class=\"eq\">tanα = B<sub>I<\/sub>/B<sub>E<\/sub><\/span>."}, {"s": 6, "k": "גרף", "q": "חלק א (משנים I): מה משרטטים, ואיך מוציאים את <span class=\"eq\">B<sub>E<\/sub><\/span>?", "a": "<span class=\"eq\">tanα<\/span> מול <span class=\"eq\">I<\/span>: קו ישר דרך הראשית, השיפוע <span class=\"eq\">k = μ₀N/(2r·B<sub>E<\/sub>)<\/span>, ולכן <span class=\"eq\">B<sub>E<\/sub> = μ₀N/(2r·k)<\/span>, בארץ כ-<span class=\"eq\">3·10⁻⁵ T<\/span>."}, {"s": 6, "k": "מלכודת", "q": "נכון או לא נכון? זווית הסטייה α ביחס ישר לזרם בסליל.", "a": "<b>לא נכון.<\/b> רק <span class=\"eq\">tanα<\/span> ביחס ישר לזרם. הגרף של α מול I מתעקם, והזווית לא עוברת 90°."}, {"s": 6, "k": "חישוב", "q": "בזרם <span class=\"eq\">1 A<\/span> סטיית המחט 14°. מה תהיה בערך הסטייה ב-<span class=\"eq\">4 A<\/span>?", "a": "<span class=\"eq\">tan14° ≈ 0.25<\/span>, פי 4 זה 1.0, ולכן 45° (ולא 56°)."}, {"s": 6, "k": "מושג", "q": "למה לא מודדים בגלוונומטר הטנגנטי בזוויות גדולות מ-60°?", "a": "שם שגיאה קטנה בקריאת הזווית נותנת שגיאה גדולה ב-<span class=\"eq\">tanα<\/span>. השגיאה היחסית קטנה בזוויות בינוניות, סביב 45°."}, {"s": 6, "k": "ניסוי", "q": "למה הופכים את כיוון הזרם בכל מדידה בגלוונומטר?", "a": "קוראים את הסטייה לשני הצדדים ולוקחים ממוצע. כך מקזזים כיוון לא מדויק של הסליל."}, {"s": 7, "k": "ניסוי", "q": "מה עושה רשם הזמן, ומהו פרק הזמן בין שתי עקבות סמוכות?", "a": "הוא מקיש 50 פעמים בשנייה על סרט הנייר שקשור למשקולת, ולכן בין עקבות סמוכות עובר <span class=\"eq\">T = 1/50 = 0.02 s<\/span>."}, {"s": 7, "k": "נוסחה", "q": "איך מחשבים את המהירות הרגעית בעקבה n מתוך הסרט?", "a": "<span class=\"eq\">vₙ = (xₙ₊₁ − xₙ₋₁)/(2T)<\/span>: המהירות הממוצעת במרווח סימטרי סביב העקבה. בתאוצה קבועה זה מדויק."}, {"s": 7, "k": "מלכודת", "q": "נכון או לא נכון? מהירות בעקבה מחשבים מהמרחק בין העקבה שלפניה לשאחריה, חלקי <span class=\"eq\">0.02 s<\/span>.", "a": "<b>לא נכון.<\/b> בין העקבה שלפני לעקבה שאחרי עוברים <span class=\"eq\">2T = 0.04 s<\/span>."}, {"s": 7, "k": "חישוב", "q": "מקום העקבות: <span class=\"eq\">x₁ = 2.0 cm<\/span>, <span class=\"eq\">x₃ = 7.1 cm<\/span>. מה המהירות בעקבה 2?", "a": "<span class=\"eq\">v₂ = (0.071 − 0.020)/0.04 ≈ 1.28 m/s<\/span>."}, {"s": 7, "k": "ניסוי", "q": "איזו עקבה בוחרים כ-<span class=\"eq\">t = 0<\/span> בסרט של רשם הזמן?", "a": "עקבה מעט אחרי האזור הצפוף, כי שם המרווחים גדולים בהרבה מאי-הוודאות של הסרגל (<span class=\"eq\">1 mm<\/span>). את x מודדים ביחס אליה."}, {"s": 7, "k": "גרף", "q": "מה צורת הגרפים <span class=\"eq\">x(t)<\/span> ו-<span class=\"eq\">v(t)<\/span> של המשקולת הנופלת, ומה נותן השיפוע?", "a": "<span class=\"eq\">x(t)<\/span> עקום (פרבולה). <span class=\"eq\">v(t)<\/span> קו ישר, כלומר התאוצה קבועה, והשיפוע שלו הוא <span class=\"eq\">a<\/span>."}, {"s": 7, "k": "מלכודת", "q": "נכון או לא נכון? הקו של <span class=\"eq\">v(t)<\/span> בניסוי נפילת גופים חייב לעבור בראשית.", "a": "<b>לא נכון.<\/b> החיתוך <span class=\"eq\">v₀ > 0<\/span>: ברגע שנבחר כ-<span class=\"eq\">t = 0<\/span> המשקולת כבר נעה, כי שוחררה קודם."}, {"s": 7, "k": "חישוב", "q": "משקולת של <span class=\"eq\">0.100 kg<\/span> נפלה בתאוצה <span class=\"eq\">9.3 m/s²<\/span>. מה כוח החיכוך?", "a": "<span class=\"eq\">f = m(g − a) = 0.100·0.5 = 0.05 N<\/span>."}, {"s": 8, "k": "נוסחה", "q": "מהו חוק הוק, ומה המשמעות והיחידה של <span class=\"eq\">k<\/span>?", "a": "<span class=\"eq\">F = k·ΔL<\/span>, בתוך גבול האלסטיות. <span class=\"eq\">k<\/span> הוא הכוח שמאריך את הקפיץ ביחידת אורך, ביחידות <span class=\"eq\">N/m<\/span>."}, {"s": 8, "k": "גרף", "q": "בגרף <span class=\"eq\">ΔL<\/span> כתלות ב-<span class=\"eq\">F<\/span> של קפיץ, מה השיפוע?", "a": "קו ישר דרך הראשית, והשיפוע <span class=\"eq\">1/k<\/span>. בגרף ההפוך, <span class=\"eq\">F<\/span> כתלות ב-<span class=\"eq\">ΔL<\/span>, השיפוע הוא <span class=\"eq\">k<\/span>."}, {"s": 8, "k": "מלכודת", "q": "נכון או לא נכון? הכוח על הקפיץ ביחס ישר לאורך הקפיץ <span class=\"eq\">L<\/span>.", "a": "<b>לא נכון.<\/b> היחס הישר הוא עם ההתארכות <span class=\"eq\">ΔL = L − L₀<\/span>. גרף של L חותך את הציר ב-<span class=\"eq\">L₀<\/span>."}, {"s": 8, "k": "ניסוי", "q": "למה הכוח שהקפיץ מפעיל שווה ל-<span class=\"eq\">mg<\/span> של המשקולת?", "a": "במנוחה הכוח השקול על המשקולת אפס (החוק הראשון), ולפי החוק השלישי היא מושכת את הקפיץ באותו כוח. לכן קוראים רק במנוחה."}, {"s": 8, "k": "ניסוי", "q": "למה בוחרים בניסוי הקפיץ התארכויות של כ-10 cm?", "a": "הסרגל מדויק ל-<span class=\"eq\">1 mm<\/span>, ולכן בהתארכות של כ-10 cm השגיאה היחסית כ-1%. המסה המרבית מוגבלת בגבול האלסטיות."}, {"s": 8, "k": "חישוב", "q": "משקולת של <span class=\"eq\">100 g<\/span> מאריכה קפיץ ב-<span class=\"eq\">4.0 cm<\/span>. בכמה יאריך אותו <span class=\"eq\">250 g<\/span>?", "a": "יחס ישר: פי 2.5 בכוח, ולכן <span class=\"eq\">10.0 cm<\/span>. (קבוע הכוח <span class=\"eq\">0.98/0.040 ≈ 25 N/m<\/span>.)"}, {"s": 8, "k": "מושג", "q": "מה קבוע הכוח של חצי קפיץ, ושל שני קפיצים זהים בטור ובמקביל?", "a": "חצי קפיץ: <span class=\"eq\">2k<\/span>. שניים בטור: <span class=\"eq\">k/2<\/span> (רך יותר). שניים במקביל: <span class=\"eq\">2k<\/span>."}, {"s": 9, "k": "מושג", "q": "מהו <b>אופיין<\/b> של רכיב חשמלי?", "a": "גרף של הזרם <span class=\"eq\">I<\/span> ברכיב כתלות במתח <span class=\"eq\">V<\/span> בין הדקיו. המתח הוא המשתנה הבלתי תלוי."}, {"s": 9, "k": "ניסוי", "q": "איך מחובר הנגד המשתנה בניסוי האופיינים, ומאיזה מצב מתחילים?", "a": "כמחלק מתח (פוטנציומטר). מתחילים כשהגררה בקצה שנותן מתח אפס על הרכיב, ומעלים בהדרגה, כדי לא לשרוף אותו."}, {"s": 9, "k": "ניסוי", "q": "בניסוי האופיינים, איפה מחברים את מד המתח, ולמה?", "a": "ישירות לקצות הרכיב. <span class=\"eq\">R<sub>V<\/sub> ≈ 10 MΩ<\/span> עצומה לעומת הרכיב, אבל <span class=\"eq\">R<sub>A<\/sub> ≈ 1 Ω<\/span> אינה זניחה לעומת רכיב של כמה אוהמים."}, {"s": 9, "k": "חישוב", "q": "השיפוע של אופיין <span class=\"eq\">I(V)<\/span> של נגד הוא <span class=\"eq\">40 mA/V<\/span>. מהי ההתנגדות?", "a": "<span class=\"eq\">R = 1/שיפוע = 1/0.040 = 25 Ω<\/span>, לא 40 Ω ולא 0.025 Ω."}, {"s": 9, "k": "מלכודת", "q": "נכון או לא נכון? ההתנגדות של נורה בנקודה היא ההופכי של שיפוע המשיק לאופיין.", "a": "<b>לא נכון.<\/b> ההתנגדות בנקודה היא תמיד <span class=\"eq\">R = V/I<\/span> של אותה נקודה."}, {"s": 9, "k": "חישוב", "q": "בנורה של <span class=\"eq\">6 V, 0.3 A<\/span> נמדד ב-<span class=\"eq\">1.0 V<\/span> זרם <span class=\"eq\">0.10 A<\/span>. מה ההתנגדות, ולמה אינה 20 Ω?", "a": "<span class=\"eq\">R = 1.0/0.10 = 10 Ω<\/span>. במתח נמוך חוט הלהט קר יותר, והתנגדות מתכת גדלה עם הטמפרטורה."}, {"s": 9, "k": "גרף", "q": "איך נראה האופיין של LED?", "a": "אין זרם בקוטביות הפוכה, ואין זרם מתחת למתח הסף (כ-1.8–2 V); מעליו הזרם עולה בחדות. מחברים נגד הגנה בטור."}, {"s": 9, "k": "נוסחה", "q": "איך מזהים מאיזה חומר עשוי התיל בניסוי האופיינים?", "a": "<span class=\"eq\">R = 1/שיפוע<\/span>, <span class=\"eq\">A = πd²/4<\/span> (d במיקרומטר), <span class=\"eq\">ρ = RA/L<\/span>, ומשווים לטבלת התנגדויות סגוליות."}, {"s": 10, "k": "ניסוי", "q": "במה שונה תנועת המגנט במסילת האלומיניום מתנועת גליל הפליז, ולמה?", "a": "הפליז מאיץ לאורך כל המסילה; המגנט נע לאט, במהירות קבועה. המגנט משרה זרמים במסילה, והם מפעילים עליו כוח <span class=\"eq\">F<sub>B<\/sub><\/span> שמאט אותו."}, {"s": 10, "k": "גרף", "q": "חלק I: מה משרטטים, ואיך מוצאים את מהירות המגנט?", "a": "<span class=\"eq\">t<\/span> כתלות ב-<span class=\"eq\">Δx<\/span>: קו ישר דרך הראשית, <span class=\"eq\">Δt = (1/v)·Δx<\/span>, ולכן <span class=\"eq\">v = 1/שיפוע<\/span>."}, {"s": 10, "k": "חישוב", "q": "שיפוע הגרף <span class=\"eq\">t<\/span> מול <span class=\"eq\">Δx<\/span> הוא <span class=\"eq\">0.25 s/cm<\/span>. מהי מהירות המגנט?", "a": "<span class=\"eq\">v = 1/0.25 = 4.0 cm/s<\/span>."}, {"s": 10, "k": "נוסחה", "q": "המגנט נע במהירות קבועה (בלי חיכוך). למה שווה <span class=\"eq\">F<sub>B<\/sub><\/span>?", "a": "הכוח השקול אפס: <span class=\"eq\">F<sub>B<\/sub> = mg·sinα = mg·h/L<\/span>, כאשר L האורך מנקודת האפס עד הבסיס."}, {"s": 10, "k": "מלכודת", "q": "נכון או לא נכון? המגנט נע במהירות קבועה כבר מרגע השחרור.", "a": "<b>לא נכון.<\/b> בשחרור <span class=\"eq\">v = 0<\/span>, <span class=\"eq\">F<sub>B<\/sub> = 0<\/span> ו-<span class=\"eq\">a = g·sinα<\/span>. <span class=\"eq\">F<sub>B<\/sub><\/span> גדל עם המהירות עד שהתאוצה מתאפסת."}, {"s": 10, "k": "מלכודת", "q": "נכון או לא נכון? בניסוי המגנט <span class=\"eq\">sinα = h/(v·t)<\/span>.", "a": "<b>לא נכון.<\/b> המכנה הוא האורך הקבוע L, לא הקטע שהמגנט עבר. מי שכותב כך מקבל בטעות <span class=\"eq\">F<sub>B<\/sub> ∝ 1/v<\/span>."}, {"s": 10, "k": "גרף", "q": "חלק II: מה מראה הגרף <span class=\"eq\">v<\/span> מול <span class=\"eq\">h<\/span>, ומה מסיקים על <span class=\"eq\">F<sub>B<\/sub><\/span>?", "a": "קו ישר דרך הראשית: <span class=\"eq\">v ∝ h<\/span>. מכיוון ש-<span class=\"eq\">F<sub>B<\/sub> = mg·h/L<\/span>, הכוח המגנטי ביחס ישר למהירות."}]};
+</script>
+<script>
+/* כרטיסיות לחזרה: מנוע משותף לכל היחידות.
+   הנתונים: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   חזרה מרווחת פשוטה (שיטת לייטנר): "לא יודע" מחזיר את הכרטיס לתא 0 והוא חוזר באותו סבב אחרי כמה כרטיסים,
+   "יודע" מקדם אותו תא אחד, והוא חוזר רק אחרי 1, 2, 4, 8 או 16 ימים. ההתקדמות נשמרת בדפדפן. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // חוזר אחרי 3-5 כרטיסים
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'מחר':`בעוד ${d} ימים`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>סיימתם את הסבב!</h3><p>ידעתם <b>${tally.k}</b> פעמים, לא ידעתם <b>${tally.u}</b> פעמים, ב-${tally.seen.size} כרטיסיות.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>אין כרגע כרטיסיות לחזרה</h3><p>כל מה שלמדתם עדיין זכור.${nd?` הכרטיסייה הבאה תחזור ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>אין כרטיסיות בחלק הזה</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">לסבב הבא ←</button>':'<button class="b main" id="allNow">לתרגל את כל הכרטיסיות בכל זאת</button>'):'<button class="b main" id="again">שוב, בסדר אחר ←</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">חדש</span>':(x.b===0?'<span class="tg bad">חוזר</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="הפוך כרטיס">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec">${D.sections[cur.s]||''}</span>${tag}</div>
+      <div class="txt">${cur.q}</div><div class="hint">לחצו על הכרטיס כדי לראות תשובה</div></div>
+    <div class="face back"><div class="meta"><span class="k">תשובה</span></div><div class="txt">${cur.a}</div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ לא יודע<small>יחזור עוד מעט</small></button><button class="yes" id="bYes">✓ יודע<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'יחזור '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'יחזור מחר'}</small></button></div>
+  <button class="b flipb" id="bFlip">הפוך ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`נשארו בסבב: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='כרטיסיות לחזרה: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='כרטיסיות לחזרה: '+D.title;
+  $('back').href=D.back||'index.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">הכול (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}">${t} (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('למחוק את כל ההתקדמות בכרטיסיות של היחידה הזו?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+</body>
+</html>
