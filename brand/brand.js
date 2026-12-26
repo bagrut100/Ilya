@@ -8,7 +8,7 @@
   // A Google Form (prefilled link), a mailto: address or a Telegram chat
   // (https://t.me/username) all work; for mailto and Telegram the unit and page are filled in.
   // {page} and {title} are replaced with the open page's address and the unit's name.
-  var FEEDBACK_URL = '';
+  var FEEDBACK_URL = 'https://t.me/IlyaVinokur';
   var FEEDBACK_LABEL = 'מצאתם טעות? יש לכם רעיון לשיפור?';
   var SOCIAL = [
     { cls: 'yt', name: 'YouTube', url: 'https://www.youtube.com/channel/UCFCnyVs2tbpuKKlRgMwGtDQ',
