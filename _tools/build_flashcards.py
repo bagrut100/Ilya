@@ -19,6 +19,12 @@ UNITS = {  # prefix: (folder, colour)
  'capacitors': ('02_Electricity/02_5_capacitors', '#4D7C0F'),
  'rc': ('02_Electricity/02_6_rc_circuits', '#0369A1'),
  'mass': ('05_Middle_school/05_1_mass_weight', '#047857'),
+ 'basics': ('05_Middle_school/05_2_basics', '#C2410C'),
+ 'mech': ('05_Middle_school/05_3_mechanical_energy', '#B45309'),
+ 'thermal': ('05_Middle_school/05_4_thermal_energy', '#DC2626'),
+ 'elec': ('05_Middle_school/05_5_electric_energy', '#A16207'),
+ 'nuclear': ('05_Middle_school/05_6_nuclear_energy', '#7C3AED'),
+ 'kin9': ('05_Middle_school/05_7_kinematics', '#1D4ED8'),
  'lab': ('04_Lab/04_1_experiments', '#0F766E'),
 }
 
