@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סימולציה: אנרגיה מכנית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#B45309}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 200px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Heebo,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.02rem;min-height:48px;line-height:1.8}.gm{font-weight:700}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>משחקים: מגלשות, מטוטלות ובלמים</h1><a href="index.html">← חזרה לאנרגיה מכנית</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">🎢 מסלול החלקה</button><button data-t="1">🕰️ מטוטלת</button><button data-t="2">🚗 בלימת חירום</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="סימולציה של המרות אנרגיה" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">שאלות לסימולציה</h2>
+ <p class="qi">קודם מנחשים ובוחרים תשובה, אחר כך לוחצים "נסו בסימולציה" ורואים אם צדקתם.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),g=10;
+const fmt=(x,d)=>{if(d===undefined)d=Math.abs(x)>=100?0:Math.abs(x)>=10?1:2;return (+x.toFixed(d)).toLocaleString('en-US');};
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||14}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+let S={t:0,m:40,h:6,mu:0,pm:2,ph:0.8,air:0,cv:50,road:0};
+/* ===== מסלול: עמק בצורת פרבולה, 24 מטר רוחב, 10 מטר גובה בקצוות ===== */
+const HL=12,HT=10,fy=x=>HT*(x/HL)*(x/HL),fp=x=>2*HT*x/(HL*HL);
+const TX=x=>380+x*26,TY=y=>330-y*24;
+let R={},P={},C={},run=false,last=0,raf=0;
+function resetTrack(){R={x:-HL*Math.sqrt(S.h/HT),u:0,heat:0,E0:S.m*g*S.h,vmax:0,stop:false};}
+function stepTrack(dt){
+  if(R.stop)return;const m=S.m,mu=S.mu*0.03,p=fp(R.x),c=1/Math.sqrt(1+p*p),sn=p*c;
+  if(Math.abs(R.u)<1e-3&&Math.abs(sn)<=mu*c){R.u=0;if(mu>0&&Math.abs(R.x)<HL)R.stop=true;return;}
+  const dir=R.u!==0?Math.sign(R.u):-Math.sign(sn);
+  let u=R.u+(-g*sn-dir*mu*g*c)*dt;
+  if(R.u!==0&&Math.sign(u)!==Math.sign(R.u)&&Math.abs(sn)<=mu*c)u=0;
+  R.heat+=mu*m*g*c*Math.abs((R.u+u)/2)*dt;
+  R.x+=u*c*dt;if(R.x>HL){R.x=HL;u=0;}if(R.x<-HL){R.x=-HL;u=0;}
+  const ek=R.E0-R.heat-m*g*fy(R.x);if(ek>0&&Math.abs(u)>0.05)u=Math.sign(u)*Math.sqrt(2*ek/m);
+  R.u=u;R.vmax=Math.max(R.vmax,Math.abs(u));
+}
+/* ===== מטוטלת: אורך 2 מטר ===== */
+const LP=2;
+function resetPend(){P={th:-Math.acos(1-S.ph/LP),w:0,E0:S.pm*g*S.ph,vmax:0};}
+function stepPend(dt){
+  const c=S.air*0.06;P.w+=(-(g/LP)*Math.sin(P.th)-c*P.w)*dt;P.th+=P.w*dt;
+  if(!S.air){const ek=P.E0-S.pm*g*LP*(1-Math.cos(P.th));if(ek>0&&Math.abs(P.w)>0.02)P.w=Math.sign(P.w)*Math.sqrt(2*ek/S.pm)/LP;}
+  P.vmax=Math.max(P.vmax,Math.abs(P.w*LP));
+}
+/* ===== מכונית: 1,200 ק"ג, זמן תגובה שנייה אחת ===== */
+const MC=1200,FB=[8400,4800],RT=1,OB=40;
+const carV=()=>S.cv/3.6,carEk=()=>0.5*MC*carV()*carV(),carDb=()=>carEk()/FB[S.road],carDr=()=>carV()*RT;
+function resetCar(){C={t:0,go:false,end:false};}
+function carState(){const v=carV(),a=FB[S.road]/MC,t=C.t;
+  if(t<=RT)return{s:v*t,v:v};const tau=Math.min(t-RT,v/a);return{s:v*RT+v*tau-0.5*a*tau*tau,v:v-a*tau};}
+function bars(x0,y0,H,items,max){   /* עמודות אנרגיה */
+  let s='';items.forEach((it,i)=>{const x=x0+i*46,h=max>0?Math.max(0,Math.min(H,H*it[1]/max)):0;
+    s+=`<rect x="${x}" y="${y0-H}" width="32" height="${H}" rx="4" fill="#f1f5f9"/><rect x="${x}" y="${(y0-h).toFixed(1)}" width="32" height="${h.toFixed(1)}" rx="4" fill="${it[2]}"/>`+
+    T(x+16,y0+16,it[0],{s:12})+T(x+16,y0-h-5,fmt(it[1],0),{s:11,w:700,d:'ltr'});});
+  return s;
+}
+function drawTrack(){
+  let s=`<rect width="760" height="400" fill="#eff6ff"/><rect y="330" width="760" height="70" fill="#d9f99d"/>`;
+  let q='';for(let i=0;i<=80;i++){const x=-HL+2*HL*i/80;q+=(i?' ':'')+TX(x).toFixed(1)+','+TY(fy(x)).toFixed(1);}
+  s+=`<polyline points="${q} ${TX(HL)},400 ${TX(-HL)},400" fill="#fde68a" opacity=".55"/><polyline points="${q}" fill="none" stroke="#92400e" stroke-width="6" stroke-linejoin="round"/>`;
+  for(let h=0;h<=10;h+=2)s+=`<line x1="22" y1="${TY(h)}" x2="34" y2="${TY(h)}" stroke="#475569"/>`+T(14,TY(h)+4,h,{s:11,w:500,d:'ltr'});
+  s+=T(28,TY(10)-12,'h (m)',{s:11,d:'ltr'});
+  s+=`<line x1="40" y1="${TY(S.h)}" x2="720" y2="${TY(S.h)}" stroke="#be123c" stroke-dasharray="6 5"/>`+T(718,TY(S.h)-6,'גובה ההתחלה',{s:12,a:'end',f:'#be123c'});
+  const k=fp(R.x)*24/26,N=Math.sqrt(1+k*k),r=10+S.m/14,bx=TX(R.x)-k*(r+3)/N,by=TY(fy(R.x))-(r+3)/N;
+  s+=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="#be123c" stroke="#7f1d1d" stroke-width="2"/>`;
+  const eh=S.m*g*fy(R.x),ek=0.5*S.m*R.u*R.u;
+  s+=`<rect x="262" y="34" width="236" height="200" rx="12" fill="#fff" opacity=".9"/>`+bars(275,200,140,[['גובה',eh,'#2563eb'],['תנועה',ek,'#d97706'],['חום',R.heat,'#dc2626'],['סך הכול',eh+ek+R.heat,'#334155']],R.E0)+T(380,54,'אנרגיה (J)',{s:13});
+  $('sv').innerHTML=s;
+  $('read').innerHTML=`<span class="eq">E<sub>h</sub> = ${fmt(eh,0)} J</span> · <span class="eq">E<sub>k</sub> = ${fmt(ek,0)} J</span> · חום: <span class="eq">${fmt(R.heat,0)} J</span> · מהירות: <span class="eq">${fmt(Math.abs(R.u),1)} m/s</span><br>`+
+   (S.mu?`מהירות מרבית שנמדדה: <span class="eq">${fmt(R.vmax,1)} m/s</span>. בלי חיכוך היא הייתה <span class="eq">√(2 · 10 · ${S.h}) = ${fmt(Math.sqrt(20*S.h),1)} m/s</span>.`+(R.stop?' הגולש נעצר: כמעט כל האנרגיה הפכה לחום.':'')
+   :`בלי חיכוך המהירות בתחתית: <span class="eq">v = √(2 · g · h) = √(2 · 10 · ${S.h}) = ${fmt(Math.sqrt(20*S.h),1)} m/s</span>, בלי קשר למסה.`);
+}
+function drawPend(){
+  const ox=270,oy=40,sc=140,th=P.th,bx=ox+LP*sc*Math.sin(th),by=oy+LP*sc*Math.cos(th),y0=oy+LP*sc,r=8+S.pm*1.6;
+  let s=`<rect width="760" height="400" fill="#f8fafc"/><rect x="${ox-60}" y="${oy-12}" width="120" height="12" rx="4" fill="#334155"/>`;
+  s+=`<line x1="40" y1="${y0}" x2="530" y2="${y0}" stroke="#94a3b8" stroke-dasharray="5 4"/>`+T(44,y0-6,'רמת ייחוס, h = 0',{s:12,a:'start',f:'#64748b'});
+  s+=`<line x1="40" y1="${y0-S.ph*sc}" x2="530" y2="${y0-S.ph*sc}" stroke="#be123c" stroke-dasharray="6 5"/>`+T(528,y0-S.ph*sc-6,'גובה השחרור: '+S.ph+' m',{s:12,a:'end',f:'#be123c'});
+  s+=`<line x1="${ox}" y1="${oy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#475569" stroke-width="2.5"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r}" fill="#b45309" stroke="#78350f" stroke-width="2"/>`;
+  const eh=S.pm*g*LP*(1-Math.cos(th)),v=Math.abs(P.w*LP),ek=0.5*S.pm*v*v,heat=Math.max(0,P.E0-eh-ek);
+  s+=`<rect x="548" y="34" width="200" height="300" rx="12" fill="#fff" stroke="#e2e8f0"/>`+T(648,58,'אנרגיה (J)',{s:13})+bars(560,290,200,[['גובה',eh,'#2563eb'],['תנועה',ek,'#d97706'],['חום',heat,'#dc2626'],['סך',eh+ek+heat,'#334155']],P.E0);
+  $('sv').innerHTML=s;
+  $('read').innerHTML=`גובה: <span class="eq">${fmt(LP*(1-Math.cos(th)),2)} m</span> · <span class="eq">E<sub>h</sub> = ${fmt(eh,1)} J</span> · <span class="eq">E<sub>k</sub> = ${fmt(ek,1)} J</span> · מהירות: <span class="eq">${fmt(v,2)} m/s</span><br>`+
+   (S.air?`מהירות מרבית שנמדדה: <span class="eq">${fmt(P.vmax,2)} m/s</span>. התנגדות האוויר הופכת אנרגיה מכנית לחום, והמטוטלת עולה פחות ופחות.`:`בנקודה הנמוכה: <span class="eq">v = √(2 · 10 · ${S.ph}) = ${fmt(Math.sqrt(20*S.ph),2)} m/s</span>. בצד השני המטוטלת עולה בדיוק לגובה ${S.ph} מטר.`);
+}
+function drawCar(){
+  const PX=x=>40+x*3.4,st=C.go?carState():{s:0,v:carV()},dr=carDr(),db=carDb(),ek0=carEk(),ek=0.5*MC*st.v*st.v;
+  let s=`<rect width="760" height="400" fill="#f8fafc"/><rect x="0" y="62" width="760" height="62" fill="#475569"/>`;
+  for(let x=0;x<760;x+=40)s+=`<rect x="${x}" y="91" width="22" height="4" fill="#f8fafc"/>`;
+  for(let d=0;d<=200;d+=20)s+=`<line x1="${PX(d)}" y1="124" x2="${PX(d)}" y2="132" stroke="#334155"/>`+T(PX(d),146,d,{s:11,w:500,d:'ltr'});
+  s+=T(735,146,'m',{s:11,d:'ltr'});
+  s+=`<rect x="${PX(0)}" y="126" width="${(dr*3.4).toFixed(1)}" height="6" fill="#facc15"/><rect x="${PX(dr).toFixed(1)}" y="126" width="${Math.min(720-PX(dr),db*3.4).toFixed(1)}" height="6" fill="#dc2626"/>`;
+  s+=`<circle cx="${PX(OB)}" cy="80" r="9" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>`+T(PX(OB),55,'כדור על הכביש',{s:12});
+  const cx=Math.min(PX(st.s),735);s+=`<g transform="translate(${cx.toFixed(1)},100)"><rect x="-34" y="-14" width="34" height="18" rx="5" fill="#1d4ed8"/><rect x="-26" y="-24" width="18" height="12" rx="3" fill="#93c5fd"/><circle cx="-26" cy="5" r="5" fill="#0f172a"/><circle cx="-8" cy="5" r="5" fill="#0f172a"/></g>`;
+  /* גרף דרך בלימה לפי מהירות */
+  const GX=v=>70+v*3.3,GY=d=>375-d*1.0;s+=`<rect x="20" y="168" width="540" height="228" rx="10" fill="#fff" stroke="#e2e8f0"/>`;
+  for(let v=0;v<=140;v+=20)s+=`<line x1="${GX(v)}" y1="${GY(0)}" x2="${GX(v)}" y2="${GY(190)}" stroke="#eef2f7"/>`+T(GX(v),GY(0)+15,v,{s:11,w:500,d:'ltr'});
+  for(let d=0;d<=180;d+=40)s+=`<line x1="${GX(0)}" y1="${GY(d)}" x2="${GX(140)}" y2="${GY(d)}" stroke="#eef2f7"/>`+T(GX(0)-6,GY(d)+4,d,{s:11,w:500,a:'end',d:'ltr'});
+  s+=`<line x1="${GX(0)}" y1="${GY(0)}" x2="${GX(140)+5}" y2="${GY(0)}" stroke="#0f172a"/><line x1="${GX(0)}" y1="${GY(0)}" x2="${GX(0)}" y2="${GY(190)}" stroke="#0f172a"/>`;
+  s+=T(GX(140),GY(0)-6,'v (km/h)',{s:12,a:'end',d:'ltr'})+T(GX(0)+8,GY(190)+10,'דרך בלימה (m)',{s:12,a:'start'});
+  [0,1].forEach(r=>{let q='';for(let v=0;v<=130;v+=5){const d=0.5*MC*(v/3.6)**2/FB[r];q+=(v?' ':'')+GX(v).toFixed(1)+','+GY(Math.min(d,190)).toFixed(1);}
+    s+=`<polyline points="${q}" fill="none" stroke="${r?'#2563eb':'#0f172a'}" stroke-width="3"${r?' stroke-dasharray="7 5"':''}/>`;});
+  s+=T(GX(130)-4,GY(0.5*MC*(130/3.6)**2/FB[0])-8,'יבש',{s:12,a:'end'})+T(GX(124),GY(Math.min(190,0.5*MC*(124/3.6)**2/FB[1]))+4,'רטוב',{s:12,a:'end',f:'#2563eb'});
+  s+=`<circle cx="${GX(S.cv)}" cy="${GY(db)}" r="7" fill="#dc2626"/>`;
+  s+=`<rect x="578" y="168" width="170" height="228" rx="10" fill="#fff" stroke="#e2e8f0"/>`+T(663,190,'אנרגיה (kJ)',{s:13})+bars(605,360,140,[['תנועה',ek/1000,'#d97706'],['חום',(ek0-ek)/1000,'#dc2626']],ek0/1000);
+  $('sv').innerHTML=s;
+  const tot=dr+db,ok=tot<OB;
+  $('read').innerHTML=`<span class="eq">v = ${S.cv} km/h = ${fmt(carV(),1)} m/s</span> · <span class="eq">E<sub>k</sub> = 0.5 · 1,200 · ${fmt(carV(),1)}<sup>2</sup> ≈ ${fmt(ek0,0)} J</span><br>`+
+   `דרך תגובה (שנייה): <span class="eq">${fmt(dr,1)} m</span> · דרך בלימה: <span class="eq">E<sub>k</sub> : F = ${fmt(ek0,0)} : ${FB[S.road].toLocaleString('en-US')} ≈ ${fmt(db,1)} m</span> · דרך עצירה: <span class="eq">${fmt(tot,1)} m</span> `+
+   (ok?'<span style="color:#15803d">✔ עוצרים לפני הכדור</span>':'<span style="color:#b91c1c">✘ לא מספיקים לעצור לפני הכדור</span>');
+}
+function draw(){if(S.t===0)drawTrack();else if(S.t===1)drawPend();else drawCar();}
+function loop(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;
+  if(S.t===2){if(C.go&&!C.end){C.t+=dt;const a=FB[S.road]/MC;if(C.t>=RT+carV()/a){C.t=RT+carV()/a;C.end=true;}}}
+  else if(run){const n=Math.ceil(dt/0.001);for(let i=0;i<n;i++)S.t===0?stepTrack(dt/n):stepPend(dt/n);}
+  draw();raf=requestAnimationFrame(loop);}
+function reset(){run=false;resetTrack();resetPend();resetCar();}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  const play=`<div class="pl"><button class="b main" id="go">${run?'⏸ עצירה':'▶ שחרור'}</button><button class="b" id="rs">↺ מההתחלה</button></div>`;
+  if(S.t===0)$('ctrl').innerHTML=`<label>מסת הגולש: <b><span id="v1">${S.m}</span> ק"ג</b><input type="range" id="r1" min="20" max="100" step="10" value="${S.m}"></label><label>גובה ההתחלה: <b><span id="v2">${S.h}</span> מ'</b><input type="range" id="r2" min="1" max="10" step="0.5" value="${S.h}"></label><label>חיכוך: <b><span id="v3">${S.mu?S.mu:'אין'}</span></b><input type="range" id="r3" min="0" max="10" step="1" value="${S.mu}"></label>`+play;
+  if(S.t===1)$('ctrl').innerHTML=`<label>מסת המשקולת: <b><span id="v1">${S.pm}</span> ק"ג</b><input type="range" id="r1" min="1" max="10" step="1" value="${S.pm}"></label><label>גובה השחרור: <b><span id="v2">${S.ph}</span> מ'</b><input type="range" id="r2" min="0.05" max="1.2" step="0.05" value="${S.ph}"></label><label>התנגדות האוויר: <b><span id="v3">${S.air?S.air:'אין'}</span></b><input type="range" id="r3" min="0" max="10" step="1" value="${S.air}"></label>`+play;
+  if(S.t===2)$('ctrl').innerHTML=`<label>מהירות המכונית: <b><span id="v1">${S.cv}</span> קמ"ש</b><input type="range" id="r1" min="20" max="130" step="10" value="${S.cv}"></label><div class="pl">כביש: <button data-r="0" class="${S.road?'':'on'}">יבש</button><button data-r="1" class="${S.road?'on':''}">רטוב</button></div><div class="pl"><button class="b main" id="br">🛑 בלימה!</button><button class="b" id="rs">↺ מההתחלה</button></div>`;
+  const keys=S.t===0?['m','h','mu']:S.t===1?['pm','ph','air']:['cv'];
+  keys.forEach((k,i)=>{const r=$('r'+(i+1));r.oninput=()=>{S[k]=+r.value;const z=$('v'+(i+1));z.textContent=(k==='mu'||k==='air')&&!S[k]?'אין':S[k];reset();const go=$('go');if(go)go.textContent='▶ שחרור';draw();};});
+  const go=$('go');if(go)go.onclick=()=>{if(S.t===0&&R.stop)resetTrack();run=!run;go.textContent=run?'⏸ עצירה':'▶ שחרור';};
+  $('rs').onclick=()=>{reset();ctrl();draw();};
+  const br=$('br');if(br)br.onclick=()=>{resetCar();C.go=true;};
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.road=+b.dataset.r;resetCar();ctrl();draw();});
+}
+window.__preset=o=>{Object.assign(S,o);reset();ctrl();draw();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.t=+b.dataset.t;reset();ctrl();draw();});
+const Q=[
+{t:'ילד שמסתו 40 קילוגרם יורד במסלול בלי חיכוך מגובה 5 מטר. מה המהירות שלו בתחתית?',o:['5 מטר לשנייה','10 מטר לשנייה','100 מטר לשנייה'],c:1,e:'<span class="eq">v = √(2 · 10 · 5) = √100 = 10 m/s</span>. 100 הוא <span class="eq">v<sup>2</sup></span>, לא המהירות.',s:{t:0,m:40,h:5,mu:0}},
+{t:'מחליפים את הילד במבוגר של 80 קילוגרם, מאותו גובה ובלי חיכוך. מה תהיה המהירות בתחתית?',o:['גדולה פי 2','אותה מהירות','קטנה פי 2'],c:1,e:'לגוף כבד פי 2 יש אנרגיית גובה גדולה פי 2, אבל הוא גם צריך פי 2 אנרגיה כדי לנוע באותה מהירות. המסה מצטמצמת.',s:{t:0,m:80,h:5,mu:0}},
+{t:'בלי חיכוך, לאיזה גובה יגיע הגולש בצד השני של המסלול אם יצא מגובה 8 מטר?',o:['פחות מ-8 מטר','בדיוק 8 מטר','יותר מ-8 מטר'],c:1,e:'כל אנרגיית התנועה בתחתית חוזרת להיות אנרגיית גובה. הוא נעצר בדיוק על הקו המקווקו.',s:{t:0,m:40,h:8,mu:0}},
+{t:'מוסיפים חיכוך. מה קורה לעמודה "סך הכול" בזמן התנועה?',o:['קטנה','נשארת קבועה','גדלה'],c:1,e:'האנרגיה המכנית (גובה ועוד תנועה) קטנה, ועמודת החום גדלה באותה מידה. האנרגיה הכוללת נשמרת.',s:{t:0,m:40,h:8,mu:5}},
+{t:'בלי חיכוך: כשהגולש בדיוק בחצי מגובה ההתחלה, איזה חלק מהאנרגיה הוא אנרגיית תנועה?',o:['רבע','חצי','כולה'],c:1,e:'חצי מאנרגיית הגובה כבר הפך לתנועה. עצרו את הסימולציה כשהגולש בגובה 3 מטר והשוו את העמודות.',s:{t:0,m:40,h:6,mu:0}},
+{t:'משחררים מטוטלת מגובה 0.45 מטר מעל הנקודה הנמוכה. מה המהירות שלה בנקודה הנמוכה?',o:['3 מטר לשנייה','4.5 מטר לשנייה','9 מטר לשנייה'],c:0,e:'<span class="eq">v = √(2 · 10 · 0.45) = √9 = 3 m/s</span>, וזה לא תלוי במסת המשקולת.',s:{t:1,pm:2,ph:0.45,air:0}},
+{t:'מגדילים את מהירות המכונית מ-50 ל-100 קמ"ש. מה קורה לדרך הבלימה (בלי זמן התגובה)?',o:['גדלה פי 2','גדלה פי 4','לא משתנה'],c:1,e:'המהירות גדלה פי 2, אנרגיית התנועה גדלה פי 4, ולכן הבלמים צריכים דרך ארוכה פי 4: בערך 14 מול 55 מטר.',s:{t:2,cv:100,road:0}},
+{t:'כביש יבש, 70 קמ"ש, וזמן תגובה של שנייה. האם המכונית עוצרת לפני הכדור שנמצא 40 מטר לפניה?',o:['כן, בקלות','לא, היא עוברת אותו','היא עוצרת בדיוק עליו'],c:1,e:'<span class="eq">70 km/h ≈ 19.4 m/s</span>. דרך תגובה כ-19.4 מטר ודרך בלימה כ-27 מטר: ביחד כ-46 מטר, יותר מ-40. ב-50 קמ"ש היא כן עוצרת בזמן.',s:{t:2,cv:70,road:0}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">נסו בסימולציה ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>נכון.</b> '+q.e:'<b>לא מדויק.</b> נסו בסימולציה ובחרו שוב.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+reset();ctrl();draw();raf=requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
