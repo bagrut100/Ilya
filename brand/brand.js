@@ -5,7 +5,8 @@
 (function () {
   /* ===== Settings (the only place to edit) ===== */
   // Where the feedback button sends people. Leave '' to hide the button.
-  // A Google Form (prefilled link) or a mailto: address both work.
+  // A Google Form (prefilled link), a mailto: address or a Telegram chat
+  // (https://t.me/username) all work; for mailto and Telegram the unit and page are filled in.
   // {page} and {title} are replaced with the open page's address and the unit's name.
   var FEEDBACK_URL = '';
   var FEEDBACK_LABEL = 'מצאתם טעות? יש לכם רעיון לשיפור?';
@@ -48,6 +49,10 @@
       var sep = FEEDBACK_URL.indexOf('?') < 0 ? '?' : '&';
       return FEEDBACK_URL + sep + 'subject=' + encodeURIComponent('משוב: ' + title) +
         '&body=' + encodeURIComponent('דף: ' + page + '\n\n');
+    }
+    if (/^https:\/\/t\.me\//i.test(FEEDBACK_URL) && FEEDBACK_URL.indexOf('{') < 0) {
+      var sep2 = FEEDBACK_URL.indexOf('?') < 0 ? '?' : '&';
+      return FEEDBACK_URL + sep2 + 'text=' + encodeURIComponent('משוב על: ' + title + '\n' + page + '\n\n');
     }
     return FEEDBACK_URL.replace(/\{page\}/g, encodeURIComponent(page)).replace(/\{title\}/g, encodeURIComponent(title));
   }
