@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פותרים יחד: אנרגיה תרמית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#DC2626}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Heebo}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>פותרים יחד: צעד אחר צעד</h1><a href="index.html">← חזרה לאנרגיה תרמית</a></header>
+<div class="wrap">
+ <p class="intro">בוחרים סוג תרגיל ופותרים אותו צעד אחר צעד. אחרי כל צעד נכון נפתח הצעד הבא. טעיתם? מקבלים הסבר ומנסים שוב. "תרגיל חדש" מחליף את המספרים.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">תרגיל חדש ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const MAT=[['מים',4200],['אלומיניום',900],['ברזל',450],['נחושת',390],['שמן',2000]];
+const FL=['m · L','m · c · ΔT'];
+/* צעד: c = בחירה (o תשובות, הראשונה נכונה, w הסבר לכל שגויה) ; n = מספר */
+const KINDS=[
+{n:'כמה חום צריך?',f(){const mt=pick(MAT),c=mt[1],nm=mt[0];
+ if(Math.random()<.6){const gr=Math.random()<.4,mg=R(2,9)*100,m=gr?mg/1000:R(1,10)/2,T1=R(1,6)*5,dT=R(2,14)*5,T2=T1+dT,Q=m*c*dT,cmp=nm==='מים'?['ברזל',450]:['מים',4200];
+  const s=[
+  {q:'באיזו נוסחה משתמשים?',o:[E('Q = m · c · ΔT'),E('Q = m · c · T'),E('Q = '+FR('m · ΔT','c'))],w:['','צריך את <b>השינוי</b> בטמפרטורה, לא את הטמפרטורה הסופית.','ככל שה-c גדול יותר צריך יותר חום, ולכן c בא במונה ולא במכנה.'],y:'החום תלוי במסה, בחומר ובשינוי הטמפרטורה.'},
+  {q:'מהו שינוי הטמפרטורה ΔT?',a:dT,u:'°C',h:'הטמפרטורה הסופית פחות ההתחלתית.',y:E(`ΔT = ${T2} − ${T1} = ${dT} °C`)}];
+  if(gr)s.push({q:'מהי המסה בקילוגרמים?',a:m,u:'kg',h:'מגרמים לקילוגרמים מחלקים ב-1,000.',y:E(`${mg} g = ${F(m)} kg`)});
+  s.push({q:'חשבו את החום.',a:Q,u:'J',h:`${F(m)} כפול ${F(c)} כפול ${dT}.`,y:E(`Q = ${F(m)} · ${F(c)} · ${dT} = ${F(Q)} J`)},
+  {q:`ואילו במקום ${nm} הייתה אותה מסה של ${cmp[0]}, היה צריך…`,o:cmp[1]>c?['יותר חום','פחות חום','אותו חום']:['פחות חום','יותר חום','אותו חום'],w:['',`השוו את ה-c: ${F(cmp[1])} מול ${F(c)}.`,'לחומרים שונים יש c שונה.'],y:`ה-c של ${cmp[0]} (${F(cmp[1])}) ${cmp[1]>c?'גדול':'קטן'} יותר.`});
+  return{t:`מחממים ${gr?mg+' גרם':F(m)+' קילוגרם'} ${nm} מ-${T1} °C ל-${T2} °C. כמה חום צריך? (${E('c = '+F(c)+' J/(kg·°C)')})`,s};}
+ const liq=nm==='מים'||nm==='שמן',m=R(1,8)/2,dT=R(2,nm==='מים'?14:16)*5,T1=R(1,5)*5,T2=T1+dT,Q=m*c*dT;
+ return{t:liq?`במכל יש ${F(m)} קילוגרם ${nm} (${E('c = '+F(c)+' J/(kg·°C)')}) ב-${T1} °C. הם קיבלו ${F(Q)} ג'אול. מה הטמפרטורה הסופית שלהם?`:`גוש של ${F(m)} קילוגרם ${nm} (${E('c = '+F(c)+' J/(kg·°C)')}) נמצא ב-${T1} °C וקיבל ${F(Q)} ג'אול. מה הטמפרטורה הסופית שלו?`,s:[
+  {q:'איך מוצאים את שינוי הטמפרטורה?',o:[E('ΔT = '+FR('Q','m · c')),E('ΔT = Q · m · c'),E('ΔT = '+FR('m · c','Q'))],w:['','יצא מספר ענק. מחלקים את החום במה שצריך למעלה אחת.','הפוך: החום במונה.'],y:'הופכים את הנוסחה Q = m · c · ΔT.'},
+  {q:'כמה ג\'אול צריך כדי לחמם את כל הכמות במעלה אחת?',a:m*c,u:'J/°C',h:'המסה כפול c.',y:E(`m · c = ${F(m)} · ${F(c)} = ${F(m*c)} J/°C`)},
+  {q:'חשבו את ΔT.',a:dT,u:'°C',h:`${F(Q)} חלקי ${F(m*c)}.`,y:E(`ΔT = ${F(Q)} : ${F(m*c)} = ${dT} °C`)},
+  {q:'מה הטמפרטורה הסופית?',a:T2,u:'°C',h:'מוסיפים את ΔT לטמפרטורה ההתחלתית.',y:E(`T = ${T1} + ${dT} = ${T2} °C`)}]};}},
+{n:'טמפרטורה סופית בערבוב',f(){let m1,m2,T1,T2,T,n=0;do{m1=R(1,8)/2;m2=R(1,8)/2;T1=R(10,18)*5;T2=R(1,6)*5;T=(m1*T1+m2*T2)/(m1+m2);n++;}while(!Number.isInteger(T)&&n<300);
+ const cl=m1>m2?[`${T1} (המים החמים)`,`${T2} (המים הקרים)`,'בדיוק באמצע']:m1<m2?[`${T2} (המים הקרים)`,`${T1} (המים החמים)`,'בדיוק באמצע']:['בדיוק באמצע',`${T1} (המים החמים)`,`${T2} (המים הקרים)`];
+ return{t:`במכל מבודד מערבבים ${F(m1)} קילוגרם מים חמים ב-${T1} °C עם ${F(m2)} קילוגרם מים קרים ב-${T2} °C. מה הטמפרטורה הסופית?`,s:[
+ {q:'איפה תהיה הטמפרטורה הסופית?',o:[`בין ${T2} ל-${T1} מעלות`,`${T1+T2} מעלות, הסכום`,`מעל ${T1} מעלות`],w:['','טמפרטורות לא מחברים. המים החמים מתקררים והקרים מתחממים.','חום עובר מהחם לקר, ולכן המים החמים רק מתקררים.'],y:'החמים מתקררים, הקרים מתחממים, ונפגשים בטמפרטורה משותפת.'},
+ {q:'באיזה עיקרון משתמשים?',o:['החום שנמסר שווה לחום שנקלט','הטמפרטורה שנמסרה שווה לטמפרטורה שנקלטה','המסה החמה שווה למסה הקרה'],w:['','טמפרטורה לא עוברת מגוף לגוף. אנרגיה עוברת.','המסות נתונות, והן לא חייבות להיות שוות.'],y:'שימור אנרגיה: מה שהחמים מסרו, הקרים קלטו.'},
+ {q:'למים ולמים אותו c, ולכן '+E('T = '+FR('m₁·T₁ + m₂·T₂','m₁ + m₂'))+'. חשבו קודם את המונה.',a:m1*T1+m2*T2,u:'kg·°C',h:`${F(m1)} · ${T1} ועוד ${F(m2)} · ${T2}.`,y:E(`${F(m1)}·${T1} + ${F(m2)}·${T2} = ${F(m1*T1+m2*T2)}`)},
+ {q:'חלקו במסה הכוללת. מה הטמפרטורה הסופית?',a:T,u:'°C',h:`מחלקים ב-${F(m1+m2)}.`,y:E(`T = ${F(m1*T1+m2*T2)} : ${F(m1+m2)} = ${T} °C`)},
+ {q:'בדיקה: כמה חום מסרו המים החמים?',a:m1*4200*(T1-T),u:'J',h:`${F(m1)} · 4,200 · (${T1} − ${T}).`,y:E(`Q = ${F(m1)} · 4,200 · ${T1-T} = ${F(m1*4200*(T1-T))} J`)+'. בדיוק אותו חום קלטו המים הקרים.'},
+ {q:'הטמפרטורה הסופית קרובה יותר ל…',o:cl,w:['','השוו את המסות: הטמפרטורה נמשכת אל הכמות הגדולה.','השוו את המסות: באמצע בדיוק רק כשהמסות שוות.'],y:m1===m2?'המסות שוות, ולכן זה הממוצע.':'הטמפרטורה קרובה יותר לזו של הכמות הגדולה.'}]};}},
+{n:'התכה ורתיחה',f(){const m=R(1,8)/10;
+ const fo={q:'באיזו נוסחה מחשבים את החום למעבר המצב?',o:[E('Q = m · L'),E('Q = m · c · ΔT'),E('Q = '+FR('L','m'))],w:['','בזמן מעבר מצב ΔT = 0, ולכן הנוסחה הזו הייתה נותנת אפס.','ככל שיש יותר חומר צריך יותר חום, ולכן כופלים במסה.'],y:''};
+ if(Math.random()<.6){const Tf=R(2,8)*5,Q1=m*336000,Q2=m*4200*Tf;
+  return{t:`${F(m)} קילוגרם קרח ב-0 °C נמס, ואחר כך המים מתחממים עד ${Tf} °C. כמה חום צריך בסך הכול? (${E('L = 336,000 J/kg')})`,s:[
+  {q:'מה קורה לטמפרטורה בזמן שהקרח נמס?',o:['נשארת 0 °C','עולה בהדרגה','יורדת'],w:['','בזמן מעבר מצב האנרגיה מרחיקה את החלקיקים זה מזה, ולא מאיצה אותם.','הקרח מקבל חום, ולכן הוא לא מתקרר.'],y:'רק אחרי שכל הקרח נמס הטמפרטורה מתחילה לעלות.'},
+  Object.assign({},fo,{y:'L של התכת קרח: 336,000 ג\'אול לכל קילוגרם.'}),
+  {q:'חשבו את חום ההתכה.',a:Q1,u:'J',h:`${F(m)} כפול 336,000.`,y:E(`Q₁ = ${F(m)} · 336,000 = ${F(Q1)} J`)},
+  {q:`כמה חום צריך כדי לחמם את המים שנמסו מ-0 ל-${Tf} °C?`,a:Q2,u:'J',h:E('Q = m · c · ΔT')+' עם c של מים, 4,200.',y:E(`Q₂ = ${F(m)} · 4,200 · ${Tf} = ${F(Q2)} J`)},
+  {q:'מה החום הכולל?',a:Q1+Q2,u:'J',h:'מחברים את שני החלקים.',y:E(`Q = ${F(Q1)} + ${F(Q2)} = ${F(Q1+Q2)} J`)},
+  {q:'איזה חלק דרש יותר אנרגיה?',o:['ההתכה','החימום'],w:['',`השוו: ${F(Q1)} מול ${F(Q2)}.`],y:'ההתכה. לכן קרח מקרר משקה הרבה יותר ממים קרים.'}]};}
+ const T0=R(2,8)*5,Q1=m*4200*(100-T0),Q2=m*2260000;
+ return{t:`${F(m)} קילוגרם מים ב-${T0} °C מחוממים עד שכולם הופכים לאדים. כמה חום צריך? (${E('L = 2,260,000 J/kg')})`,s:[
+  {q:'עד איזו טמפרטורה מחממים את המים לפני שהם מתחילים לרתוח?',a:100,u:'°C',h:'נקודת הרתיחה של מים בלחץ רגיל.',y:E('100 °C')},
+  {q:'כמה חום צריך כדי לחמם את המים עד הרתיחה?',a:Q1,u:'J',h:`${F(m)} · 4,200 · (100 − ${T0}).`,y:E(`Q₁ = ${F(m)} · 4,200 · ${100-T0} = ${F(Q1)} J`)},
+  Object.assign({},fo,{y:'L של אידוי מים: 2,260,000 ג\'אול לכל קילוגרם.'}),
+  {q:'חשבו את חום האידוי.',a:Q2,u:'J',h:`${F(m)} כפול 2,260,000.`,y:E(`Q₂ = ${F(m)} · 2,260,000 = ${F(Q2)} J`)},
+  {q:'מה החום הכולל?',a:Q1+Q2,u:'J',h:'מחברים את שני החלקים.',y:E(`Q = ${F(Q1)} + ${F(Q2)} = ${F(Q1+Q2)} J`)},
+  {q:'איזה חלק דרש יותר אנרגיה?',o:['האידוי','החימום עד הרתיחה'],w:['',`השוו: ${F(Q2)} מול ${F(Q1)}.`],y:'האידוי, פי כמה וכמה. לכן קומקום פתוח לא מתייבש מהר.'}]};}},
+{n:'זמן חימום',f(){const P=pick([500,800,1000,1200,1500,2000,2500]),m=pick([.5,1,1.5,2]),T1=R(2,5)*5,T2=pick([60,70,80,90,100]),dT=T2-T1,Q=m*4200*dT,t=Q/P;
+ return{t:`גוף חימום של ${F(P)} W מחמם ${F(m)} קילוגרם מים מ-${T1} °C ל-${T2} °C. כמה זמן זה לוקח, אם כל האנרגיה עוברת למים?`,s:[
+ {q:'מהו שינוי הטמפרטורה?',a:dT,u:'°C',h:'הסופית פחות ההתחלתית.',y:E(`ΔT = ${T2} − ${T1} = ${dT} °C`)},
+ {q:'כמה חום צריכים המים?',a:Q,u:'J',h:E('Q = m · c · ΔT')+', ו-c של מים 4,200.',y:E(`Q = ${F(m)} · 4,200 · ${dT} = ${F(Q)} J`)},
+ {q:`מה המשמעות של ${F(P)} W?`,o:[`בכל שנייה גוף החימום נותן ${F(P)} ג'אול`,`גוף החימום נותן בסך הכול ${F(P)} ג'אול`,`גוף החימום מחמם ב-${F(P)} מעלות`],w:['','ההספק אומר כמה אנרגיה בכל שנייה. ככל שהוא פועל יותר זמן, הוא נותן יותר.','וואט היא יחידה של הספק, לא של טמפרטורה.'],y:'וואט אחד הוא ג\'אול אחד בכל שנייה.'},
+ {q:'איך מוצאים את הזמן?',o:[E('t = '+FR('Q','P')),E('t = Q · P'),E('t = '+FR('P','Q'))],w:['','מכפלה תיתן מספר ענק. יודעים כמה אנרגיה צריך וכמה נכנס בכל שנייה, אז מחלקים.','הפוך: האנרגיה במונה.'],y:'מתוך '+E('E = P · t')+'.'},
+ {q:'חשבו את הזמן בשניות.',a:t,u:'s',h:`${F(Q)} חלקי ${F(P)}.`,y:E(`t = ${F(Q)} : ${F(P)} = ${F(+t.toFixed(1))} s`)},
+ {q:'וכמה דקות זה?',a:t/60,u:'min',h:'מחלקים ב-60.',y:E(`${F(+t.toFixed(1))} : 60 ≈ ${F(+(t/60).toFixed(1))} min`)}]};}},
+{n:'נצילות הקומקום',f(){let P,mi,m,T1,Q,En,n=0;do{P=pick([1500,1800,2000,2200,2400]);mi=pick([2,3,4,5,6]);m=pick([.5,1,1.5,2]);T1=pick([15,20,25]);Q=m*4200*(100-T1);En=P*mi*60;n++;}while(!(Q/En>.65&&Q/En<.95)&&n<500);
+ const eta=100*Q/En;
+ return{t:`קומקום חשמלי של ${F(P)} W פועל ${mi} דקות ומביא ${F(m)} קילוגרם מים מ-${T1} °C לרתיחה (100 °C). מה הנצילות של הקומקום?`,s:[
+ {q:'מהו זמן הפעולה בשניות?',a:mi*60,u:'s',h:'בכל דקה 60 שניות.',y:E(`${mi} · 60 = ${mi*60} s`)},
+ {q:'כמה אנרגיה חשמלית צרך הקומקום?',a:En,u:'J',h:E('E = P · t'),y:E(`E = ${F(P)} · ${mi*60} = ${F(En)} J`)},
+ {q:'כמה חום קלטו המים?',a:Q,u:'J',h:E('Q = m · c · ΔT')+', עם ΔT עד 100.',y:E(`Q = ${F(m)} · 4,200 · ${100-T1} = ${F(Q)} J`)},
+ {q:'איך מחשבים נצילות?',o:[E('η = '+FR('Q','E')+' · 100%'),E('η = '+FR('E','Q')+' · 100%'),E('η = E − Q')],w:['','כך תצא נצילות גדולה מ-100%, וזה בלתי אפשרי.','ההפרש הוא האנרגיה שהלכה לאיבוד, לא הנצילות.'],y:'האנרגיה המועילה (החום שקלטו המים) חלקי האנרגיה שהושקעה.'},
+ {q:'חשבו את הנצילות באחוזים.',a:eta,u:'%',h:`${F(Q)} חלקי ${F(En)}, כפול 100.`,y:E(`η = ${F(Q)} : ${F(En)} · 100% ≈ ${F(+eta.toFixed(1))}%`)},
+ {q:'לאן הלכה שאר האנרגיה?',o:['לחימום גוף הקומקום והאוויר','היא נעלמה','היא הפכה למסה של המים'],w:['','אנרגיה לא נעלמת ולא נוצרת.','חימום לא משנה את המסה של המים.'],y:'היא הפכה לחום שלא הגיע למים.'}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>פתרתם את כל התרגיל! 🎉</b> <button class="b main" id="again">עוד תרגיל כזה</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">צעד ${i+1} מתוך ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="תשובה"><span class="eq">${s.u}</span><button class="b main">בדיקה</button><button class="b hb">רמז</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>נכון.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'נסו שוב.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'כתבו מספר.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'הספרות נכונות, אבל האפסים או הנקודה לא במקום. '+s.h:'עדיין לא. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+</body>
+</html>
