@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תנועה מעגלית בתלת-ממד</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib3d/core.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>תנועה מעגלית</span> בתלת-ממד</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="cone" class="on">מטוטלת קונית</button>
+    <button data-m="bank">פנייה בכביש משופע</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">מבט צד</button>
+    <button id="vTop">מבט מלמעלה</button>
+    <button id="vSpin">סיבוב</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">פקדים</button>
+
+  <section data-p="cone">
+    <h2>מטוטלת קונית</h2>
+    <p class="lead">הכדור נע במעגל אופקי. הרכיב האנכי של המתיחות מאזן את כוח הכובד, והרכיב האופקי הוא הכוח הצנטריפטלי.</p>
+    <div class="ctl"><div class="lab">אורך החוט <span class="val" id="cLv"></span></div>
+      <input type="range" id="cL" min="0.3" max="2" step="0.05" value="1.2"></div>
+    <div class="ctl"><div class="lab">הזווית עם האנך <span class="val" id="cAv"></span></div>
+      <input type="range" id="cA" min="5" max="80" step="1" value="35"></div>
+    <div class="ctl"><div class="lab">מסת הכדור <span class="val" id="cMv"></span></div>
+      <input type="range" id="cM" min="0.1" max="2" step="0.1" value="0.5"></div>
+    <label class="chk"><input type="checkbox" id="cComp" checked> רכיבי המתיחות</label>
+    <label class="chk"><input type="checkbox" id="cNet" checked> הכוח השקול (צנטריפטלי)</label>
+    <div class="hint">שימו לב: זמן המחזור לא תלוי במסה. ככל שהזווית גדולה יותר, הכדור מסתובב מהר יותר והחוט מתוח יותר.</div>
+  </section>
+
+  <section data-p="bank" hidden>
+    <h2>מכונית בפנייה משופעת</h2>
+    <p class="lead">בכביש משופע, רכיב של הכוח הנורמלי פונה למרכז הסיבוב ועוזר למכונית לפנות.</p>
+    <div class="ctl"><div class="lab">מהירות המכונית <span class="val" id="bVv"></span></div>
+      <input type="range" id="bV" min="0" max="45" step="0.5" value="18"></div>
+    <div class="ctl"><div class="lab">זווית השיפוע <span class="val" id="bAv"></span></div>
+      <input type="range" id="bA" min="0" max="40" step="1" value="15"></div>
+    <div class="ctl"><div class="lab">רדיוס הפנייה <span class="val" id="bRv"></span></div>
+      <input type="range" id="bR" min="20" max="150" step="5" value="60"></div>
+    <div class="ctl"><div class="lab">מקדם החיכוך <span class="val" id="bMuv"></span></div>
+      <input type="range" id="bMu" min="0" max="1" step="0.05" value="0.3"></div>
+    <div class="btnrow"><button id="bIdeal" class="ghost">מהירות בלי חיכוך</button></div>
+    <div class="hint">במהירות מסוימת המכונית פונה גם בלי חיכוך: <span class="ltr">v² = gR·tanα</span>. מהר יותר, החיכוך פונה במורד המדרון. לאט יותר, החיכוך פונה במעלה המדרון.</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">גררו לסיבוב · צביטה או גלגלת לזום · שתי אצבעות להזזה</div>
+
+<script type="module">
+import { THREE, C, $, createApp, glowMat, metalMat, makeArrow, setArrow, label, sci, seg, bindRange, read, glowBall, Trail } from '../../lib3d/core.js';
+const g0 = 9.8;
+
+/* =====================================================================
+   MODE 1: conical pendulum (scene: 1 unit = 0.5 m, pivot at y = 3)
+   ===================================================================== */
+const CP = { group: new THREE.Group(), L: 1.2, th: 35, m: 0.5, phi: 0, SC: 2.5 };
+{
+  const g = CP.group;
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 0.3), metalMat(0x64748b)); beam.position.y = 3.2; g.add(beam);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.4, 10), metalMat(0x64748b)); post.position.set(-1.5, -0.5, 0); g.add(post);
+  CP.pivot = new THREE.Vector3(0, 3.12, 0);
+  CP.string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([CP.pivot, CP.pivot]), new THREE.LineBasicMaterial({ color: 0xe2e8f0 })); g.add(CP.string);
+  CP.ball = glowBall(0xfb7185, 0.2, 4); g.add(CP.ball);
+  CP.axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([CP.pivot, new THREE.Vector3(0, -4.2, 0)]), new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: .15, gapSize: .1 }));
+  CP.axis.computeLineDistances(); g.add(CP.axis);
+  CP.circle = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 120), new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: .6 })); CP.circle.rotation.x = Math.PI / 2; g.add(CP.circle);
+  CP.shadow = new THREE.Mesh(new THREE.TorusGeometry(1, 0.01, 6, 120), new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: .5 })); CP.shadow.rotation.x = Math.PI / 2; CP.shadow.position.y = -4.15; g.add(CP.shadow);
+  CP.rLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xfde68a, dashSize: .12, gapSize: .08 })); g.add(CP.rLine);
+  CP.T = makeArrow(0xfbbf24); CP.W = makeArrow(0xa3e635); CP.Tx = makeArrow(0xfde68a, 0.025, 0.09); CP.Ty = makeArrow(0xfde68a, 0.025, 0.09); CP.F = makeArrow(C.F, 0.05, 0.15);
+  CP.lT = label('T', '', '#fbbf24'); CP.lW = label('mg', '', '#a3e635'); CP.lF = label('F<sub>c</sub>', '', '#fb7185');
+  CP.lTx = label('T·sinθ', '', '#fde68a'); CP.lTy = label('T·cosθ', '', '#fde68a');
+  [CP.lTx, CP.lTy].forEach(l => l.element.style.fontSize = '14px');
+  g.add(CP.T, CP.W, CP.Tx, CP.Ty, CP.F, CP.lT, CP.lW, CP.lF, CP.lTx, CP.lTy);
+  CP.lr = label('r', '', '#fde68a'); g.add(CP.lr);
+  CP.arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfde68a })); g.add(CP.arc);
+  CP.lth = label('θ', '', '#fde68a'); g.add(CP.lth);
+}
+function coneCalc() {
+  const th = CP.th * Math.PI / 180, L = CP.L, r = L * Math.sin(th), h = L * Math.cos(th);
+  const w = Math.sqrt(g0 / h), T = CP.m * g0 / Math.cos(th);
+  return { th, L, r, h, w, v: w * r, period: 2 * Math.PI / w, T };
+}
+function coneSet() {
+  const c = CP.c = coneCalc(), S = CP.SC;
+  const rs = c.r * S, y = CP.pivot.y - c.h * S;
+  CP.circle.scale.setScalar(rs); CP.circle.position.y = y; CP.shadow.scale.setScalar(rs);
+  read([
+    ['רדיוס המעגל', `r = L·sinθ = ${c.r.toFixed(2)} m`],
+    ['מהירות', `v = ${c.v.toFixed(2)} m/s`],
+    ['זמן מחזור', `T = ${c.period.toFixed(2)} s`],
+    ['מתיחות בחוט', `T = mg/cosθ = ${c.T.toFixed(2)} N`],
+    ['כוח צנטריפטלי', `F = mg·tanθ = ${(CP.m * g0 * Math.tan(c.th)).toFixed(2)} N`],
+  ], 'T·cosθ = mg ,  T·sinθ = mv²/r ⇒ tanθ = v²/(gr) ,  T = 2π√(L·cosθ/g)');
+}
+function coneTick(dt) {
+  const c = CP.c, S = CP.SC;
+  CP.phi += c.w * dt;
+  const rs = c.r * S, y = CP.pivot.y - c.h * S;
+  const p = new THREE.Vector3(rs * Math.cos(CP.phi), y, -rs * Math.sin(CP.phi));
+  CP.ball.position.copy(p);
+  CP.string.geometry.setFromPoints([CP.pivot, p]);
+  CP.rLine.geometry.setFromPoints([new THREE.Vector3(0, y, 0), p]); CP.rLine.computeLineDistances();
+  CP.lr.position.set(p.x / 2, y + 0.25, p.z / 2);
+  // forces (scaled to mg = 1.4 units)
+  const k = 1.4 / (CP.m * g0) * CP.m * g0 / 1;   // mg arrow fixed length for readability
+  const mg = 1.4, Tlen = mg / Math.cos(c.th);
+  const toPivot = CP.pivot.clone().sub(p).normalize(), inward = new THREE.Vector3(-p.x, 0, -p.z).normalize();
+  setArrow(CP.T, p, toPivot.clone().multiplyScalar(Tlen)); CP.lT.position.copy(p).add(toPivot.clone().multiplyScalar(Tlen + 0.3));
+  setArrow(CP.W, p, new THREE.Vector3(0, -mg, 0)); CP.lW.position.copy(p).add(new THREE.Vector3(0.35, -mg - 0.2, 0));
+  const comp = $('cComp').checked, net = $('cNet').checked;
+  [CP.Tx, CP.Ty, CP.lTx, CP.lTy].forEach(o => { o.visible = comp; if (o.element) o.element.style.visibility = comp ? '' : 'hidden'; });
+  [CP.F, CP.lF].forEach(o => { o.visible = net; if (o.element) o.element.style.visibility = net ? '' : 'hidden'; });
+  const fx = Tlen * Math.sin(c.th);
+  if (comp) {
+    setArrow(CP.Tx, p, inward.clone().multiplyScalar(fx)); setArrow(CP.Ty, p, new THREE.Vector3(0, mg, 0));
+    CP.lTx.position.copy(p).add(inward.clone().multiplyScalar(fx * 0.55)).add(new THREE.Vector3(0, -0.25, 0));
+    CP.lTy.position.copy(p).add(new THREE.Vector3(-0.1, mg + 0.25, 0));
+  }
+  if (net) { const q = p.clone().add(new THREE.Vector3(0, -0.02, 0)); setArrow(CP.F, q, inward.clone().multiplyScalar(fx)); CP.lF.position.copy(q).add(inward.clone().multiplyScalar(fx + 0.3)).add(new THREE.Vector3(0, -0.2, 0)); }
+  // angle arc at the pivot
+  const pts = []; for (let i = 0; i <= 20; i++) { const a = c.th * i / 20; pts.push(CP.pivot.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(CP.phi), -Math.cos(a), -Math.sin(a) * Math.sin(CP.phi)).multiplyScalar(0.9))); }
+  CP.arc.geometry.setFromPoints(pts);
+  CP.lth.position.copy(CP.pivot).add(new THREE.Vector3(Math.sin(c.th / 2) * Math.cos(CP.phi), -Math.cos(c.th / 2), -Math.sin(c.th / 2) * Math.sin(CP.phi)).multiplyScalar(1.2));
+}
+
+/* =====================================================================
+   MODE 2: car on a banked curve (track drawn with a fixed visual radius)
+   ===================================================================== */
+const BK = { group: new THREE.Group(), v: 18, beta: 15, R: 60, mu: 0.3, phi: 0, RV: 5.2 };
+{
+  BK.trackG = new THREE.Group(); BK.group.add(BK.trackG);
+  BK.car = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.32, 0.55), new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: .5, roughness: .35 }));
+  body.position.y = 0.28; BK.body = body;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.5), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: .6, roughness: .2 }));
+  cab.position.set(-0.05, 0.55, 0);
+  BK.car.add(body, cab);
+  for (const [x, z] of [[0.35, 0.3], [-0.35, 0.3], [0.35, -0.3], [-0.35, -0.3]]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    w.rotation.x = Math.PI / 2; w.position.set(x, 0.13, z); BK.car.add(w);
+  }
+  BK.group.add(BK.car);
+  const top = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true });   // forces stay visible through the road
+  BK.N = makeArrow(0x60a5fa, 0.045, 0.13, top(0x60a5fa)); BK.W = makeArrow(0xa3e635, 0.045, 0.13, top(0xa3e635));
+  BK.f = makeArrow(0xfbbf24, 0.045, 0.13, top(0xfbbf24)); BK.F = makeArrow(C.F, 0.05, 0.15, top(C.F));
+  [BK.N, BK.W, BK.f, BK.F].forEach(a => a.renderOrder = 10);
+  BK.lN = label('N', '', '#60a5fa'); BK.lW = label('mg', '', '#a3e635'); BK.lf = label('f', '', '#fbbf24'); BK.lF = label('F<sub>c</sub>', '', '#fb7185');
+  BK.group.add(BK.N, BK.W, BK.f, BK.F, BK.lN, BK.lW, BK.lf, BK.lF);
+  BK.center = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -4, 0), new THREE.Vector3(0, 2, 0)]), new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: .15, gapSize: .1 }));
+  BK.center.computeLineDistances(); BK.group.add(BK.center);
+}
+function buildTrack() {
+  const g = BK.trackG; while (g.children.length) { const o = g.children.pop(); o.geometry?.dispose(); }
+  const b = BK.beta * Math.PI / 180, w = 2.4, R = BK.RV, base = -1.2;
+  // banked road: line segment in the (r, y) plane, rotated around the y axis
+  const pts = [new THREE.Vector2(R - w / 2 * Math.cos(b), base - w / 2 * Math.sin(b)), new THREE.Vector2(R + w / 2 * Math.cos(b), base + w / 2 * Math.sin(b))];
+  const road = new THREE.Mesh(new THREE.LatheGeometry(pts, 120), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: .9, side: THREE.DoubleSide }));
+  g.add(road);
+  for (const s of [-0.5, 0.5]) {
+    const rr = R + s * w * Math.cos(b), yy = base + s * w * Math.sin(b);
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 160), new THREE.MeshBasicMaterial({ color: 0xf8fafc })); edge.rotation.x = Math.PI / 2; edge.position.y = yy + 0.01; g.add(edge);
+  }
+  // dashed centre line (shows that the road moves under the car)
+  const dash = new THREE.BoxGeometry(0.35, 0.01, 0.06), dm = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, d = new THREE.Mesh(dash, dm); d.position.set(R * Math.cos(a), base + 0.015, -R * Math.sin(a)); d.rotation.set(0, a + Math.PI / 2, 0); d.rotateX(0); d.rotateZ(0); const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), -b); d.quaternion.premultiply(q); g.add(d); }
+  // embankment below the outer edge
+  const bank = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(R + w / 2 * Math.cos(b), base + w / 2 * Math.sin(b)), new THREE.Vector2(R + w / 2 * Math.cos(b) + 0.3, -2.6)], 120),
+    new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 1, side: THREE.DoubleSide }));
+  g.add(bank);
+  BK.base = base;
+}
+function bankCalc() {
+  const b = BK.beta * Math.PI / 180, v = BK.v, R = BK.R, m = 1000;
+  const ac = v * v / R;
+  const N = m * (g0 * Math.cos(b) + ac * Math.sin(b));
+  const f = m * (ac * Math.cos(b) - g0 * Math.sin(b));    // + = down the slope (toward the centre)
+  const vIdeal = Math.sqrt(g0 * R * Math.tan(b));
+  const den = Math.cos(b) - BK.mu * Math.sin(b);
+  const vMax = den > 0 ? Math.sqrt(g0 * R * (Math.sin(b) + BK.mu * Math.cos(b)) / den) : Infinity;
+  const nm = Math.sin(b) - BK.mu * Math.cos(b);
+  const vMin = nm > 0 ? Math.sqrt(g0 * R * nm / (Math.cos(b) + BK.mu * Math.sin(b))) : 0;
+  const ok = Math.abs(f) <= BK.mu * N + 1e-9;
+  return { b, v, R, m, ac, N, f, vIdeal, vMax, vMin, ok };
+}
+function bankSet() {
+  buildTrack();
+  const c = BK.c = bankCalc();
+  BK.body.material.color.set(c.ok ? 0xef4444 : 0xf97316);
+  const state = c.ok ? (Math.abs(c.f) < 5 ? 'פונה בלי חיכוך' : (c.f > 0 ? 'החיכוך במורד המדרון' : 'החיכוך במעלה המדרון'))
+    : `<span class="warn">${c.f > 0 ? 'מחליקה החוצה!' : 'מחליקה פנימה!'}</span>`;
+  read([
+    ['תאוצה צנטריפטלית', `a = v²/R = ${c.ac.toFixed(2)} m/s²`],
+    ['מהירות בלי חיכוך', `v₀ = ${c.vIdeal.toFixed(1)} m/s`],
+    ['טווח מהירויות בטוח', `${c.vMin.toFixed(1)} – ${isFinite(c.vMax) ? c.vMax.toFixed(1) : '∞'} m/s`],
+    ['מצב', state],
+  ], 'N·sinα + f·cosα = mv²/R ,  N·cosα − f·sinα = mg ,  m = 1000 kg');
+}
+function bankTick(dt) {
+  const c = BK.c, b = c.b, R = BK.RV;
+  BK.phi += (c.v / c.R) * dt * 1.6;
+  BK.trackG.rotation.y = -BK.phi;            // the road turns under the car, the car stays in front of the camera
+  const ph = -Math.PI / 2;
+  const dirOut = new THREE.Vector3(Math.cos(ph), 0, -Math.sin(ph));
+  const tangent = new THREE.Vector3(-Math.sin(ph), 0, -Math.cos(ph));
+  const pos = dirOut.clone().multiplyScalar(R).setY(BK.base + 0.02);
+  BK.car.position.copy(pos);
+  // orientation: forward = tangent, up = road normal (tilted toward the centre by β)
+  const up = new THREE.Vector3(0, Math.cos(b), 0).add(dirOut.clone().multiplyScalar(-Math.sin(b)));
+  const fwd = tangent.clone(), side = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  BK.car.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, side));
+  // forces drawn from the car centre (mg = 1.5 units)
+  const o = pos.clone().add(up.clone().multiplyScalar(0.35)), s = 1.5 / (c.m * g0);
+  const downSlope = new THREE.Vector3(0, -Math.sin(b), 0).add(dirOut.clone().multiplyScalar(-Math.cos(b)));
+  setArrow(BK.W, o, new THREE.Vector3(0, -1.5, 0)); BK.lW.position.copy(o).add(new THREE.Vector3(0.35, -1.7, 0));
+  setArrow(BK.N, o, up.clone().multiplyScalar(c.N * s)); BK.lN.position.copy(o).add(up.clone().multiplyScalar(c.N * s + 0.3));
+  const fShow = Math.abs(c.f) * s > 0.05;
+  BK.f.visible = fShow; BK.lf.element.style.visibility = fShow ? '' : 'hidden';
+  const fUsed = c.ok ? c.f : Math.sign(c.f) * BK.mu * c.N;
+  if (fShow) { const fv = downSlope.clone().multiplyScalar(fUsed * s); setArrow(BK.f, o, fv); BK.lf.position.copy(o).add(fv.clone().multiplyScalar(1.15)).add(new THREE.Vector3(0, -0.2, 0)); }
+  const net = dirOut.clone().multiplyScalar(-c.m * c.ac * s);
+  setArrow(BK.F, o.clone().add(new THREE.Vector3(0, 0.6, 0)), net);
+  BK.lF.position.copy(o).add(new THREE.Vector3(0, 0.85, 0)).add(net.clone().multiplyScalar(1.1));
+  BK.F.visible = c.ac > 0.05; BK.lF.element.style.visibility = BK.F.visible ? '' : 'hidden';
+}
+
+/* ---------------------------- app ---------------------------- */
+const app = createApp({
+  start: 'cone',
+  modes: {
+    cone: { group: CP.group, cam: { side: [6, 3, 9], top: [0.001, 12, 0.001], target: [0, 0.5, 0] }, enter: coneSet, tick: coneTick },
+    bank: { group: BK.group, cam: { side: [10, 2, 9], top: [0.001, 15, 0.001], target: [0, -0.9, 4.2] }, enter: bankSet, tick: bankTick },
+  },
+});
+bindRange('cL', 'cLv', v => v.toFixed(2) + ' m', v => { CP.L = v; coneSet(); });
+bindRange('cA', 'cAv', v => v + '°', v => { CP.th = v; coneSet(); });
+bindRange('cM', 'cMv', v => v.toFixed(1) + ' kg', v => { CP.m = v; coneSet(); });
+bindRange('bV', 'bVv', v => v.toFixed(1) + ' m/s', v => { BK.v = v; if (app.mode === 'bank') bankSet(); });
+bindRange('bA', 'bAv', v => v + '°', v => { BK.beta = v; if (app.mode === 'bank') bankSet(); });
+bindRange('bR', 'bRv', v => v + ' m', v => { BK.R = v; if (app.mode === 'bank') bankSet(); });
+bindRange('bMu', 'bMuv', v => v.toFixed(2), v => { BK.mu = v; if (app.mode === 'bank') bankSet(); });
+$('bIdeal').onclick = () => { const v = Math.sqrt(g0 * BK.R * Math.tan(BK.beta * Math.PI / 180)); $('bV').value = v.toFixed(1); $('bV').dispatchEvent(new Event('input')); };
+app.run();
+</script>
+</body>
+</html>
