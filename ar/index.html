@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ירי בנוסחאות</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:none}
+video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;background:#000c;text-align:center;padding:14px;overflow:auto;touch-action:pan-y}
+h1{font-size:24px}#msg{font-size:19px;line-height:1.5;max-width:640px;white-space:pre-line}
+button{font-size:20px;padding:10px 34px;border:0;border-radius:12px;background:#ffb300;color:#111;font-weight:700}
+#peek{position:fixed;left:12px;bottom:12px;font-size:16px;padding:8px 16px;background:#fffd;display:none}
+#menu{display:none;width:100%;max-width:760px}
+#menu h2{font-size:17px;margin:10px 0 6px;color:#ffe082}
+#menu button{font-size:17px;padding:10px 14px;margin:4px;background:#fff}
+#alt{display:none;background:#ddd;font-size:16px}
+</style></head><body>
+<video id="v" playsinline muted autoplay></video><canvas id="c" dir="ltr"></canvas>
+<button id="peek">📄 השאלה</button>
+<div id="card"><h1 id="title">🎯 ירי בנוסחאות</h1><div id="msg">קוראים את השאלה ואז יורים רק בנוסחה שמתאימה לפתרון.
+מחזיקים את הטלפון לרוחב. נגיעה במסך = ירייה.</div><div id="menu"></div><button id="go">התחל</button><button id="alt">לתפריט הנושאים</button></div>
+<script src="topics.js"></script>
+<script>
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
+let W,H,F,q=[0,0,0,1],sensor=false,ac;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);F=Math.max(W,H)*.75}
+addEventListener('resize',size);size();
+const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const rot=(r,p)=>mul(mul(r,[...p,0]),[-r[0],-r[1],-r[2],r[3]]).slice(0,3);
+function orient(e){
+ if(e.alpha==null)return;sensor=true;const k=Math.PI/360;
+ const x=e.beta*k,y=e.alpha*k,z=-e.gamma*k,cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y),cz=Math.cos(z),sz=Math.sin(z);
+ let r=[sx*cy*cz+cx*sy*sz,cx*sy*cz-sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz];
+ r=mul(r,[-Math.SQRT1_2,0,0,Math.SQRT1_2]);
+ const s=-((screen.orientation&&screen.orientation.angle)??window.orientation??0)*k;
+ q=mul(r,[0,0,Math.sin(s),Math.cos(s)]);
+}
+function beep(f,to,d,type='square',vol=.15){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
+function shotSound(){if(!ac)return;const t=ac.currentTime,n=ac.sampleRate*.35|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+ const src=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();src.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(7000,t);f.frequency.exponentialRampToValueAtTime(400,t+.3);a.gain.value=.9;
+ src.connect(f).connect(a).connect(ac.destination);src.start(t);beep(160,40,.18,'sine',.8)}
+
+let T=null,Q=[],EQ={},reason='';
+let n=0,step=0,score=0,miss=0,targets=[],parts=[],state='menu',t0=0,last=0,flash=0,note='',noteT=0,lastShot=0,onGo,stream;
+function card(title,msg,btn,fn,menu){state='card';$('title').textContent=title;$('msg').textContent=msg;$('go').textContent=btn||'';$('go').style.display=btn?'':'none';onGo=fn;$('menu').style.display=menu?'block':'none';$('alt').style.display=!menu&&T?'':'none';$('card').style.display='flex';$('peek').style.display='none'}
+function menu(){T=null;card('🎯 ירי בנוסחאות','בוחרים נושא. קוראים את השאלה ויורים רק בנוסחה המתאימה.\nטלפון לרוחב, נגיעה במסך = ירייה.',null,null,true)}
+function pick(t){T=t;EQ=t.f;Q=t.q.map(([q,s])=>({t:q,s:s.map(([ok,why,hide])=>({ok,why,hide:hide||[]}))}));n=score=miss=0;question()}
+function question(){step=0;reason='';noteT=0;card(T.name+' – שאלה '+(n+1)+' מתוך '+Q.length,Q[n].t,'מוכן!',()=>{play();setup()})}
+function play(){state='play';$('card').style.display='none';$('peek').style.display='block';t0=performance.now()}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function setup(){const st=Q[n].s[step];
+ const keys=shuffle(shuffle(Object.keys(EQ).filter(k=>k!==st.ok&&!st.hide.includes(k))).slice(0,4).concat(st.ok));
+ const slots=[[-24,10],[0,11],[24,10],[-15,-11],[15,-11]],k=Math.PI/180;
+ targets=keys.map((key,i)=>{const p=rot(q,[Math.tan(slots[i][0]*k),Math.tan(slots[i][1]*k),-1]);return{key,p:p.map(x=>x*6),ph:Math.random()*6}});t0=performance.now()}
+// formula markup: _{..} subscript, ^{..} superscript
+function parts_(t){const out=[];t.replace(/([_^])\{([^}]*)\}|[^_^]+/g,(m,m1,m2)=>{out.push(m1?[m2,m1==='_'?.22:-.38,.68]:[m,0,1]);return ''});return out}
+function formula(t,x,y,max){const ps=parts_(t);let fs=22;const measure=()=>ps.reduce((w,p)=>{g.font='bold '+fs*p[2]+'px Cambria,serif';return w+g.measureText('\u200e'+p[0]).width},0);
+ let w=measure();if(w>max){fs*=max/w;w=measure()}
+ g.textAlign='left';let cx=x-w/2;for(const p of ps){g.direction=/[\u0590-\u05ff]/.test(p[0])?'rtl':'ltr';g.font='bold '+fs*p[2]+'px Cambria,serif';g.fillText(p[0],cx,y+p[1]*fs);cx+=g.measureText('\u200e'+p[0]).width}}
+function proj(p){const r=rot([-q[0],-q[1],-q[2],q[3]],p),z=-r[2];return{z,cx:r[0],cy:r[1],x:W/2+F*r[0]/Math.max(z,.1),y:H/2-F*r[1]/Math.max(z,.1)}}
+const box=()=>({w:Math.min(250,W*.29),h:Math.max(44,Math.min(58,H*.14))});
+function shoot(){
+ const now=performance.now();if(state!=='play'||now-lastShot<300)return;lastShot=now;flash=1;shotSound();navigator.vibrate&&navigator.vibrate(30);
+ const b=box(),hit=targets.find(d=>d.s&&d.s.z>0&&Math.abs(d.s.x-W/2)<b.w/2&&Math.abs(d.s.y-H/2)<b.h/2);if(!hit)return;
+ const st=Q[n].s[step];
+ if(hit.key===st.ok){score+=10+Math.max(0,3-Math.floor((now-t0)/5000));beep(500,1200,.25,'sine',.4);burst(hit.s,'#76ff03');targets=[];
+  reason+='✔ '+plain(EQ[st.ok][0])+'\n'+st.why+'\n';
+  if(++step<Q[n].s.length){note='✔ נכון! עכשיו השלב הבא';noteT=3;setup()}
+  else{state='wait';setTimeout(()=>{n++;card('✔ נכון!',reason+'\nניקוד: '+score,n<Q.length?'לשאלה הבאה':'לסיכום',n<Q.length?question:summary)},700)}}
+ else{score-=5;miss++;note='✘ הנוסחה הזו היא: '+EQ[hit.key][1]+'.';noteT=5;beep(200,80,.4,'sawtooth',.3);burst(hit.s,'#ff1744');targets.splice(targets.indexOf(hit),1)}
+}
+const plain=t=>'\u2066'+t.replace(/_\{([^}]*)\}/g,'_$1').replace(/\^\{2\}/g,'²').replace(/\^\{3\}/g,'³').replace(/\^\{([^}]*)\}/g,'^($1)').replace(/_0/g,'₀').replace(/_1/g,'₁').replace(/_2/g,'₂')+'\u2069';
+function burst(s,col){for(let i=0;i<30;i++){const a=Math.random()*7,sp=80+Math.random()*300;parts.push({x:s.x,y:s.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.6,col})}}
+function summary(){card('סיום – '+T.name,'ניקוד: '+score+'\nיריות שגויות: '+miss,'שוב',()=>pick(T))}
+function wrap(text,max){const out=[];let l='';for(const w of text.split(' ')){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}out.push(l);return out}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;g.clearRect(0,0,W,H);
+ if(state==='play'||state==='wait'){
+  const b=box();let seen=false;
+  for(const d of targets){d.s=proj([d.p[0]+Math.sin(now/900+d.ph)*.12,d.p[1]+Math.cos(now/700+d.ph)*.1,d.p[2]]);
+   const s=d.s;if(s.z<=0||s.x<0||s.x>W||s.y<0||s.y>H)continue;seen=true;
+   const on=Math.abs(s.x-W/2)<b.w/2&&Math.abs(s.y-H/2)<b.h/2;
+   g.fillStyle='#fffffff0';g.strokeStyle=on?'#76ff03':'#1565c0';g.lineWidth=on?5:3;g.beginPath();g.rect(s.x-b.w/2,s.y-b.h/2,b.w,b.h);g.fill();g.stroke();
+   g.textBaseline='middle';g.fillStyle='#111';formula(EQ[d.key][0],s.x,s.y,b.w-12)}
+  if(!seen&&targets.length&&targets[0].s){const s=targets[0].s,a=Math.atan2(-s.cy,s.cx),R=Math.min(W,H)*.35;g.save();g.translate(W/2+Math.cos(a)*R,H/2+Math.sin(a)*R);g.rotate(a);g.fillStyle='#ffb300';g.beginPath();g.moveTo(24,0);g.lineTo(-10,-18);g.lineTo(-10,18);g.fill();g.restore()}
+  g.strokeStyle='#ff1744';g.lineWidth=2;g.beginPath();g.arc(W/2,H/2,14,0,7);for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(W/2+x*7,H/2+y*7);g.lineTo(W/2+x*22,H/2+y*22)}g.stroke();
+  g.font='bold 18px system-ui';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillStyle='#000a';g.fillRect(W/2-150,4,300,30);g.fillStyle='#fff';
+  g.fillText('שאלה '+(Math.min(n,Q.length-1)+1)+'/'+Q.length+'   ניקוד: '+score,W/2,20);
+  if(noteT>0){noteT-=dt;const lines=wrap(note,Math.min(W-200,620)),y=H-14-lines.length*24;g.fillStyle='#000c';g.fillRect(150,y-4,W-300>300?W-300:300,lines.length*24+10);g.fillStyle='#ffe082';lines.forEach((l,i)=>g.fillText(l,W/2,y+13+i*24))}
+  for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g.fillStyle=p.col;g.fillRect(p.x,p.y,6,6)}parts=parts.filter(p=>p.t>0);
+  if(flash>0){g.strokeStyle=`rgba(0,229,255,${flash})`;g.lineWidth=6;g.beginPath();g.moveTo(W/2,H);g.lineTo(W/2,H/2);g.stroke();flash-=dt*8}
+ }
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+let drag=null,yaw=0,pitch=0;
+c.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];shoot()});
+addEventListener('pointermove',e=>{if(sensor||!drag||!e.buttons)return;yaw+=(e.clientX-drag[0])/F;pitch+=(e.clientY-drag[1])/F;drag=[e.clientX,e.clientY];q=mul([0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[Math.sin(pitch/2),0,0,Math.cos(pitch/2)])});
+addEventListener('keydown',e=>{if(e.code==='Space')shoot()});
+$('peek').onclick=()=>card('שאלה '+(n+1),Q[n].t,'חזרה למשחק',()=>{const t=t0;play();t0=t});
+$('alt').onclick=menu;
+let started=false;
+async function start(){
+ ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ addEventListener('deviceorientation',orient);
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream}catch(e){}
+ try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}}
+for(const gr of [...new Set(TOPICS.map(t=>t.g))]){const h=document.createElement('h2');h.textContent=gr;$('menu').append(h);
+ for(const t of TOPICS.filter(t=>t.g===gr)){const b=document.createElement('button');b.textContent=t.name;b.onclick=()=>{if(!started){started=true;start()}ac&&ac.resume();pick(t)};$('menu').append(b)}}
+const first=TOPICS.find(t=>t.id===new URLSearchParams(location.search).get('t'));
+menu();if(first){$('menu').style.display='none';$('title').textContent=first.name;$('go').style.display='';$('go').textContent='התחל';onGo=null}
+$('go').onclick=()=>{if(!started){started=true;start()}ac&&ac.resume();if(state==='card'&&onGo)onGo();else if(first)pick(first)};
+</script></body></html>
