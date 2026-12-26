@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פותרים יחד: מושגים בסיסיים בפיזיקה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#C2410C}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Heebo}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>פותרים יחד: צעד אחר צעד</h1><a href="index.html">← חזרה למושגים בסיסיים בפיזיקה</a></header>
+<div class="wrap">
+ <p class="intro">בוחרים סוג תרגיל ופותרים אותו צעד אחר צעד. אחרי כל צעד נכון נפתח הצעד הבא. טעיתם? מקבלים הסבר ומנסים שוב. "תרגיל חדש" מחליף את המספרים.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">תרגיל חדש ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(6)).toLocaleString('en-US',{maximumFractionDigits:6}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const SUP=n=>String(n).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]||'⁻').join('');
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const MEAN={'פי 1,000':'קילו','פי מיליון':'מגה','מאית (0.01)':'סנטי','אלפית (0.001)':'מילי','מיליונית (0.000001)':'מיקרו'};
+const CONV=[
+ {f:'km',sym:'k',t:'m',pre:'קילו',mean:'פי 1,000',k:1000,g:()=>R(12,95)/10,w:'אורך מסלול הריצה'},
+ {f:'cm',sym:'c',t:'m',pre:'סנטי',mean:'מאית (0.01)',k:.01,g:()=>R(40,250),w:'הגובה של ארון'},
+ {f:'mm',sym:'m',t:'m',pre:'מילי',mean:'אלפית (0.001)',k:.001,g:()=>R(8,120),w:'האורך של בורג'},
+ {f:'mg',sym:'m',t:'g',pre:'מילי',mean:'אלפית (0.001)',k:.001,g:()=>R(50,950),w:'המסה של כדור ויטמין'},
+ {f:'MW',sym:'M',t:'W',pre:'מגה',mean:'פי מיליון',k:1e6,g:()=>R(12,95)/10,w:'ההספק של טורבינת רוח'},
+ {f:'kW',sym:'k',t:'W',pre:'קילו',mean:'פי 1,000',k:1000,g:()=>R(12,95)/10,w:'ההספק של תנור'},
+ {f:'ms',sym:'m',t:'s',pre:'מילי',mean:'אלפית (0.001)',k:.001,g:()=>R(150,950),w:'זמן התגובה של נהג'},
+ {f:'μm',sym:'μ',t:'mm',pre:'מיקרו',mean:'מיליונית (0.000001)',k:.001,g:()=>R(20,180),w:'העובי של שערה'}];
+const SINK=[['אלומיניום',2.7],['טיטניום',4.5],['ברזל',7.9],['נחושת',8.9],['כסף',10.5],['עופרת',11.3],['זהב',19.3]],FLOAT=[['עץ אורן',.5],['שעווה',.9]],ALL=FLOAT.concat(SINK);
+const others=(p,list)=>shuffle(list.filter(x=>x!==p&&Math.abs(x[1]-p[1])>1)).slice(0,2);
+const opTxt=k=>k>1?`כופלים ב-${F(k)}`:`מחלקים ב-${F(1/k)}`;
+/* צעד: c = בחירה (o תשובות, הראשונה נכונה, w הסבר לכל שגויה) ; n = מספר */
+const KINDS=[
+{n:'תחיליות והמרות',f(){const c=pick(CONV),v=c.g(),a=v*c.k,big=c.k>1,wm=shuffle(Object.keys(MEAN).filter(x=>x!==c.mean)).slice(0,2),wf=big?(c.k===1000?100:1000):(c.k===.01?1000:100);
+ return{t:`${c.w} הוא ${E(F(v)+' '+c.f)}. בטאו אותו ב-${E(c.t)}.`,s:[
+ {q:`מה פירוש התחילית ${c.pre} (${E(c.sym)})?`,o:[c.mean,...wm],w:['',...wm.map(x=>`זה הפירוש של ${MEAN[x]}.`)],y:`${c.pre} פירושו ${c.mean}.`},
+ {q:`עוברים מ-${E(c.f)} ל-${E(c.t)}. מה עושים?`,o:[opTxt(c.k),opTxt(1/c.k),big?`כופלים ב-${F(wf)}`:`מחלקים ב-${F(wf)}`],w:['',big?`${c.f} גדולה מ-${c.t}, ולכן המספר צריך לגדול.`:`${c.f} קטנה מ-${c.t}, ולכן המספר צריך לקטון.`,`היחס בין ${E(c.f)} ל-${E(c.t)} הוא ${F(big?c.k:1/c.k)}.`],y:big?`מיחידה גדולה לקטנה כופלים.`:`מיחידה קטנה לגדולה מחלקים.`},
+ {q:'חשבו.',a:a,u:c.t,h:`${F(v)} ${big?'כפול':'חלקי'} ${F(big?c.k:1/c.k)}.`,y:E(`${F(v)} ${c.f} = ${F(a)} ${c.t}`)},
+ {q:'בדיקת היגיון: המספר בתשובה צריך להיות…',o:big?[`גדול מ-${F(v)}`,`קטן מ-${F(v)}`]:[`קטן מ-${F(v)}`,`גדול מ-${F(v)}`],w:['',`היחידה ${E(c.t)} ${big?'קטנה':'גדולה'} יותר, ולכן צריך ${big?'יותר':'פחות'} ממנה.`],y:'יחידה קטנה יותר, מספר גדול יותר.'}]};}},
+{n:'קמ"ש ומטר לשנייה',f(){const [who,lo,hi]=pick([['רוכב אופניים',3,12],['רכבת',10,40],['מכונית',8,35],['ברדלס',10,30],['רץ מרתון',3,6]]);
+ if(Math.random()<.5){const n=R(lo,hi),v=+(n*3.6).toFixed(1);return{t:`המהירות של ${who} היא ${E(F(v)+' km/h')}. מה המהירות במטר לשנייה?`,s:[
+  {q:'כמה מטרים יש בקילומטר?',a:1000,u:'m',h:'קילו פירושו פי 1,000.',y:E('1 km = 1,000 m')},
+  {q:'כמה שניות יש בשעה?',a:3600,u:'s',h:'בשעה 60 דקות, ובכל דקה 60 שניות.',y:E('1 h = 60 · 60 = 3,600 s')},
+  {q:'כמה מטרים עוברים בשעה אחת במהירות הזו?',a:v*1000,u:'m',h:`${F(v)} כפול 1,000.`,y:E(`${F(v)} km = ${F(v*1000)} m`)},
+  {q:'חשבו את המהירות: מטרים חלקי שניות.',a:n,u:'m/s',h:`${F(v*1000)} חלקי 3,600.`,y:E(`v = ${F(v*1000)} : 3,600 = ${n} m/s`)},
+  {q:'קיצור דרך לפעם הבאה: מקמ"ש למטר לשנייה…',o:['מחלקים ב-3.6','כופלים ב-3.6','מחלקים ב-60'],w:['','כך עוברים בכיוון ההפוך, ממטר לשנייה לקמ"ש.','בשעה 3,600 שניות, לא 60.'],y:E(`${F(v)} : 3.6 = ${n} m/s`)}]};}
+ const v=R(lo,hi);return{t:`המהירות של ${who} היא ${E(v+' m/s')}. מה המהירות בקמ"ש?`,s:[
+  {q:'כמה שניות יש בשעה?',a:3600,u:'s',h:'בשעה 60 דקות, ובכל דקה 60 שניות.',y:E('1 h = 3,600 s')},
+  {q:'כמה מטרים עוברים בשעה במהירות הזו?',a:v*3600,u:'m',h:`${v} מטר בכל שנייה, כפול 3,600 שניות.`,y:E(`${v} · 3,600 = ${F(v*3600)} m`)},
+  {q:'כמה קילומטרים הם? זו המהירות בקמ"ש.',a:v*3.6,u:'km/h',h:`${F(v*3600)} חלקי 1,000.`,y:E(`${F(v*3600)} m = ${F(v*3.6)} km`)+', ולכן '+E(`${F(v*3.6)} km/h`)},
+  {q:'קיצור דרך לפעם הבאה: ממטר לשנייה לקמ"ש…',o:['כופלים ב-3.6','מחלקים ב-3.6','כופלים ב-60'],w:['','כך עוברים בכיוון ההפוך.','בשעה 3,600 שניות, ובקילומטר 1,000 מטר: 3,600 : 1,000 = 3.6.'],y:E(`${v} · 3.6 = ${F(v*3.6)} km/h`)},
+  {q:'המספר בקמ"ש תמיד…',o:['גדול מהמספר במטר לשנייה','קטן מהמספר במטר לשנייה','שווה לו'],w:['','בדקו: יצא לכם '+F(v*3.6)+', יותר מ-'+v+'.','רק היחידות שונות, אבל קמ"ש היא יחידה קטנה יותר.'],y:'קמ"ש היא יחידה קטנה יותר ממטר לשנייה, ולכן צריך יותר ממנה.'}]};}},
+{n:'כתיב מדעי',f(){const big=Math.random()<.5,d=R(11,99),a=d/10,n=big?R(4,9):-R(2,6);
+ const num=big?(d*Math.pow(10,n-1)).toLocaleString('en-US'):('0.'+'0'.repeat(-n-1)+String(d)).replace(/0+$/,'');
+ const sci=(x,p)=>E(`${F(x)} · 10${SUP(p)}`),what=big?pick(['המרחק','האורך']):pick(['העובי','האורך']);
+ return{t:`${what} הוא ${E(num+' m')}. כתבו אותו בכתיב מדעי.`,s:[
+ {q:'בכתיב מדעי, המספר שלפני ה-10 צריך להיות…',o:['בין 1 ל-10','בין 0 ל-1','כל מספר שנוח'],w:['','למשל 0.47 לא מתאים: צריכה להיות ספרה שלמה אחת לפני הנקודה.','אז לכל מספר היו הרבה צורות כתיבה.'],y:E('1 ≤ a < 10')},
+ {q:'מהו המספר שלפני ה-10?',a:a,u:'',h:'משאירים ספרה אחת (לא אפס) לפני הנקודה העשרונית.',y:E(F(a))},
+ {q:'החזקה של 10 חיובית או שלילית?',o:big?['חיובית','שלילית']:['שלילית','חיובית'],w:['',big?'המספר גדול מ-1, ולכן החזקה חיובית.':'המספר קטן מ-1, ולכן החזקה שלילית.'],y:big?'מספר גדול: הנקודה זזה שמאלה, החזקה חיובית.':'מספר קטן: הנקודה זזה ימינה, החזקה שלילית.'},
+ {q:'מהי החזקה? (כתבו גם את הסימן)',a:n,u:'',h:'ספרו בכמה מקומות זזה הנקודה עד שנשארת ספרה אחת לפניה.',y:`הנקודה זזה ${Math.abs(n)} מקומות: החזקה ${E(String(n))}.`},
+ {q:'אז התשובה המלאה:',o:[sci(a,n),sci(a,-n),sci(a,n+(big?-1:1))],w:['','הסימן של החזקה הפוך.','ספרו שוב את המקומות.'],y:E(`${num} m = ${F(a)} · 10${SUP(n)} m`)}]};}},
+{n:'צפיפות',f(){const mode=pick(['rho','m','V']);
+ if(mode==='rho'){const p=pick(ALL),V=R(5,60),m=+(p[1]*V).toFixed(2),o=others(p,ALL),fl=p[1]<1;return{t:`לגוש יש נפח של ${E(V+' cm³')} ומסה של ${E(F(m)+' g')}. מה הצפיפות שלו, ומאיזה חומר הוא עשוי?`,s:[
+  {q:'באיזו נוסחה מוצאים צפיפות?',o:[E('ρ = '+FR('m','V')),E('ρ = m · V'),E('ρ = '+FR('V','m'))],w:['','צפיפות היא מסה של כל סנטימטר מעוקב, ולכן מחלקים, לא כופלים.','הפוך: המסה למעלה. היחידה היא גרם לסנטימטר מעוקב.'],y:'צפיפות היא מסה חלקי נפח.'},
+  {q:'חשבו את הצפיפות.',a:p[1],u:'g/cm³',h:`${F(m)} חלקי ${V}.`,y:E(`ρ = ${F(m)} : ${V} = ${p[1]} g/cm³`)},
+  {q:`כמה זה ב-${E('kg/m³')}?`,a:p[1]*1000,u:'kg/m³',h:'מגרם לסנטימטר מעוקב לקילוגרם למטר מעוקב כופלים ב-1,000.',y:E(`${p[1]} g/cm³ = ${F(p[1]*1000)} kg/m³`)},
+  {q:'השוו לטבלה. מאיזה חומר הגוש?',o:[p[0],o[0][0],o[1][0]],w:['',`הצפיפות של ${o[0][0]} היא ${o[0][1]} גרם לסנטימטר מעוקב.`,`הצפיפות של ${o[1][0]} היא ${o[1][1]} גרם לסנטימטר מעוקב.`],y:`הצפיפות של ${p[0]} היא ${p[1]} גרם לסנטימטר מעוקב.`},
+  {q:'מה יקרה לגוש במים?',o:fl?['יצוף','ישקע']:['ישקע','יצוף'],w:['',fl?'הצפיפות שלו קטנה מזו של מים.':'הצפיפות שלו גדולה מזו של מים.'],y:`${p[1]} ${fl?'קטן':'גדול'} מ-1, הצפיפות של מים.`}]};}
+ if(mode==='m'){const p=pick(ALL),V=R(5,60),m=p[1]*V;return{t:`מה המסה של ${E(V+' cm³')} ${p[0]}? הצפיפות של ${p[0]} היא ${E(p[1]+' g/cm³')}.`,s:[
+  {q:'באיזו נוסחה מוצאים מסה?',o:[E('m = ρ · V'),E('m = '+FR('ρ','V')),E('m = '+FR('V','ρ'))],w:['','בכל סנטימטר מעוקב יש ρ גרם. יותר סנטימטרים, יותר גרמים: כופלים.','זו הנוסחה של נפח, אבל הפוכה.'],y:'מסה = צפיפות כפול נפח.'},
+  {q:'חשבו את המסה בגרמים.',a:m,u:'g',h:`${p[1]} כפול ${V}.`,y:E(`m = ${p[1]} · ${V} = ${F(m)} g`)},
+  {q:'כמה זה בקילוגרמים?',a:m/1000,u:'kg',h:'מגרם לקילוגרם מחלקים ב-1,000.',y:E(`${F(m)} g = ${F(m/1000)} kg`)},
+  {q:'בדיקת היגיון: המסה בגרמים יצאה…',o:p[1]>1?['גדולה מהנפח בסנטימטרים מעוקבים','קטנה מהנפח בסנטימטרים מעוקבים']:['קטנה מהנפח בסנטימטרים מעוקבים','גדולה מהנפח בסנטימטרים מעוקבים'],w:['',`השוו: ${F(m)} מול ${V}.`],y:`הצפיפות ${p[1]>1?'גדולה':'קטנה'} מ-1, ולכן בכל סנטימטר מעוקב ${p[1]>1?'יותר':'פחות'} מגרם אחד.`}]};}
+ const p=pick(ALL),V=R(4,50),m=+(p[1]*V).toFixed(2),fl=p[1]<1;return{t:`לחתיכת ${p[0]} יש מסה של ${E(F(m)+' g')}. מה הנפח שלה? הצפיפות של ${p[0]} היא ${E(p[1]+' g/cm³')}.`,s:[
+  {q:'באיזו נוסחה מוצאים נפח?',o:[E('V = '+FR('m','ρ')),E('V = m · ρ'),E('V = '+FR('ρ','m'))],w:['','כפל ייתן מספר גדול מדי. יודעים כמה גרמים יש בכל סנטימטר מעוקב, ולכן מחלקים.','הפוך: המסה למעלה.'],y:'נפח = מסה חלקי צפיפות.'},
+  {q:'חשבו את הנפח.',a:V,u:'cm³',h:`${F(m)} חלקי ${p[1]}.`,y:E(`V = ${F(m)} : ${p[1]} = ${V} cm³`)},
+  {q:'כמה מיליליטר מים היא תדחוק כשנדחוף אותה כולה מתחת למים?',a:V,u:'mL',h:E('1 mL = 1 cm³'),y:E(`${V} mL`)},
+  {q:'ואם רק נניח אותה במים, בלי לדחוף?',o:fl?['תצוף','תשקע']:['תשקע','תצוף'],w:['',fl?'הצפיפות שלה קטנה מזו של מים.':'הצפיפות שלה גדולה מזו של מים.'],y:`${p[1]} ${fl?'קטן':'גדול'} מ-1.`}]};}},
+{n:'נפח בדחיקת מים',f(){const p=pick(SINK),V1=R(3,6)*10,V=R(5,30),V2=V1+V,m=+(p[1]*V).toFixed(1),o=others(p,SINK);return{t:`גוש מתכת שמסתו ${E(F(m)+' g')} מוכנס למשורה. לפני כן היו במשורה ${E(V1+' mL')} מים, ואחרי ${E(V2+' mL')}. מאיזו מתכת הוא עשוי?`,s:[
+ {q:'איך מוצאים את נפח הגוש?',o:[E('V = V₂ - V₁'),E('V = V₂'),E('V = V₁ + V₂')],w:['',`${V2} מיליליטר הם המים והגוש ביחד.`,'מחברים רק כשמוסיפים, כאן מחפשים את התוספת.'],y:'הגוש דחק מים בדיוק בנפח שלו, ולכן הנפח הוא ההפרש.'},
+ {q:'חשבו את נפח הגוש.',a:V,u:'cm³',h:`${V2} פחות ${V1}, ו-${E('1 mL = 1 cm³')}.`,y:E(`V = ${V2} - ${V1} = ${V} cm³`)},
+ {q:'באיזו נוסחה מוצאים צפיפות?',o:[E('ρ = '+FR('m','V')),E('ρ = m · V'),E('ρ = '+FR('V','m'))],w:['','מכפלה תיתן מספר ענק. צפיפות היא מסה של סנטימטר מעוקב אחד.','הפוך: המסה למעלה.'],y:'מסה חלקי נפח.'},
+ {q:'חשבו את הצפיפות.',a:p[1],u:'g/cm³',h:`${F(m)} חלקי ${V}.`,y:E(`ρ = ${F(m)} : ${V} = ${p[1]} g/cm³`)},
+ {q:'השוו לטבלה. איזו מתכת זו?',o:[p[0],o[0][0],o[1][0]],w:['',`הצפיפות של ${o[0][0]} היא ${o[0][1]} גרם לסנטימטר מעוקב.`,`הצפיפות של ${o[1][0]} היא ${o[1][1]} גרם לסנטימטר מעוקב.`],y:`זו הצפיפות של ${p[0]}.`}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>פתרתם את כל התרגיל! 🎉</b> <button class="b main" id="again">עוד תרגיל כזה</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">צעד ${i+1} מתוך ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="תשובה"><span class="eq">${s.u}</span><button class="b main">בדיקה</button><button class="b hb">רמז</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>נכון.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'נסו שוב.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'כתבו מספר.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'הספרות נכונות, אבל האפסים או הנקודה לא במקום. '+s.h:'עדיין לא. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+</body>
+</html>
