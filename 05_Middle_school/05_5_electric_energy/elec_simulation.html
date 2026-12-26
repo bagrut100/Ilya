@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סימולציה: אנרגיה חשמלית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#A16207}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 230px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}.pl span{font-weight:700;color:var(--mute);font-size:.9rem}
+.bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 20px;flex:1 1 100%}.bl label{font-size:.92rem}.bl small{color:var(--mute)}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Heebo,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.05rem;min-height:48px}.read div{margin:2px 0}
+.fl{fill:none;stroke:#f59e0b;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 16;animation:mv 1s linear infinite}@keyframes mv{to{stroke-dashoffset:-36}}
+#swg{cursor:pointer}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>משחקים: לוח מעגלים</h1><a href="index.html">← חזרה לאנרגיה חשמלית</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">💡 לוח מעגלים</button><button data-t="1">📈 חוק אוהם</button><button data-t="2">🧾 חשבון החשמל</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="מעגל חשמלי עם נורות, מד זרם ומד מתח" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">שאלות לסימולציה</h2>
+ <p class="qi">קודם מנחשים ובוחרים תשובה, אחר כך לוחצים "נסו בסימולציה" ורואים אם צדקתם.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RB=6;                              /* התנגדות של כל נורה, באוהם */
+const DEF=[['מקרר (ממוצע)',100,24],['דוד חשמלי',2500,1],['מזגן',1200,4],['טלוויזיה',100,3],['קומקום',2000,0.25],['מחשב',200,2],['מכונת כביסה',1000,1],['5 נורות LED',50,5]];
+let S={t:0,V:6,n:1,mode:'s',sw:true,burnt:false,oV:6,oR:10,hrs:DEF.map(a=>a[2]),price:0.6};
+const fmt=(x,d)=>{if(d===undefined)d=Math.abs(x)>=100?0:Math.abs(x)>=10?1:2;return (+x.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});};
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||15}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+const W=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c||'#334155'}" stroke-width="${w||4}" stroke-linejoin="round"/>`;
+
+/* ===== מעגל: זרמים ומתחים ===== */
+function circ(){
+  const n=S.n,burn=S.burnt&&n>1,Ib=[],Vb=[];
+  for(let k=0;k<n;k++){Ib.push(0);Vb.push(0);}
+  if(S.sw){
+    if(S.mode==='s'){if(!burn){const I=S.V/(n*RB);for(let k=0;k<n;k++){Ib[k]=I;Vb[k]=I*RB;}}}
+    else for(let k=0;k<n;k++){Vb[k]=S.V;Ib[k]=(burn&&k===n-1)?0:S.V/RB;}
+  }
+  const I=S.mode==='s'?Ib[0]:Ib.reduce((a,b)=>a+b,0);
+  return {I,Ib,Vb,P:Ib.map((x,k)=>x*Vb[k]),burn};
+}
+function bulb(x,y,P,dead,lab,ly){
+  const b=dead?0:Math.min(1,Math.sqrt(P/24));let s='';
+  if(b>0)s+=`<circle cx="${x}" cy="${y}" r="${(24+30*b).toFixed(1)}" fill="#fde047" opacity="${(.2+.55*b).toFixed(2)}"/>`;
+  s+=`<circle cx="${x}" cy="${y}" r="20" fill="${b>0?'#fef9c3':'#f1f5f9'}" stroke="${dead?'#7f1d1d':'#475569'}" stroke-width="2.5"/>`;
+  s+=`<path d="M${x-9} ${y+8} L${x-5} ${y-6} L${x} ${y+4} L${x+5} ${y-6} L${x+9} ${y+8}" fill="none" stroke="${b>0?'#ea580c':'#94a3b8'}" stroke-width="2.5"/>`;
+  if(dead)s+=`<path d="M${x-13} ${y-13}L${x+13} ${y+13}M${x+13} ${y-13}L${x-13} ${y+13}" stroke="#b91c1c" stroke-width="3"/>`;
+  return s+T(x,ly,lab+(dead?' (שרופה)':''),{s:13,f:dead?'#b91c1c':'#334155'});
+}
+function meter(x,y,ch,val,c){return `<circle cx="${x}" cy="${y}" r="19" fill="#fff" stroke="${c}" stroke-width="3"/>`+T(x,y+6,ch,{s:17,w:800,f:c,d:'ltr'});}
+function battery(x,y,V){return `<rect x="${x-32}" y="${y-12}" width="64" height="24" fill="#fff"/><line x1="${x-28}" y1="${y-8}" x2="${x+28}" y2="${y-8}" stroke="#0f172a" stroke-width="4"/><line x1="${x-15}" y1="${y+8}" x2="${x+15}" y2="${y+8}" stroke="#0f172a" stroke-width="9"/>`+T(x+42,y-4,'+',{s:20,w:800,d:'ltr'})+T(x+42,y+22,'−',{s:20,w:800,d:'ltr'})+T(x-50,y-45,'סוללה',{s:14,a:'middle'})+T(x-50,y-25,fmt(V,1)+' V',{s:17,w:800,f:'#A16207',d:'ltr'});}
+function sw(x,y){const c=S.sw;return `<g id="swg"><rect x="${x-34}" y="${y-36}" width="68" height="50" fill="#fff" opacity=".01"/><rect x="${x-30}" y="${y-4}" width="60" height="8" fill="#fff"/><circle cx="${x-30}" cy="${y}" r="5" fill="#0f172a"/><circle cx="${x+30}" cy="${y}" r="5" fill="#0f172a"/><line x1="${x-30}" y1="${y}" x2="${x+28}" y2="${c?y:y-28}" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/></g>`+T(x,y+28,c?'מפסק סגור':'מפסק פתוח',{s:13,f:c?'#15803d':'#b91c1c'});}
+const dur=I=>I>0?Math.max(.25,Math.min(4,1.2/I)).toFixed(2):0;
+const flow=(d,I)=>I>0?`<path class="fl" d="${d}" style="animation-duration:${dur(I)}s"/>`:'';
+
+function drawCircuit(){
+  const c=circ(),n=S.n;let s=`<rect width="760" height="400" fill="#fffdf5"/>`;
+  const top=90,bot=310,L=90;
+  if(S.mode==='s'){
+    const xs=[[440],[360,520],[300,440,580]][n-1];
+    s+=W(`M${L} ${top}H670V${bot}H${L}Z`);
+    s+=flow(`M${L} 190V${top}H670V${bot}H${L}V210`,c.I);
+    xs.forEach((x,k)=>{s+=bulb(x,bot,c.P[k],c.burn&&k===n-1,'נורה '+(k+1),bot-32);});
+    const x1=xs[0];
+    s+=W(`M${x1-32} ${bot}V365H${x1-19}M${x1+19} 365H${x1+32}V${bot}`,'#2563eb',2.5)+meter(x1,365,'V','','#2563eb')+T(x1+52,371,fmt(c.Vb[0],1)+' V',{s:17,w:800,f:'#2563eb',a:'start',d:'ltr'});
+    s+=sw(400,top);
+  }else{
+    const xs=[[600],[480,620],[420,530,640]][n-1],xl=xs[n-1];
+    s+=W(`M${L} ${top}H${xl}M${xl} ${bot}H${L}V${top}`);xs.forEach(x=>s+=W(`M${x} ${top}V${bot}`));
+    s+=flow(`M${L} 190V${top}H${xl}`,c.I)+flow(`M${xl} ${bot}H${L}V210`,c.I);
+    xs.forEach((x,k)=>{s+=flow(`M${x} ${top}V${bot}`,c.Ib[k]);s+=bulb(x,200,c.P[k],c.burn&&k===n-1,'נורה '+(k+1),250);});
+    const x1=xs[0],vx=x1-60;
+    s+=W(`M${x1} 150H${vx}V181M${vx} 219V265H${x1}`,'#2563eb',2.5)+meter(vx,200,'V','','#2563eb')+T(vx-26,206,fmt(c.Vb[0],1)+' V',{s:17,w:800,f:'#2563eb',a:'end',d:'ltr'});
+    s+=sw(290,top);
+  }
+  s+=battery(L,200,S.V);
+  s+=`<rect x="161" y="${top-8}" width="38" height="16" fill="#fff"/>`+meter(180,top,'A','','#dc2626')+T(180,top-30,fmt(c.I,2)+' A',{s:17,w:800,f:'#dc2626',d:'ltr'});
+  s+=T(180,top-52,'מד זרם',{s:13,f:'#334155'});
+  $('sv').innerHTML=s;
+  const g=$('swg');if(g)g.onclick=()=>{S.sw=!S.sw;ctrl();go();};
+  return c;
+}
+function drawOhm(){
+  const V=S.oV,R=S.oR,I=V/R;let s=`<rect width="760" height="400" fill="#fffdf5"/>`;
+  s+=W('M90 110H310V300H90Z');
+  s+=`<rect x="170" y="98" width="60" height="24" fill="#fff" stroke="#0f172a" stroke-width="3"/>`+T(200,150,'R = '+R+' Ω',{s:16,w:800,d:'ltr'});
+  s+=flow('M90 195V110H310V300H90V215',I*1.2);
+  s+=battery(90,205,V);
+  s+=`<rect x="302" y="186" width="16" height="38" fill="#fff"/>`+meter(310,205,'A','','#dc2626')+T(310,250,fmt(I,2)+' A',{s:17,w:800,f:'#dc2626',d:'ltr'});
+  s+=W('M160 110V60H181M219 60H240V110','#2563eb',2.5)+meter(200,60,'V','','#2563eb')+T(252,48,fmt(V,1)+' V',{s:17,w:800,f:'#2563eb',a:'start',d:'ltr'});
+  /* גרף זרם לפי מתח */
+  const gx=v=>410+v/12*310,gy=i=>340-i/2.4*270;
+  s+=`<rect x="380" y="40" width="370" height="345" rx="12" fill="#fff" stroke="#e2e8f0"/>`;
+  for(let v=0;v<=12;v+=2)s+=`<line x1="${gx(v)}" y1="${gy(0)}" x2="${gx(v)}" y2="${gy(2.4)}" stroke="#eef2f7"/>`+T(gx(v),gy(0)+18,v,{s:12,w:500,d:'ltr'});
+  for(let i=0;i<=2.4001;i+=.6)s+=`<line x1="${gx(0)}" y1="${gy(i)}" x2="${gx(12)}" y2="${gy(i)}" stroke="#eef2f7"/>`+T(gx(0)-8,gy(i)+4,fmt(i,1),{s:12,w:500,a:'end',d:'ltr'});
+  s+=`<line x1="${gx(0)}" y1="${gy(0)}" x2="${gx(12)+6}" y2="${gy(0)}" stroke="#0f172a" stroke-width="1.5"/><line x1="${gx(0)}" y1="${gy(0)}" x2="${gx(0)}" y2="${gy(2.4)-8}" stroke="#0f172a" stroke-width="1.5"/>`;
+  s+=T(gx(12),gy(0)-8,'V (V)',{s:13,a:'end',d:'ltr'})+T(gx(0)+8,gy(2.4)+4,'I (A)',{s:13,a:'start',d:'ltr'});
+  const vm=Math.min(12,2.4*R);s+=`<line x1="${gx(0)}" y1="${gy(0)}" x2="${gx(vm)}" y2="${gy(vm/R)}" stroke="#A16207" stroke-width="3"/>`;
+  s+=`<circle cx="${gx(V)}" cy="${gy(I)}" r="7" fill="#dc2626"/>`+T(gx(vm)-6,gy(vm/R)-10,'R = '+R+' Ω',{s:13,w:800,f:'#A16207',a:'end',d:'ltr'});
+  $('sv').innerHTML=s;
+}
+const kwhDay=k=>DEF[k][1]/1000*S.hrs[k];
+function drawBill(){
+  let s=`<rect width="760" height="400" fill="#fffdf5"/>`;const mon=DEF.map((_,k)=>kwhDay(k)*30),mx=Math.max(60,...mon);
+  s+=T(740,24,'אנרגיה בחודש (קוט"ש), 30 יום',{s:14,a:'end',f:'#334155'});
+  DEF.forEach((a,k)=>{const y=42+k*44,w=mon[k]/mx*430;
+    s+=T(740,y+22,a[0],{s:15,a:'end'})+T(740,y+38,fmt(a[1],0)+' W · '+fmt(S.hrs[k],2)+' h',{s:12,w:500,a:'end',f:'#64748b',d:'ltr'});
+    s+=`<rect x="${580-w}" y="${y+8}" width="${Math.max(w,1)}" height="26" rx="5" fill="${mon[k]===Math.max(...mon)&&mon[k]>0?'#A16207':'#f59e0b'}"/>`;
+    s+=T(575-w-6,y+27,fmt(mon[k],1),{s:14,w:800,a:'end',d:'ltr'});});
+  $('sv').innerHTML=s;
+}
+function go(){
+  if(S.t===0){const c=drawCircuit();let h='';
+    if(!S.sw)h='<div>המפסק פתוח: המעגל פתוח, ואין זרם בשום מקום. כל הנורות כבויות.</div>';
+    else if(S.mode==='s'&&c.burn)h=`<div>נורה ${S.n} נשרפה. בחיבור בטור המסלול היחיד נפתח, ולכן אין זרם באף נורה.</div>`;
+    else if(S.mode==='s')h=`<div>בטור: <span class="eq">R = ${S.n} · ${RB} = ${S.n*RB} Ω</span> &nbsp; <span class="eq">I = V : R = ${fmt(S.V,1)} : ${S.n*RB} = ${fmt(c.I,2)} A</span></div><div>על כל נורה: <span class="eq">${fmt(c.Vb[0],2)} V</span> &nbsp; הספק של כל נורה: <span class="eq">P = V · I = ${fmt(c.P[0],2)} W</span></div>`;
+    else h=`<div>במקביל: כל נורה מקבלת <span class="eq">${fmt(S.V,1)} V</span>, ובכל נורה דולקת <span class="eq">I = ${fmt(S.V,1)} : ${RB} = ${fmt(S.V/RB,2)} A</span></div><div>הזרם מהסוללה (סכום הענפים): <span class="eq">${fmt(c.I,2)} A</span> &nbsp; הספק של כל נורה דולקת: <span class="eq">${fmt(S.V*S.V/RB,2)} W</span>${c.burn?' &nbsp; הנורה השרופה לא משפיעה על האחרות.':''}</div>`;
+    $('read').innerHTML=h;}
+  else if(S.t===1){drawOhm();$('read').innerHTML=`<span class="eq">I = V : R = ${fmt(S.oV,1)} : ${S.oR} = ${fmt(S.oV/S.oR,3)} A</span> &nbsp; ההספק בנגד: <span class="eq">P = V · I = ${fmt(S.oV*S.oV/S.oR,2)} W</span>`;}
+  else{drawBill();const d=DEF.reduce((a,_,k)=>a+kwhDay(k),0);
+    $('read').innerHTML=`<div>ביום: <span class="eq">${fmt(d,2)} kWh</span> &nbsp; בחודש (30 יום): <span class="eq">${fmt(d*30,1)} kWh</span></div><div>לתשלום בחודש: <span class="eq">${fmt(d*30,1)} · ${fmt(S.price,2)} = ${fmt(d*30*S.price,2)} ₪</span></div>`;}
+}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  if(S.t===0){
+    $('ctrl').innerHTML=`<label>מתח הסוללה: <b><span id="vv">${fmt(S.V,1)}</span> וולט</b><input type="range" id="rv" min="1.5" max="12" step="1.5" value="${S.V}"></label>
+    <div class="pl"><span>נורות:</span>${[1,2,3].map(k=>`<button data-n="${k}" class="${S.n===k?'on':''}">${k}</button>`).join('')}</div>
+    <div class="pl"><span>חיבור:</span><button data-m="s" class="${S.mode==='s'?'on':''}">בטור</button><button data-m="p" class="${S.mode==='p'?'on':''}">במקביל</button></div>
+    <div class="pl"><button id="bsw" class="${S.sw?'on':''}">${S.sw?'מפסק סגור ✓':'מפסק פתוח'}</button><button id="bbr" class="${S.burnt&&S.n>1?'on':''}" ${S.n>1?'':'disabled'}>${S.n>1?'נורה '+S.n+' נשרפה':'נורה נשרפה (צריך 2 נורות)'}</button></div>`;
+    const rv=$('rv');rv.oninput=()=>{S.V=+rv.value;$('vv').textContent=fmt(S.V,1);go();};
+    document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;if(S.n===1)S.burnt=false;ctrl();go();});
+    document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;ctrl();go();});
+    $('bsw').onclick=()=>{S.sw=!S.sw;ctrl();go();};
+    $('bbr').onclick=()=>{if(S.n>1){S.burnt=!S.burnt;ctrl();go();}};
+  }
+  if(S.t===1){
+    $('ctrl').innerHTML=`<label>מתח הסוללה: <b><span id="ov">${fmt(S.oV,1)}</span> וולט</b><input type="range" id="rov" min="0" max="12" step="0.5" value="${S.oV}"></label><label>התנגדות הנגד: <b><span id="or">${S.oR}</span> אוהם</b><input type="range" id="ror" min="5" max="40" step="1" value="${S.oR}"></label>`;
+    const a=$('rov'),b=$('ror');a.oninput=()=>{S.oV=+a.value;$('ov').textContent=fmt(S.oV,1);go();};b.oninput=()=>{S.oR=+b.value;$('or').textContent=S.oR;go();};
+  }
+  if(S.t===2){
+    $('ctrl').innerHTML=`<label style="flex:1 1 100%">מחיר של קוט"ש: <b><span id="pv">${fmt(S.price,2)}</span> ₪</b><input type="range" id="rp" min="0.4" max="0.8" step="0.01" value="${S.price}"></label><div class="bl">`+
+      DEF.map((a,k)=>`<label>${a[0]} <small>(${fmt(a[1],0)} וואט)</small>: <b><span id="hv${k}">${fmt(S.hrs[k],2)}</span> שעות ביום</b><input type="range" data-h="${k}" min="0" max="24" step="0.25" value="${S.hrs[k]}"></label>`).join('')+`</div><button class="b" id="rst">חזרה לערכים ההתחלתיים ↻</button>`;
+    const rp=$('rp');rp.oninput=()=>{S.price=+rp.value;$('pv').textContent=fmt(S.price,2);go();};
+    document.querySelectorAll('[data-h]').forEach(r=>r.oninput=()=>{const k=+r.dataset.h;S.hrs[k]=+r.value;$('hv'+k).textContent=fmt(S.hrs[k],2);go();});
+    $('rst').onclick=()=>{S.hrs=DEF.map(a=>a[2]);S.price=0.6;ctrl();go();};
+  }
+}
+window.__preset=o=>{Object.assign(S,o);if(o.reset){S.hrs=DEF.map(a=>a[2]);S.price=0.6;}if(S.n===1)S.burnt=false;ctrl();go();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.t=+b.dataset.t;ctrl();go();});
+const Q=[
+{t:'נורה אחת מחוברת לסוללה. מוסיפים נורה זהה <b>בטור</b>. מה קורה לאור של הנורה הראשונה?',o:['נחלש','לא משתנה','מתחזק'],c:0,e:'בטור המתח של הסוללה מתחלק בין שתי הנורות, והזרם קטן פי 2. כל נורה מקבלת פחות אנרגיה בכל שנייה.',s:{t:0,n:2,mode:'s',V:6,sw:true,burnt:false}},
+{t:'ואם מחברים את שתי הנורות <b>במקביל</b>? איך יאירו לעומת נורה אחת לבד?',o:['חלש פי 2','כמו נורה אחת לבד','חזק פי 2'],c:1,e:'במקביל כל נורה מקבלת את כל המתח, 6 וולט, בדיוק כמו נורה לבד.',s:{t:0,n:2,mode:'p',V:6,sw:true,burnt:false}},
+{t:'מה מראה מד הזרם כששתי נורות מחוברות במקביל, לעומת נורה אחת?',o:['אותו דבר','חצי','פי 2 יותר'],c:2,e:'כל נורה לוקחת 1 אמפר, והסוללה נותנת את שניהם: 2 אמפר במקום 1.',s:{t:0,n:2,mode:'p',V:6,sw:true,burnt:false}},
+{t:'שלוש נורות מחוברות בטור. נורה 3 נשרפת. מה קורה?',o:['כל הנורות כבות','רק נורה 3 כבה','שתי האחרות מתחזקות'],c:0,e:'בטור יש מסלול אחד בלבד. נורה שרופה פותחת אותו, ואין זרם באף נורה. מד הזרם מראה אפס.',s:{t:0,n:3,mode:'s',V:9,sw:true,burnt:true}},
+{t:'שלוש נורות מחוברות במקביל. נורה 3 נשרפת. מה קורה לשתי האחרות?',o:['כבות','ממשיכות לדלוק כרגיל','נחלשות'],c:1,e:'לכל נורה ענף משלה. לכן מחברים את החשמל בבית במקביל. רק הזרם הכולל קטן.',s:{t:0,n:3,mode:'p',V:9,sw:true,burnt:true}},
+{t:'שתי נורות זהות בטור, סוללה של 12 וולט. מה יראה מד המתח שמחובר לנורה 1?',o:['12 וולט','0 וולט','6 וולט'],c:2,e:'המתח מתחלק שווה בשווה בין שתי נורות זהות: 6 וולט לכל אחת.',s:{t:0,n:2,mode:'s',V:12,sw:true,burnt:false}},
+{t:'נגד של 10 אוהם. מגדילים את המתח מ-3 ל-6 וולט. מה קורה לזרם?',o:['גדל פי 2','לא משתנה','קטן פי 2'],c:0,e:'לפי חוק אוהם הזרם ביחס ישר למתח: מ-0.3 ל-0.6 אמפר. הנקודה זזה על אותו קו ישר.',s:{t:1,oV:6,oR:10}},
+{t:'המתח 6 וולט. מחליפים נגד של 10 אוהם בנגד של 20 אוהם. מה הזרם עכשיו?',o:['1.2 אמפר','0.3 אמפר','0.6 אמפר'],c:1,e:'<span class="eq">I = 6 : 20 = 0.3 A</span>. התנגדות גדולה פי 2 נותנת זרם קטן פי 2, והקו בגרף פחות תלול.',s:{t:1,oV:6,oR:20}},
+{t:'בערכים ההתחלתיים של חשבון החשמל, איזה מכשיר צורך הכי הרבה אנרגיה בחודש?',o:['הדוד, כי ההספק שלו הכי גדול','המקרר, כי הוא פועל כל היום','המזגן'],c:2,e:'האנרגיה היא הספק כפול זמן. מזגן: <span class="eq">1.2 · 4 = 4.8 kWh</span> ביום. דוד: <span class="eq">2.5 · 1 = 2.5 kWh</span>. מקרר: <span class="eq">0.1 · 24 = 2.4 kWh</span>.',s:{t:2,reset:1}},
+{t:'קומקום של 2,000 וואט פועל רבע שעה ביום. כמה עולה החשמל שלו בחודש, לפי 0.6 ₪ לקוט"ש?',o:['900 ₪','9 ₪','0.15 ₪'],c:1,e:'ביום: <span class="eq">2 · 0.25 = 0.5 kWh</span>. בחודש: <span class="eq">15 kWh</span>. המחיר: <span class="eq">15 · 0.6 = 9 ₪</span>.',s:{t:2,reset:1}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">נסו בסימולציה ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>נכון.</b> '+q.e:'<b>לא מדויק.</b> נסו בסימולציה ובחרו שוב.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+ctrl();go();
+</script>
+
+</body>
+</html>

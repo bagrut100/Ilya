@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פותרים יחד: אנרגיה חשמלית</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#A16207}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Heebo}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>פותרים יחד: צעד אחר צעד</h1><a href="index.html">← חזרה לאנרגיה חשמלית</a></header>
+<div class="wrap">
+ <p class="intro">בוחרים סוג תרגיל ופותרים אותו צעד אחר צעד. אחרי כל צעד נכון נפתח הצעד הבא. טעיתם? מקבלים הסבר ומנסים שוב. "תרגיל חדש" מחליף את המספרים.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">תרגיל חדש ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+/* צעד: c = בחירה (o תשובות, הראשונה נכונה, w הסבר לכל שגויה) ; n = מספר */
+const KINDS=[
+{n:'מטען וזרם',f(){const who=pick(['נורה','מנוע של צעצוע','מאוורר שולחני','מטען של טלפון']),I=pick([0.2,0.25,0.4,0.5,0.6,0.8,1.2,1.5,2,2.5,3]),tm=R(2,10),t=tm*60,q=I*t;return{t:`דרך ${who} עובר זרם של ${F(I)} אמפר במשך ${tm} דקות. כמה מטען עבר במעגל?`,s:[
+ {q:`${F(I)} אמפר. איזה גודל נתון?`,o:['זרם','מתח','מטען'],w:['','מתח נמדד בוולט.','מטען נמדד בקולון. אמפר הוא קולון בכל שנייה.'],y:'אמפר היא יחידת הזרם.'},
+ {q:'באיזו נוסחה מוצאים את המטען?',o:[E('q = I · t'),E('q = '+FR('I','t')),E('q = '+FR('t','I'))],w:['','זרם הוא מטען בכל שנייה. בזמן ארוך יותר עובר יותר מטען, לא פחות.','לפי הנוסחה הזו זרם חזק יותר היה מעביר פחות מטען.'],y:'מטען = זרם כפול זמן.'},
+ {q:'המירו את הזמן לשניות.',a:t,u:'s',h:'בדקה יש 60 שניות.',y:E(`t = ${tm} · 60 = ${t} s`)},
+ {q:'חשבו את המטען.',a:q,u:'C',h:'הזרם כפול הזמן בשניות.',y:E(`q = ${F(I)} · ${t} = ${F(q)} C`)},
+ {q:'ואם הזרם היה גדול פי 2, באותו זמן?',o:['המטען היה גדל פי 2','המטען היה קטן פי 2','המטען לא היה משתנה'],w:['','יותר זרם הוא יותר קולונים בכל שנייה.','זרם הוא בדיוק כמות המטען בכל שנייה.'],y:'המטען ביחס ישר לזרם.'}]};}},
+{n:'חוק אוהם',f(){const r=pick([4,5,8,10,12,15,20,24,25,30,40,50,60]),I=pick([0.1,0.15,0.2,0.25,0.3,0.4,0.5,0.6,0.75,1,1.2,1.5,2]),V=+(I*r).toFixed(3),x=pick(['V','I','R']);
+ const txt={V:`דרך נגד של ${r} אוהם עובר זרם של ${F(I)} אמפר. מה המתח על הנגד?`,I:`נגד של ${r} אוהם מחובר למתח של ${F(V)} וולט. מה הזרם בנגד?`,R:`על נגד יש מתח של ${F(V)} וולט, ועובר בו זרם של ${F(I)} אמפר. מה ההתנגדות שלו?`}[x];
+ const fo={V:[E('V = I · R'),E('V = '+FR('R','I')),E('V = '+FR('I','R'))],I:[E('I = '+FR('V','R')),E('I = V · R'),E('I = '+FR('R','V'))],R:[E('R = '+FR('V','I')),E('R = V · I'),E('R = '+FR('I','V'))]}[x];
+ const fw={V:['','זו לא צורה נכונה של חוק אוהם. מתח הוא זרם כפול התנגדות.','זו לא צורה נכונה של חוק אוהם. מתח הוא זרם כפול התנגדות.'],I:['','כפל ייתן מספר גדול מדי. התנגדות גדולה צריכה להקטין את הזרם.','הפוך: המתח למעלה.'],R:['','V · I הוא הספק, לא התנגדות.','הפוך: המתח למעלה.']}[x];
+ const num={V:{q:'חשבו את המתח.',a:V,u:'V',h:'הזרם כפול ההתנגדות.',y:E(`V = ${F(I)} · ${r} = ${F(V)} V`)},I:{q:'חשבו את הזרם.',a:I,u:'A',h:'המתח חלקי ההתנגדות.',y:E(`I = ${F(V)} : ${r} = ${F(I)} A`)},R:{q:'חשבו את ההתנגדות.',a:r,u:'Ω',h:'המתח חלקי הזרם.',y:E(`R = ${F(V)} : ${F(I)} = ${r} Ω`)}}[x];
+ const lg={V:{q:'ואם הזרם באותו נגד היה גדל פי 2?',o:['המתח היה גדל פי 2','המתח היה קטן פי 2','המתח לא היה משתנה'],w:['','לפי חוק אוהם, באותו נגד המתח והזרם גדלים יחד.','באותו נגד זרם גדול יותר דורש מתח גדול יותר.'],y:'באותו נגד המתח ביחס ישר לזרם.'},
+  I:{q:'ואם נגדיל את המתח פי 2, עם אותו נגד?',o:['הזרם יגדל פי 2','הזרם יקטן פי 2','הזרם לא ישתנה'],w:['','יותר מתח דוחף יותר זרם.','הזרם תלוי במתח: '+E('I = V : R')+'.'],y:'באותו נגד הזרם ביחס ישר למתח.'},
+  R:{q:'אם נחבר את אותו נגד למתח גדול פי 2, מה תהיה ההתנגדות?',o:['לא תשתנה, והזרם יגדל פי 2','תגדל פי 2','תקטן פי 2'],w:['','ההתנגדות היא תכונה של הנגד. גם המתח וגם הזרם גדלים פי 2, והיחס ביניהם נשאר.','ההתנגדות היא תכונה של הנגד. גם המתח וגם הזרם גדלים פי 2, והיחס ביניהם נשאר.'],y:'ההתנגדות שייכת לנגד, לא למתח.'}}[x];
+ return{t:txt,s:[
+ {q:'איזה חוק קושר בין מתח, זרם והתנגדות?',o:[E('V = I · R'),E('V = '+FR('I','R')),E('V = I + R')],w:['','לפי זה התנגדות גדולה יותר הייתה נותנת מתח קטן יותר באותו זרם.','לא מחברים גדלים עם יחידות שונות.'],y:'זה חוק אוהם.'},
+ {q:'איזו צורה של החוק מתאימה כאן?',o:fo,w:fw,y:'משאירים לבד את הגודל שמחפשים.'},
+ num,lg]};}},
+{n:'הספק של מכשיר',f(){const [nm,P]=pick([['קומקום',2300],['מגהץ',2070],['טוסטר',920],['מייבש שיער',1380],['מיקרוגל',1150],['שואב אבק',1610],['תנור חימום',2530]]),I=P/230,big=2*I>16;return{t:`על ${nm} כתוב ${E('230V '+P+'W')}. מה הזרם שעובר בו כשהוא פועל? בקו החשמל שלו יש מאמ"ת של 16 אמפר.`,s:[
+ {q:'מה אומרים שני המספרים?',o:['230 וולט הוא המתח, והמספר בוואט הוא ההספק','230 וולט הוא הזרם, והמספר בוואט הוא המתח','230 וולט הוא ההספק, והמספר בוואט הוא האנרגיה'],w:['','זרם נמדד באמפר, ומתח בוולט.','הספק נמדד בוואט, ומתח בוולט.'],y:'V היא וולט (מתח), W היא וואט (הספק).'},
+ {q:'באיזו נוסחה מוצאים את הזרם?',o:[E('I = '+FR('P','V')),E('I = P · V'),E('I = '+FR('V','P'))],w:['','כפל ייתן מספר ענק. מ-'+E('P = V · I')+' מחלקים במתח.','הפוך: ההספק למעלה.'],y:'מ-'+E('P = V · I')+' מחלקים במתח.'},
+ {q:'חשבו את הזרם.',a:I,u:'A',h:`${F(P)} חלקי 230.`,y:E(`I = ${F(P)} : 230 = ${F(I)} A`)},
+ {q:'מדליקים עוד מכשיר זהה באותו קו. מה הזרם בקו הראשי?',a:2*I,u:'A',h:'בבית המכשירים מחוברים במקביל, ולכן הזרמים מתחברים.',y:E(`${F(I)} + ${F(I)} = ${F(2*I)} A`)},
+ {q:'האם המאמ"ת של 16 אמפר ינתק את הקו?',o:big?['כן, הזרם גדול מ-16 אמפר','לא, הזרם קטן מ-16 אמפר']:['לא, הזרם קטן מ-16 אמפר','כן, הזרם גדול מ-16 אמפר'],w:['',`השוו: ${F(2*I)} מול 16.`],y:`${F(2*I)} אמפר ${big?'גדול':'קטן'} מ-16 אמפר.`}]};}},
+{n:'אנרגיה ועלות',f(){const [nm,P,h]=pick([['מזגן',1200,R(3,8)],['תנור חימום',2000,R(1,5)],['מחשב',250,R(2,8)],['טלוויזיה',150,R(2,6)],['דוד חשמלי',2500,R(1,2)],['מייבש כביסה',3000,1],['מקרר (בממוצע)',100,24]]),p=pick([0.5,0.6,0.7]),k=P/1000,d=k*h,m=d*30;return{t:`${nm} בהספק ${F(P)} וואט פועל ${h} שעות ביום, במשך 30 יום. מחיר של קוט"ש: ${F(p)} ₪. כמה עולה החשמל שלו בחודש?`,s:[
+ {q:'כדי לקבל קוט"ש, באיזו יחידה מציבים את ההספק?',o:['בקילוואט','בוואט','בג\'אול'],w:['','אם מציבים וואט יוצאת וואט־שעה, מספר גדול פי 1,000.','ג\'אול היא יחידה של אנרגיה, לא של הספק.'],y:'קוט"ש הוא קילוואט כפול שעה.'},
+ {q:'המירו את ההספק לקילוואט.',a:k,u:'kW',h:'מחלקים ב-1,000.',y:E(`${F(P)} : 1,000 = ${F(k)} kW`)},
+ {q:'כמה קוט"ש ביום?',a:d,u:'kWh',h:'קילוואט כפול מספר השעות.',y:E(`E = ${F(k)} · ${h} = ${F(d)} kWh`)},
+ {q:'כמה קוט"ש בחודש?',a:m,u:'kWh',h:'כפול 30 יום.',y:E(`${F(d)} · 30 = ${F(m)} kWh`)},
+ {q:'כמה זה עולה?',a:m*p,u:'₪',h:'האנרגיה בקוט"ש כפול המחיר של קוט"ש אחד.',y:E(`${F(m)} · ${F(p)} = ${F(m*p)} ₪`)}]};}},
+{n:'בטור או במקביל',f(){const r=pick([3,4,5,6,8,10,12,15,20]),V=pick([3,4.5,6,9,12]),Is=V/(2*r),Ip=V/r;return{t:`שתי נורות זהות, ההתנגדות של כל אחת ${r} אוהם, מחוברות לסוללה של ${F(V)} וולט. מה הזרם שיוצא מהסוללה כשהנורות מחוברות בטור, ומה כשהן במקביל?`,s:[
+ {q:'בטור: מה ההתנגדות הכוללת?',a:2*r,u:'Ω',h:'בטור מחברים את ההתנגדויות.',y:E(`R = ${r} + ${r} = ${2*r} Ω`)},
+ {q:'בטור: מה הזרם מהסוללה?',a:Is,u:'A',h:'המתח של הסוללה חלקי ההתנגדות הכוללת.',y:E(`I = ${F(V)} : ${2*r} = ${F(Is)} A`)},
+ {q:'במקביל: איזה מתח מקבלת כל נורה?',o:[`את כל המתח, ${F(V)} וולט`,`חצי, ${F(V/2)} וולט`,'אפס'],w:['','המתח מתחלק בטור, לא במקביל.','כל נורה מחוברת ישירות לסוללה.'],y:'כל ענף מחובר ישירות לשני ההדקים של הסוללה.'},
+ {q:'במקביל: מה הזרם בכל נורה?',a:Ip,u:'A',h:'המתח של הסוללה חלקי ההתנגדות של נורה אחת.',y:E(`I = ${F(V)} : ${r} = ${F(Ip)} A`)},
+ {q:'במקביל: מה הזרם מהסוללה?',a:2*Ip,u:'A',h:'מחברים את הזרמים של שני הענפים.',y:E(`${F(Ip)} + ${F(Ip)} = ${F(2*Ip)} A`)},
+ {q:'באיזה חיבור הנורות מאירות חזק יותר?',o:['במקביל','בטור','אותו דבר'],w:['','בטור כל נורה מקבלת רק חצי מהמתח, והזרם בה קטן יותר.','השוו את הזרם בכל נורה בשני החיבורים.'],y:`במקביל עובר בכל נורה ${E(F(Ip)+' A')}, ובטור רק ${E(F(Is)+' A')}.`}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>פתרתם את כל התרגיל! 🎉</b> <button class="b main" id="again">עוד תרגיל כזה</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">צעד ${i+1} מתוך ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="תשובה"><span class="eq">${s.u}</span><button class="b main">בדיקה</button><button class="b hb">רמז</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>נכון.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'נסו שוב.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'כתבו מספר.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'הספרות נכונות, אבל האפסים או הנקודה לא במקום. '+s.h:'עדיין לא. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+</body>
+</html>
