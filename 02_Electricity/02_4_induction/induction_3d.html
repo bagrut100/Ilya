@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>השראה אלקטרומגנטית בתלת-ממד</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib3d/core.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>השראה</span> בתלת-ממד</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="flux" class="on">שטף מגנטי</button>
+    <button data-m="gen">גנרטור: מסגרת מסתובבת</button>
+    <button data-m="lenz">מגנט דרך סליל (לנץ)</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">מבט צד</button>
+    <button id="vTop">מבט מלמעלה</button>
+    <button id="vSpin">סיבוב</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">פקדים</button>
+
+  <section data-p="flux">
+    <h2>שטף מגנטי דרך מסגרת</h2>
+    <p class="lead">השטף תלוי בכמה קווי שדה עוברים דרך המסגרת. כשהמסגרת מוטה, עוברים פחות קווים.</p>
+    <div class="ctl"><div class="lab">הזווית בין הנורמל לשדה <span class="val" id="xAv"></span></div>
+      <input type="range" id="xA" min="0" max="90" step="1" value="30"></div>
+    <div class="ctl"><div class="lab">עוצמת השדה <span class="val" id="xBv"></span></div>
+      <input type="range" id="xB" min="0.1" max="1" step="0.05" value="0.5"></div>
+    <div class="ctl"><div class="lab">אורך צלע המסגרת <span class="val" id="xSv"></span></div>
+      <input type="range" id="xS" min="4" max="20" step="1" value="10"></div>
+    <label class="chk"><input type="checkbox" id="xSpin"> סובב את המסגרת לאט</label>
+    <div class="hint">🟩 החץ הירוק הוא הנורמל <span class="ltr sym">n</span> למסגרת. השטף הכי גדול כשהנורמל מקביל לשדה, ואפס כשהוא ניצב לשדה.</div>
+  </section>
+
+  <section data-p="gen" hidden>
+    <h2>מסגרת מסתובבת בשדה אחיד</h2>
+    <p class="lead">כשהמסגרת מסתובבת, השטף משתנה כל הזמן, ולכן נוצר כא״מ מושרה מתחלף.</p>
+    <div class="ctl"><div class="lab">תדירות הסיבוב <span class="val" id="gFv"></span></div>
+      <input type="range" id="gF" min="0.1" max="1.5" step="0.05" value="0.4"></div>
+    <div class="ctl"><div class="lab">עוצמת השדה <span class="val" id="gBv"></span></div>
+      <input type="range" id="gB" min="0.1" max="1" step="0.05" value="0.5"></div>
+    <div class="ctl"><div class="lab">מספר כריכות <span class="val" id="gNv"></span></div>
+      <input type="range" id="gN" min="1" max="200" step="1" value="50"></div>
+    <div class="btnrow"><button id="gPause" class="ghost">עצור</button></div>
+    <div class="graphbox"><canvas id="gGraph"></canvas></div>
+    <div class="hint">כשהמסגרת ניצבת לשדה (השטף מרבי), הכא״מ הוא אפס. כשהמסגרת מקבילה לשדה (השטף אפס), הכא״מ מרבי.</div>
+  </section>
+
+  <section data-p="lenz" hidden>
+    <h2>מגנט נע דרך סליל</h2>
+    <p class="lead">הזרם המושרה בסליל יוצר שדה שמתנגד לשינוי בשטף (חוק לנץ).</p>
+    <div class="ctl"><div class="lab">הקוטב שפונה למטה</div>
+      <div class="seg" id="lzPole"><button data-v="N" class="on">צפון N</button><button data-v="S">דרום S</button></div></div>
+    <div class="ctl"><div class="lab">תנועת המגנט</div>
+      <div class="seg" id="lzMove"><button data-v="osc" class="on">הלוך ושוב</button><button data-v="drop">נפילה דרך הסליל</button></div></div>
+    <div class="ctl"><div class="lab">מהירות <span class="val" id="lzSv"></span></div>
+      <input type="range" id="lzS" min="0.3" max="2" step="0.1" value="1"></div>
+    <div class="graphbox"><canvas id="lzGraph"></canvas></div>
+    <div class="hint">שימו לב לקטבים שנוצרים בסליל: כשהמגנט מתקרב, הסליל דוחה אותו. כשהמגנט מתרחק, הסליל מושך אותו.</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">גררו לסיבוב · צביטה או גלגלת לזום · שתי אצבעות להזזה</div>
+
+<script type="module">
+import { THREE, C, $, createApp, glowMat, metalMat, makeArrow, setArrow, label, sci, seg, bindRange, read, MiniGraph } from '../../lib3d/core.js';
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpV = new THREE.Vector3();
+const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
+
+function squareLoop(w, h, color = 0xd97706, tube = 0.07) {  // loop in the local yz plane (normal = +x)
+  const g = new THREE.Group(), m = metalMat(color);
+  const side = (len, pos, rotX) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(tube, tube, len, 14), m); c.position.copy(pos); if (rotX) c.rotation.x = Math.PI / 2; g.add(c); };
+  side(h + tube * 2, new THREE.Vector3(0, 0, -w / 2)); side(h + tube * 2, new THREE.Vector3(0, 0, w / 2));
+  side(w, new THREE.Vector3(0, -h / 2, 0), true); side(w, new THREE.Vector3(0, h / 2, 0), true);
+  return g;
+}
+function loopPoint(s, w, h, out) {   // s in [0,4): positive circulation about +x
+  s = ((s % 4) + 4) % 4; const k = Math.floor(s), f = s - k;
+  const c = [[h / 2, -w / 2], [h / 2, w / 2], [-h / 2, w / 2], [-h / 2, -w / 2]];
+  const a = c[k], b = c[(k + 1) % 4];
+  return out.set(0, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+}
+
+/* =====================================================================
+   MODE 1: flux through a tilted loop (B vertical)
+   ===================================================================== */
+const X = { group: new THREE.Group(), ang: 30, B: 0.5, side: 10, spin: false };
+{
+  X.loopPivot = new THREE.Group(); X.group.add(X.loopPivot);
+  X.loop = squareLoop(4, 4); X.loop.rotation.z = Math.PI / 2;     // normal +x -> +y (horizontal loop)
+  X.loopPivot.add(X.loop);
+  X.sheet = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }));
+  X.sheet.rotation.x = -Math.PI / 2; X.loopPivot.add(X.sheet);
+  X.n = makeArrow(0x4ade80, 0.05, 0.15); X.loopPivot.add(X.n); setArrow(X.n, new THREE.Vector3(), new THREE.Vector3(0, 2.4, 0));
+  X.nL = label('n', '', '#4ade80'); X.loopPivot.add(X.nL); X.nL.position.set(0.3, 2.6, 0);
+  X.arrowsOn = []; X.arrowsOff = [];
+  const sp = 0.4, R = 8;
+  X.cols = [];
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) X.cols.push([i * sp, j * sp]);
+  const shaft = new THREE.CylinderGeometry(0.014, 0.014, 1, 6), head = new THREE.ConeGeometry(0.055, 0.18, 10);
+  X.sOn = new THREE.InstancedMesh(shaft, new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: .65 }), X.cols.length);
+  X.sOff = new THREE.InstancedMesh(shaft, new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: .09 }), X.cols.length);
+  X.hOn = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: 0xbae6fd }), X.cols.length * 2);
+  X.group.add(X.sOn, X.sOff, X.hOn);
+  X.BL = label('B', '', '#38bdf8'); X.BL.position.set(-3.4, 3.6, -3.4); X.group.add(X.BL);
+  X.arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfde68a })); X.group.add(X.arc);
+  X.thL = label('θ', '', '#fde68a'); X.group.add(X.thL);
+}
+function fluxUpdate() {
+  const th = X.ang * Math.PI / 180;
+  X.loopPivot.rotation.x = th;                    // normal (0,1,0) -> (0,cos,sin)
+  // which vertical field lines pierce the loop (loop half-size 2, plane tilted about x)
+  let kOn = 0, kOff = 0, nIn = 0;
+  const top = 3.4, bot = -3.4;
+  for (const [x, z] of X.cols) {
+    const inside = Math.abs(x) <= 2 && Math.cos(th) > 1e-3 && Math.abs(z / Math.cos(th)) <= 2;
+    tmpM.compose(tmpV.set(x, 0, z), tmpQ.identity(), tmpS.set(1, top - bot, 1));
+    if (inside) { X.sOn.setMatrixAt(kOn++, tmpM); nIn++; } else X.sOff.setMatrixAt(kOff++, tmpM);
+  }
+  X.sOn.count = kOn; X.sOff.count = kOff; X.sOn.instanceMatrix.needsUpdate = X.sOff.instanceMatrix.needsUpdate = true;
+  X.inside = X.cols.filter(([x, z]) => Math.abs(x) <= 2 && Math.cos(th) > 1e-3 && Math.abs(z / Math.cos(th)) <= 2);
+  // angle arc between B (vertical) and n
+  const pts = []; for (let i = 0; i <= 24; i++) { const a = th * i / 24; pts.push(new THREE.Vector3(0, 1.3 * Math.cos(a), 1.3 * Math.sin(a))); }
+  X.arc.geometry.dispose(); X.arc.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  X.thL.position.set(0, 1.6 * Math.cos(th / 2), 1.6 * Math.sin(th / 2));
+  const A = (X.side / 100) ** 2, phi = X.B * A * Math.cos(th);
+  read([
+    ['שטח המסגרת', `A = ${sci(A)} m²`],
+    ['זווית', `θ = ${X.ang}°`],
+    ['קווים דרך המסגרת', `${nIn}`],
+    ['שטף', `Φ = ${sci(phi, 2)} Wb`],
+  ], 'Φ = B·A·cosθ');
+}
+function fluxTick(dt, t) {
+  if (X.spin) { X.ang = Math.round(45 + 45 * Math.sin(t * 0.6)); $('xA').value = X.ang; $('xAv').textContent = X.ang + '°'; fluxUpdate(); }
+  // heads flowing up only along the lines that pierce the loop
+  let k = 0;
+  for (const [x, z] of X.inside || []) for (let j = 0; j < 1; j++) {
+    const y = -3.4 + ((t * 1.2 + Math.abs(x * 7.3 + z * 3.1) % 6.8) % 6.8);
+    tmpM.compose(tmpV.set(x, y, z), tmpQ.identity(), tmpS.setScalar(1)); X.hOn.setMatrixAt(k++, tmpM);
+  }
+  X.hOn.count = k; X.hOn.instanceMatrix.needsUpdate = true;
+}
+
+/* =====================================================================
+   MODE 2: generator – loop rotating about z in a field along +x
+   ===================================================================== */
+const G = { group: new THREE.Group(), f: 0.4, B: 0.5, N: 50, ang: 0, paused: false, t: 0 };
+{
+  const poleGeo = new THREE.BoxGeometry(2, 4.2, 4.6);
+  const pN = new THREE.Mesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: .4, roughness: .45 }));
+  const pS = new THREE.Mesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: .4, roughness: .45 }));
+  pN.position.x = -4.6; pS.position.x = 4.6; G.group.add(pN, pS);
+  const lN = label('N', 'pole', '#fff'), lS = label('S', 'pole', '#fff');
+  lN.element.style.background = '#dc2626'; lS.element.style.background = '#2563eb';
+  lN.position.set(-4.6, 2.5, -1.5); lS.position.set(4.6, 2.5, -1.5); G.group.add(lN, lS);
+  // field lines N -> S
+  G.field = new THREE.Group(); G.group.add(G.field);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const a = makeArrow(C.B, 0.018, 0.08, new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: .4 }));
+    setArrow(a, new THREE.Vector3(-3.55, i * 1.3, j * 1.5), new THREE.Vector3(7.1, 0, 0)); G.field.add(a);
+  }
+  G.BL = label('B', '', '#38bdf8'); G.BL.position.set(0, 2.3, 2.6); G.group.add(G.BL);
+  // rotor
+  G.rotor = new THREE.Group(); G.group.add(G.rotor);
+  G.W = 3.4; G.H = 3.0;
+  G.rotor.add(squareLoop(G.W, G.H, 0xd97706, 0.06));
+  G.sheet = new THREE.Mesh(new THREE.PlaneGeometry(G.W, G.H), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: .08, side: THREE.DoubleSide, depthWrite: false }));
+  G.sheet.rotation.y = Math.PI / 2; G.rotor.add(G.sheet);
+  G.n = makeArrow(0x4ade80, 0.04, 0.12); setArrow(G.n, new THREE.Vector3(), new THREE.Vector3(1.8, 0, 0)); G.rotor.add(G.n);
+  G.dots = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 28); G.rotor.add(G.dots);
+  // axle, slip rings, bulb
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 12), metalMat(0x94a3b8));
+  axle.rotation.x = Math.PI / 2; axle.position.z = G.W / 2 + 2.1; G.group.add(axle);
+  for (const z of [3.3, 3.8]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 10, 32), metalMat(0xfbbf24)); r.position.z = z; G.group.add(r); }
+  G.bulb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), new THREE.MeshStandardMaterial({ color: 0xfff7d6, emissive: 0xffd166, emissiveIntensity: 0, transparent: true, opacity: .9 }));
+  G.bulb.position.set(0, -2.6, 4.9); G.group.add(G.bulb);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.4, 16), metalMat(0x94a3b8)); base.position.set(0, -3.1, 4.9); G.group.add(base);
+  const wpts = [[0, -0.3, 3.3], [0, -1.4, 3.3], [-0.2, -2.4, 4.7]], wpts2 = [[0, -0.3, 3.8], [0, -1.2, 3.8], [0.2, -2.4, 4.9]];
+  for (const w of [wpts, wpts2]) G.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(w.map(p => new THREE.Vector3(...p))), new THREE.LineBasicMaterial({ color: 0xfbbf24 })));
+  G.light = new THREE.PointLight(0xffd166, 0, 8); G.light.position.copy(G.bulb.position); G.group.add(G.light);
+  G.graph = new MiniGraph($('gGraph'), { color: '#facc15', label: 'ε(t)', color2: '#38bdf8', label2: 'Φ(t)', span: 6 });
+}
+function genConst() {
+  const A = 0.1 * 0.1, w = 2 * Math.PI * G.f;
+  return { A, w, emax: G.N * G.B * A * w, phimax: G.N * G.B * A };
+}
+function genTick(dt) {
+  const c = genConst();
+  if (!G.paused) { G.t += dt; G.ang += c.w * dt; }
+  G.rotor.rotation.z = G.ang;
+  const phi = c.phimax * Math.cos(G.ang), emf = c.emax * Math.sin(G.ang);
+  // current dots: speed and direction follow emf
+  G.s = (G.s || 0) + (G.paused ? 0 : dt * 2.2 * (emf / Math.max(c.emax, 1e-9)));
+  const n = G.dots.count;
+  for (let i = 0; i < n; i++) {
+    loopPoint(G.s + (i / n) * 4, G.W, G.H, tmpV);
+    tmpM.compose(tmpV, tmpQ.identity(), tmpS.setScalar(0.07 * Math.min(1, 0.25 + Math.abs(emf) / c.emax))); G.dots.setMatrixAt(i, tmpM);
+  }
+  G.dots.instanceMatrix.needsUpdate = true;
+  const k = Math.abs(emf) / c.emax;
+  G.bulb.material.emissiveIntensity = 2.5 * k; G.light.intensity = 6 * k;
+  if (!G.paused) G.graph.push(G.t, emf / c.emax, phi / c.phimax);
+  G.graph.draw(1.15);
+  const deg = ((G.ang * 180 / Math.PI) % 360 + 360) % 360;
+  read([
+    ['זווית הסיבוב', `${deg.toFixed(0)}°`],
+    ['שטף', `Φ = ${sci(phi, 2)} Wb`],
+    ['כא״מ רגעי', `ε = ${sci(emf, 2)} V`],
+    ['כא״מ מרבי', `ε₀ = ${sci(c.emax, 2)} V`],
+  ], 'Φ = NBA·cos(ωt) ,  ε = NBAω·sin(ωt) ,  A = 0.01 m²');
+}
+
+/* =====================================================================
+   MODE 3: bar magnet through a coil (Lenz)
+   ===================================================================== */
+const Lz = { group: new THREE.Group(), pole: 'N', move: 'osc', speed: 1, t: 0, y: 4, v: 0, R: 1.5, prevPhi: null };
+{
+  // coil (a few turns) in the xz plane
+  const turns = 6, R = Lz.R, hgt = 1.0;
+  const curve = new THREE.Curve(); curve.getPoint = (u, o = new THREE.Vector3()) => { const a = u * turns * Math.PI * 2; return o.set(R * Math.cos(a), -hgt / 2 + u * hgt, R * Math.sin(a)); };
+  Lz.coil = new THREE.Mesh(new THREE.TubeGeometry(curve, 300, 0.06, 8), metalMat()); Lz.group.add(Lz.coil);
+  Lz.dots = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 40); Lz.group.add(Lz.dots);
+  // galvanometer-style leads
+  Lz.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(R, -hgt / 2, 0), new THREE.Vector3(R + 1.5, -hgt / 2, 0), new THREE.Vector3(R + 1.5, hgt / 2, 0), new THREE.Vector3(R, hgt / 2, 0)]), new THREE.LineBasicMaterial({ color: 0xfbbf24 })));
+  // magnet
+  Lz.mag = new THREE.Group();
+  const half = new THREE.BoxGeometry(0.6, 1.1, 0.6);
+  Lz.top = new THREE.Mesh(half, new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: .3, roughness: .4 }));
+  Lz.bot = new THREE.Mesh(half, new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: .3, roughness: .4 }));
+  Lz.top.position.y = 0.55; Lz.bot.position.y = -0.55; Lz.mag.add(Lz.top, Lz.bot);
+  Lz.topL = label('S', 'pole', '#fff'); Lz.botL = label('N', 'pole', '#fff');
+  Lz.topL.position.set(0.7, 0.6, 0); Lz.botL.position.set(0.7, -0.6, 0); Lz.mag.add(Lz.topL, Lz.botL);
+  Lz.group.add(Lz.mag);
+  // induced poles of the coil
+  Lz.cTop = label('', 'pole', '#fff'); Lz.cBot = label('', 'pole', '#fff');
+  Lz.cTop.position.set(-R - 0.9, 0.55, 0); Lz.cBot.position.set(-R - 0.9, -0.55, 0); Lz.group.add(Lz.cTop, Lz.cBot);
+  Lz.Bind = makeArrow(0x4ade80, 0.05, 0.15); Lz.group.add(Lz.Bind);
+  Lz.BindL = label('B<sub>מושרה</sub>', '', '#4ade80'); Lz.BindL.element.style.fontSize = '16px'; Lz.group.add(Lz.BindL);
+  Lz.graph = new MiniGraph($('lzGraph'), { color: '#facc15', label: 'ε(t)', color2: '#38bdf8', label2: 'Φ(t)', span: 7 });
+}
+function lzSetPole() {
+  const nDown = Lz.pole === 'N';
+  Lz.bot.material.color.set(nDown ? 0xdc2626 : 0x2563eb); Lz.top.material.color.set(nDown ? 0x2563eb : 0xdc2626);
+  Lz.botL.element.textContent = nDown ? 'N' : 'S'; Lz.topL.element.textContent = nDown ? 'S' : 'N';
+  Lz.botL.element.style.background = nDown ? '#dc2626' : '#2563eb'; Lz.topL.element.style.background = nDown ? '#2563eb' : '#dc2626';
+  Lz.prevPhi = null; Lz.graph.clear(); Lz.t = 0; Lz.y = 4; Lz.v = 0;
+}
+// flux through the coil from a dipole on the axis (arbitrary units; sign: + means upward through the coil)
+const lzPhi = y => (Lz.pole === 'N' ? -1 : 1) * Lz.R * Lz.R / Math.pow(Lz.R * Lz.R + y * y, 1.5);
+function lzTick(dt) {
+  dt *= Lz.speed;
+  Lz.t += dt;
+  if (Lz.move === 'osc') Lz.y = 3.2 * Math.cos(Lz.t * 1.1);
+  else { Lz.v -= 4.5 * dt; Lz.y += Lz.v * dt; if (Lz.y < -5.5) { Lz.y = 5; Lz.v = 0; Lz.prevPhi = null; } }
+  Lz.mag.position.y = Lz.y;
+  const phi = lzPhi(Lz.y);
+  const emf = Lz.prevPhi === null ? 0 : -(phi - Lz.prevPhi) / Math.max(dt, 1e-6);
+  Lz.prevPhi = phi;
+  Lz.emfS = 0.8 * (Lz.emfS || 0) + 0.2 * emf;     // light smoothing for the display
+  const e = Lz.emfS, k = Math.min(1, Math.abs(e) / 1.6);
+  // current dots: positive emf -> counter-clockwise seen from above (decreasing angle)
+  Lz.s = (Lz.s || 0) - dt * 3 * Math.max(-1.5, Math.min(1.5, e));
+  const n = Lz.dots.count;
+  for (let i = 0; i < n; i++) {
+    const u = (i / n), a = u * Math.PI * 2 * 6 + Lz.s;
+    tmpM.compose(tmpV.set(Lz.R * Math.cos(a), -0.5 + u, Lz.R * Math.sin(a)), tmpQ.identity(), tmpS.setScalar(0.065 * (k > 0.05 ? 1 : 0.4)));
+    Lz.dots.setMatrixAt(i, tmpM);
+  }
+  Lz.dots.instanceMatrix.needsUpdate = true;
+  // induced field and poles
+  const show = k > 0.06;
+  Lz.cTop.visible = Lz.cBot.visible = Lz.Bind.visible = Lz.BindL.visible = show;
+  Lz.cTop.element.style.visibility = Lz.cBot.element.style.visibility = Lz.BindL.element.style.visibility = show ? '' : 'hidden';
+  if (show) {
+    const up = e > 0;
+    Lz.cTop.element.textContent = up ? 'N' : 'S'; Lz.cBot.element.textContent = up ? 'S' : 'N';
+    Lz.cTop.element.style.background = up ? '#dc2626' : '#2563eb'; Lz.cBot.element.style.background = up ? '#2563eb' : '#dc2626';
+    setArrow(Lz.Bind, new THREE.Vector3(0, up ? -0.9 : 0.9, 0), new THREE.Vector3(0, (up ? 1.8 : -1.8) * (0.5 + 0.5 * k), 0));
+    Lz.BindL.position.set(0.55, up ? 1.2 : -1.2, 0);
+  }
+  Lz.graph.push(Lz.t, Math.max(-1.2, Math.min(1.2, e / 1.6)), phi / (1 / Lz.R));
+  Lz.graph.draw(1.25);
+  const moving = Lz.move === 'osc' ? -3.2 * 1.1 * Math.sin(Lz.t * 1.1) : Lz.v;
+  const near = Math.abs(Lz.y) < 5, toward = Lz.y * moving < 0;
+  read([
+    ['המגנט', near ? (toward ? 'מתקרב לסליל' : 'מתרחק מהסליל') : 'רחוק'],
+    ['הזרם המושרה', show ? (e > 0 ? 'נגד כיוון השעון (מלמעלה)' : 'עם כיוון השעון (מלמעלה)') : 'כמעט אפס'],
+    ['הסליל', show ? (toward ? 'דוחה את המגנט' : 'מושך את המגנט') : '—'],
+  ], 'ε = −ΔΦ/Δt');
+}
+
+/* ---------------------------- app ---------------------------- */
+const app = createApp({
+  start: 'flux',
+  modes: {
+    flux: { group: X.group, cam: { side: [7, 5, 9], top: [0.001, 13, 0.001] }, enter: fluxUpdate, tick: fluxTick },
+    gen: { group: G.group, cam: { side: [6.5, 5, 15], top: [0.001, 17, 0.001], target: [0, -0.6, 0.8] }, tick: genTick, enter: () => G.graph.clear() },
+    lenz: { group: Lz.group, cam: { side: [5, 3, 10], top: [0.001, 12, 0.001] }, tick: lzTick, enter: lzSetPole },
+  },
+});
+bindRange('xA', 'xAv', v => v + '°', v => { X.ang = v; fluxUpdate(); });
+bindRange('xB', 'xBv', v => v.toFixed(2) + ' T', v => { X.B = v; fluxUpdate(); });
+bindRange('xS', 'xSv', v => v + ' cm', v => { X.side = v; fluxUpdate(); });
+$('xSpin').onchange = e => X.spin = e.target.checked;
+bindRange('gF', 'gFv', v => v.toFixed(2) + ' Hz', v => { G.f = v; });
+bindRange('gB', 'gBv', v => v.toFixed(2) + ' T', v => { G.B = v; });
+bindRange('gN', 'gNv', v => String(v), v => { G.N = v; });
+$('gPause').onclick = () => { G.paused = !G.paused; $('gPause').textContent = G.paused ? 'המשך' : 'עצור'; };
+seg('lzPole', v => { Lz.pole = v; lzSetPole(); });
+seg('lzMove', v => { Lz.move = v; lzSetPole(); });
+bindRange('lzS', 'lzSv', v => '×' + v.toFixed(1), v => { Lz.speed = v; });
+app.run();
+</script>
+</body>
+</html>
