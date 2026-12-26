@@ -77,9 +77,11 @@
     if (FEEDBACK_URL) {
       var fb = document.createElement('a');
       fb.className = 'brand-fb';
-      fb.href = '#'; fb.target = '_blank'; fb.rel = 'noopener noreferrer';
+      fb.href = feedbackHref(); fb.target = '_blank'; fb.rel = 'noopener noreferrer';
       fb.textContent = '✍️ ' + FEEDBACK_LABEL;
-      fb.addEventListener('click', function () { fb.href = feedbackHref(); });
+      ['mousedown', 'focus', 'touchstart', 'click'].forEach(function (ev) {
+        fb.addEventListener(ev, function () { fb.href = feedbackHref(); });
+      });
       bar.appendChild(fb);
     }
 
