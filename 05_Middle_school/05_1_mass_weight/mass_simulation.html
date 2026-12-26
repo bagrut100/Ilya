@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סימולציה: מסה ומשקל</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#047857}*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 230px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl small{display:block;font-weight:500;color:var(--mute);font-size:.8rem;direction:ltr}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}.pl button.on small{color:#d1fae5}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Heebo,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.08rem;min-height:48px}.gm{font-weight:700}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>משחקים: מאזניים בחלל</h1><a href="index.html">← חזרה למסה ומשקל</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">🪐 שוקלים בכוכבים</button><button data-t="1">🚀 מתרחקים מכדור הארץ</button><button data-t="2">❓ מצאו את הכוכב</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="מאזני כפות ומד כוח" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">שאלות לסימולציה</h2>
+ <p class="qi">קודם מנחשים ובוחרים תשובה, אחר כך לוחצים "נסו בסימולציה" ורואים אם צדקתם.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const P=[['פלוטו',.5,'#8d7b6c','#d9cbbd'],['הירח',1.67,'#5b6270','#c9ced8'],['מאדים',3.7,'#7a2e14','#d9703f'],['כוכב חמה',3.8,'#4b4540','#a79c90'],['נוגה',8.6,'#8a5a12','#e8b95a'],['כדור הארץ',10,'#7dc4f0','#5fae58'],['נפטון',11,'#16308f','#4d74e8'],['צדק',23,'#8c5a35','#e0b48a']];
+const EARTH=5,RE=6400;
+let S={t:0,p:EARTH,m:5,h:0,mp:1,mm:6,tries:0,win:false};
+const fmt=x=>{const d=x>=100?0:x>=10?1:2;return (+x.toFixed(d)).toLocaleString('en-US');};
+const gOf=()=>S.t===0?P[S.p][1]:S.t===1?10*Math.pow(RE/(RE+S.h),2):P[S.mp][1];
+const mOf=()=>S.t===2?S.mm:S.m;
+let show=null,raf=0;            /* המשקל המוצג נע בהדרגה */
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||15}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+function balance(x,m){          /* מאזני כפות: גוף מול משקולות */
+  let s=`<rect x="${x-5}" y="150" width="10" height="170" fill="#475569"/><rect x="${x-55}" y="318" width="110" height="12" rx="4" fill="#334155"/><rect x="${x-110}" y="146" width="220" height="8" rx="4" fill="#475569"/><circle cx="${x}" cy="150" r="9" fill="#f59e0b"/>`;
+  [-105,105].forEach(d=>{s+=`<path d="M${x+d} 150 L${x+d-42} 250 M${x+d} 150 L${x+d+42} 250" stroke="#64748b" stroke-width="2"/><path d="M${x+d-48} 250 h96 q-10 22 -48 22 t-48 -22z" fill="#94a3b8"/>`;});
+  s+=body(x-105,250,m);
+  const n10=Math.floor(m/5),n1=m-5*n10,ws=[...Array(n10).fill(5),...Array(n1).fill(1)];
+  let i=0,row=0;const per=4;ws.forEach((w,k)=>{const r=Math.floor(k/per),c=k%per;s+=`<rect x="${x+105-41+c*21}" y="${228-r*23}" width="19" height="21" rx="3" fill="${w===5?'#b45309':'#eab308'}"/>`+T(x+105-31+c*21,243-r*23,w,{s:12,f:'#fff'});});
+  return s+T(x,362,'מאזני כפות: מסה',{s:15})+T(x,386,fmt(m)+' kg',{s:20,w:800,f:'#7c3aed',d:'ltr'});
+}
+function body(x,y,m){const r=16+Math.cbrt(m)*6;return `<rect x="${x-r}" y="${y-2*r*.8}" width="${2*r}" height="${2*r*.8}" rx="6" fill="#0d9488" stroke="#0f766e" stroke-width="2"/>`+T(x,y-r*.8+5,'גוף',{s:13,f:'#fff'});}
+function dyn(x,W,m){            /* מד כוח: ההתארכות ביחס ישר למשקל */
+  const e=Math.min(170,W*.37),top=62,y0=top+34,y1=y0+34+e;let s=`<rect x="${x-70}" y="50" width="140" height="10" rx="4" fill="#334155"/><rect x="${x+62}" y="50" width="10" height="280" fill="#475569"/><rect x="${x+20}" y="318" width="95" height="12" rx="4" fill="#334155"/><line x1="${x}" y1="60" x2="${x}" y2="${y0}" stroke="#64748b" stroke-width="3"/>`;
+  let d=`M${x} ${y0}`;const n=12;for(let i=1;i<n;i++)d+=` L${x+(i%2?13:-13)} ${(y0+(y1-y0)*i/n).toFixed(1)}`;d+=` L${x} ${y1.toFixed(1)}`;
+  s+=`<path d="${d}" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const r=(16+Math.cbrt(m)*6)*.72;s+=`<rect x="${x-r}" y="${y1}" width="${2*r}" height="${r*1.6}" rx="6" fill="#0d9488" stroke="#0f766e" stroke-width="2"/>`;
+  s+=T(x+15,362,'מד כוח: משקל',{s:15})+T(x+15,386,fmt(W)+' N',{s:20,w:800,f:'#dc2626',d:'ltr'});
+  return s;
+}
+function draw(W){
+  const m=mOf(),earthlike=S.t===0&&S.p===EARTH;let s='';
+  if(S.t===1){                 /* גובה מעל כדור הארץ */
+    const x0=95,x1=700,H=30000,px=x0+(x1-x0)*S.h/H,L=20+Math.min(150,W*.75);
+    s+=`<rect width="760" height="400" fill="#0b1026"/>`+stars();
+    s+=`<circle cx="-30" cy="150" r="125" fill="#2f7fd0"/><path d="M20 60 q40 20 25 60 t10 70 q-30 40 -60 20 v-150z" fill="#5fae58"/>`;
+    s+=T(48,300,'כדור הארץ',{f:'#cbd5e1',s:14});
+    s+=`<g transform="translate(${px},150)"><rect x="-16" y="-13" width="32" height="26" rx="5" fill="#0d9488" stroke="#5eead4" stroke-width="2"/></g>`;
+    s+=`<line x1="${px-18}" y1="105" x2="${Math.max(px-18-L,4)}" y2="105" stroke="#f87171" stroke-width="5"/><path d="M${Math.max(px-18-L,4)-2} 105 l14 -8 v16z" fill="#f87171"/>`+T(Math.max(px-18-L/2,60),92,'המשקל',{f:'#fecaca',s:14});
+    const gx=t=>200+t/H*480,gy=w=>372-w/10*105;s+=`<rect x="150" y="235" width="560" height="160" rx="10" fill="#fff"/>`;
+    s+=`<line x1="200" y1="372" x2="690" y2="372" stroke="#0f172a"/><line x1="200" y1="372" x2="200" y2="250" stroke="#0f172a"/>`;
+    let q='';for(let i=0;i<=60;i++){const h=H*i/60;q+=(i?' ':'')+gx(h).toFixed(1)+','+gy(10*Math.pow(RE/(RE+h),2)).toFixed(1);}
+    s+=`<polyline points="${q}" fill="none" stroke="#dc2626" stroke-width="3"/><circle cx="${gx(S.h)}" cy="${gy(10*Math.pow(RE/(RE+S.h),2))}" r="6" fill="#0d9488"/>`;
+    [10000,20000,30000].forEach(h=>s+=T(gx(h),388,h.toLocaleString('en-US'),{s:12,w:500,d:'ltr'}));s+=T(265,256,'המשקל',{s:13})+T(600,358,'הגובה (ק"מ)',{s:13});
+    $('sv').innerHTML=s;return;
+  }
+  const hid=S.t===2&&!S.win,pl=hid?['?',0,'#312e81','#6366f1']:P[S.t===2?S.mp:S.p];
+  s+=`<rect width="760" height="400" fill="${pl[2]}"/>`+(pl===P[EARTH]?`<circle cx="690" cy="55" r="26" fill="#fde047"/>`:stars())+`<ellipse cx="380" cy="420" rx="620" ry="110" fill="${pl[3]}"/><rect x="25" y="28" width="710" height="366" rx="16" fill="#ffffff" opacity=".88"/>`;
+  s+=balance(215,m)+dyn(545,W,m);
+  s+=T(380,24,hid?'כוכב מסתורי':pl[0],{s:19,w:800,f:pl===P[EARTH]?'#0f172a':'#fff'});
+  $('sv').innerHTML=s;
+}
+function stars(){let s='';for(let i=0;i<40;i++)s+=`<circle cx="${(i*173)%760}" cy="${(i*97)%230}" r="${i%3?1:1.7}" fill="#fff" opacity=".8"/>`;return s;}
+function go(){const W=mOf()*gOf();if(show===null)show=W;cancelAnimationFrame(raf);
+  const a=show,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);show=a+(W-a)*e;draw(show);if(k<1)raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);read();}
+function read(){const m=mOf(),g=gOf(),W=m*g;let h='';
+  if(S.t===2){h=S.win?`<b>${P[S.mp][0]}!</b> &nbsp;<span class="eq">g = ${fmt(W)} : ${m} = ${fmt(g)} N/kg</span>`:'חשבו לפי שני המכשירים: כמה ניוטון שוקל כאן כל קילוגרם? השוו לרשימה ובחרו כוכב.';}
+  else h=`<span class="eq">W = m · g = ${m} · ${fmt(g)} = ${fmt(W)} N</span>`+(S.t===0&&S.p!==EARTH?` &nbsp;על פני כדור הארץ: <span class="eq">${fmt(m*10)} N</span>`:'')+(S.t===1?` &nbsp;המסה נשארת <span class="eq">${m} kg</span>`:'');
+  $('read').innerHTML=h;}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  const mass=`<label>מסת הגוף: <b><span id="mv">${S.m}</span> ק"ג</b><input type="range" id="rm" min="1" max="20" value="${S.m}"></label>`;
+  if(S.t===0)$('ctrl').innerHTML=mass+'<div class="pl">'+P.map((p,i)=>`<button data-p="${i}" class="${i===S.p?'on':''}">${p[0]}<small>${p[1]}</small></button>`).join('')+'</div>';
+  if(S.t===1)$('ctrl').innerHTML=mass+`<label>גובה מעל פני הקרקע: <b><span id="hv">${S.h.toLocaleString('en-US')}</span> ק"מ</b><input type="range" id="rh" min="0" max="30000" step="200" value="${S.h}"></label>`;
+  if(S.t===2)$('ctrl').innerHTML='<div class="pl">'+P.map((p,i)=>`<button data-g="${i}" class="${S.win&&i===S.mp?'on':''}">${p[0]}<small>${p[1]}</small></button>`).join('')+'</div><button class="b" id="nw">כוכב חדש ↻</button><span id="gm" class="gm"></span>';
+  const rm=$('rm');if(rm)rm.oninput=()=>{S.m=+rm.value;$('mv').textContent=S.m;go();};
+  const rh=$('rh');if(rh)rh.oninput=()=>{S.h=+rh.value;$('hv').textContent=S.h.toLocaleString('en-US');go();};
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.p=+b.dataset.p;ctrl();go();});
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(S.win)return;S.tries++;if(+b.dataset.g===S.mp){S.win=true;ctrl();$('gm').textContent=`נכון! ${S.tries===1?'בניסיון הראשון':'אחרי '+S.tries+' ניסיונות'}.`;go();}else $('gm').textContent=`לא ${b.firstChild.textContent}. חלקו את המשקל במסה.`;});
+  const nw=$('nw');if(nw)nw.onclick=()=>{riddle();ctrl();go();};
+}
+function riddle(){let p;do{p=Math.floor(Math.random()*P.length);}while(p===S.mp||p===3);S.mp=p;S.mm=2+Math.floor(Math.random()*17);S.tries=0;S.win=false;}
+window.__preset=o=>{Object.assign(S,o);ctrl();go();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.t=+b.dataset.t;if(S.t===2&&!S.win&&!S.tries)riddle();ctrl();go();});
+const Q=[
+{t:'מעבירים גוף של 6 קילוגרם מכדור הארץ לירח. מה יראו מאזני הכפות?',o:['1 ק"ג','6 ק"ג','36 ק"ג'],c:1,e:'המסה לא תלויה במקום. על כפה אחת הגוף, על השנייה 6 קילוגרם של משקולות, ושני הצדדים נעשו קלים באותה מידה.',s:{t:0,p:1,m:6}},
+{t:'ומה יראה מד הכוח על הירח עם אותו גוף?',o:['60 ניוטון','כ-10 ניוטון','0'],c:1,e:'על הירח המשקל קטן פי 6: מ-60 לכ-10 ניוטון.',s:{t:0,p:1,m:6}},
+{t:'על איזה כוכב הקפיץ של מד הכוח יתארך הכי הרבה?',o:['מאדים','נפטון','צדק'],c:2,e:'בצדק כל קילוגרם שוקל 23 ניוטון, יותר מבכל כוכב אחר ברשימה.',s:{t:0,p:7,m:6}},
+{t:'מגדילים את המסה מ-4 ל-12 קילוגרם על מאדים. מה קורה למשקל?',o:['גדל פי 3','גדל פי 8','לא משתנה'],c:0,e:'באותו מקום המשקל ביחס ישר למסה: 14.8 ניוטון נהפכים ל-44.4.',s:{t:0,p:2,m:12}},
+{t:'על מאדים ועל כוכב חמה המשקל כמעט שווה. מה אפשר להסיק?',o:['ה-g שלהם כמעט שווה','הם באותו גודל','המסה של הגוף קטנה שם'],c:0,e:'3.7 מול 3.8 ניוטון לקילוגרם. זה לא אומר שהם באותו גודל: מאדים גדול יותר מכוכב חמה.',s:{t:0,p:3,m:10}},
+{t:'מתרחקים עד גובה 6,400 קילומטר, כמו הרדיוס של כדור הארץ. מה קורה למשקל?',o:['נעשה אפס','קטן פי 2','קטן פי 4'],c:2,e:'המרחק מהמרכז גדל פי 2 והמשקל קטן פי 4. בדקו בגרף.',s:{t:1,h:6400,m:10}},
+{t:'בגובה 30,000 קילומטר, מה נכון?',o:['אין משקל ואין מסה','יש עדיין משקל קטן, והמסה אותה מסה','המסה קטנה והמשקל קבוע'],c:1,e:'המשקל קטן מאוד אבל לא אפס, והמסה לא משתנה.',s:{t:1,h:30000,m:20}},
+{t:'גוף של 8 קילוגרם שוקל על כוכב מסתורי 88 ניוטון. איזה כוכב זה?',o:['נוגה','נפטון','כדור הארץ'],c:1,e:'88 : 8 = 11 ניוטון לקילוגרם, וזה נפטון.',s:{t:0,p:6,m:8}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">נסו בסימולציה ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>נכון.</b> '+q.e:'<b>לא מדויק.</b> נסו בסימולציה ובחרו שוב.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+ctrl();go();
+</script>
+
+</body>
+</html>

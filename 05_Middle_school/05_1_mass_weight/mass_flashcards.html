@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כרטיסיות לחזרה: מסה ומשקל</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Heebo,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Heebo,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Heebo,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">כרטיסיות לחזרה</h1><a id="back" href="index.html">← חזרה למסה ומשקל</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> כרטיסיות על כל היחידה. קוראים את השאלה, עונים בראש, הופכים את הכרטיס ומסמנים בכנות: <b>יודע</b> או <b>לא יודע</b>. כרטיס שלא ידעתם חוזר עוד באותו סבב ושוב מחר. כרטיס שידעתם חוזר אחרי יום, ואחר כך אחרי 2, 4, 8 ו-16 ימים. ההתקדמות נשמרת בדפדפן.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>חדשות: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>בלמידה: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>יודעים: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">חזרה חכמה</button><button id="mAll">כל הכרטיסיות</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>מקלדת: רווח = הפוך, 1 = לא יודע, 2 = יודע</span><button id="reset">איפוס התקדמות</button></div>
+</div>
+<script>
+window.FC = {"key": "mass", "title": "מסה ומשקל", "back": "index.html", "color": "#047857", "sections": ["א. משקל", "ב. מסה ויחידות", "ג. הקשר בין מסה למשקל", "ד. כוכבים, ירח וחלל", "ה. מסה מול משקל וסדר פתרון"], "cards": [{"s": 0, "k": "מושג", "q": "מהו משקל?", "a": "הכוח שבו גוף נמשך אל גרם שמים."}, {"s": 0, "k": "יחידה", "q": "באיזו יחידה מודדים משקל?", "a": "ניוטון, <span class=\"eq\">N<\/span>. משקל הוא כוח."}, {"s": 0, "k": "מושג", "q": "מהו הכיוון של המשקל?", "a": "תמיד אל מרכז גרם השמים. לכיוון הזה קוראים \"למטה\"."}, {"s": 0, "k": "מכשיר", "q": "באיזה מכשיר מודדים משקל?", "a": "במד כוח (דינמומטר). הקפיץ מתארך יותר כשהמשקל גדול יותר."}, {"s": 0, "k": "מושג", "q": "מהו בערך ניוטון אחד?", "a": "המשקל של גוף שמסתו 100 גרם על פני כדור הארץ."}, {"s": 0, "k": "מושג", "q": "מה קורה למשקל כשמתרחקים מכדור הארץ?", "a": "הוא קטֵן. המסה לא משתנה."}, {"s": 0, "k": "מלכודת", "q": "נכון או לא נכון? רק כדור הארץ מושך אליו גופים.", "a": "לא נכון. כל גוף מושך גופים אחרים. המשיכה מורגשת רק ליד גופים ענקיים."}, {"s": 0, "k": "מלכודת", "q": "נכון או לא נכון? \"המשקל שלי 60 קילוגרם.\"", "a": "בפיזיקה לא נכון. 60 קילוגרם היא המסה. המשקל הוא <span class=\"eq\">600 N<\/span>."}, {"s": 1, "k": "מושג", "q": "מהי מסה?", "a": "כמות החומר שבגוף."}, {"s": 1, "k": "יחידה", "q": "מהי יחידת המסה, ומה מסתו של ליטר מים?", "a": "קילוגרם. ליטר מים אחד: קילוגרם אחד."}, {"s": 1, "k": "מכשיר", "q": "באיזה מכשיר מודדים מסה?", "a": "במאזני כפות. משווים למשקולות ידועות."}, {"s": 1, "k": "המרה", "q": "כמה קילוגרמים יש בטון?", "a": "<span class=\"eq\">1,000 kg<\/span>"}, {"s": 1, "k": "המרה", "q": "איך ממירים גרמים לקילוגרמים?", "a": "מחלקים ב-1,000. למשל <span class=\"eq\">250 g = 0.25 kg<\/span>."}, {"s": 1, "k": "המרה", "q": "כמה קילוגרמים הם 40 גרם?", "a": "<span class=\"eq\">0.04 kg<\/span>"}, {"s": 1, "k": "המרה", "q": "כמה קילוגרמים הם 3.5 טונות?", "a": "<span class=\"eq\">3,500 kg<\/span>"}, {"s": 1, "k": "המרה", "q": "כמה גרמים הם 60 מיליגרם?", "a": "<span class=\"eq\">0.06 g<\/span>"}, {"s": 1, "k": "מושג", "q": "מתי המסה של גוף משתנה?", "a": "רק כשמוסיפים או מורידים חומר. מעבר למקום אחר לא משנה אותה."}, {"s": 2, "k": "נוסחה", "q": "מהי הנוסחה שמקשרת מסה ומשקל?", "a": "<span class=\"eq\">W = m · g<\/span>. המשקל בניוטון, המסה בקילוגרם."}, {"s": 2, "k": "מושג", "q": "מה אומר <span class=\"eq\">g<\/span>?", "a": "כמה ניוטון שוקל כל קילוגרם במקום הזה. היחידה: <span class=\"eq\">N/kg<\/span>."}, {"s": 2, "k": "נוסחה", "q": "יודעים משקל ומחפשים מסה. מה מחשבים?", "a": "<span class=\"eq\">m = <span class=\"fr\"><i>W<\/i><i>g<\/i><\/span><\/span>"}, {"s": 2, "k": "חישוב", "q": "מה המשקל של 8 קילוגרם על פני כדור הארץ?", "a": "<span class=\"eq\">8 · 10 = 80 N<\/span>"}, {"s": 2, "k": "חישוב", "q": "גוף שוקל 350 ניוטון על פני כדור הארץ. מה מסתו?", "a": "<span class=\"eq\">350 : 10 = 35 kg<\/span>"}, {"s": 2, "k": "חישוב", "q": "מה המשקל של תפוח שמסתו 150 גרם?", "a": "<span class=\"eq\">0.15 · 10 = 1.5 N<\/span>. קודם ממירים לקילוגרמים."}, {"s": 2, "k": "מלכודת", "q": "המסה גדלה פי 3 באותו מקום. מה קורה למשקל?", "a": "גדל פי 3. המשקל ביחס ישר למסה."}, {"s": 3, "k": "מושג", "q": "פי כמה קטן המשקל על הירח לעומת כדור הארץ?", "a": "פי 6 בערך."}, {"s": 3, "k": "מלכודת", "q": "נכון או לא נכון? על הירח אין משקל.", "a": "לא נכון. יש משקל, והוא קטן פי 6."}, {"s": 3, "k": "חישוב", "q": "גוף שוקל 120 ניוטון על פני כדור הארץ. כמה הוא שוקל על הירח?", "a": "<span class=\"eq\">120 : 6 = 20 N<\/span>"}, {"s": 3, "k": "חישוב", "q": "גוף שוקל 50 ניוטון על הירח. כמה הוא שוקל על פני כדור הארץ?", "a": "<span class=\"eq\">50 · 6 = 300 N<\/span>"}, {"s": 3, "k": "מושג", "q": "באיזה כוכב לכת נרגיש הכי כבדים?", "a": "בצדק. כל קילוגרם שוקל שם כ-23 ניוטון."}, {"s": 3, "k": "מושג", "q": "מתי חללית יכולה להתרומם מהקרקע?", "a": "כשכוח המנוע גדול מהמשקל שלה באותו מקום."}, {"s": 4, "k": "השוואה", "q": "מה תלוי במקום: המסה או המשקל?", "a": "רק המשקל."}, {"s": 4, "k": "מלכודת", "q": "מאזני כפות מאוזנים על פני כדור הארץ. מה יקרה על הירח?", "a": "יישארו מאוזנים. שני הצדדים נעשים קלים פי 6."}, {"s": 4, "k": "מלכודת", "q": "אותו גוף תלוי על מד כוח. האם הוא יראה אותו מספר על הירח?", "a": "לא. מד כוח מודד משקל, ולכן יראה מספר קטן פי 6."}, {"s": 4, "k": "סדר פתרון", "q": "נתון משקל על כוכב אחד ומחפשים משקל על כוכב אחר. מה עושים?", "a": "קודם מוצאים את המסה (היא לא משתנה), ואז כופלים ב-<span class=\"eq\">g<\/span> של הכוכב השני."}]};
+</script>
+<script>
+/* כרטיסיות לחזרה: מנוע משותף לכל היחידות.
+   הנתונים: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   חזרה מרווחת פשוטה (שיטת לייטנר): "לא יודע" מחזיר את הכרטיס לתא 0 והוא חוזר באותו סבב אחרי כמה כרטיסים,
+   "יודע" מקדם אותו תא אחד, והוא חוזר רק אחרי 1, 2, 4, 8 או 16 ימים. ההתקדמות נשמרת בדפדפן. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // חוזר אחרי 3-5 כרטיסים
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'מחר':`בעוד ${d} ימים`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>סיימתם את הסבב!</h3><p>ידעתם <b>${tally.k}</b> פעמים, לא ידעתם <b>${tally.u}</b> פעמים, ב-${tally.seen.size} כרטיסיות.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>אין כרגע כרטיסיות לחזרה</h3><p>כל מה שלמדתם עדיין זכור.${nd?` הכרטיסייה הבאה תחזור ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>אין כרטיסיות בחלק הזה</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">לסבב הבא ←</button>':'<button class="b main" id="allNow">לתרגל את כל הכרטיסיות בכל זאת</button>'):'<button class="b main" id="again">שוב, בסדר אחר ←</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">חדש</span>':(x.b===0?'<span class="tg bad">חוזר</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="הפוך כרטיס">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">לחצו על הכרטיס כדי לראות תשובה</div></div>
+    <div class="face back"><div class="meta"><span class="k">תשובה</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ לא יודע<small>יחזור עוד מעט</small></button><button class="yes" id="bYes">✓ יודע<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'יחזור '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'יחזור מחר'}</small></button></div>
+  <button class="b flipb" id="bFlip">הפוך ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`נשארו בסבב: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='כרטיסיות לחזרה: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='כרטיסיות לחזרה: '+D.title;
+  $('back').href=D.back||'index.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">הכול (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('למחוק את כל ההתקדמות בכרטיסיות של היחידה הזו?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+</body>
+</html>

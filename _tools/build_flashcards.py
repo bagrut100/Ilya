@@ -18,6 +18,7 @@ UNITS = {  # prefix: (folder, colour)
  'induction': ('02_Electricity/02_4_induction', '#E11D48'),
  'capacitors': ('02_Electricity/02_5_capacitors', '#4D7C0F'),
  'rc': ('02_Electricity/02_6_rc_circuits', '#0369A1'),
+ 'mass': ('05_Middle_school/05_1_mass_weight', '#047857'),
  'lab': ('04_Lab/04_1_experiments', '#0F766E'),
 }
 
