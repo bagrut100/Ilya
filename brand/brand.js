@@ -9,6 +9,9 @@
   // (https://t.me/username) all work; for mailto and Telegram the unit and page are filled in.
   // {page} and {title} are replaced with the open page's address and the unit's name.
   var FEEDBACK_URL = 'https://t.me/IlyaVinokur';
+  // Feedback bot. When set, the button opens https://t.me/<bot>?start=<page>, where <page> is the
+  // open page's file name without .html. Leave '' to use FEEDBACK_URL above (the fallback).
+  var FEEDBACK_BOT = 'ilya_physics_bot';
   var FEEDBACK_LABEL = 'מצאתם טעות? יש לכם רעיון לשיפור?';
   var SOCIAL = [
     { cls: 'yt', name: 'YouTube', url: 'https://www.youtube.com/channel/UCFCnyVs2tbpuKKlRgMwGtDQ',
@@ -40,9 +43,17 @@
     '.brand-fb:hover{filter:brightness(1.15)}' +
     '.brand-fixed{position:fixed;bottom:10px;inset-inline-start:10px;z-index:50;background:#1d2433;padding:6px 8px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}';
 
+  function pageId() {
+    var fr = document.querySelector('.frame > iframe');
+    var src = (fr && fr.getAttribute('src')) ? fr.src : location.href;
+    var name = src.split(/[?#]/)[0].split('/').pop().replace(/\.html?$/i, '');
+    return name.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'site';
+  }
+
   function feedbackHref() {
+    if (FEEDBACK_BOT) return 'https://t.me/' + FEEDBACK_BOT + '?start=' + pageId();
     var page = location.href;
-    var fr = document.querySelector('.frame iframe');
+    var fr = document.querySelector('.frame > iframe');
     if (fr && fr.src) page += '  |  ' + fr.src;
     var title = document.title;
     if (/^mailto:/i.test(FEEDBACK_URL) && FEEDBACK_URL.indexOf('{') < 0) {
@@ -74,7 +85,7 @@
       a.innerHTML = s.svg;
       bar.appendChild(a);
     });
-    if (FEEDBACK_URL) {
+    if (FEEDBACK_BOT || FEEDBACK_URL) {
       var fb = document.createElement('a');
       fb.className = 'brand-fb';
       fb.href = feedbackHref(); fb.target = '_blank'; fb.rel = 'noopener noreferrer';
