@@ -746,5 +746,23 @@ def units_page(items):
         '<body><a href="index.html">יחידות לימוד</a></body>\n</html>\n')
 
 
+def add_brand():
+    """Every *_learning_unit.html gets the shared logo, social links and feedback button (brand/brand.js)."""
+    for root, dirs, files in os.walk('.'):
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d != '_tools']
+        for f in files:
+            if not f.endswith('_learning_unit.html'):
+                continue
+            p = os.path.join(root, f)
+            s = open(p, encoding='utf-8').read()
+            if 'brand/brand.js' in s or '</body>' not in s:
+                continue
+            rel = os.path.relpath('brand/brand.js', root).replace(os.sep, '/')
+            s = s.replace('</body>', '<script src="%s" defer></script>\n</body>' % rel, 1)
+            open(p, 'w', encoding='utf-8').write(s)
+            print('brand added:', p)
+
+
 if __name__ == '__main__':
+    add_brand()
     main()
