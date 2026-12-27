@@ -16,6 +16,13 @@ h1{font-size:23px;text-align:center}
 #fix{display:none;background:#e8f5e9;color:#111;border-radius:12px;padding:12px;margin-top:8px}
 .big{display:block;margin:14px auto;font:bold 19px system-ui;padding:11px 34px;border:0;border-radius:12px;background:#ffb300}
 .c{text-align:center;margin-top:30px;font-size:19px}
+#meme{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:9;overflow:hidden;padding:16px;text-align:center}
+#meme svg{width:min(78vw,340px,50vh);animation:pop .5s cubic-bezier(.2,2,.4,1),shake .35s .5s 4}
+#meme b{font-size:34px;font-weight:900;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
+#meme i{position:absolute;top:-40px;font-style:normal;font-size:30px;animation:fall 2s linear forwards}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 </style></head><body>
 <h1>😈 תפסו את המורה</h1>
 <div id="app"></div>
@@ -34,6 +41,21 @@ const Q=[
 {q:'כדור נזרק אופקית ב-15 מ׳/ש מגג שגובהו 20 מטר. באיזה מרחק אופקי יפגע בקרקע? (g = 10 מ׳/ש²)',l:[['ציר אנכי','v<sub>0y</sub> = 15 m/s'],['משוואה','20 = 15t + 5t²'],['פתרון','t = 1 s'],['ציר אופקי','x = 15·1'],['תשובה','x = 15 m']],e:0,why:'בזריקה אופקית אין בהתחלה מהירות אנכית.',fix:'v<sub>0y</sub> = 0 m/s  →  20 = 5t²  →  t = 2 s  →  x = 30 m'}
 ];
 const LAUGH=['😈 ממש לא! השורה הזאת בסדר.','😏 חשדנות יתר... תחפשו שוב.','🤭 פספסתם! אני ממשיך לטעות בשקט.'];
+// original cartoon: the devil teacher, crying (caught) or laughing (fooled you)
+function face(win){const eyes=win
+ ?'<circle cx="72" cy="100" r="17" fill="#fff"/><circle cx="128" cy="100" r="17" fill="#fff"/><circle cx="72" cy="106" r="9"/><circle cx="128" cy="106" r="9"/><path d="M50 70L92 80M150 70L108 80" stroke="#000" stroke-width="7"/><path d="M62 118q-22 45-6 68q18-18 14-68zM138 118q22 45 6 68q-18-18-14-68z" fill="#29b6f6" stroke="#000" stroke-width="3"/><path d="M68 160q32-30 64 0q-32-10-64 0z" fill="#5d0000" stroke="#000" stroke-width="5"/>'
+ :'<path d="M55 102q17-22 34 0M111 102q17-22 34 0" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/><path d="M50 74L90 86M150 66L110 80" stroke="#000" stroke-width="7"/><path d="M52 125q48 85 96 0z" fill="#5d0000" stroke="#000" stroke-width="5"/><path d="M58 127h84l-6 12H64z" fill="#fff"/><path d="M78 160q22-14 44 0q-22 24-44 0z" fill="#ff5c8d"/>';
+ return '<svg viewBox="0 0 200 200"><path d="M48 55Q20 40 28 5Q50 30 76 38zM152 55Q180 40 172 5Q150 30 124 38z" fill="#fff3e0" stroke="#000" stroke-width="5"/><circle cx="100" cy="110" r="82" fill="'+(win?'#ff8a65':'#e53935')+'" stroke="#000" stroke-width="6"/>'+eyes+'<circle cx="72" cy="100" r="27" fill="none" stroke="#000" stroke-width="'+(win?4:0)+'"/><circle cx="128" cy="100" r="27" fill="none" stroke="#000" stroke-width="'+(win?4:0)+'"/></svg>'}
+const WIN=['נתפסתי!!! 😭','לא ייתכן! מי לימד אתכם?!','זהו, אני פורש לגמלאות','גאונים! (אל תספרו שאמרתי)'];
+const LOSE=['חחחח! עבדתי עליכם!','ברוכים הבאים לגיהנום 🔥','נו באמת... 😏','ועוד אתם ניגשים לבגרות?'];
+const meme=document.createElement('div');meme.id='meme';document.body.append(meme);let memeT,then;
+function closeMeme(){clearTimeout(memeT);meme.style.display='none';const f=then;then=null;f&&f()}
+function showMeme(win,after){const a=win?WIN:LOSE,icons=win?['🎉','⭐','🏆','🎊']:['🔥','😂','🤣','😈'];
+ meme.style.background=win?'radial-gradient(circle,#ffee58,#43a047 75%)':'radial-gradient(circle,#ff9800,#4a0072 75%)';
+ meme.innerHTML=face(win)+'<b>'+a[Math.random()*a.length|0]+'</b>';
+ for(let i=0;i<22;i++){const e=document.createElement('i');e.textContent=icons[i%4];e.style.left=Math.random()*95+'%';e.style.animationDelay=Math.random()*.8+'s';e.style.opacity=.9;meme.append(e)}
+ meme.style.display='flex';then=after;clearTimeout(memeT);memeT=setTimeout(closeMeme,2600)}
+meme.onclick=closeMeme;
 const app=document.getElementById('app');let order,n,score,tries,ac;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
 function beep(f,to){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+.3);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)}catch(e){}}
@@ -50,9 +72,9 @@ function show(){
   fix.style.display='block';fix.append(el('div','',p.why),Object.assign(el('span','eq'),{innerHTML:p.fix}));
   const next=el('button','big',n+1<Q.length?'לשאלה הבאה':'לסיכום');next.onclick=()=>{++n<Q.length?show():end()};app.append(next);next.scrollIntoView({behavior:'smooth',block:'end'})}
  function pick(i,b){
-  if(i===p.e){score+=[10,5,2][tries]||0;beep(500,1200);top.lastChild.textContent='ניקוד: '+score;done('🎉 תפסתם אותי!')}
+  if(i===p.e){score+=[10,5,2][tries]||0;beep(500,1200);top.lastChild.textContent='ניקוד: '+score;showMeme(true,()=>done('🎉 תפסתם אותי!'))}
   else if(i>p.e){say.textContent='🤔 גם השורה הזאת לא נכונה, אבל היא תוצאה של טעות קודמת. איפה זה התחיל?'}
-  else{b.className='line no';b.disabled=true;beep(220,90);if(++tries>=2)done('😈 ניצחתי הפעם! הנה הטעות:');else say.textContent=LAUGH[Math.random()*LAUGH.length|0]}}
+  else{b.className='line no';b.disabled=true;beep(220,90);const lost=++tries>=2;if(!lost)say.textContent=LAUGH[Math.random()*LAUGH.length|0];showMeme(false,lost?()=>done('😈 ניצחתי הפעם! הנה הטעות:'):null)}}
  scrollTo(0,0)}
 function end(){app.textContent='';const m=score>=80?'😱 אין לי סיכוי מולכם!':score>=50?'😏 לא רע, אבל עוד הצלחתי לעבוד עליכם.':'😈 ברוכים הבאים לגיהנום. נסו שוב!';
  const b=el('button','big','שוב');b.onclick=start;app.append(el('div','c',m),el('div','c','ניקוד: '+score+' מתוך '+Q.length*10),b)}
