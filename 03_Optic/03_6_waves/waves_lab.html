@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: גלים בחבל ובמיתר</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#0F766E;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #99F6E4;background:#fff;color:#115E59;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#CCFBF1;font-weight:800;color:#115E59;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: גלים בחבל ובמיתר</h1><a href="index.html">← חזרה לגלים</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a">גל מתקדם</button>
+ <button data-m="b">שני פולסים</button>
+ <button data-m="c">החזרה ומעבר</button>
+ <button data-m="d">גל עומד במיתר</button>
+ <button data-m="e">גל אורך</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="320"></canvas>
+ <div class="lg" id="lg"></div>
+ <canvas id="gr" width="640" height="200"></canvas>
+ <div class="btns" id="acts"></div>
+ <div class="ctl" id="ctl"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table>
+ <div class="note">שומרים מדידה, משנים גודל אחד בלבד, שומרים שוב ומשווים. למשל: באותו חבל מכפילים את התדירות ובודקים מה קרה למהירות ולאורך הגל.</div>
+</div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const TAU=2*Math.PI;
+const f2=x=>(Math.round(x*100)/100).toString();
+const f3=x=>(+x.toPrecision(3)).toString();
+const P={
+ a:{A:5,f:1,v:1,slow:1,probe:1.0,front:0},
+ b:{A1:2,A2:-2,v:2,shape:'rect',t:0,show:1},
+ c:{end:'rope',v1:0.5,k:0.5,per:0,f:2,t:0,xf0:0.28},
+ d:{L:1,v:25,n:1,fm:0,f:12.5,both:0},
+ e:{A:2,f:1,v:1}
+};
+let mode=new URLSearchParams(location.search).get('m')||'a';if(!P[mode])mode='a';
+const cv=$('cv'),cx=cv.getContext&&cv.getContext('2d'),gr=$('gr'),gx=gr.getContext&&gr.getContext('2d');
+let T=0,playing=true,last=null,saved=[];
+/* ---------- physics (pure functions, checked numerically) ---------- */
+const PH={
+ lam:(v,f)=>v/f, per:f=>1/f,
+ // travelling wave to the right, source at x=0 (y in cm)
+ yA:(p,x,t)=>{const lam=p.v/p.f;if(p.front&&x>p.v*t)return 0;return p.A*Math.sin(TAU*(p.f*t-x/lam));},
+ vyA:(p,x,t)=>{const lam=p.v/p.f;if(p.front&&x>p.v*t)return 0;return p.A*TAU*p.f*Math.cos(TAU*(p.f*t-x/lam));},
+ // pulse shapes on [0,4] cm, value at s (s measured from left edge)
+ shp:(sh,s)=>{if(s<0||s>4)return 0;if(sh==='rect')return 1;if(sh==='tri')return s<2?s/2:(4-s)/2;return Math.sin(Math.PI*s/4)**2;},
+ yB:(p,x,t)=>p.A1*PH.shp(p.shape,x-3-p.v*t)+p.A2*PH.shp(p.shape,x-11+p.v*t),
+ // reflection / transmission. rope 1 for x<=xb; amplitude ratios for equal tension: r=(v2-v1)/(v2+v1), tau=2v2/(v1+v2)
+ rc:p=>p.end==='fixed'?[-1,0]:p.end==='free'?[1,0]:[(p.v1*p.k-p.v1)/(p.v1*p.k+p.v1),2*p.v1*p.k/(p.v1+p.v1*p.k)],
+ tri:s=>(s>=-0.04&&s<=0)?4*(s+0.04)/0.04:0, // triangle 4 cm high, 4 cm wide, vertical front at s=0 (s in m)
+ yC:(p,x,t)=>{const xb=0.6,v1=p.v1,v2=v1*p.k,[r,ta]=PH.rc(p);
+   if(p.per){const w=TAU*p.f,A=3;
+     if(x<=xb)return A*Math.sin(w*(t-x/v1))+r*A*Math.sin(w*(t-(2*xb-x)/v1));
+     return p.end==='rope'?ta*A*Math.sin(w*(t-xb/v1-(x-xb)/v2)):NaN;}
+   if(x<=xb)return PH.tri(x-p.xf0-v1*t)+r*PH.tri(2*xb-x-p.xf0-v1*t);
+   return p.end==='rope'?ta*PH.tri(xb+(x-xb)/p.k-p.xf0-v1*t):NaN;},
+ f1:p=>p.v/(2*p.L),
+ // standing wave: harmonic mode or driven string (end B fixed at x=0, driver at x=L with small amplitude a)
+ yD:(p,x,ph)=>{const A=2.2;if(!p.fm)return 2*A*Math.sin(p.n*Math.PI*x/p.L)*Math.cos(ph);
+   const k=TAU*p.f/p.v,s=Math.sin(k*p.L),a=0.25,amp=Math.abs(s)<a/(2*A)?2*A:a/Math.abs(s);
+   return amp*Math.sign(s||1)*Math.sin(k*x)*Math.cos(ph);},
+ harm:p=>{const r=p.f/PH.f1(p),n=Math.round(r);return (n>=1&&Math.abs(r-n)<0.005)?n:0;},
+ sE:(p,x0,t)=>p.A*Math.sin(TAU*(p.f*t-x0*p.f/p.v))
+};
+window.PH=PH;window.P=P;
+/* ---------- controls ---------- */
+const CTL={
+ a:[['A','משרעת A',1,10,0.5,'cm'],['f','תדירות המקור f',0.2,3,0.1,'Hz'],['v','מהירות הגל v',0.2,3,0.1,'m/s'],['probe','מקום הנקודה P',0,4,0.05,'m']],
+ b:[['A1','פולס 1 (שמאלי)',-4,4,0.5,'cm'],['A2','פולס 2 (ימני)',-4,4,0.5,'cm'],['v','מהירות כל פולס v',1,4,0.5,'cm/s'],['t','זמן t',0,6,0.05,'s']],
+ c:[['v1','מהירות בחבל 1, v₁',0.2,1,0.05,'m/s'],['k','יחס המהירויות v₂/v₁',0.25,4,0.05,''],['f','תדירות (גל מחזורי)',0.5,4,0.1,'Hz'],['t','זמן t',0,3,0.01,'s']],
+ d:[['L','אורך המיתר ℓ',0.5,2,0.05,'m'],['v','מהירות הגל v',5,50,0.5,'m/s'],['n','הרמוניה n',1,8,1,''],['f','תדירות המחולל f',1,100,0.5,'Hz']],
+ e:[['A','משרעת A',0.5,3,0.1,'cm'],['f','תדירות f',0.2,2,0.1,'Hz'],['v','מהירות הגל v',0.4,3,0.1,'m/s']]
+};
+const HINT={
+ a:'הגל נוצר במקור שבקצה השמאלי ומתקדם ימינה. לוחצים או גוררים על החבל כדי להזיז את הנקודה P, ובגרף למטה רואים את y(t) שלה. שנו את f ואת v ובדקו מה קורה ל-λ = v/f. החץ האדום: כיוון התנועה של P ברגע זה.',
+ b:'שני פולסים נעים זה לקראת זה (משבצת = 1 cm). המקווקו: כל פולס לבדו; הקו המלא: החבל (סכום ההעתקים). הזיזו את הזמן או לחצו "הפעלה". הנקודות M ו-N מסמנות מקומות קבועים בחבל, כמו בבגרות 2021.',
+ c:'פולס משולש מגיע לקצה החבל (x = 60 cm). בחרו קצה קשור, קצה חופשי או חבל שני. בחבל שני: יחס קטן מ-1 = חבל כבד ואיטי יותר. עם "גל מחזורי" רואים שהתדירות נשארת ואורך הגל משתנה. גובה הפולסים לפי מודל של מתיחות שווה בשני החבלים.',
+ d:'מיתר קשור בשני הקצוות. במצב "הרמוניה" בוחרים n ורואים את הגל העומד. במצב "תדירות במחולל" משנים f: רק בכפולות שלמות של f₁ נוצר גל עומד גדול. התנועה מוצגת בהילוך איטי.',
+ e:'גל אורך בקפיץ: כל כריכה נעה קדימה ואחורה סביב מקומה (הכריכה האדומה והסימון מתחתיה). רואים דחיסות ומיעוטים שמתקדמים ימינה. בגרף למטה: ההעתק s של כל כריכה כפונקציה של x. התנודות מוגדלות בציור.'
+};
+function buildCtl(){
+  const p=P[mode];let c=CTL[mode];
+  if(mode==='d')c=c.filter(r=>p.fm?r[0]!=='n':r[0]!=='f');
+  if(mode==='c'&&!p.per)c=c.filter(r=>r[0]!=='f');
+  if(mode==='c'&&p.end!=='rope')c=c.filter(r=>r[0]!=='k');
+  let h=c.map(([k,lab,mn,mx,st,u])=>`<div class="row"><label>${lab}</label><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}" value="${p[k]}"><output id="o_${k}">${fmtv(p[k],u)}</output></div>`).join('');
+  if(mode==='b')h=`<div class="row"><label>צורת הפולסים</label><select id="s_shape"><option value="rect">מלבני</option><option value="bell">פעמון</option><option value="tri">משולש</option></select><output></output></div>`+h;
+  if(mode==='c')h=`<div class="row"><label>הקצה הימני</label><select id="s_end"><option value="fixed">קצה קשור (קיר)</option><option value="free">קצה חופשי</option><option value="rope">חיבור לחבל שני</option></select><output></output></div>`+h;
+  if(mode==='a')h=`<div class="row"><label>הילוך</label><select id="s_slow"><option value="1">רגיל</option><option value="0.5">איטי ×½</option><option value="0.25">איטי ×¼</option></select><output></output></div>`+h;
+  $('ctl').innerHTML=h;
+  c.forEach(([k,,,,,u])=>{const el=$('k_'+k);el.oninput=()=>{p[k]=+el.value;$('o_'+k).textContent=fmtv(p[k],u);if(k==='t'){T=p.t;}update();};});
+  [['s_shape','shape'],['s_end','end'],['s_slow','slow']].forEach(([id,k])=>{const s=$(id);if(!s)return;s.value=String(p[k]);s.onchange=()=>{p[k]=k==='slow'?+s.value:s.value;buildCtl();update();};});
+  $('hint').textContent=HINT[mode];
+  let a=`<button id="bplay" class="pri">${playing?'⏸ עצירה':'▶ הפעלה'}</button>`;
+  if(mode==='a')a+=`<button id="bfront">${p.front?'גל רציף לכל האורך':'שליחת הגל מההתחלה'}</button>`;
+  if(mode==='b')a+=`<button id="bshow">${p.show?'להסתיר כל פולס':'להראות כל פולס'}</button><button class="pri" id="b21">כמו בבגרות 2021</button>`+[0,1,2,3].map(x=>`<button data-t="${x}">t = ${x} s</button>`).join('');
+  if(mode==='c')a+=`<button id="bper">${p.per?'פולס בודד':'גל מחזורי'}</button><button id="b0">t = 0</button>`+(p.per?'':`<button class="pri" id="b23">כמו בבגרות 2023</button><button id="bt1">t = t₁ = 1.28 s</button>`);
+  if(mode==='d')a+=`<button id="bfm">${p.fm?'בחירת הרמוניה n':'בחירת תדירות במחולל'}</button><button id="bboth">${p.both?'להסתיר את שני הגלים':'להראות את שני הגלים המתקדמים'}</button><button class="pri" id="b21d">בגרות 2021: ℓ = 0.9 m, v = 27 m/s</button><button class="pri" id="b26">בגרות 2026: ℓ = 1 m, f₁ = 12.5 Hz</button>`;
+  $('acts').innerHTML=a;
+  $('bplay').onclick=()=>{playing=!playing;buildCtl();};
+  const on=(id,fn)=>{const b=$(id);if(b)b.onclick=()=>{fn();buildCtl();update();};};
+  on('bfront',()=>{p.front=p.front?0:1;T=0;});
+  on('bshow',()=>{p.show=p.show?0:1;});
+  on('b21',()=>{Object.assign(p,{A1:2,A2:-2,v:2,shape:'rect',t:0});T=0;playing=false;});
+  document.querySelectorAll('#acts [data-t]').forEach(b=>b.onclick=()=>{p.t=T=+b.dataset.t;playing=false;buildCtl();update();});
+  on('bper',()=>{p.per=p.per?0:1;T=p.t=0;});
+  on('b0',()=>{T=p.t=0;playing=false;});
+  on('b23',()=>{Object.assign(p,{end:'rope',v1:0.5,k:0.5,per:0,xf0:0.28});T=p.t=0;playing=false;});
+  on('bt1',()=>{T=p.t=1.28;playing=false;});
+  on('bfm',()=>{p.fm=p.fm?0:1;if(p.fm)p.f=+(p.n*PH.f1(p)).toFixed(1);});
+  on('bboth',()=>{p.both=p.both?0:1;});
+  on('b21d',()=>{Object.assign(p,{L:0.9,v:27});if(p.fm)p.f=15;});
+  on('b26',()=>{Object.assign(p,{L:1,v:25});if(p.fm)p.f=12.5;});
+  const lg={a:'<span style="color:#0F766E">החבל</span><span style="color:#dc2626">הנקודה P וכיוון תנועתה</span><span style="color:#64748b">קו שיווי המשקל</span>',
+    b:'<span style="color:#0F766E">החבל (סכום)</span><span style="color:#2563eb">פולס 1</span><span style="color:#d97706">פולס 2</span>',
+    c:'<span style="color:#0F766E">חבל 1</span><span style="color:#7c3aed">חבל 2</span><span style="color:#64748b">נקודת החיבור</span>',
+    d:'<span style="color:#0F766E">המיתר</span><span style="color:#dc2626">צמתים</span><span style="color:#2563eb">בטנים</span>',
+    e:'<span style="color:#0F766E">כריכות הקפיץ</span><span style="color:#dc2626">כריכה אחת</span>'};
+  $('lg').innerHTML=lg[mode];
+  gr.style.display=(mode==='a'||mode==='e')?'block':'none';
+}
+function fmtv(v,u){return (Number.isInteger(v)?v:(+v).toFixed(2))+(u?' '+u:'');}
+/* ---------- drawing helpers ---------- */
+function clr(c,w,h){if(!c)return;c.clearRect(0,0,w,h);c.fillStyle='#fbfcff';c.fillRect(0,0,w,h);}
+function pl(c,pts,col,w,dash){if(!c)return;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=w||3;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function txt(c,s,x,y,col,al,font){if(!c)return;c.fillStyle=col||'#1d2433';c.font=font||'600 13px Heebo,sans-serif';c.textAlign=al||'center';c.fillText(s,x,y);}
+function dot(c,x,y,r,col){if(!c)return;c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=col;c.fill();}
+function arw(c,x1,y1,x2,y2,col,w){if(!c)return;const a=Math.atan2(y2-y1,x2-x1);pl(c,[[x1,y1],[x2,y2]],col,w||2);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-0.4),y2-9*Math.sin(a-0.4));c.lineTo(x2-9*Math.cos(a+0.4),y2-9*Math.sin(a+0.4));c.closePath();c.fillStyle=col;c.fill();}
+function gridLines(c,x0,x1,y0,y1,step){if(!c)return;c.strokeStyle='#e8edf5';c.lineWidth=1;for(let x=x0;x<=x1+0.1;x+=step){c.beginPath();c.moveTo(x,y0);c.lineTo(x,y1);c.stroke();}for(let y=y0;y<=y1+0.1;y+=step){c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();}}
+const W=640,H=320,X0=40,X1=610;
+/* ---------- readouts ---------- */
+let rows=[],res='';
+function rd(sec,lab,val){rows.push([sec,lab,val]);}
+function showRd(){$('res').innerHTML=res;$('rd').innerHTML=rows.map(r=>r[0]?`<tr class="sec"><td colspan="2">${r[1]}</td></tr>`:`<tr><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');}
+/* ---------- modes ---------- */
+function drawA(){
+  const p=P.a,lam=p.v/p.f,Tp=1/p.f,sx=x=>X0+(X1-X0)*x/4,sy=y=>H/2-y*12;
+  clr(cx,W,H);
+  if(cx){pl(cx,[[X0,H/2],[X1,H/2]],'#cbd5e1',1,[5,4]);}
+  const pts=[];for(let i=0;i<=400;i++){const x=4*i/400;pts.push([sx(x),sy(PH.yA(p,x,T))]);}
+  pl(cx,pts,'#0F766E',3);
+  if(cx){cx.fillStyle='#475569';cx.fillRect(X0-14,sy(PH.yA(p,0,T))-10,10,20);txt(cx,'מקור',X0-9,H/2+50,'#475569');}
+  // lambda marker between two crests
+  const ph=p.f*T, xc=((ph-0.25)%1+1)%1*lam; // crest where f t - x/lam = 1/4 + k
+  if(xc+lam<=4&&cx&&!(p.front&&xc+lam>p.v*T)){const y=sy(p.A)-14;arw(cx,sx(xc+lam/2),y,sx(xc),y,'#1d2433',1.4);arw(cx,sx(xc+lam/2),y,sx(xc+lam),y,'#1d2433',1.4);txt(cx,'λ = '+f2(lam)+' m',sx(xc+lam/2),y-6);}
+  // probe
+  const yp=PH.yA(p,p.probe,T),vy=PH.vyA(p,p.probe,T);
+  dot(cx,sx(p.probe),sy(yp),6,'#dc2626');txt(cx,'P',sx(p.probe)+10,sy(yp)-10,'#dc2626');
+  if(Math.abs(vy)>0.05*p.A*TAU*p.f)arw(cx,sx(p.probe)-16,sy(yp),sx(p.probe)-16,sy(yp)-Math.sign(vy)*Math.min(40,8+Math.abs(vy)*1.5),'#dc2626',2);
+  arw(cx,W/2-60,H-18,W/2+60,H-18,'#0F766E',2.4);txt(cx,'כיוון התקדמות הגל',W/2,H-26,'#0F766E');
+  for(let x=0;x<=4;x++)txt(cx,x+' m',sx(x),H-40,'#64748b','center','500 12px Heebo');
+  // y(t) graph for probe
+  const GW=640,GH=200,L=46,R=14,Wn=Math.min(8,Math.max(2,3*Tp));
+  clr(gx,GW,GH);
+  if(gx){const gy=y=>GH/2-y*(GH/2-18)/10,gt=t=>L+(GW-L-R)*(t-(T-Wn))/Wn;
+    pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);
+    txt(gx,'y (cm)',L+6,16,'#1d2433','left');txt(gx,'t (s)',GW-R,GH/2-6,'#1d2433','right');
+    [-10,-5,5,10].forEach(v=>{txt(gx,String(v),L-6,gy(v)+4,'#64748b','right','500 11px Heebo');pl(gx,[[L,gy(v)],[GW-R,gy(v)]],'#eef2f7',1);});
+    const q=[];for(let i=0;i<=300;i++){const t=T-Wn+Wn*i/300;if(t<0)continue;q.push([gt(t),gy(PH.yA(p,p.probe,t))]);}
+    pl(gx,q,'#dc2626',2.5);dot(gx,gt(T),gy(yp),5,'#dc2626');
+    txt(gx,'y(t) של הנקודה P (x = '+f2(p.probe)+' m)',GW/2,GH-8,'#dc2626');}
+  res=`λ = v/f = ${f2(p.v)}/${f2(p.f)} = <b>${f3(lam)} m</b>`;
+  rd(1,'הגל');rd(0,'משרעת A',f2(p.A)+' cm');rd(0,'תדירות f',f2(p.f)+' Hz');rd(0,'זמן מחזור T = 1/f',f3(Tp)+' s');rd(0,'מהירות הגל v',f2(p.v)+' m/s');rd(0,'אורך גל λ = v/f',f3(lam)+' m');
+  rd(1,'הנקודה P');rd(0,'מקום x',f2(p.probe)+' m');rd(0,'העתק y',f2(yp)+' cm');rd(0,'מהירות הנקודה',f2(vy)+' cm/s');rd(0,'כיוון',Math.abs(vy)<0.05*p.A*TAU*p.f?'עוצרת (שיא או שפל)':vy>0?'עולה':'יורדת');rd(0,'מהירות מרבית של נקודה 2πfA',f3(TAU*p.f*p.A)+' cm/s');rd(0,'זמן',f2(T)+' s');
+}
+function drawB(){
+  const p=P.b,sx=x=>X0+(X1-X0)*x/18,sy=y=>H/2-y*(X1-X0)/18;
+  clr(cx,W,H);
+  if(cx){gridLines(cx,X0,X1,H/2-6*(X1-X0)/18,H/2+6*(X1-X0)/18,(X1-X0)/18);}
+  const N=720,tot=[],p1=[],p2=[];
+  for(let i=0;i<=N;i++){const x=18*i/N;tot.push([sx(x),sy(PH.yB(p,x,T))]);p1.push([sx(x),sy(p.A1*PH.shp(p.shape,x-3-p.v*T))]);p2.push([sx(x),sy(p.A2*PH.shp(p.shape,x-11+p.v*T))]);}
+  if(p.show){pl(cx,p1,'#2563eb',2,[6,4]);pl(cx,p2,'#d97706',2,[6,4]);}
+  pl(cx,tot,'#0F766E',3.2);
+  const yM=PH.yB(p,7,T),yN=PH.yB(p,11,T),y9=PH.yB(p,9,T);
+  dot(cx,sx(7),sy(yM),5,'#1d2433');txt(cx,'M',sx(7)-4,sy(yM)+20,'#1d2433');dot(cx,sx(11),sy(yN),5,'#1d2433');txt(cx,'N',sx(11)+4,sy(yN)-10,'#1d2433');
+  txt(cx,'t = '+f2(T)+' s',X1,24,'#1d2433','right','700 15px Heebo');
+  for(let x=0;x<=18;x+=2)txt(cx,x,sx(x),H-8,'#64748b','center','500 11px Heebo');txt(cx,'x (cm)',X0,H-8,'#64748b','left','500 11px Heebo');
+  res=`t = ${f2(T)} s: כל פולס זז v·t = ${f2(p.v*T)} cm`;
+  rd(1,'מקום הפולסים');rd(0,'פולס 1 בין',f2(3+p.v*T)+' – '+f2(7+p.v*T)+' cm');rd(0,'פולס 2 בין',f2(11-p.v*T)+' – '+f2(15-p.v*T)+' cm');
+  rd(1,'העתקים');rd(0,'y בנקודה M (x = 7 cm)',f2(yM)+' cm');rd(0,'y בנקודה x = 9 cm (אמצע MN)',f2(y9)+' cm');rd(0,'y בנקודה N (x = 11 cm)',f2(yN)+' cm');
+  const ov=Math.max(0,4-Math.abs((3+p.v*T)-(11-p.v*T)));rd(0,'חפיפה בין הפולסים',f2(ov)+' cm');
+  rd(0,'רגע החפיפה המלאה',f2(8/(2*p.v))+' s');
+}
+function drawC(){
+  const p=P.c,xb=0.6,sx=x=>X0+(X1-X0)*x/1.2,sy=y=>H/2-y*12,v2=p.v1*p.k,[r,ta]=PH.rc(p);
+  clr(cx,W,H);
+  if(cx){gridLines(cx,X0,X1,H/2-7*(X1-X0)/30,H/2+7*(X1-X0)/30,(X1-X0)/30);}
+  const a=[],b=[];for(let i=0;i<=900;i++){const x=1.2*i/900,y=PH.yC(p,x,T);if(isNaN(y))continue;(x<=xb?a:b).push([sx(x),sy(y)]);}
+  pl(cx,a,'#0F766E',3);if(b.length)pl(cx,b,'#7c3aed',4.5);
+  if(cx){pl(cx,[[sx(xb),H/2-70],[sx(xb),H/2+70]],'#94a3b8',1,[4,4]);
+    if(p.end==='fixed'){cx.fillStyle='#475569';cx.fillRect(sx(xb),H/2-60,8,120);}
+    if(p.end==='free'){pl(cx,[[sx(xb)+4,H/2-60],[sx(xb)+4,H/2+60]],'#475569',3);dot(cx,sx(xb),sy(PH.yC(p,xb,T)),6,'#475569');}
+    txt(cx,'חבל 1',sx(0.3),H/2+90,'#0F766E');if(p.end==='rope')txt(cx,'חבל 2',sx(0.9),H/2+90,'#7c3aed');}
+  for(let x=0;x<=120;x+=20)txt(cx,x,sx(x/100),H-8,'#64748b','center','500 11px Heebo');txt(cx,'x (cm)',X0,H-8,'#64748b','left','500 11px Heebo');
+  txt(cx,'t = '+f2(T)+' s',X1,24,'#1d2433','right','700 15px Heebo');
+  const ta0=(xb-p.xf0)/p.v1;
+  rd(1,'הגבול');rd(0,'סוג',p.end==='fixed'?'קצה קשור':p.end==='free'?'קצה חופשי':(p.k<1?'חבל 2 כבד יותר (v₂ < v₁)':p.k>1?'חבל 2 קל יותר (v₂ > v₁)':'אותו חבל'));
+  rd(0,'v₁',f2(p.v1)+' m/s');if(p.end==='rope')rd(0,'v₂',f2(v2)+' m/s');
+  rd(0,'המוחזר (יחס גובה)',(r<-1e-9?'הפוך, ':r>1e-9?'לא הפוך, ':'אין, ')+f2(r));
+  if(p.end==='rope')rd(0,'העובר (יחס גובה)','לא הפוך, '+f2(ta));
+  if(p.per){const l1=p.v1/p.f,l2=v2/p.f;res=`f = ${f2(p.f)} Hz בשני החבלים`;rd(1,'גל מחזורי');rd(0,'λ₁ = v₁/f',f3(l1)+' m');if(p.end==='rope')rd(0,'λ₂ = v₂/f',f3(l2)+' m');}
+  else{res=`הפולס מגיע לגבול ב-t = ${f2(ta0)} s`;rd(1,'פולס (חזית אנכית)');
+    if(T<ta0)rd(0,'חזית הפולס: מרחק מהגבול',f2(100*(xb-p.xf0-p.v1*T))+' cm משמאל');
+    else{rd(0,'חזית המוחזר: מרחק מהגבול',f2(100*p.v1*(T-ta0))+' cm משמאל');if(p.end==='rope')rd(0,'חזית העובר: מרחק מהגבול',f2(100*v2*(T-ta0))+' cm מימין');}
+    rd(0,'זמן הגעה לגבול (xb − x₀)/v₁',f2(ta0)+' s');}
+}
+function drawD(){
+  const p=P.d,f1=PH.f1(p),sx=x=>X0+(X1-X0)*x/p.L,sy=y=>H/2-y*20;
+  const n=p.fm?PH.harm(p):p.n,f=p.fm?p.f:p.n*f1,ph=TAU*0.8*T;
+  clr(cx,W,H);
+  if(cx){pl(cx,[[X0,H/2],[X1,H/2]],'#e2e8f0',1,[5,4]);cx.fillStyle='#475569';cx.fillRect(X0-10,H/2-40,8,80);cx.fillRect(X1+2,H/2-14,26,28);txt(cx,'מחולל',X1+15,H/2+32,'#475569','center','500 11px Heebo');txt(cx,'B',X0-6,H/2-48,'#475569');txt(cx,'C',X1+15,H/2-22,'#475569');}
+  const pts=[];for(let i=0;i<=400;i++){const x=p.L*i/400;pts.push([sx(x),sy(PH.yD(p,x,ph))]);}
+  if(p.both&&n){const A=2.2,k=n*Math.PI/p.L,w=ph;const q1=[],q2=[];for(let i=0;i<=400;i++){const x=p.L*i/400;q1.push([sx(x),sy(A*Math.sin(k*x-w))]);q2.push([sx(x),sy(A*Math.sin(k*x+w))]);}pl(cx,q1,'#2563eb',1.6,[6,4]);pl(cx,q2,'#d97706',1.6,[6,4]);}
+  // envelope
+  if(n){const e1=[],e2=[];for(let i=0;i<=200;i++){const x=p.L*i/200,e=4.4*Math.abs(Math.sin(n*Math.PI*x/p.L));e1.push([sx(x),sy(e)]);e2.push([sx(x),sy(-e)]);}pl(cx,e1,'#99f6e4',1.2);pl(cx,e2,'#99f6e4',1.2);}
+  pl(cx,pts,'#0F766E',3);
+  if(n){for(let j=0;j<=n;j++)dot(cx,sx(j*p.L/n),H/2,5,'#dc2626');for(let j=0;j<n;j++)txt(cx,'בטן',sx((j+0.5)*p.L/n),H/2-100,'#2563eb','center','600 12px Heebo');}
+  txt(cx,'ℓ = '+f2(p.L)+' m',(X0+X1)/2,H-10,'#1d2433');
+  const lam=n?2*p.L/n:p.v/f;
+  res=n?`גל עומד: n = ${n}, λ = 2ℓ/n = <b>${f3(lam)} m</b>, f = ${f3(f)} Hz`:`אין גל עומד יציב: f/f₁ = ${f3(f/f1)} אינו מספר שלם`;
+  rd(1,'המיתר');rd(0,'אורך ℓ',f2(p.L)+' m');rd(0,'מהירות v',f2(p.v)+' m/s');rd(0,'f₁ = v/(2ℓ)',f3(f1)+' Hz');
+  rd(1,'הגל');rd(0,'תדירות f',f3(f)+' Hz');rd(0,'f/f₁',f3(f/f1));rd(0,'אורך גל λ = v/f',f3(p.v/f)+' m');
+  if(n){rd(0,'הרמוניה n (מספר לולאות)',n);rd(0,'צמתים (כולל הקצוות)',n+1);rd(0,'בטנים',n);rd(0,'מרחק בין צמתים λ/2',f3(lam/2)+' m');rd(0,'זמן מחזור T',f3(1/f)+' s');rd(0,'משיא גובה לשיא שפל T/2',f3(1/(2*f))+' s');}
+  const list=[];for(let k=1;k*f1<=100.0001;k++)list.push(f3(k*f1));rd(1,'תדירויות של גל עומד עד 100 Hz');rd(0,'f_n = n·f₁',list.join(', '));
+}
+function drawE(){
+  const p=P.e,lam=p.v/p.f,sx=x=>X0+(X1-X0)*x/4,dpx=6;
+  clr(cx,W,H);
+  const N=64;
+  for(let i=0;i<=N;i++){const x0=4*i/N,s=PH.sE(p,x0,T),X=sx(x0)+s*dpx;pl(cx,[[X,H/2-60],[X,H/2+60]],i===24?'#dc2626':'#0F766E',i===24?3.4:2.2);}
+  if(cx){const xr=sx(4*24/N);pl(cx,[[xr,H/2+66],[xr,H/2+78]],'#dc2626',2);txt(cx,'מקום שיווי המשקל',xr,H/2+92,'#dc2626','center','500 11px Heebo');}
+  // compression: spacing ∝ 1 + ds/dx0 smallest => cos(2π(ft − x/λ)) = 1 => x = λ·(ft mod 1) (+kλ)
+  const comps=[];let xc=((p.f*T)%1+1)%1*lam;while(xc<=4){comps.push(xc);xc+=lam;}
+  comps.forEach(x=>txt(cx,'דחיסה',sx(x),H/2-70,'#be123c'));
+  comps.forEach(x=>{const xr=x+lam/2;if(xr<=4)txt(cx,'מיעוט',sx(xr),H/2-70,'#1d4ed8');});
+  arw(cx,W/2-60,H-18,W/2+60,H-18,'#0F766E',2.4);txt(cx,'כיוון התקדמות הגל',W/2,H-26,'#0F766E');
+  const GW=640,GH=200,L=46,R=14;clr(gx,GW,GH);
+  if(gx){const gy=y=>GH/2-y*25,gs=x=>L+(GW-L-R)*x/4;pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);
+    txt(gx,'s (cm)',L+6,16,'#1d2433','left');txt(gx,'x (m)',GW-R,GH/2-6,'#1d2433','right');
+    const q=[];for(let i=0;i<=300;i++){const x=4*i/300;q.push([gs(x),gy(PH.sE(p,x,T))]);}pl(gx,q,'#0F766E',2.5);
+    comps.forEach(x=>{pl(gx,[[gs(x),12],[gs(x),GH-12]],'#fecdd3',1,[4,3]);});
+    txt(gx,'ההעתק של כל כריכה (s > 0: ימינה). קווים ורודים: מקומות הדחיסות',GW/2,GH-6,'#475569','center','500 12px Heebo');}
+  res=`λ = v/f = <b>${f3(lam)} m</b> (מרחק בין שתי דחיסות)`;
+  rd(1,'הגל');rd(0,'סוג','גל אורך: התנודה במקביל להתקדמות');rd(0,'משרעת A',f2(p.A)+' cm');rd(0,'תדירות f',f2(p.f)+' Hz');rd(0,'זמן מחזור T',f3(1/p.f)+' s');rd(0,'מהירות v',f2(p.v)+' m/s');rd(0,'אורך גל λ',f3(lam)+' m');rd(0,'דחיסות ב-x (m)',comps.map(f2).join(', '));
+}
+function update(){rows=[];res='';({a:drawA,b:drawB,c:drawC,d:drawD,e:drawE})[mode]();showRd();
+  const tl=$('k_t');if(tl&&document.activeElement!==tl){tl.value=T;$('o_t').textContent=fmtv(+(+T).toFixed(2),'s');}}
+function loop(ts){if(last===null)last=ts;const dt=Math.min(0.05,(ts-last)/1000);last=ts;
+  if(playing){const p=P[mode];T+=dt*(mode==='a'?p.slow:1);
+    if(mode==='b'){if(T>6)T=0;p.t=T;}
+    if(mode==='c'){if(T>3)T=0;p.t=T;}
+    update();}
+  requestAnimationFrame(loop);}
+/* probe dragging */
+let drag=false;
+function probeAt(ev){if(mode!=='a')return;const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width;P.a.probe=Math.max(0,Math.min(4,Math.round(4*(x-X0)/(X1-X0)*20)/20));const k=$('k_probe');if(k){k.value=P.a.probe;$('o_probe').textContent=fmtv(P.a.probe,'m');}update();}
+cv.addEventListener('pointerdown',e=>{drag=true;probeAt(e);});cv.addEventListener('pointermove',e=>{if(drag)probeAt(e);});window.addEventListener('pointerup',()=>drag=false);
+/* tabs */
+function setMode(m){mode=m;T=P[m].t||0;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  playing=!(m==='b'||m==='c');buildCtl();update();showSaved();}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+/* saved table */
+const SAVEK={a:[['A (cm)',p=>f2(p.A)],['f (Hz)',p=>f2(p.f)],['v (m/s)',p=>f2(p.v)],['λ (m)',p=>f3(p.v/p.f)],['T (s)',p=>f3(1/p.f)]],
+ b:[['t (s)',()=>f2(T)],['A₁',p=>p.A1],['A₂',p=>p.A2],['y(9 cm)',p=>f2(PH.yB(p,9,T))]],
+ c:[['קצה',p=>({fixed:'קשור',free:'חופשי',rope:'חבל'})[p.end]],['v₁',p=>f2(p.v1)],['v₂/v₁',p=>f2(p.k)],['r',p=>f2(PH.rc(p)[0])],['τ',p=>f2(PH.rc(p)[1])]],
+ d:[['ℓ (m)',p=>f2(p.L)],['v (m/s)',p=>f2(p.v)],['n',p=>p.fm?PH.harm(p)||'—':p.n],['f (Hz)',p=>f3(p.fm?p.f:p.n*PH.f1(p))],['λ (m)',p=>f3(p.v/(p.fm?p.f:p.n*PH.f1(p)))]],
+ e:[['A (cm)',p=>f2(p.A)],['f (Hz)',p=>f2(p.f)],['v (m/s)',p=>f2(p.v)],['λ (m)',p=>f3(p.v/p.f)]]};
+function showSaved(){const S=saved.filter(s=>s.m===mode);if(!S.length){$('saved').innerHTML='';return;}
+  $('saved').innerHTML='<tr>'+SAVEK[mode].map(k=>`<th>${k[0]}</th>`).join('')+'</tr>'+S.map(s=>'<tr>'+s.v.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('');}
+$('save').onclick=()=>{saved.push({m:mode,v:SAVEK[mode].map(k=>k[1](P[mode]))});showSaved();};
+$('clr').onclick=()=>{saved=saved.filter(s=>s.m!==mode);showSaved();};
+setMode(mode);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

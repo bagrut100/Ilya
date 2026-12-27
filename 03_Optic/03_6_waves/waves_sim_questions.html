@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת הגלים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לגלים</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="waves_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה חמש לשוניות: <a class="sim" href="waves_lab.html?m=a" target="_blank" rel="noopener">גל מתקדם</a> (שאלות 1–6), <a class="sim" href="waves_lab.html?m=b" target="_blank" rel="noopener">שני פולסים</a> (7–10), <a class="sim" href="waves_lab.html?m=c" target="_blank" rel="noopener">החזרה ומעבר</a> (11–13), <a class="sim" href="waves_lab.html?m=d" target="_blank" rel="noopener">גל עומד במיתר</a> (14–17) ו<a class="sim" href="waves_lab.html?m=e" target="_blank" rel="noopener">גל אורך</a> (18–19).
+<div>נכונות: <span id="score">0 מתוך 19</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "גל מתקדם: <span class=\"eq\">v = 1.5 m/s</span>, <span class=\"eq\">f = 0.5 Hz</span>. מה אורך הגל?", "tr": "לשונית \"גל מתקדם\": קבעו v = 1.5 ו-f = 0.5, וקראו את השורה \"אורך גל\". בדקו גם את החץ λ על החבל.", "o": ["3 m", "0.75 m", "0.33 m"], "c": 0, "e": "<span class=\"eq\">λ = v/f = 1.5/0.5 = 3 m</span>."}, {"t": "באותו חבל (v קבועה) מכפילים את תדירות המקור מ-1 Hz ל-2 Hz. מה קורה לאורך הגל?", "tr": "v = 1 m/s. שמרו מדידה ב-f = 1, שנו ל-f = 2 ושמרו שוב.", "o": ["קטן פי 2", "גדל פי 2", "לא משתנה, כי המהירות לא השתנתה"], "c": 0, "e": "המהירות תלויה בתווך בלבד ולא השתנתה, ולכן <span class=\"eq\">λ = v/f</span> קטן פי 2."}, {"t": "מגדילים את המשרעת מ-3 cm ל-8 cm. מה קורה למהירות הגל ולאורך הגל?", "tr": "שנו רק את A והסתכלו על v ו-λ בטבלה ועל החבל.", "o": ["שניהם לא משתנים", "שניהם גדלים", "המהירות גדלה, אורך הגל לא"], "c": 0, "e": "המשרעת לא משפיעה על מהירות הגל ולא על אורך הגל. היא משפיעה על האנרגיה ועל מהירות הנקודות."}, {"t": "הזיזו את P לשיא של הגל. מה מהירות הנקודה ברגע שבו היא בשיא?", "tr": "לחצו \"עצירה\" כש-P בשיא (או צפו בטבלה בשורה \"כיוון\").", "o": ["אפס, היא עוצרת לרגע", "מרבית", "שווה למהירות הגל"], "c": 0, "e": "בשיא ובשפל הנקודה מחליפה כיוון ונעצרת לרגע. היא הכי מהירה כשהיא עוברת בקו שיווי המשקל."}, {"t": "קבעו <span class=\"eq\">f = 0.5 Hz</span>. בגרף y(t) של הנקודה P, מה המרחק האופקי בין שני שיאים סמוכים?", "tr": "קבעו f = 0.5 Hz והסתכלו על הגרף שמתחת לחבל.", "o": ["זמן המחזור T = 2 s", "אורך הגל λ", "המשרעת"], "c": 0, "e": "בגרף זמן המרחק בין שיאים הוא <span class=\"eq\">T = 1/f = 2 s</span>. אורך גל קוראים רק מצורת החבל y(x)."}, {"t": "לחצו \"שליחת הגל מההתחלה\" עם <span class=\"eq\">v = 1 m/s</span>. אחרי כמה זמן מתחילה לזוז נקודה במרחק 3 m מהמקור?", "tr": "שימו את P ב-x = 3 m ובדקו מתי y(t) שלה מתחיל להשתנות (או צפו בחזית הגל).", "o": ["אחרי 3 s", "מיד", "אחרי שנייה אחת"], "c": 0, "e": "ההפרעה מתקדמת במהירות v: <span class=\"eq\">t = x/v = 3/1 = 3 s</span>. לפני זה הנקודה לא יודעת על הגל."}, {"t": "שני פולסים: +2 cm ו-−2 cm (\"כמו בבגרות 2021\"). מה מצב החבל ב-t = 2 s?", "tr": "לשונית \"שני פולסים\", כפתור \"כמו בבגרות 2021\" ואחר כך \"t = 2 s\".", "o": ["החבל ישר לגמרי", "פולס של 4 cm", "שני הפולסים במקומם המקורי"], "c": 0, "e": "ב-t = 2 s כל פולס זז 4 cm, והם חופפים במלואם. ההעתקים +2 ו-−2 מתקזזים (התאבכות הורסת)."}, {"t": "באותה הגדרה, מה מצב הפולסים ב-t = 3 s?", "tr": "כפתור \"t = 3 s\". השוו לתמונה ב-t = 1 s.", "o": ["כל פולס ממשיך בכיוונו ובצורתו, והם כבר נפרדו", "הפולסים נעלמו", "הפולסים התהפכו וחזרו אחורה"], "c": 0, "e": "אחרי המפגש כל פולס ממשיך כאילו לא פגש את השני. ב-t = 3 s הם נוגעים זה בזה ב-x = 9 cm, משני צדדים הפוכים."}, {"t": "איזו נקודה בקטע MN לא זזה כלל בין t = 0 ל-t = 3 s?", "tr": "הזיזו את הזמן לאט מ-0 עד 3 ועקבו אחר השורה \"y בנקודה x = 9 cm\".", "o": ["האמצע, 2 cm מ-M", "הנקודה M", "אין נקודה כזו"], "c": 0, "e": "בנקודה x = 9 cm שני הפולסים מגיעים יחד ותמיד מתקזזים: <span class=\"eq\">2 + (−2) = 0</span>. זו תשובת בגרות 2021 ב."}, {"t": "שנו את שני הפולסים ל-+2 cm. מה הגובה המרבי של החבל?", "tr": "פולס 2 = +2. הזיזו את הזמן לרגע החפיפה (2 s).", "o": ["4 cm", "2 cm", "0"], "c": 0, "e": "התאבכות בונה: <span class=\"eq\">2 + 2 = 4 cm</span> ברגע החפיפה המלאה."}, {"t": "החזרה מקצה קשור: איך חוזר הפולס?", "tr": "לשונית \"החזרה ומעבר\", \"קצה קשור (קיר)\", הפעלה.", "o": ["הפוך", "לא הפוך", "לא חוזר"], "c": 0, "e": "הקיר מושך את החבל בכיוון ההפוך, והפולס חוזר הפוך. בקצה חופשי הוא חוזר לא הפוך."}, {"t": "לחצו \"כמו בבגרות 2023\" ואחר כך \"t = t₁ = 1.28 s\". מה המרחקים של חזיתות הפולסים מנקודת החיבור?", "tr": "קראו בטבלה את \"חזית המוחזר\" ו\"חזית העובר\".", "o": ["32 cm משמאל ו-16 cm מימין", "32 cm משני הצדדים", "16 cm משמאל ו-32 cm מימין"], "c": 0, "e": "<span class=\"eq\">v₁ = 0.5 m/s</span>, <span class=\"eq\">v₂ = 0.25 m/s</span>. הפולס הגיע לחיבור ב-0.64 s; ב-0.64 s הנותרות המוחזר עבר 32 cm והעובר רק 16 cm."}, {"t": "עם \"גל מחזורי\" וחבל שני איטי יותר: מה נשאר זהה בשני החבלים?", "tr": "לחצו \"גל מחזורי\", יחס v₂/v₁ = 0.5, והשוו λ₁ ו-λ₂.", "o": ["התדירות", "אורך הגל", "המהירות"], "c": 0, "e": "נקודת החיבור מתנודדת באותו קצב משני הצדדים: f זהה. λ₂ = v₂/f קטן פי 2."}, {"t": "גל עומד: \"בגרות 2021\" (ℓ = 0.9 m, v = 27 m/s), מצב \"תדירות במחולל\". באילו תדירויות עד 70 Hz נוצר גל עומד?", "tr": "לשונית \"גל עומד במיתר\", כפתור הבגרות, ואז בחירת תדירות. קראו גם את השורה \"תדירויות של גל עומד\".", "o": ["15, 30, 45, 60 Hz", "15 ו-30 Hz בלבד", "כל תדירות"], "c": 0, "e": "<span class=\"eq\">f₁ = v/2ℓ = 27/1.8 = 15 Hz</span>, ורק כפולות שלמות שלה."}, {"t": "באותו מיתר, ב-60 Hz: כמה צמתים יש כולל הקצוות?", "tr": "בחרו f = 60 Hz (או n = 4) וספרו את הנקודות האדומות.", "o": ["5", "4", "6"], "c": 0, "e": "<span class=\"eq\">n = 60/15 = 4</span> לולאות, ומספר הצמתים <span class=\"eq\">n + 1 = 5</span>."}, {"t": "\"בגרות 2026\" (ℓ = 1 m, f₁ = 12.5 Hz). קבעו f = 60 Hz. האם נוצר גל עומד?", "tr": "מצב \"תדירות במחולל\", f = 60 Hz. קראו את השורה העליונה.", "o": ["לא, כי 60/12.5 = 4.8 אינו מספר שלם", "כן, n = 5", "כן, n = 4"], "c": 0, "e": "גל עומד נוצר רק ב-<span class=\"eq\">f_n = n·f₁</span>: 12.5, 25, 37.5, 50, 62.5 Hz…"}, {"t": "מגדילים את מהירות הגל במיתר (מותחים אותו) ומשאירים n = 1. מה קורה לתדירות היסודית?", "tr": "מצב \"הרמוניה\", n = 1. שנו את v והסתכלו על f₁.", "o": ["גדלה", "קטנה", "לא משתנה"], "c": 0, "e": "<span class=\"eq\">f₁ = v/2ℓ</span>: מיתר מתוח יותר נותן צליל גבוה יותר. אורך הגל <span class=\"eq\">2ℓ</span> לא משתנה."}, {"t": "גל אורך: מה המרחק בין שתי דחיסות סמוכות כש-<span class=\"eq\">v = 2 m/s</span> ו-<span class=\"eq\">f = 1 Hz</span>?", "tr": "לשונית \"גל אורך\". קראו את מקומות הדחיסות בטבלה.", "o": ["2 m", "1 m", "0.5 m"], "c": 0, "e": "בין דחיסות סמוכות אורך גל אחד: <span class=\"eq\">λ = v/f = 2 m</span>."}, {"t": "עקבו אחרי הכריכה האדומה בגל האורך. איך היא נעה?", "tr": "צפו בכריכה האדומה ובסימון שמתחתיה.", "o": ["קדימה ואחורה סביב מקום קבוע", "ימינה יחד עם הגל", "למעלה ולמטה"], "c": 0, "e": "בגל אורך החלקיקים מתנודדים במקביל לכיוון ההתקדמות, סביב מקום שיווי המשקל. הם לא נוסעים עם הגל."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

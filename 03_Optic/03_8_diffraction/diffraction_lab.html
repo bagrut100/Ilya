@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: עקיפה וסריג</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#A16207;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #fde68a;background:#fff;color:#854d0e;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#FEF9C3;font-weight:800;color:#854d0e;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: עקיפה וסריג עקיפה</h1><a href="index.html">← חזרה לעקיפה וסריג</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a" class="on">עקיפה בפתח (אמבט גלים)</button>
+ <button data-m="b">סדק יחיד</button>
+ <button data-m="c">סריג עקיפה</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="400"></canvas>
+ <canvas id="gr" width="640" height="260"></canvas>
+ <div class="btns" id="acts"></div>
+ <div class="ctl" id="ctl"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table>
+ <div class="note">שומרים מדידה, משנים גודל אחד בלבד, שומרים שוב ומשווים. בלשונית "סדק יחיד" אפשר לשמור כמה רוחבי סדק ולבנות גרף של Δx מול 1/w, כמו בבגרות 2022. בסריג מחושבות הזוויות מ-sin θ = nλ/d והמרחקים מ-X = L·tan θ, בלי קירוב זוויות קטנות.</div>
+</div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RAD=Math.PI/180,deg=x=>x/RAD;
+const r1=x=>(Math.round(x*10)/10).toFixed(1),r2=x=>(Math.round(x*100)/100).toFixed(2),r3=x=>(+x).toPrecision(3);
+const HG=[[404.7,'סגול'],[435.8,'כחול'],[546.1,'ירוק'],[577.0,'צהוב'],[579.1,'צהוב']];
+const P={
+ a:{lam:1.5,w:3,run:1},
+ b:{lam:633,w:50,L:2,cmp:0,d:150},
+ c:{N:530,src:'mono',lam:550,L:1,a:1}
+};
+let mode=new URLSearchParams(location.search).get('m')||'a';if(!P[mode])mode='a';
+const cv=$('cv'),cx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d');
+let saved=[],lastRow=null,T0=0,field=null,fieldKey='';
+function wlRGB(nm,a){let r,g,b;if(nm<440){r=-(nm-440)/60;g=0;b=1}else if(nm<490){r=0;g=(nm-440)/50;b=1}else if(nm<510){r=0;g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1;b=0}else if(nm<645){r=1;g=-(nm-645)/65;b=0}else{r=1;g=0;b=0}
+  let f=nm<420?0.3+0.7*(nm-380)/40:nm>700?0.3+0.7*(780-nm)/80:1;f=Math.max(0.2,f);
+  const c=v=>Math.round(255*Math.pow(Math.max(0,v*f),0.8));return a===undefined?`rgb(${c(r)},${c(g)},${c(b)})`:[c(r),c(g),c(b)];}
+const CTL={
+ a:[['lam','אורך הגל λ',0.6,3,0.1,'cm'],['w','רוחב הפתח w',0.6,8,0.1,'cm']],
+ b:[['lam','אורך הגל λ',400,700,1,'nm'],['w','רוחב הסדק w',10,200,1,'μm'],['L','מרחק המסך L',0.5,3,0.1,'m'],['d','מרחק בין הסדקים d (להשוואה)',10,400,5,'μm']],
+ c:[['N','N* (חריצים למילימטר)',100,1200,10,'1/mm'],['lam','אורך הגל λ (אור חד־צבעי)',380,780,1,'nm'],['L','מרחק המסך L',0.2,2,0.05,'m'],['a','רוחב המסך a',0.2,4,0.05,'m']]
+};
+const HINT={
+ a:'מבט מלמעלה על אמבט גלים: גלים מישוריים מגיעים משמאל אל מחסום עם פתח. שנו את רוחב הפתח ואת אורך הגל: כשהפתח קרוב לאורך הגל, הגל יוצא מעגלי ומתפשט לכל הכיוונים. הקווים המקווקווים: כיווני קווי הצומת הראשונים, sin θ₁ = λ/w. הגרף: העוצמה הרחק מהפתח כפונקציה של הזווית.',
+ b:'למעלה: התבנית על המסך כפי שרואים אותה, עם סרגל בסנטימטרים. הגרף: העוצמה לאורך המסך. הקווים המקווקווים הם קווי הצומת sin θₙ = nλ/w. סמנו "השוואה לשני סדקים" כדי לראות תבנית של שני סדקים ברוחב w במרחק d זה מזה, ואת המעטפת של הסדק היחיד.',
+ c:'מבט מלמעלה (כמו בבגרות 2025): הסריג למטה והמסך למעלה. כל קרן היא קו מקסימום sin θₙ = nλ/d. קרן שלא פוגעת במסך ממשיכה הלאה בצבע חיוור. בגרף התחתון כל שורה היא סדר אחר לפי sin θ: כך רואים חפיפת סדרים באור לבן.'
+};
+function fmtv(k,v,u){if(u==='cm'||u==='m')return (+v).toFixed(u==='m'&&k!=='lam'?2:1)+' '+u;return v+' '+u;}
+function buildCtl(){
+  const p=P[mode];let c=CTL[mode];
+  let h='';
+  if(mode==='c')h+=`<div class="row"><label>מקור האור</label><select id="s_src"><option value="mono" ${p.src==='mono'?'selected':''}>אור חד־צבעי (λ אחד)</option><option value="white" ${p.src==='white'?'selected':''}>אור לבן (400–700 nm)</option><option value="hg" ${p.src==='hg'?'selected':''}>מנורת כספית</option></select><output></output></div>`;
+  h+=c.map(([k,lab,mn,mx,st,u])=>{const dis=(mode==='b'&&k==='d'&&!p.cmp)||(mode==='c'&&k==='lam'&&p.src!=='mono');return `<div class="row"><label>${lab}</label><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}" value="${p[k]}" ${dis?'disabled':''}><output id="o_${k}">${fmtv(k,p[k],u)}</output></div>`;}).join('');
+  $('ctl').innerHTML=h;
+  c.forEach(([k,,,,,u])=>{const el=$('k_'+k);el.oninput=()=>{p[k]=+el.value;if(mode==='b'&&k==='d'&&p.d<p.w){p.d=p.w;}if(mode==='b'&&k==='w'&&p.cmp&&p.d<p.w){p.d=p.w;$('k_d').value=p.d;$('o_d').textContent=fmtv('d',p.d,'μm');}$('o_'+k).textContent=fmtv(k,p[k],u);draw();};});
+  if(mode==='c')$('s_src').onchange=e=>{p.src=e.target.value;buildCtl();draw();};
+  $('hint').textContent=HINT[mode];
+  let a='';
+  if(mode==='a')a=`<button id="brun">${p.run?'⏸ עצירה':'▶ המשך'}</button><button id="bw1">פתח רחב (w = 6λ)</button><button id="bw2">פתח צר (w = λ)</button>`;
+  if(mode==='b')a=`<button id="bcmp">${p.cmp?'להסתיר שני סדקים':'השוואה לשני סדקים'}</button><button class="pri" id="b22">כמו בבגרות 2022 (L = 0.75 m)</button><button id="bwd">d = w (בגרות 2019, 2022)</button>`;
+  if(mode==='c')a=`<button class="pri" id="b25">כמו בבגרות 2025 (כספית, 5,300 לס"מ)</button><button id="b25w">2025: אור לבן</button><button id="b23">בגרות 2023: 7,000 לס"מ, L = 2.5 m</button>`;
+  $('acts').innerHTML=a;
+  if(mode==='a'){$('brun').onclick=()=>{p.run=p.run?0:1;buildCtl();if(p.run)loop();};$('bw1').onclick=()=>{p.lam=1;p.w=6;buildCtl();draw();};$('bw2').onclick=()=>{p.lam=2.5;p.w=2.5;buildCtl();draw();};}
+  if(mode==='b'){$('bcmp').onclick=()=>{p.cmp=p.cmp?0:1;if(p.d<p.w)p.d=p.w;buildCtl();draw();};$('b22').onclick=()=>{Object.assign(p,{lam:450,w:20,L:0.75,cmp:0});buildCtl();draw();};$('bwd').onclick=()=>{p.cmp=1;p.d=p.w;buildCtl();draw();};}
+  if(mode==='c'){$('b25').onclick=()=>{Object.assign(p,{N:530,src:'hg',L:1,a:1});buildCtl();draw();};$('b25w').onclick=()=>{Object.assign(p,{N:530,src:'white',L:1,a:1});buildCtl();draw();};$('b23').onclick=()=>{Object.assign(p,{N:700,src:'white',L:2.5,a:4});buildCtl();draw();};}
+}
+function txt(c,s,x,y,col,f,al){c.fillStyle=col||'#1d2433';c.font=f||'600 14px Heebo, sans-serif';c.textAlign=al||'center';c.fillText(s,x,y);}
+function rows(rs,st){$('res').textContent=st||'—';$('rd').innerHTML=rs.map(x=>x[1]==='sec'?`<tr class="sec"><td colspan="2">${x[0]}</td></tr>`:`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');}
+/* ===== physics ===== */
+const sinc2=b=>Math.abs(b)<1e-9?1:Math.pow(Math.sin(b)/b,2);
+function slitI(sn,w,lam){return sinc2(Math.PI*w*sn/lam);}
+function dblI(sn,w,d,lam){return slitI(sn,w,lam)*Math.pow(Math.cos(Math.PI*d*sn/lam),2);}
+/* ===== mode a: ripple tank ===== */
+const GX=160,GY=100,CELL=4,PXCM=20,BX=50; /* barrier at column 50 (x = 200 px) */
+function computeField(){const p=P.a,key=p.lam+'|'+p.w;if(key===fieldKey)return;fieldKey=key;
+  const lam=p.lam*PXCM,k=2*Math.PI/lam,wpx=p.w*PXCM,ns=Math.max(2,Math.ceil(wpx/(lam/8))+1),dy=wpx/(ns-1),c4=Math.cos(-Math.PI/4),s4=Math.sin(-Math.PI/4);
+  const ys=[];for(let i=0;i<ns;i++)ys.push(200-wpx/2+dy*i);
+  field={re:new Float32Array(GX*GY),im:new Float32Array(GX*GY)};
+  for(let j=0;j<GY;j++)for(let i=0;i<GX;i++){const x=i*CELL+CELL/2,y=j*CELL+CELL/2,id=j*GX+i;
+    if(i<BX){field.re[id]=Math.cos(k*(x-BX*CELL));field.im[id]=Math.sin(k*(x-BX*CELL));continue;}
+    if(i===BX){field.re[id]=NaN;continue;}
+    let re=0,im=0;for(const sy of ys){const dx=x-BX*CELL,ddy=y-sy,r=Math.hypot(dx,ddy)+0.5,a=dy/Math.sqrt(lam*r)*(dx/r*0.5+0.5);re+=a*Math.cos(k*r);im+=a*Math.sin(k*r);}
+    field.re[id]=re*c4-im*s4;field.im[id]=re*s4+im*c4;}
+  /* הגברה בתצוגה לפתח צר, כדי שהגל המעגלי ייראה */
+  const jc=Math.round(200/CELL),ic=BX+40,m=Math.hypot(field.re[jc*GX+ic],field.im[jc*GX+ic]);field.gain=m>0&&m<0.8?Math.min(6,0.8/m):1;
+  for(let j=0;j<GY;j++)for(let i=BX+1;i<GX;i++){field.re[j*GX+i]*=field.gain;field.im[j*GX+i]*=field.gain;}
+}
+function drawA(t){const p=P.a;computeField();if(!cx)return;
+  const img=cx.createImageData?cx.createImageData(640,400):null,ph=-2*Math.PI*t*0.8;const c=Math.cos(ph),s=Math.sin(ph);
+  if(img&&img.data){const D=img.data;for(let j=0;j<GY;j++)for(let i=0;i<GX;i++){const id=j*GX+i;let col;
+      const gapHalf=p.w*PXCM/2,yc=j*CELL+CELL/2;
+      if(i===BX){col=Math.abs(yc-200)<gapHalf?null:[51,65,85];}
+      if(i!==BX||col===null){let v=field.re[id]*c-field.im[id]*s;if(isNaN(v))v=0;v=Math.max(-1.3,Math.min(1.3,v))/1.3;col=v>0?[255-Math.round(120*v),255-Math.round(60*v),255]:[255+Math.round(200*v),255+Math.round(170*v),255+Math.round(60*v)];}
+      for(let yy=0;yy<CELL;yy++)for(let xx=0;xx<CELL;xx++){const q=((j*CELL+yy)*640+i*CELL+xx)*4;D[q]=col[0];D[q+1]=col[1];D[q+2]=col[2];D[q+3]=255;}}
+    cx.putImageData(img,0,0);}
+  const sn=p.lam/p.w;cx.setLineDash([6,5]);cx.strokeStyle='#be123c';cx.lineWidth=1.6;
+  if(sn<1){const a=Math.asin(sn);[1,-1].forEach(sg=>{cx.beginPath();cx.moveTo(BX*CELL,200);cx.lineTo(BX*CELL+440*Math.cos(a),200+sg*440*Math.sin(a));cx.stroke();});}
+  cx.setLineDash([]);
+  cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(6,6,250,48);txt(cx,`λ = ${p.lam.toFixed(1)} cm , w = ${p.w.toFixed(1)} cm`,130,26,'#1d2433','700 14px Heebo');txt(cx,`w/λ = ${r2(p.w/p.lam)}`+(field.gain>1.05?'  (תצוגה מוגברת)':''),130,46,'#a16207','700 14px Heebo');
+  /* λ ruler */
+  cx.strokeStyle='#1d2433';cx.lineWidth=2;cx.beginPath();cx.moveTo(30,380);cx.lineTo(30+p.lam*PXCM,380);cx.stroke();txt(cx,'λ',30+p.lam*PXCM/2,372,'#1d2433','700 13px Heebo');
+}
+function infoA(){const p=P.a,sn=p.lam/p.w;
+  const st=p.w/p.lam>5?'הפתח רחב לעומת λ: הגל עובר כמעט ישר, עקיפה חלשה':p.w/p.lam<1.2?'הפתח קרוב ל-λ או צר ממנו: עקיפה חזקה, גל מעגלי':'עקיפה בינונית: הגל מתפשט לצדדים';
+  rows([['המידות','sec'],['אורך הגל λ',p.lam.toFixed(1)+' cm'],['רוחב הפתח w',p.w.toFixed(1)+' cm'],['היחס w/λ',r2(p.w/p.lam)],['כיוון קו הצומת הראשון','sec'],['sin θ₁ = λ/w',sn<1?r3(sn):'> 1'],['θ₁',sn<1?r1(deg(Math.asin(sn)))+'°':'אין קו צומת (w < λ)'],['מה לא משתנה','sec'],['אורך הגל אחרי הפתח','שווה ללפני ('+p.lam.toFixed(1)+' cm)']],st);
+  lastRow=[['λ (cm)',p.lam.toFixed(1)],['w (cm)',p.w.toFixed(1)],['w/λ',r2(p.w/p.lam)],['θ₁ (°)',sn<1?r1(deg(Math.asin(sn))):'—']];}
+function graphA(){const p=P.a;const pts=[];for(let i=0;i<=360;i++){const a=-90+i*0.5;pts.push([a,slitI(Math.sin(a*RAD),p.w,p.lam)]);}
+  const sn=p.lam/p.w,vl=[];for(let n=1;n*sn<1;n++){const a=deg(Math.asin(n*sn));vl.push({x:a,l:'n='+n},{x:-a,l:''});}
+  plot({x0:-90,x1:90,y0:0,y1:1.05,xt:[-90,-60,-30,0,30,60,90],yt:[0.25,0.5,0.75,1],xl:'θ (°)',yl:'עוצמה יחסית',curves:[{pts,c:'#2563eb'}],vl});}
+/* ===== mode b: single slit ===== */
+function geomB(){const p=P.b,lam=p.lam*1e-9,w=p.w*1e-6,L=p.L,s1=lam/w,X1=L*Math.tan(Math.asin(Math.min(1,s1)));
+  const range=Math.min(Math.max(3.2*lam*L/w,0.004),3*L);return {lam,w,L,s1,X1,range};}
+function drawB(){const p=P.b,g=geomB();if(!cx)return;cx.clearRect(0,0,640,400);cx.fillStyle='#0b1020';cx.fillRect(0,0,640,400);
+  const X=x=>320+x/g.range*300,rgb=wlRGB(p.lam,1);
+  const band=(y0,h,f)=>{for(let px=20;px<=620;px++){const x=(px-320)/300*g.range,sn=x/Math.hypot(x,g.L);const I=Math.pow(Math.min(1,f(sn)),0.5);cx.fillStyle=`rgb(${Math.round(rgb[0]*I)},${Math.round(rgb[1]*I)},${Math.round(rgb[2]*I)})`;cx.fillRect(px,y0,1,h);}};
+  band(60,p.cmp?110:220,sn=>slitI(sn,g.w,g.lam));
+  txt(cx,'סדק יחיד, w = '+p.w+' μm',320,48,'#fde68a','700 15px Heebo');
+  if(p.cmp){band(230,110,sn=>dblI(sn,g.w,p.d*1e-6,g.lam));txt(cx,'שני סדקים: w = '+p.w+' μm, d = '+p.d+' μm',320,222,'#fde68a','700 15px Heebo');}
+  /* ruler */
+  const yr=p.cmp?360:300;cx.strokeStyle='#cbd5e1';cx.lineWidth=1;cx.beginPath();cx.moveTo(20,yr);cx.lineTo(620,yr);cx.stroke();
+  const stepCm=niceStep(g.range*100/3);for(let v=-Math.floor(g.range*100/stepCm)*stepCm;v<=g.range*100+1e-9;v+=stepCm){const px=X(v/100);cx.beginPath();cx.moveTo(px,yr);cx.lineTo(px,yr+6);cx.stroke();txt(cx,(+v.toFixed(2))+'',px,yr+20,'#cbd5e1','12px Heebo');}
+  txt(cx,'cm',628,yr+20,'#cbd5e1','12px Heebo','right');
+  /* minima markers */
+  cx.setLineDash([4,4]);cx.strokeStyle='#f87171';
+  for(let n=1;n*g.s1<1;n++){const xn=g.L*Math.tan(Math.asin(n*g.s1));if(xn>g.range)break;[xn,-xn].forEach(x=>{cx.beginPath();cx.moveTo(X(x),56);cx.lineTo(X(x),yr);cx.stroke();});if(n<=3)txt(cx,'n='+n,X(xn),yr-6,'#fca5a5','600 12px Heebo');}
+  cx.setLineDash([]);
+  if(g.s1<1&&g.X1<g.range){cx.strokeStyle='#fde68a';cx.lineWidth=2;const yy=p.cmp?190:290;cx.beginPath();cx.moveTo(X(-g.X1),yy);cx.lineTo(X(g.X1),yy);cx.stroke();txt(cx,'Δx = '+r3(2*g.X1*100)+' cm',320,yy-6,'#fde68a','700 14px Heebo');}
+}
+function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(x))),m=x/e;return (m<1.5?1:m<3?2:m<7?5:10)*e;}
+function infoB(){const p=P.b,g=geomB(),nmax=Math.floor(p.w*1000/p.lam-1e-9);
+  const rs=[['קו הצומת הראשון (n = 1)','sec'],['sin θ₁ = λ/w',r3(g.s1)],['θ₁',g.s1<1?r2(deg(Math.asin(g.s1)))+'°':'—'],['X₁ = L·tan θ₁',g.s1<1?r3(g.X1*100)+' cm':'—'],['קירוב λL/w',r3(g.lam*g.L/g.w*100)+' cm'],['התבנית','sec'],['רוחב הכתם המרכזי Δx = 2X₁',g.s1<1?r3(2*g.X1*100)+' cm':'—'],['רוחב כתם צדדי (בערך λL/w)',r3(g.lam*g.L/g.w*100)+' cm'],['מספר קווי צומת בכל צד (n ≤ w/λ)',String(Math.max(0,nmax))]];
+  if(p.cmp){const DX=g.lam*g.L/(p.d*1e-6),m=p.d/p.w;rs.push(['שני סדקים','sec'],['רוחב פס ΔX = λL/d',r3(DX*100)+' cm'],['פסים בתוך הכתם המרכזי',Math.abs(m-Math.round(m))<1e-6?String(2*Math.round(m)-1):'≈ '+(2*m).toFixed(1)],['סדר חסר ראשון',Math.abs(m-Math.round(m))<1e-6?'n = '+Math.round(m):'אין (d/w לא שלם)']);}
+  const st=g.s1>=1?'w < λ: אין קווי צומת, האור מתפזר לכל הכיוונים':(p.cmp&&p.d===p.w?'d = w: הכתם המרכזי של הסדק היחיד רחב פי 2 מפס של שני הסדקים':'כתם מרכזי רחב, ומשני צדדיו כתמים חלשים וצרים פי 2');
+  rows(rs,st);
+  lastRow=[['λ (nm)',p.lam],['w (μm)',p.w],['1/w (1/mm)',r3(1000/p.w)],['L (m)',p.L.toFixed(2)],['Δx (cm)',g.s1<1?r3(2*g.X1*100):'—']];}
+function graphB(){const p=P.b,g=geomB(),pts=[],pd=[];
+  for(let i=0;i<=600;i++){const x=-g.range+2*g.range*i/600,sn=x/Math.hypot(x,g.L);pts.push([x*100,slitI(sn,g.w,g.lam)]);if(p.cmp)pd.push([x*100,dblI(sn,g.w,p.d*1e-6,g.lam)]);}
+  const vl=[];for(let n=1;n*g.s1<1&&n<=6;n++){const xn=g.L*Math.tan(Math.asin(n*g.s1))*100;if(xn>g.range*100)break;vl.push({x:xn,l:'n='+n},{x:-xn,l:''});}
+  const st=niceStep(g.range*100/3),xt=[];for(let v=-Math.floor(g.range*100/st)*st;v<=g.range*100+1e-9;v+=st)xt.push(+v.toFixed(3));
+  const curves=p.cmp?[{pts:pd,c:'#7c3aed'},{pts,c:'#a16207',d:1}]:[{pts,c:'#a16207'}];
+  plot({x0:-g.range*100,x1:g.range*100,y0:0,y1:1.05,xt,yt:[0.25,0.5,0.75,1],xl:'X (cm)',yl:'עוצמה יחסית',curves,vl});}
+/* ===== mode c: grating ===== */
+function linesC(){const p=P.c;if(p.src==='mono')return [[p.lam,'']];if(p.src==='hg')return HG;const a=[];for(let l=400;l<=700;l+=5)a.push([l,'']);return a;}
+function geomC(){const p=P.c,d=1e-3/p.N;const s=Math.min(300/p.L,290/(p.a/2));return {d,s,O:{x:320,y:375}};}
+function drawC(){const p=P.c,g=geomC();if(!cx)return;cx.clearRect(0,0,640,400);cx.fillStyle='#0b1020';cx.fillRect(0,0,640,400);
+  const ys=g.O.y-p.L*g.s,ha=p.a/2*g.s;
+  cx.strokeStyle='#e2e8f0';cx.lineWidth=4;cx.beginPath();cx.moveTo(320-ha,ys);cx.lineTo(320+ha,ys);cx.stroke();txt(cx,'מסך',320+ha+26,ys+5,'#e2e8f0','700 13px Heebo');
+  cx.setLineDash([5,4]);cx.strokeStyle='#64748b';cx.lineWidth=1;cx.beginPath();cx.moveTo(320,g.O.y);cx.lineTo(320,ys-10);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#94a3b8';cx.fillRect(285,g.O.y-2,70,4);txt(cx,'סריג',320,g.O.y+18,'#cbd5e1','700 13px Heebo');
+  const Ls=linesC(),white=p.src==='white';
+  const nmaxAll=Math.floor(g.d/(Ls[0][0]*1e-9));
+  cx.lineWidth=white?1.4:2;
+  for(let n=-nmaxAll;n<=nmaxAll;n++){Ls.forEach(([l])=>{const sn=n*l*1e-9/g.d;if(Math.abs(sn)>=1)return;const th=Math.asin(sn),x=p.L*Math.tan(th);const hit=Math.abs(x)<=p.a/2;
+      const ex=g.O.x+Math.sin(th)*900,ey=g.O.y-Math.cos(th)*900;const hx=g.O.x+x*g.s;
+      cx.strokeStyle=wlRGB(n===0&&white?560:l);cx.globalAlpha=hit?(white?0.55:0.95):0.25;cx.beginPath();cx.moveTo(g.O.x,g.O.y);if(hit)cx.lineTo(hx,ys);else cx.lineTo(ex,ey);cx.stroke();
+      if(hit){cx.globalAlpha=1;cx.fillStyle=n===0&&white?'#fff':wlRGB(l);cx.fillRect(hx-1.5,ys-7,3,14);}cx.globalAlpha=1;});
+    const l0=Ls[Math.floor(Ls.length/2)][0],sn=n*l0*1e-9/g.d;if(Math.abs(sn)<1){const th=Math.asin(sn),x=p.L*Math.tan(th);if(Math.abs(x)<=p.a/2)txt(cx,'n='+n,g.O.x+x*g.s,ys-14,'#fde68a','600 12px Heebo');}}
+  if(white){cx.fillStyle='#fff';cx.fillRect(318,ys-8,4,16);}
+}
+function infoC(){const p=P.c,g=geomC(),Ls=linesC(),rs=[['הסריג','sec'],['d = 1/N*',r3(g.d*1e6)+' μm'],['N*',p.N+' 1/mm = '+p.N*10+' 1/cm']];let st='';
+  if(p.src==='mono'){const l=p.lam*1e-9,q=g.d/l,nm=Math.floor(q-1e-9);rs.push(['d/λ',r3(q)],['סדר מרבי n_max',String(nm)],['מספר הקווים 2n_max + 1',String(2*nm+1)],['הקווים (צד אחד)','sec']);
+    for(let n=0;n<=nm&&n<=6;n++){const th=deg(Math.asin(n*l/g.d)),x=p.L*Math.tan(th*RAD);rs.push(['n = '+n,r1(th)+'° , X = '+r3(x)+' m'+(x>p.a/2?' (מחוץ למסך)':'')]);}
+    st=`n_max = ${nm}: הקו מסדר ${nm+1} היה צריך sin θ = ${r2((nm+1)*l/g.d)} > 1`;
+    lastRow=[['N* (1/mm)',p.N],['λ (nm)',p.lam],['θ₁ (°)',r1(deg(Math.asin(Math.min(1,l/g.d))))],['n_max',nm],['X₁ (m)',l<g.d?r3(p.L*Math.tan(Math.asin(l/g.d))):'—']];}
+  else if(p.src==='white'){rs.push(['הספקטרום בכל סדר','sec']);let ov='';
+    for(let n=1;n<=4;n++){const sv=n*400e-9/g.d,sr=n*700e-9/g.d;if(sv>=1)break;const tv=deg(Math.asin(sv)),tr=sr<1?deg(Math.asin(sr)):null;
+      rs.push(['סדר '+n,'סגול '+r1(tv)+'° … אדום '+(tr===null?'(מעל 90°)':r1(tr)+'°')]);
+      const nv=(n+1)*400e-9/g.d;if(nv<1&&sr>nv&&!ov)ov=`סדר ${n} וסדר ${n+1} חופפים: אדום של ${n} ב-sin θ = ${r2(Math.min(sr,1))} > סגול של ${n+1} ב-${r2(nv)}`;}
+    const xv=p.L*Math.tan(Math.asin(Math.min(0.999,400e-9/g.d))),xr=700e-9<g.d?p.L*Math.tan(Math.asin(700e-9/g.d)):null;
+    rs.push(['סדר 1 על המסך','sec'],['X סגול',r3(xv)+' m'],['X אדום',xr===null?'—':r3(xr)+' m'],['רוחב מסך מינימלי לסדר 1 בשני הצדדים',xr===null?'—':r3(2*xr)+' m']);
+    st=ov||'אין חפיפה בין הסדרים שמופיעים (סדר 1 וסדר 2 לעולם לא חופפים)';
+    lastRow=[['N* (1/mm)',p.N],['L (m)',p.L.toFixed(2)],['θ סגול 1 (°)',r1(deg(Math.asin(Math.min(1,400e-9/g.d))))],['θ אדום 1 (°)',xr===null?'—':r1(deg(Math.asin(700e-9/g.d)))],['2X אדום (m)',xr===null?'—':r3(2*xr)]];}
+  else{rs.push(['קווי כספית בסדר 1','sec']);HG.forEach(([l,nm])=>{const sn=l*1e-9/g.d;rs.push([nm+' '+l+' nm',sn<1?r1(deg(Math.asin(sn)))+'° , n_max = '+Math.floor(g.d/(l*1e-9)):'אין']);});
+    st='ספקטרום קווי: כל קו חוזר בכל סדר, בזווית שונה';
+    lastRow=[['N* (1/mm)',p.N],['θ סגול (°)',r1(deg(Math.asin(Math.min(1,404.7e-9/g.d))))],['θ ירוק (°)',r1(deg(Math.asin(Math.min(1,546.1e-9/g.d))))],['θ צהוב (°)',r1(deg(Math.asin(Math.min(1,577e-9/g.d))))]];}
+  rows(rs,st);}
+function graphC(){const p=P.c,g=geomC(),W=gr.width,H=gr.height;if(!gx)return;gx.clearRect(0,0,W,H);gx.fillStyle='#0b1020';gx.fillRect(0,0,W,H);
+  const L0=60,R0=20,X=s=>L0+(s+1)/2*(W-L0-R0),Ls=linesC(),nmax=Math.min(4,Math.floor(g.d/(Ls[0][0]*1e-9)));
+  const rowH=Math.min(40,(H-50)/(nmax+1));
+  for(let n=0;n<=nmax;n++){const y=14+n*rowH;txt(gx,'n = '+n,L0-8,y+rowH/2+4,'#e2e8f0','600 12px Heebo','right');
+    Ls.forEach(([l])=>{[n,-n].forEach(m=>{const sn=m*l*1e-9/g.d;if(Math.abs(sn)>=1)return;gx.fillStyle=n===0&&p.src==='white'?'#fff':wlRGB(l);gx.fillRect(X(sn)-1.5,y,3,rowH-8);});});}
+  /* overlap boxes for white */
+  if(p.src==='white')for(let n=1;n<nmax;n++){const a=(n+1)*400e-9/g.d,b=Math.min(1,n*700e-9/g.d);if(b>a){gx.strokeStyle='#f87171';gx.setLineDash([4,3]);gx.lineWidth=1.5;[1,-1].forEach(sg=>{const x1=X(sg*a),x2=X(sg*b);gx.strokeRect(Math.min(x1,x2),14+n*rowH-3,Math.abs(x2-x1),2*rowH-2);});gx.setLineDash([]);txt(gx,'חפיפה',X((a+b)/2),14+(n+2)*rowH+2,'#fca5a5','600 12px Heebo');}}
+  const ya=H-24;gx.strokeStyle='#cbd5e1';gx.lineWidth=1;gx.beginPath();gx.moveTo(L0,ya);gx.lineTo(W-R0,ya);gx.stroke();
+  [-1,-0.5,0,0.5,1].forEach(s=>{gx.beginPath();gx.moveTo(X(s),ya);gx.lineTo(X(s),ya+5);gx.stroke();txt(gx,String(s),X(s),ya+17,'#cbd5e1','12px Heebo');});txt(gx,'sin θ',W-R0,ya-6,'#e2e8f0','700 13px Heebo','right');}
+/* ===== graph helper ===== */
+function plot(o){if(!gx)return;const W=gr.width,H=gr.height,L=56,R=16,T=22,B=36;gx.clearRect(0,0,W,H);gx.fillStyle='#fff';gx.fillRect(0,0,W,H);
+  const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>H-B-(v-o.y0)/(o.y1-o.y0)*(H-T-B);
+  gx.strokeStyle='#e5e7eb';gx.lineWidth=1;
+  o.xt.forEach(t=>{gx.beginPath();gx.moveTo(X(t),T);gx.lineTo(X(t),H-B);gx.stroke();txt(gx,String(t),X(t),H-B+15,'#5b6478','12px Heebo');});
+  o.yt.forEach(t=>{gx.strokeStyle='#e5e7eb';gx.beginPath();gx.moveTo(L,Y(t));gx.lineTo(W-R,Y(t));gx.stroke();txt(gx,String(t),L-6,Y(t)+4,'#5b6478','12px Heebo','right');});
+  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.lineTo(W-R+4,H-B);gx.stroke();
+  txt(gx,o.xl,W-R-40,H-6,'#1d2433','700 13px Heebo');txt(gx,o.yl,L+60,T-6,'#1d2433','700 13px Heebo');
+  (o.vl||[]).forEach(v=>{gx.strokeStyle='#be123c';gx.setLineDash([5,4]);gx.beginPath();gx.moveTo(X(v.x),T);gx.lineTo(X(v.x),H-B);gx.stroke();gx.setLineDash([]);if(v.l)txt(gx,v.l,X(v.x)+4,T+12,'#be123c','600 12px Heebo','left');});
+  o.curves.forEach(c=>{gx.strokeStyle=c.c||'#2563eb';gx.lineWidth=c.d?1.6:2.4;gx.setLineDash(c.d?[6,4]:[]);gx.beginPath();c.pts.forEach(([x,y],i)=>{const px=X(x),py=Y(Math.max(o.y0,Math.min(o.y1,y)));if(i)gx.lineTo(px,py);else gx.moveTo(px,py);});gx.stroke();gx.setLineDash([]);});}
+/* ===== main ===== */
+function draw(){if(mode==='a'){drawA(T0);infoA();graphA();}if(mode==='b'){drawB();infoB();graphB();}if(mode==='c'){drawC();infoC();graphC();}}
+let raf=null,lastTs=null;
+function loop(){if(typeof requestAnimationFrame!=='function')return;if(raf)return;const f=ts=>{raf=null;if(mode!=='a'||!P.a.run){lastTs=null;return;}if(lastTs!==null)T0+=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;drawA(T0);raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);}
+function renderSaved(){if(!saved.length){$('saved').innerHTML='';return;}const hd=saved[0].map(x=>x[0]);
+  $('saved').innerHTML='<tr>'+hd.map(h=>`<th>${h}</th>`).join('')+'</tr>'+saved.map(r=>'<tr>'+r.map(x=>`<td>${x[1]}</td>`).join('')+'</tr>').join('');}
+$('save').onclick=()=>{if(!lastRow)return;if(saved.length&&saved[0][0][0]!==lastRow[0][0])saved=[];saved.push(lastRow);renderSaved();};
+$('clr').onclick=()=>{saved=[];renderSaved();};
+document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));saved=[];renderSaved();buildCtl();draw();if(mode==='a')loop();};});
+buildCtl();draw();loop();
+window.__LAB={P,geomB,geomC,setMode:m=>{mode=m;buildCtl();draw();},draw,slitI,dblI};
+</script>
+</body>
+</html>

@@ -31,6 +31,9 @@ UNITS = {  # prefix: (folder, colour)
  'refraction': ('03_Optic/03_3_refraction', '#2563EB'),
  'lenses': ('03_Optic/03_4_lenses', '#9D174D'),
  'dispersion': ('03_Optic/03_5_dispersion', '#C026D3'),
+ 'waves': ('03_Optic/03_6_waves', '#0F766E'),
+ 'interference': ('03_Optic/03_7_interference', '#4338CA'),
+ 'diffraction': ('03_Optic/03_8_diffraction', '#A16207'),
 }
 
 CSS = r"""
