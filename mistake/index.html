@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>תפסו את המורה – קינמטיקה</title>
+<title>תפסו את המורה</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#141c2b;color:#fff;font-family:system-ui,Arial,sans-serif;padding:14px;max-width:640px;margin:auto;line-height:1.45}
@@ -16,6 +16,9 @@ h1{font-size:23px;text-align:center}
 #fix{display:none;background:#e8f5e9;color:#111;border-radius:12px;padding:12px;margin-top:8px}
 .big{display:block;margin:14px auto;font:bold 19px system-ui;padding:11px 34px;border:0;border-radius:12px;background:#ffb300}
 .c{text-align:center;margin-top:30px;font-size:19px}
+.g{color:#ffe082;margin:14px 0 4px;text-align:center}.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pick button{font:bold 16px system-ui;padding:10px 14px;border:0;border-radius:12px;background:#fff;color:#111}
+a{color:#90caf9}
 #meme{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:9;overflow:hidden;padding:16px;text-align:center}
 #meme svg{width:min(78vw,340px,50vh);animation:pop .5s cubic-bezier(.2,2,.4,1),shake .35s .5s 4}
 #meme b{font-size:34px;font-weight:900;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
@@ -26,20 +29,23 @@ h1{font-size:23px;text-align:center}
 </style></head><body>
 <h1>😈 תפסו את המורה</h1>
 <div id="app"></div>
+<script src="topics.js"></script>
 <script>
 // q: question, l: lines [label, equation], e: index of the first wrong line, why, fix
-const Q=[
+const KIN=[
 {q:'מכונית מתחילה ממנוחה ומאיצה ב-3 מ׳/ש². איזה מרחק תעבור ב-6 שניות?',l:[['נתונים','v₀ = 0 m/s , a = 3 m/s² , t = 6 s'],['נוסחה','x = v₀t + ½at²'],['הצבה','x = 0 + ½·3·6'],['תשובה','x = 9 m']],e:2,why:'שכחתי להעלות את הזמן בריבוע.',fix:'x = ½·3·6² = 54 m'},
 {q:'מכונית שמהירותה 10 מ׳/ש מאיצה ב-2 מ׳/ש². מה מהירותה כעבור 5 שניות?',l:[['נתונים','v₀ = 10 m/s , a = 2 m/s² , t = 5 s'],['נוסחה','v = v₀ + at'],['הצבה','v = 10 + 2·5'],['חישוב','v = 12·5'],['תשובה','v = 60 m/s']],e:3,why:'כפל קודם לחיבור.',fix:'v = 10 + 10 = 20 m/s'},
-{q:'רכב נוסע ב-20 מ׳/ש ובולם בתאוצה שגודלה 4 מ׳/ש². מהו מרחק הבלימה? (הכיוון החיובי – כיוון התנועה)',l:[['נתונים','v₀ = 20 m/s , v = 0 m/s , a = 4 m/s²'],['נוסחה','v² = v₀² + 2aΔx'],['הצבה','0 = 400 + 8Δx'],['תשובה','Δx = −50 m']],e:0,why:'בבלימה התאוצה מנוגדת למהירות, ולכן היא שלילית.',fix:'a = −4 m/s²  →  0 = 400 − 8Δx  →  Δx = 50 m'},
-{q:'רכב נוסע במהירות קבועה של 90 קמ״ש. איזה מרחק יעבור ב-10 שניות?',l:[['נתונים','v = 90 m/s , t = 10 s'],['נוסחה','Δx = v·t'],['הצבה','Δx = 90·10'],['תשובה','Δx = 900 m']],e:0,why:'קמ״ש אינם מ׳/ש. מחלקים ב-3.6.',fix:'v = 25 m/s  →  Δx = 250 m'},
-{q:'כדור נזרק אנכית מעלה ב-20 מ׳/ש. כמה זמן יעלה עד לשיא? (g = 10 מ׳/ש², כלפי מעלה חיובי)',l:[['נתונים','v₀ = 20 m/s'],['בשיא הגובה','v = 0 m/s , a = 0 m/s²'],['נוסחה','0 = v₀ + at'],['הצבה','0 = 20 + 0·t'],['מסקנה','20 = 0 ?!']],e:1,why:'בשיא המהירות אפס, אבל התאוצה עדיין g כלפי מטה.',fix:'a = −10 m/s²  →  0 = 20 − 10t  →  t = 2 s'},
+{q:'רכב נוסע ב-20 מ׳/ש ובולם בתאוצה שגודלה 4 מ׳/ש². מהו מרחק הבלימה? (הכיוון החיובי – כיוון התנועה)',l:[['נתונים','v₀ = 20 m/s , v = 0 m/s , a = 4 m/s²'],['הצבה','0 = 20² + 2·4·Δx'],['חישוב','0 = 400 + 8Δx'],['תשובה','Δx = −50 m']],e:0,why:'בבלימה התאוצה מנוגדת למהירות, ולכן היא שלילית.',fix:'a = −4 m/s²  →  0 = 400 − 8Δx  →  Δx = 50 m'},
+{q:'רכב נוסע במהירות קבועה של 90 קמ״ש. איזה מרחק יעבור ב-10 שניות?',l:[['נתונים','v = 90 m/s , t = 10 s'],['נוסחה','Δx = 90·t'],['הצבה','Δx = 90·10'],['תשובה','Δx = 900 m']],e:0,why:'קמ״ש אינם מ׳/ש. מחלקים ב-3.6.',fix:'v = 25 m/s  →  Δx = 250 m'},
+{q:'כדור נזרק אנכית מעלה ב-20 מ׳/ש. כמה זמן יעלה עד לשיא? (g = 10 מ׳/ש², כלפי מעלה חיובי)',l:[['נתונים','v₀ = 20 m/s'],['בשיא הגובה','v = 0 m/s , a = 0 m/s²'],['נוסחה','0 = v₀ + 0·t'],['הצבה','0 = 20 + 0·t'],['מסקנה','20 = 0 ?!']],e:1,why:'בשיא המהירות אפס, אבל התאוצה עדיין g כלפי מטה.',fix:'a = −10 m/s²  →  0 = 20 − 10t  →  t = 2 s'},
 {q:'אבן נופלת ממנוחה מגובה 45 מטר. כמה זמן תיפול? (g = 10 מ׳/ש²)',l:[['נוסחה','h = ½gt²'],['הצבה','45 = 5t²'],['חישוב','t² = 9'],['תשובה','t = 4.5 s']],e:3,why:'חילקתי ב-2 במקום להוציא שורש.',fix:'t = √9 = 3 s'},
 {q:'רוכב עובר 60 ק״מ במהירות 30 קמ״ש ועוד 60 ק״מ במהירות 60 קמ״ש. מהי מהירותו הממוצעת?',l:[['זמן בקטע הראשון','t₁ = 60/30 = 2 h'],['זמן בקטע השני','t₂ = 60/60 = 1 h'],['מהירות ממוצעת','v̄ = (30 + 60)/2'],['תשובה','v̄ = 45 km/h']],e:2,why:'מהירות ממוצעת היא כל הדרך חלקי כל הזמן.',fix:'v̄ = 120/3 = 40 km/h'},
 {q:'בגרף v(t) המהירות עולה בקצב קבוע מ-0 ל-12 מ׳/ש במשך 4 שניות. מהי הדרך?',l:[['עיקרון','הדרך היא השטח שמתחת לגרף'],['הצורה','משולש: בסיס 4 שניות, גובה 12 מ׳/ש'],['חישוב','S = 4·12'],['תשובה','S = 48 m']],e:2,why:'שטח משולש הוא חצי מהמכפלה.',fix:'S = ½·4·12 = 24 m'},
 {q:'גוף מאיץ מ-5 מ׳/ש ל-25 מ׳/ש לאורך 100 מטר. מהי התאוצה?',l:[['נוסחה','v² = v₀² + 2aΔx'],['הצבה','25² = 5² + 2a·100'],['חישוב','625 = 25 + 200a'],['בידוד','a = (625 + 25)/200'],['תשובה','a = 3.25 m/s²']],e:3,why:'כשמעבירים אגף מחסרים, לא מחברים.',fix:'a = (625 − 25)/200 = 3 m/s²'},
 {q:'כדור נזרק אופקית ב-15 מ׳/ש מגג שגובהו 20 מטר. באיזה מרחק אופקי יפגע בקרקע? (g = 10 מ׳/ש²)',l:[['ציר אנכי','v<sub>0y</sub> = 15 m/s'],['משוואה','20 = 15t + 5t²'],['פתרון','t = 1 s'],['ציר אופקי','x = 15·1'],['תשובה','x = 15 m']],e:0,why:'בזריקה אופקית אין בהתחלה מהירות אנכית.',fix:'v<sub>0y</sub> = 0 m/s  →  20 = 5t²  →  t = 2 s  →  x = 30 m'}
 ];
+const TOPICS=[{id:'kin',g:'מכניקה',name:'קינמטיקה',q:KIN},...MORE];
+let Q=KIN,T=TOPICS[0];
 const LAUGH=['😈 ממש לא! השורה הזאת בסדר.','😏 חשדנות יתר... תחפשו שוב.','🤭 פספסתם! אני ממשיך לטעות בשקט.'];
 // original cartoon: the devil teacher, crying (caught) or laughing (fooled you)
 function face(win){const eyes=win
@@ -59,10 +65,10 @@ meme.onclick=closeMeme;
 const app=document.getElementById('app');let order,n,score,tries,ac;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
 function beep(f,to){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+.3);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)}catch(e){}}
-function start(){order=Q.map((_,i)=>i).sort(()=>Math.random()-.5);n=score=0;show()}
+function start(t){if(t){T=t;Q=t.q}order=Q.map((_,i)=>i).sort(()=>Math.random()-.5);n=score=0;show()}
 function show(){
  const p=Q[order[n]];tries=0;app.textContent='';
- const top=el('div','top');top.append(el('span','','שאלה '+(n+1)+' מתוך '+Q.length),el('span','','ניקוד: '+score));
+ const top=el('div','top');top.append(el('span','',T.name+' – '+(n+1)+' מתוך '+Q.length),el('span','','ניקוד: '+score));
  app.append(top,el('div','q',p.q));
  const say=el('div','','לחצו על השורה הראשונה שבה טעיתי');say.id='say';
  const fix=el('div');fix.id='fix';
@@ -76,8 +82,11 @@ function show(){
   else if(i>p.e){say.textContent='🤔 גם השורה הזאת לא נכונה, אבל היא תוצאה של טעות קודמת. איפה זה התחיל?'}
   else{b.className='line no';b.disabled=true;beep(220,90);const lost=++tries>=2;if(!lost)say.textContent=LAUGH[Math.random()*LAUGH.length|0];showMeme(false,lost?()=>done('😈 ניצחתי הפעם! הנה הטעות:'):null)}}
  scrollTo(0,0)}
-function end(){app.textContent='';const m=score>=80?'😱 אין לי סיכוי מולכם!':score>=50?'😏 לא רע, אבל עוד הצלחתי לעבוד עליכם.':'😈 ברוכים הבאים לגיהנום. נסו שוב!';
- const b=el('button','big','שוב');b.onclick=start;app.append(el('div','c',m),el('div','c','ניקוד: '+score+' מתוך '+Q.length*10),b)}
-app.append(el('div','c','אני פותר, ובכל פתרון מסתתרת טעות. מצאו את השורה הראשונה שבה טעיתי.'));
-const go=el('button','big','מתחילים');go.onclick=start;app.append(go);
+function end(){app.textContent='';const pc=score/(Q.length*10)*100;const m=pc>=80?'😱 אין לי סיכוי מולכם!':pc>=50?'😏 לא רע, אבל עוד הצלחתי לעבוד עליכם.':'😈 ברוכים הבאים לגיהנום. נסו שוב!';
+ const b=el('button','big','שוב');b.onclick=()=>start();const back=el('button','big','לתפריט הנושאים');back.onclick=menu;app.append(el('div','c',m),el('div','c','ניקוד: '+score+' מתוך '+Q.length*10),b,back)}
+function menu(){app.textContent='';app.append(el('div','c','אני פותר, ובכל פתרון מסתתרת טעות. מצאו את השורה הראשונה שבה טעיתי.'));
+ for(const gr of [...new Set(TOPICS.map(t=>t.g))]){app.append(el('h3','g',gr));const box=el('div','pick');
+  for(const t of TOPICS.filter(t=>t.g===gr)){const b=el('button','',t.name);b.onclick=()=>start(t);box.append(b)}app.append(box)}
+ const a=el('a','','← לכל המשחקים');a.href='../games/index.html';const d=el('div','c');d.append(a);app.append(d);scrollTo(0,0)}
+menu();
 </script></body></html>
