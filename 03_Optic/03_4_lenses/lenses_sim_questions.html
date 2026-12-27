@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת העדשות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לעדשות</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="lenses_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה שלוש לשוניות: <a class="sim" href="lenses_lab.html?m=a" target="_blank" rel="noopener">עדשה מרכזת</a> (שאלות 1–10 ו-17), <a class="sim" href="lenses_lab.html?m=b" target="_blank" rel="noopener">עדשה מפזרת</a> (11–13) ו<a class="sim" href="lenses_lab.html?m=c" target="_blank" rel="noopener">מסך: שני מקומות לעדשה</a> (14–16).
+<div>נכונות: <span id="score">0 מתוך 17</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "עדשה מרכזת עם <span class=\"eq\">f = 10 cm</span>. העצם במרחק <span class=\"eq\">u = 30 cm</span>. איזו דמות מתקבלת?", "tr": "לשונית \"עדשה מרכזת\", לחצו על הכפתור <span class=\"eq\">u = 3f</span> והסתכלו על שורת \"אפיון\".", "o": ["ממשית, הפוכה ומוקטנת", "ממשית, הפוכה ומוגדלת", "מדומה, ישרה ומוקטנת"], "c": 0, "e": "העצם מעבר ל-2F: <span class=\"eq\">v = uf/(u − f) = 300/20 = 15 cm</span>, <span class=\"eq\">m = 15/30 = 0.5</span>."}, {"t": "מקרבים את העצם ל-<span class=\"eq\">u = 2f = 20 cm</span>. מה ההגדלה?", "tr": "לחצו על <span class=\"eq\">u = 2f</span> והסתכלו על השורה \"הגדלה\".", "o": ["1", "2", "0.5"], "c": 0, "e": "<span class=\"eq\">1/v = 1/10 − 1/20 = 1/20</span> ⇐ <span class=\"eq\">v = 20 cm = u</span>, ולכן <span class=\"eq\">m = 1</span>. הדמות הפוכה ובגודל העצם."}, {"t": "העצם ב-<span class=\"eq\">u = 1.5f = 15 cm</span>. איפה הדמות?", "tr": "לחצו על <span class=\"eq\">u = 1.5f</span>.", "o": ["<span class=\"eq\">v = 30 cm</span>, ממשית ומוגדלת פי 2", "<span class=\"eq\">v = 7.5 cm</span>, ממשית ומוקטנת", "<span class=\"eq\">v = −30 cm</span>, מדומה"], "c": 0, "e": "<span class=\"eq\">1/v = 1/10 − 1/15 = 1/30</span>. עצם בין F ל-2F נותן דמות ממשית, הפוכה ומוגדלת מעבר ל-2F'."}, {"t": "העצם בדיוק במוקד (<span class=\"eq\">u = f</span>). מה קורה לקרניים אחרי העדשה?", "tr": "לחצו על <span class=\"eq\">u = f</span> וסמנו \"אלומה מלאה מראש העצם\".", "o": ["יוצאות מקבילות זו לזו: אין דמות", "נפגשות ב-2F'", "נפגשות במוקד F'"], "c": 0, "e": "<span class=\"eq\">1/v = 1/f − 1/f = 0</span>: הדמות \"באינסוף\". מקור במוקד הוא בדיוק מה שעושה פנס."}, {"t": "העצם ב-<span class=\"eq\">u = f/2 = 5 cm</span>. איזו דמות?", "tr": "לחצו על <span class=\"eq\">u = f/2</span>. שימו לב לקווים המקווקווים.", "o": ["מדומה, ישרה, מוגדלת פי 2, בצד העצם", "ממשית, הפוכה, מוגדלת", "אין דמות"], "c": 0, "e": "<span class=\"eq\">1/v = 1/10 − 1/5 = −1/10</span> ⇐ <span class=\"eq\">v = −10 cm</span>. v שלילי: דמות מדומה. <span class=\"eq\">m = 10/5 = 2</span>. זו זכוכית מגדלת."}, {"t": "מקרבים את העצם לאט מ-<span class=\"eq\">u = 60 cm</span> עד <span class=\"eq\">u = 11 cm</span>. מה קורה לדמות?", "tr": "גררו את העצם לאט לכיוון העדשה והסתכלו על הדמות ועל v.", "o": ["מתרחקת מהעדשה וגדלה", "מתקרבת לעדשה וקטנה", "נשארת במקום וגדלה"], "c": 0, "e": "ככל ש-u קטן (ועדיין <span class=\"eq\">u > f</span>), <span class=\"eq\">1/v = 1/f − 1/u</span> קטן, ולכן v גדל, וגם <span class=\"eq\">m = v/u</span> גדל."}, {"t": "דמות חדה על המסך. מכסים את החצי העליון של העדשה. מה רואים?", "tr": "בחרו \"כיסוי העדשה: החצי העליון מכוסה\" וסמנו \"אלומה מלאה\".", "o": ["דמות שלמה, באותו מקום, חלשה יותר", "רק חצי דמות", "דמות מטושטשת"], "c": 0, "e": "מכל נקודה בעצם יוצאות קרניים לכל העדשה. דרך החצי הפתוח עוברות מספיק קרניים כדי ליצור את כל הדמות, רק פחות אור."}, {"t": "מקטינים את קוטר העדשה מ-16 cm ל-6 cm (העצם והעדשה במקום). מה משתנה?", "tr": "הזיזו את המחוון \"קוטר העדשה\" ובדקו את v ואת \"עוצמת הארה\".", "o": ["רק עוצמת ההארה של הדמות", "מקום הדמות", "גודל הדמות"], "c": 0, "e": "מקום הדמות וגודלה תלויים רק ב-u וב-f. קוטר קטן מעביר פחות אור."}, {"t": "העצם ב-<span class=\"eq\">u = 30 cm</span>. מגדילים את f מ-10 cm ל-15 cm. מה ההגדלה עכשיו?", "tr": "קבעו <span class=\"eq\">u = 30 cm</span> ושנו את f.", "o": ["1", "0.5", "2"], "c": 0, "e": "עכשיו <span class=\"eq\">u = 2f</span>: <span class=\"eq\">v = 30 cm</span>, <span class=\"eq\">m = 1</span>."}, {"t": "מה עוצמת העדשה כש-<span class=\"eq\">f = 20 cm</span>?", "tr": "קבעו <span class=\"eq\">f = 20 cm</span> והסתכלו על השורה \"עוצמה\".", "o": ["<span class=\"eq\">5 D</span>", "<span class=\"eq\">0.05 D</span>", "<span class=\"eq\">20 D</span>"], "c": 0, "e": "<span class=\"eq\">C = 1/f = 1/0.2 m = 5 D</span>. דיופטר רק כש-f במטרים."}, {"t": "עדשה מפזרת עם <span class=\"eq\">|f| = 10 cm</span>, העצם ב-<span class=\"eq\">u = 30 cm</span>. מה v?", "tr": "לשונית \"עדשה מפזרת\", קבעו <span class=\"eq\">u = 30 cm</span>.", "o": ["<span class=\"eq\">v = −7.5 cm</span>", "<span class=\"eq\">v = 15 cm</span>", "<span class=\"eq\">v = 7.5 cm</span>"], "c": 0, "e": "בעדשה מפזרת <span class=\"eq\">f = −10 cm</span>: <span class=\"eq\">1/v = −1/10 − 1/30 = −4/30</span> ⇐ <span class=\"eq\">v = −7.5 cm</span>: דמות מדומה, ישרה, מוקטנת (<span class=\"eq\">m = 0.25</span>)."}, {"t": "אפשר לקבל דמות ממשית של עצם בעדשה מפזרת?", "tr": "גררו את העצם לכל מקום אפשרי ובדקו את סימן v.", "o": ["לא, הדמות תמיד מדומה", "כן, כשהעצם קרוב מאוד", "כן, כשהעצם רחוק מ-2|f|"], "c": 0, "e": "עם <span class=\"eq\">f < 0</span> ו-<span class=\"eq\">u > 0</span>: <span class=\"eq\">1/v = 1/f − 1/u < 0</span> תמיד. הדמות מדומה, ישרה ומוקטנת, בין העדשה ל-F."}, {"t": "מרחיקים מאוד את העצם מעדשה מפזרת. לאן שואפת הדמות?", "tr": "הגדילו את u עד הסוף והסתכלו על v.", "o": ["אל המוקד F, בצד העצם", "אל העדשה", "למרחק 2|f|"], "c": 0, "e": "כש-u גדול מאוד, <span class=\"eq\">1/v → 1/f</span>, כלומר <span class=\"eq\">v → −|f|</span>."}, {"t": "עצם ומסך במרחק <span class=\"eq\">D = 80 cm</span>, <span class=\"eq\">f = 10 cm</span>. בכמה מקומות של העדשה מתקבלת דמות חדה?", "tr": "לשונית \"מסך\": <span class=\"eq\">f = 10</span>, <span class=\"eq\">D = 80</span>. לחצו \"קפיצה למקום 1\" ו\"קפיצה למקום 2\".", "o": ["בשני מקומות", "במקום אחד", "באף מקום"], "c": 0, "e": "<span class=\"eq\">u + v = D</span> ו-<span class=\"eq\">1/u + 1/v = 1/f</span> נותנים משוואה ריבועית. כש-<span class=\"eq\">D > 4f</span> יש שני פתרונות: <span class=\"eq\">u ≈ 11.7 cm</span> ו-<span class=\"eq\">u ≈ 68.3 cm</span> (ה-u וה-v מתחלפים)."}, {"t": "באותו מצב, מה המכפלה של שתי ההגדלות <span class=\"eq\">m₁·m₂</span>?", "tr": "קפצו למקום 1 ולמקום 2 ורשמו את m בכל אחד.", "o": ["1", "2", "0"], "c": 0, "e": "במקום השני u ו-v מתחלפים, ולכן <span class=\"eq\">m₂ = 1/m₁</span>: דמות מוגדלת ודמות מוקטנת."}, {"t": "מקטינים את D ל-36 cm (עם <span class=\"eq\">f = 10 cm</span>). מה קורה?", "tr": "קבעו <span class=\"eq\">D = 36 cm</span> ונסו את שני כפתורי הקפיצה.", "o": ["אין מקום שבו מתקבלת דמות חדה", "יש מקום אחד", "יש שני מקומות קרובים"], "c": 0, "e": "המרחק המינימלי בין עצם לדמות ממשית הוא <span class=\"eq\">4f = 40 cm</span>. כש-<span class=\"eq\">D < 4f</span> אין פתרון. (התנאי לא מופיע בדף הנוסחאות: הוא נובע מהמשוואה הריבועית.)"}, {"t": "שומרים כמה מדידות עם <span class=\"eq\">f = 10 cm</span> ומסתכלים על גרף <span class=\"eq\">1/v</span> מול <span class=\"eq\">1/u</span>. באיזה ערך הקו חותך את ציר <span class=\"eq\">1/v</span>?", "tr": "בלשונית \"עדשה מרכזת\" שמרו 4–5 מדידות (רק u משתנה) והסתכלו בגרף.", "o": ["<span class=\"eq\">10 m⁻¹</span>", "<span class=\"eq\">0.1 m⁻¹</span>", "<span class=\"eq\">−10 m⁻¹</span>"], "c": 0, "e": "<span class=\"eq\">1/v = −1/u + 1/f</span>: ישר עם שיפוע −1 שחותך את שני הצירים ב-<span class=\"eq\">1/f = 1/0.1 m = 10 m⁻¹</span>."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

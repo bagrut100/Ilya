@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: עדשות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#4F46E5;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #c7d2fe;background:#fff;color:#3730a3;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#eef2ff;font-weight:800;color:#3730a3;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.chks label{display:flex;align-items:center;gap:4px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: עדשות על ספסל אופטי</h1><a href="index.html">← חזרה לעדשות</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a" class="on">עדשה מרכזת</button>
+ <button data-m="b">עדשה מפזרת</button>
+ <button data-m="c">מסך: שני מקומות לעדשה</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="400" style="touch-action:none;cursor:grab"></canvas>
+ <div class="lg" id="lg"></div>
+ <canvas id="gr" width="640" height="300"></canvas>
+ <div class="btns" id="acts"></div>
+ <div class="ctl" id="ctl"></div>
+ <div class="chks" id="chks"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table>
+ <div class="note">שומרים כמה מדידות עם אותה עדשה (משנים רק את u), ורואים בגרף שהנקודות של <span class="eq">1/v</span> מול <span class="eq">1/u</span> על קו ישר עם שיפוע −1.</div>
+</div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d');
+/* ---------- world: centimetres. bench 0..98 cm ---------- */
+const S=6.4,OX=8,OY=200;
+const X=x=>OX+x*S,Y=y=>OY-y*S,WX=px=>(px-OX)/S,WY=py=>(OY-py)/S;
+const P={a:{f:10,xL:55,xO:25,h:4,D:16,cover:'none',r1:1,r2:1,r3:1,cone:0},
+         b:{f:10,xL:55,xO:25,h:4,D:16,cover:'none',r1:1,r2:1,r3:1,cone:0},
+         c:{f:10,L:80,u:30,h:3,D:12,r1:1,r2:1,r3:0,cone:1,two:0}};
+let mode=new URLSearchParams(location.search).get('m')||'a';if(!P[mode])mode='a';
+let saved=[],lastRow=null;
+const r3=x=>+(+x).toPrecision(3);
+const fmt=(x,u)=>(x<0?'−':'')+r3(Math.abs(x))+(u?' '+u:'');
+/* ---------- controls ---------- */
+const CTL={
+ a:[['f','רוחק המוקד f',4,30,0.5,'cm'],['u','מרחק העצם u',1,60,0.5,'cm'],['h','גובה העצם H_o',1,8,0.5,'cm'],['D','קוטר העדשה',4,30,1,'cm'],['cover','כיסוי העדשה',0,0,0,'sel',[['none','בלי כיסוי'],['top','החצי העליון מכוסה'],['bottom','החצי התחתון מכוסה'],['ring','טבעת אטומה בשוליים (כמו 2019)'],['center','עיגול אטום במרכז']]]],
+ b:[['f','רוחק המוקד |f|',4,30,0.5,'cm'],['u','מרחק העצם u',1,60,0.5,'cm'],['h','גובה העצם H_o',1,8,0.5,'cm'],['D','קוטר העדשה',4,30,1,'cm'],['cover','כיסוי העדשה',0,0,0,'sel',[['none','בלי כיסוי'],['top','החצי העליון מכוסה'],['bottom','החצי התחתון מכוסה'],['ring','טבעת אטומה בשוליים'],['center','עיגול אטום במרכז']]]],
+ c:[['f','רוחק המוקד f',4,25,0.5,'cm'],['L','מרחק עצם–מסך D',20,90,1,'cm'],['u','מרחק העדשה מהעצם u',1,89,0.1,'cm'],['h','גובה העצם H_o',1,6,0.5,'cm']]
+};
+const CHK={a:[['r1','קרן מקבילה'],['r2','קרן דרך המרכז'],['r3','קרן דרך המוקד'],['cone','אלומה מלאה מראש העצם']],
+ b:[['r1','קרן מקבילה'],['r2','קרן דרך המרכז'],['r3','קרן אל המוקד שמעבר לעדשה'],['cone','אלומה מלאה מראש העצם']],
+ c:[['r1','קרן מקבילה'],['r2','קרן דרך המרכז'],['cone','אלומה מלאה מראש העצם'],['two','להראות את שני המקומות']]};
+const HINT={
+ a:'גוררים את ראש העצם (החץ הירוק) ואת העדשה, או משתמשים במחוונים. בודקים מה קורה לדמות כשהעצם מעבר ל-2F, בין F ל-2F, במוקד ובתוך המוקד. אפשר לכסות חלק מהעדשה ולראות שהדמות נשארת שלמה.',
+ b:'עדשה מפזרת: הקרניים יוצאות מתפזרות, וההמשכים המקווקווים שלהן נפגשים בדמות מדומה. נסו למצוא מקום שבו הדמות ממשית או מוגדלת.',
+ c:'העצם והמסך קבועים. מזיזים את העדשה (גרירה או מחוון) עד שעל המסך מתקבלת דמות חדה. כמה מקומות כאלה יש? מה קורה כש-D קטן מ-4f?'
+};
+function fullOf(m){const p=P[m];return m==='b'?-p.f:p.f;}
+function curU(){const p=P[mode];return mode==='c'?p.u:p.xL-p.xO;}
+function buildCtl(){
+  const c=CTL[mode],p=P[mode];
+  if(mode==='c'){c[2][3]=p.L-1;if(p.u>p.L-1)p.u=p.L-1;}
+  $('ctl').innerHTML=c.map(([k,lab,mn,mx,st,u,opts])=>u==='sel'?
+   `<div class="row"><label>${lab}</label><select id="k_${k}">${opts.map(([v,t])=>`<option value="${v}" ${p[k]===v?'selected':''}>${t}</option>`).join('')}</select><output></output></div>`:
+   `<div class="row"><label>${lab}</label><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}" value="${k==='u'?curU():p[k]}"><output id="o_${k}">${k==='u'?r3(curU()):p[k]} ${u}</output></div>`).join('');
+  c.forEach(([k,,,,,u])=>{const el=$('k_'+k);el.oninput=()=>{
+    if(u==='sel')p[k]=el.value;
+    else{const v=+el.value;
+      if(k==='u'&&mode!=='c'){p.xO=p.xL-v;if(p.xO<1){p.xO=1;p.xL=Math.min(97,1+v);}}
+      else{p[k]=v;if(k==='L'&&$('k_u')){$('k_u').max=v-1;if(p.u>v-1){p.u=v-1;$('k_u').value=p.u;$('o_u').textContent=p.u+' cm';}}}
+      if($('o_'+k))$('o_'+k).textContent=v+' '+u;}
+    draw();};});
+  $('chks').innerHTML=CHK[mode].map(([k,t])=>`<label><input type="checkbox" id="c_${k}" ${p[k]?'checked':''}> ${t}</label>`).join('');
+  CHK[mode].forEach(([k])=>{$('c_'+k).onchange=e=>{p[k]=e.target.checked?1:0;draw();};});
+  $('hint').textContent=HINT[mode];
+  let a='';
+  if(mode==='a')a='<button data-u="30">u = 3f</button><button data-u="20">u = 2f</button><button data-u="15">u = 1.5f</button><button data-u="10">u = f</button><button data-u="5">u = f/2</button>';
+  if(mode==='c')a='<button class="pri" id="j1">קפיצה למקום 1</button><button id="j2">קפיצה למקום 2</button>';
+  $('acts').innerHTML=a;
+  if(mode==='a')$('acts').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=+b.dataset.u/10;const v=Math.round(k*P.a.f*2)/2;P.a.xO=P.a.xL-v;if(P.a.xO<1){P.a.xO=1;P.a.xL=1+v;}buildCtl();draw();});
+  if(mode==='c'){const jump=i=>{const t=twoPos();if(!t){$('res').textContent='D קטן מ-4f: אין מקום שבו מתקבלת דמות חדה.';return;}P.c.u=t[i];buildCtl();draw();};$('j1').onclick=()=>jump(0);$('j2').onclick=()=>jump(1);}
+}
+function twoPos(){const p=P.c,D=p.L,f=p.f,dis=D*D-4*D*f;if(dis<0)return null;const s=Math.sqrt(dis);return [(D-s)/2,(D+s)/2];}
+/* ---------- optics ---------- */
+function imageOf(u,f){if(Math.abs(u-f)<1e-6)return null;return u*f/(u-f);}
+function openIntervals(a,cover){switch(cover){case 'top':return [[-a,0]];case 'bottom':return [[0,a]];case 'ring':return [[-a/2,a/2]];case 'center':return [[-a,-a/2],[a/2,a]];default:return [[-a,a]];}}
+function openFrac(cover){return {none:1,top:0.5,bottom:0.5,ring:0.25,center:0.75}[cover||'none'];}
+function isOpen(y,a,cover){return openIntervals(a,cover).some(([lo,hi])=>y>=lo-1e-9&&y<=hi+1e-9);}
+/* ---------- drawing helpers ---------- */
+function line(x1,y1,x2,y2,col,w,dash){cx.strokeStyle=col;cx.lineWidth=w||2;cx.setLineDash(dash||[]);cx.beginPath();cx.moveTo(X(x1),Y(y1));cx.lineTo(X(x2),Y(y2));cx.stroke();cx.setLineDash([]);}
+function midArrow(x1,y1,x2,y2,col){const X1=X(x1),Y1=Y(y1),X2=X(x2),Y2=Y(y2);const L=Math.hypot(X2-X1,Y2-Y1);if(L<40)return;
+  const t=Math.min(0.5,60/L),mx=X1+(X2-X1)*t,my=Y1+(Y2-Y1)*t,a=Math.atan2(Y2-Y1,X2-X1),h=8;
+  cx.fillStyle=col;cx.beginPath();cx.moveTo(mx+h/2*Math.cos(a),my+h/2*Math.sin(a));cx.lineTo(mx-h*Math.cos(a-0.45),my-h*Math.sin(a-0.45));cx.lineTo(mx-h*Math.cos(a+0.45),my-h*Math.sin(a+0.45));cx.closePath();cx.fill();}
+function txt(s,x,y,col,f,al){cx.fillStyle=col||'#1d2433';cx.font=f||'600 14px Heebo, sans-serif';cx.textAlign=al||'center';cx.fillText(s,x,y);}
+function arrowObj(x,h,col,dash,alpha){cx.save();cx.globalAlpha=alpha===undefined?1:alpha;const X0=X(x),Y0=Y(0),Y1=Y(h);cx.strokeStyle=col;cx.lineWidth=3.5;cx.setLineDash(dash?[6,4]:[]);
+  cx.beginPath();cx.moveTo(X0,Y0);cx.lineTo(X0,Y1);cx.stroke();cx.setLineDash([]);const sg=h>0?1:-1;cx.fillStyle=col;cx.beginPath();cx.moveTo(X0,Y1);cx.lineTo(X0-7,Y1+sg*12);cx.lineTo(X0+7,Y1+sg*12);cx.closePath();cx.fill();cx.restore();}
+function grid(){const c=cx,W=cv.width,H=cv.height;c.clearRect(0,0,W,H);c.fillStyle='#fbfcff';c.fillRect(0,0,W,H);
+  c.lineWidth=1;for(let x=0;x<=100;x+=5){c.strokeStyle=x%10?'#f1f5f9':'#e2e8f0';c.beginPath();c.moveTo(X(x),0);c.lineTo(X(x),H);c.stroke();}
+  for(let y=-30;y<=30;y+=5){c.strokeStyle='#f1f5f9';c.beginPath();c.moveTo(0,Y(y));c.lineTo(W,Y(y));c.stroke();}
+  c.strokeStyle='#64748b';c.lineWidth=1.4;c.beginPath();c.moveTo(0,OY);c.lineTo(W,OY);c.stroke();
+  c.font='11px Heebo';c.fillStyle='#94a3b8';c.textAlign='center';for(let x=0;x<=90;x+=10)c.fillText(x,X(x),H-6);txt('cm',X(97),H-6,'#94a3b8','11px Heebo');
+  txt('משבצת = 5 cm',X(8),16,'#94a3b8','12px Heebo');}
+function lensShape(xL,a,conv,cover){const c=cx,x=X(xL);
+  c.strokeStyle='rgba(14,116,144,.25)';c.setLineDash([3,4]);c.lineWidth=1;c.beginPath();c.moveTo(x,0);c.lineTo(x,cv.height-18);c.stroke();c.setLineDash([]);
+  c.fillStyle='rgba(125,211,252,.35)';c.beginPath();
+  if(conv){c.moveTo(x,Y(a));c.quadraticCurveTo(x+12,OY,x,Y(-a));c.quadraticCurveTo(x-12,OY,x,Y(a));}
+  else{c.moveTo(x-7,Y(a));c.lineTo(x+7,Y(a));c.quadraticCurveTo(x,OY,x+7,Y(-a));c.lineTo(x-7,Y(-a));c.quadraticCurveTo(x,OY,x-7,Y(a));}
+  c.fill();
+  c.strokeStyle='#0e7490';c.lineWidth=3;c.beginPath();c.moveTo(x,Y(a));c.lineTo(x,Y(-a));c.stroke();
+  const k=7,y1=Y(a),y2=Y(-a);c.lineWidth=2.5;c.beginPath();
+  if(conv){c.moveTo(x-k,y1+k);c.lineTo(x,y1);c.lineTo(x+k,y1+k);c.moveTo(x-k,y2-k);c.lineTo(x,y2);c.lineTo(x+k,y2-k);}
+  else{c.moveTo(x-k,y1-k);c.lineTo(x,y1);c.lineTo(x+k,y1-k);c.moveTo(x-k,y2+k);c.lineTo(x,y2);c.lineTo(x+k,y2+k);}
+  c.stroke();
+  if(cover&&cover!=='none'){c.fillStyle='#111827';const all=[[-a,a]],op=openIntervals(a,cover);
+    // covered = complement of open within [-a,a]
+    let pts=[-a];op.forEach(([lo,hi])=>{pts.push(lo,hi);});pts.push(a);
+    for(let i=0;i<pts.length;i+=2){const lo=pts[i],hi=pts[i+1];if(hi-lo>1e-6)c.fillRect(x-5,Y(hi),10,Y(lo)-Y(hi));}}
+  txt(conv?'עדשה מרכזת':'עדשה מפזרת',x,Y(a)-14,'#0e7490','700 13px Heebo');}
+function focalMarks(xL,f){const F=Math.abs(f);[[xL-F,'F'],[xL+F,"F'"],[xL-2*F,'2F'],[xL+2*F,"2F'"]].forEach(([x,l])=>{if(x<0||x>99)return;cx.fillStyle='#1d2433';cx.beginPath();cx.arc(X(x),OY,3.5,0,7);cx.fill();txt(l,X(x),OY+18,'#334155','600 13px Heebo');});}
+/* ray after lens: passes through lens point (xL,y) with slope k (cm/cm) */
+function after(xL,y,k,col,blocked,construct,xStop){const x2=xStop===undefined?102:xStop;if(blocked){line(xL,y,Math.min(x2,xL+6),y+k*Math.min(x2-xL,6),'#9ca3af',1.5,[2,3]);return;}
+  cx.save();if(construct)cx.globalAlpha=0.4;line(xL,y,x2,y+k*(x2-xL),col,2);midArrow(xL,y,x2,y+k*(x2-xL),col);cx.restore();}
+/* ---------- bench modes ---------- */
+function bench(m){
+  const p=P[m],f=fullOf(m),conv=f>0,a=p.D/2;
+  let xL,xO,xScreen=null;
+  if(m==='c'){xO=5;xL=5+p.u;xScreen=5+p.L;}else{xL=p.xL;xO=p.xO;}
+  const u=xL-xO,h=p.h,v=imageOf(u,f),Hi=v===null?null:-h*v/u;
+  const cover=m==='c'?'none':p.cover;
+  grid();focalMarks(xL,f);
+  const stopX=xScreen===null?102:xScreen;
+  /* cone */
+  if(p.cone){openIntervals(a,cover).forEach(([lo,hi])=>{
+    cx.fillStyle='rgba(250,204,21,.28)';cx.beginPath();cx.moveTo(X(xO),Y(h));cx.lineTo(X(xL),Y(hi));cx.lineTo(X(xL),Y(lo));cx.closePath();cx.fill();
+    const yAt=(y0,x)=>{if(v===null)return y0-h/u*(x-xL);return y0+(Hi-y0)/v*(x-xL);};
+    cx.beginPath();cx.moveTo(X(xL),Y(hi));cx.lineTo(X(stopX),Y(yAt(hi,stopX)));cx.lineTo(X(stopX),Y(yAt(lo,stopX)));cx.lineTo(X(xL),Y(lo));cx.closePath();cx.fill();
+    if(v!==null&&v<0){cx.strokeStyle='rgba(202,138,4,.6)';cx.setLineDash([4,4]);cx.lineWidth=1;cx.beginPath();cx.moveTo(X(xL),Y(hi));cx.lineTo(X(xL+v),Y(Hi));cx.lineTo(X(xL),Y(lo));cx.stroke();cx.setLineDash([]);}
+  });}
+  /* screen */
+  let sharp=false,patch=null;
+  if(xScreen!==null){const sd=xScreen-xL;
+    const yAt=(y0)=>{if(v===null)return y0-h/u*sd;return y0+(Hi-y0)/v*sd;};
+    patch=[yAt(-a),yAt(a)].sort((q,w)=>q-w);sharp=v!==null&&v>0&&(patch[1]-patch[0])<0.4;
+    cx.fillStyle='#cbd5e1';cx.fillRect(X(xScreen),Y(18),8,Y(-18)-Y(18));
+    cx.fillStyle=sharp?'rgba(234,179,8,.95)':'rgba(234,179,8,.55)';const lo=Math.max(-18,patch[0]),hi=Math.min(18,patch[1]);if(hi>lo)cx.fillRect(X(xScreen)-2,Y(hi),5,Math.max(2,Y(lo)-Y(hi)));
+    txt('מסך',X(xScreen)+4,Y(18)-6,'#475569','700 13px Heebo');
+    if(p.two){const t=twoPos();if(t)t.forEach((uu,i)=>{const xx=5+uu;cx.fillStyle='#7c3aed';cx.beginPath();cx.moveTo(X(xx),OY+24);cx.lineTo(X(xx)-6,OY+34);cx.lineTo(X(xx)+6,OY+34);cx.closePath();cx.fill();txt('מקום '+(i+1),X(xx),OY+48,'#7c3aed','700 12px Heebo');});}
+  }
+  lensShape(xL,a,conv,cover);
+  arrowObj(xO,h,'#16a34a');txt('עצם',X(xO),Y(h)-10,'#16a34a','700 13px Heebo');
+  /* principal rays */
+  const R=[['r1','#dc2626'],['r2','#2563eb'],['r3','#ea580c']];
+  const ext=[];
+  if(p.r1){const y=h,k=-h/f,bl=!isOpen(y,a,cover)&&Math.abs(y)<=a,con=Math.abs(y)>a;line(xO,h,xL,y,R[0][1],2);midArrow(xO,h,xL,y,R[0][1]);after(xL,y,k,R[0][1],bl,con,stopX);if(!bl)ext.push([y,k,R[0][1]]);}
+  if(p.r2){const k=-h/u,bl=!isOpen(0,a,cover);line(xO,h,xL,0,R[1][1],2);midArrow(xO,h,xL,0,R[1][1]);after(xL,0,k,R[1][1],bl,false,stopX);if(!bl)ext.push([0,k,R[1][1]]);}
+  if(p.r3&&Math.abs(u-f)>0.05){const y3=-h*f/(u-f),bl=!isOpen(y3,a,cover)&&Math.abs(y3)<=a,con=Math.abs(y3)>a;
+    cx.save();if(con)cx.globalAlpha=0.4;line(xO,h,xL,y3,R[2][1],2);midArrow(xO,h,xL,y3,R[2][1]);cx.restore();
+    if(conv&&u<f)line(xL-f,0,xO,h,R[2][1],1.2,[4,4]);
+    if(!conv)line(xL,y3,xL-f,0,R[2][1],1.2,[4,4]);
+    after(xL,y3,0,R[2][1],bl,con,stopX);if(!bl)ext.push([y3,0,R[2][1]]);}
+  if(v!==null&&v<0)ext.forEach(([y,k,c])=>line(xL,y,xL+v,y+k*v,c,1.3,[5,4]));
+  /* image */
+  const frac=openFrac(cover);
+  if(v!==null&&Math.abs(Hi)<40){
+    const showImg=xScreen===null||sharp||v<0;
+    if(xScreen===null||v<0){arrowObj(xL+v,Hi,'#7c3aed',v<0,0.25+0.75*frac);txt(v>0?'דמות ממשית':'דמות מדומה',X(xL+v),Hi>0?Y(Hi)-10:Y(Hi)+20,'#7c3aed','700 13px Heebo');}
+    else if(sharp){arrowObj(xScreen,Hi,'#7c3aed',false,1);txt('דמות חדה!',X(xScreen)-30,Hi>0?Y(Hi)-10:Y(Hi)+20,'#7c3aed','800 14px Heebo');}
+  }
+  if(v===null)txt('העצם במוקד: הקרניים יוצאות מקבילות, אין דמות',320,30,'#b45309','700 15px Heebo');
+  /* readouts */
+  const C=1/(f/100);
+  let ch='';
+  if(v===null)ch='אין דמות (הקרניים יוצאות מקבילות)';
+  else{const mm=Math.abs(v/u);ch=(v>0?'ממשית, הפוכה, ':'מדומה, ישרה, ')+(Math.abs(mm-1)<0.005?'שווה בגודלה':mm>1?'מוגדלת':'מוקטנת');}
+  let use='';if(conv&&v!==null){if(u>2*f+0.01)use='כמו במצלמה ובעין';else if(Math.abs(u-2*f)<=0.01)use='u = 2f: דמות בגודל העצם';else if(u>f)use='כמו במטול';else use='כמו בזכוכית מגדלת';}
+  $('res').textContent=m==='c'?(sharp?'על המסך דמות חדה: '+ch:(v!==null&&v>0?'על המסך כתם מטושטש: הזיזו את העדשה':'הדמות לא ממשית: על המסך רק כתם אור')):'הדמות: '+ch;
+  const rows=[['עדשה','sec'],['רוחק המוקד f',fmt(f,'cm')],['עוצמה C = 1/f',fmt(C,'D')],['עצם ודמות','sec'],['u',fmt(u,'cm')],['v',v===null?'∞ (אין דמות)':fmt(v,'cm')],['1/u',fmt(100/u,'m⁻¹')],['1/v',v===null?'0':fmt(100/v,'m⁻¹')],['הגדלה m = |v|/|u|',v===null?'—':r3(Math.abs(v/u))],['גובה הדמות H_i',v===null?'—':fmt(Math.abs(Hi),'cm')],['אפיון',ch]];
+  if(use)rows.push(['שימוש',use]);
+  if(m!=='c'&&cover!=='none')rows.push(['עוצמת הארה של הדמות',Math.round(frac*100)+'% מבלי כיסוי']);
+  if(m==='c'){const t=twoPos();rows.splice(3,0,['מסך','sec'],['מרחק עצם–מסך D',fmt(p.L,'cm')],['4f',fmt(4*f,'cm')],['מרחק עדשה–מסך',fmt(p.L-p.u,'cm')],['שני המקומות (u)',t?(Math.abs(t[0]-t[1])<0.01?fmt(t[0],'cm')+' (מקום אחד)':fmt(t[0],'cm')+' , '+fmt(t[1],'cm')):'אין: D < 4f']);}
+  table(rows);
+  if(m==='c')graphC(u,f,p.L);else graphA(f);
+  $('lg').innerHTML='<span style="color:#dc2626">מקבילה</span><span style="color:#2563eb">דרך המרכז</span>'+(m==='c'?'':'<span style="color:#ea580c">'+(conv?'דרך המוקד':'אל המוקד שמעבר')+'</span>')+'<span style="color:#7c3aed">דמות (מקווקו = מדומה)</span>';
+  return [['f (cm)',r3(f)],['u (cm)',r3(u)],['v (cm)',v===null?'∞':r3(v)],['1/u (m⁻¹)',r3(100/u)],['1/v (m⁻¹)',v===null?0:r3(100/v)],['m',v===null?'—':r3(Math.abs(v/u))]];
+}
+function table(r){$('rd').innerHTML=r.map(x=>x[1]==='sec'?`<tr class="sec"><td colspan="2">${x[0]}</td></tr>`:`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');}
+/* ---------- graphs ---------- */
+function axes(o){const W=gr.width,H=gr.height,L=60,R=16,T=22,B=36;gx.clearRect(0,0,W,H);gx.fillStyle='#fff';gx.fillRect(0,0,W,H);
+  const GX=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),GY=v=>T+(o.y1-v)/(o.y1-o.y0)*(H-T-B);
+  gx.font='12px Heebo';gx.lineWidth=1;
+  o.xt.forEach(t=>{gx.strokeStyle='#eef0f4';gx.beginPath();gx.moveTo(GX(t),T);gx.lineTo(GX(t),H-B);gx.stroke();gx.fillStyle='#5b6478';gx.textAlign='center';gx.fillText(r3(t),GX(t),H-B+15);});
+  o.yt.forEach(t=>{gx.strokeStyle='#eef0f4';gx.beginPath();gx.moveTo(L,GY(t));gx.lineTo(W-R,GY(t));gx.stroke();gx.fillStyle='#5b6478';gx.textAlign='right';gx.fillText(String(r3(t)).replace('-','−'),L-6,GY(t)+4);});
+  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;const y0=o.y0<=0&&o.y1>=0?GY(0):H-B;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.moveTo(L,y0);gx.lineTo(W-R+4,y0);gx.stroke();
+  gx.fillStyle='#1d2433';gx.font='700 13px Heebo';gx.textAlign='left';gx.fillText(o.yl,L+6,T-6);gx.textAlign='right';gx.fillText(o.xl,W-R,y0-6);
+  return {GX,GY};}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const k=[1,2,5,10].find(m=>(b-a)/(st*m)<=n)*st;const r=[];for(let t=Math.ceil(a/k)*k;t<=b+1e-9;t+=k)r.push(+t.toFixed(6));return r;}
+function graphA(f){const F=100/f;const x1=Math.max(2.4*Math.abs(F),...saved.map(r=>+r[3][1]||0))*1.05;
+  let y0=Math.min(F-x1,0,...saved.map(r=>+r[4][1]||0)),y1=Math.max(F,0,...saved.map(r=>+r[4][1]||0));const pad=(y1-y0)*0.08;y0-=pad;y1+=pad;
+  const g=axes({x0:0,x1,y0,y1,xt:ticks(0,x1,8),yt:ticks(y0,y1,6),xl:'1/u (m⁻¹)',yl:'1/v (m⁻¹)'});
+  gx.strokeStyle='#9D174D';gx.lineWidth=2.4;gx.beginPath();gx.moveTo(g.GX(0),g.GY(F));gx.lineTo(g.GX(x1),g.GY(F-x1));gx.stroke();
+  gx.fillStyle='#9D174D';gx.font='700 12px Heebo';gx.textAlign='right';gx.fillText('1/v = 1/f − 1/u ; 1/f = '+r3(F)+' m⁻¹',gr.width-18,16);
+  saved.forEach(r=>{const xu=+r[3][1],yv=+r[4][1];gx.fillStyle='#2563eb';gx.beginPath();gx.arc(g.GX(xu),g.GY(yv),4.5,0,7);gx.fill();});
+  const u=curU(),xu=100/u,yv=F-xu;gx.fillStyle='#f59e0b';gx.beginPath();gx.arc(g.GX(xu),g.GY(yv),6,0,7);gx.fill();
+  gx.fillStyle='#5b6478';gx.font='12px Heebo';gx.textAlign='right';gx.fillText('כתום: המצב הנוכחי · כחול: מדידות שמורות',gr.width-18,gr.height-6);}
+function graphC(u,f,D){const g=axes({x0:0,x1:D,y0:0,y1:D*1.2,xt:ticks(0,D,8),yt:ticks(0,D*1.2,6),xl:'u (cm)',yl:'v (cm)'});
+  gx.strokeStyle='#64748b';gx.lineWidth=2;gx.setLineDash([6,4]);gx.beginPath();gx.moveTo(g.GX(0),g.GY(D));gx.lineTo(g.GX(D),g.GY(0));gx.stroke();gx.setLineDash([]);
+  gx.strokeStyle='#9D174D';gx.lineWidth=2.4;gx.beginPath();let st=0;for(let i=1;i<=300;i++){const uu=f+(D-f)*i/300;const vv=uu*f/(uu-f);if(vv>D*1.2){st=0;continue;}if(!st){gx.moveTo(g.GX(uu),g.GY(vv));st=1;}else gx.lineTo(g.GX(uu),g.GY(vv));}gx.stroke();
+  const t=twoPos();if(t)t.forEach(uu=>{gx.fillStyle='#7c3aed';gx.beginPath();gx.arc(g.GX(uu),g.GY(D-uu),5,0,7);gx.fill();});
+  gx.strokeStyle='#f59e0b';gx.lineWidth=1.5;gx.beginPath();gx.moveTo(g.GX(u),g.GY(0));gx.lineTo(g.GX(u),g.GY(D*1.2));gx.stroke();
+  gx.fillStyle='#9D174D';gx.font='700 12px Heebo';gx.textAlign='right';gx.fillText('אדום: v מנוסחת העדשות · אפור: v = D − u (מקום המסך)',gr.width-18,gr.height-6);
+  gx.fillStyle='#7c3aed';gx.fillText('נקודות החיתוך = שני המקומות',gr.width-18,30);}
+/* ---------- drag ---------- */
+let drag=null;
+function pos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
+cv.addEventListener('pointerdown',e=>{const [px,py]=pos(e),p=P[mode];
+  let xL,xO;if(mode==='c'){xO=5;xL=5+p.u;}else{xL=p.xL;xO=p.xO;}
+  const dTip=Math.hypot(px-X(xO),py-Y(p.h)),dObj=Math.abs(px-X(xO))<12&&py>Math.min(Y(p.h),OY)-10&&py<OY+10,dLens=Math.abs(px-X(xL))<14&&Math.abs(py-OY)<p.D/2*S+16;
+  if(mode!=='c'&&(dTip<18||dObj))drag='obj';else if(dLens)drag='lens';else drag=null;
+  if(drag){cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const [px,py]=pos(e),p=P[mode],x=Math.round(WX(px)*2)/2;
+  if(drag==='obj'){p.xO=Math.max(0.5,Math.min(p.xL-1,x));const hh=Math.round(WY(py)*2)/2;if(hh>=1&&hh<=8)p.h=hh;}
+  else if(mode==='c'){p.u=Math.max(1,Math.min(p.L-1,Math.round((WX(px)-5)*10)/10));}
+  else{const u=p.xL-p.xO;p.xL=Math.max(p.xO+1,Math.min(97,x));}
+  syncCtl();draw();});
+const endDrag=()=>{drag=null;cv.style.cursor='grab';};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+function syncCtl(){const p=P[mode];const u=curU();if($('k_u')){$('k_u').value=u;$('o_u').textContent=r3(u)+' cm';}if($('k_h')){$('k_h').value=p.h;$('o_h').textContent=p.h+' cm';}}
+/* ---------- main ---------- */
+function draw(){lastRow=bench(mode);}
+function renderSaved(){if(!saved.length){$('saved').innerHTML='';return;}const hd=saved[0].map(x=>x[0]);
+  $('saved').innerHTML='<tr>'+hd.map(h=>`<th>${h}</th>`).join('')+'</tr>'+saved.map(r=>'<tr>'+r.map(x=>`<td>${String(x[1]).replace('-','−')}</td>`).join('')+'</tr>').join('');}
+$('save').onclick=()=>{saved.push(lastRow);renderSaved();draw();};
+$('clr').onclick=()=>{saved=[];renderSaved();draw();};
+document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));saved=[];renderSaved();buildCtl();draw();};});
+buildCtl();draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת השבירה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לשבירת האור</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="refraction_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה ארבע לשוניות: <a class="sim" href="refraction_lab.html?m=a" target="_blank" rel="noopener">גבול בין שני חומרים</a> (שאלות 1–7), <a class="sim" href="refraction_lab.html?m=b" target="_blank" rel="noopener">לוח מקביל</a> (8–10), <a class="sim" href="refraction_lab.html?m=c" target="_blank" rel="noopener">מנסרה</a> (11–14) ו<a class="sim" href="refraction_lab.html?m=d" target="_blank" rel="noopener">מנסרה חצי עגולה</a> (15–16).
+<div>נכונות: <span id="score">0 מתוך 16</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "אור עובר מאוויר למים (<span class=\"eq\">n = 1.33</span>) בזווית פגיעה 40°. מהי זווית השבירה?", "tr": "לשונית \"גבול בין שני חומרים\": למעלה אוויר, למטה מים, זווית הפגיעה 40°. קראו את השורה \"זווית שבירה θ₂\".", "o": ["כ-29°", "כ-30° (40/1.33)", "כ-59°"], "c": 0, "e": "<span class=\"eq\">sin θ₂ = sin 40°/1.33 = 0.483 ⇐ θ₂ ≈ 28.9°</span>. לא מחלקים את הזווית עצמה ב-n."}, {"t": "אור עובר מזכוכית (<span class=\"eq\">n = 1.5</span>) לאוויר. מגדילים לאט את זווית הפגיעה. מאיזו זווית הקרן הנשברת נעלמת?", "tr": "לחצו \"האור מגיע מלמטה\" כשלמטה זכוכית ולמעלה אוויר, והגדילו את הזווית. השוו לשורה \"זווית קריטית θc\".", "o": ["כ-42°", "90°", "כ-48°"], "c": 0, "e": "זו הזווית הקריטית: <span class=\"eq\">sin θc = 1/1.5 ⇐ θc ≈ 41.8°</span>. מעליה יש החזרה פנימית מלאה. 48.8° היא הזווית הקריטית של מים."}, {"t": "לאן נשברת קרן שעוברת ממים לאוויר?", "tr": "בחרו למעלה אוויר ולמטה מים, ולחצו \"האור מגיע מלמטה\". השוו את θ₁ ו-θ₂.", "o": ["מתרחקת מהאנך", "מתקרבת לאנך", "ממשיכה ישר"], "c": 0, "e": "מחומר עם n גדול לחומר עם n קטן: <span class=\"eq\">θ₂ > θ₁</span>. זה גם מה שמאפשר החזרה פנימית מלאה."}, {"t": "אור עובר ממים (<span class=\"eq\">1.33</span>) לזכוכית (<span class=\"eq\">1.5</span>) בזווית 40°. מה קורה לקרן?", "tr": "בחרו למעלה מים ולמטה זכוכית, זווית 40°.", "o": ["מתקרבת מעט לאנך (כ-35°)", "מתרחקת מהאנך", "לא נשברת, כי שני החומרים צפופים"], "c": 0, "e": "מה שקובע הוא היחס בין המקדמים: <span class=\"eq\">sin θ₂ = 1.33·sin 40°/1.5 ⇐ θ₂ ≈ 34.7°</span>."}, {"t": "קרן פוגעת בניצב בגבול אוויר-זכוכית (<span class=\"eq\">θ₁ = 0</span>). מה משתנה?", "tr": "זווית הפגיעה 0°. הסתכלו על הכיוון ועל השורות \"v בחומר השני\" ו-\"λ בחומר השני\".", "o": ["המהירות ואורך הגל, אבל לא הכיוון", "שום דבר", "הכיוון, המהירות ואורך הגל"], "c": 0, "e": "θ₂ = 0, ולכן אין שינוי כיוון. אבל בזכוכית האור איטי פי 1.5 ואורך הגל קצר פי 1.5."}, {"t": "אור באורך גל 600 nm עובר מאוויר למים. מה אורך הגל במים, ומה התדירות?", "tr": "למעלה אוויר, למטה מים. קראו את השורות \"λ בחומר השני\" ו-\"תדירות\".", "o": ["כ-451 nm, התדירות לא משתנה", "600 nm, התדירות קטנה", "כ-798 nm, התדירות לא משתנה"], "c": 0, "e": "<span class=\"eq\">λ = 600/1.33 ≈ 451 nm</span>. התדירות נקבעת במקור ולא משתנה; המהירות ואורך הגל קטנים פי n."}, {"t": "שומרים כמה מדידות בלשונית הראשונה (אוויר → זכוכית 1.5) ובונים גרף של <span class=\"eq\">sin θ₂</span> מול <span class=\"eq\">sin θ₁</span>. מה השיפוע?", "tr": "שמרו מדידות ב-20°, 40°, 60°, 80° והסתכלו על הגרף.", "o": ["כ-0.67", "1.5", "1"], "c": 0, "e": "מחוק סנל: <span class=\"eq\">sin θ₂ = (n₁/n₂)·sin θ₁</span>, שיפוע <span class=\"eq\">1/1.5 ≈ 0.67</span>. מהשיפוע מוצאים n, כמו בבגרות 2017."}, {"t": "קרן עוברת דרך לוח זכוכית מקביל. איך יוצאת הקרן?", "tr": "לשונית \"לוח מקביל\". השוו את הקרן היוצאת לקו האפור המקווקו (המשך הקרן הפוגעת).", "o": ["מקבילה לפוגעת, מוזזת הצידה", "בזווית השבירה θ₂", "ממשיכה בדיוק על אותו קו"], "c": 0, "e": "בפאה התחתונה <span class=\"eq\">n·sin θ₂ = sin θ₃</span>, ו-<span class=\"eq\">n·sin θ₂ = sin θ₁</span>. לכן <span class=\"eq\">θ₃ = θ₁</span>: הקרן מקבילה, אבל מוזזת."}, {"t": "מכפילים את עובי הלוח המקביל. מה קורה להזזה הצידית?", "tr": "שמרו מדידה ב-t = 2 cm, העבירו ל-4 cm ושמרו שוב. השוו את d.", "o": ["גדלה פי 2", "לא משתנה", "גדלה פי 4"], "c": 0, "e": "ההזזה פרופורציונית לעובי: אותן זוויות, משולשים דומים פי 2."}, {"t": "לוח עם <span class=\"eq\">n = 1.33</span> נמצא בתוך מים. מה ההזזה הצידית?", "tr": "בחרו חומר: מים, סביבה: מים.", "o": ["אפס, הקרן לא נשברת", "כמו באוויר", "גדולה יותר מבאוויר"], "c": 0, "e": "כשמקדמי השבירה שווים אין שבירה בכלל. אם הלוח בלתי נראה כך, אי אפשר לראות את קצותיו."}, {"t": "לחצו \"כמו בבגרות 2018\". מה קורה לאלומה בבסיס BC?", "tr": "לשונית \"מנסרה\", כפתור \"כמו בבגרות 2018\". קראו את הזווית בפאה השנייה ואת הזווית הקריטית.", "o": ["החזרה פנימית מלאה", "נשברת החוצה דרך הבסיס", "עוברת בלי להישבר"], "c": 0, "e": "הזווית בבסיס <span class=\"eq\">45° + 26.2° ≈ 71.2°</span>, גדולה מ-<span class=\"eq\">θc = 38.7°</span>."}, {"t": "באותו מצב (בגרות 2018), איך יוצאות הקרניים R₁ ו-R₂ מהפאה AC?", "tr": "הסתכלו על הקרן האדומה והסגולה אחרי היציאה.", "o": ["מקבילות לאלומה הנכנסת, והסדר שלהן התהפך", "סוטות כלפי מטה, באותו סדר", "מקבילות, באותו סדר"], "c": 0, "e": "ב-AC זווית הפגיעה r, ולכן היציאה ב-45° מהאנך, כלומר אופקית. ההחזרה בבסיס הופכת את הסדר: R₁ יוצאת מתחת ל-R₂."}, {"t": "מנסרה משולשת עם זווית ראש 60°. מגדילים את מקדם השבירה מ-1.5 ל-1.7. מה קורה לזווית הסטייה δ?", "tr": "לשונית \"מנסרה\", A = 60°, זווית פגיעה 50°. השוו את \"סטייה כוללת δ\" ב-1.5 וב-1.7.", "o": ["גדלה", "קטנה", "לא משתנה"], "c": 0, "e": "n גדול ⇐ שבירה חזקה יותר בכל פאה ⇐ סטייה גדולה יותר. זו גם הסיבה שסגול סוטה יותר מאדום."}, {"t": "מנסרה עם זווית ראש 90° ו-<span class=\"eq\">n = 1.5</span> (משולש שווה שוקיים). האם קרן שנכנסת דרך פאה אחת יכולה לצאת דרך הפאה השנייה?", "tr": "בחרו A = 90°, n = 1.5, ושנו את זווית הפגיעה על כל הטווח.", "o": ["לא, בכל זווית יש החזרה מלאה בפאה השנייה", "כן, בכל זווית", "רק בזוויות פגיעה קטנות"], "c": 0, "e": "<span class=\"eq\">r₁ ≤ 41.8°</span>, ולכן <span class=\"eq\">r₂ = 90° − r₁ ≥ 48.2°</span> > <span class=\"eq\">θc = 41.8°</span>. תמיד החזרה מלאה."}, {"t": "מנסרה חצי עגולה: הקרן פוגעת ב-O מבחוץ, דרך הפאה השטוחה. למה הכיוון שלה לא משתנה כשהיא יוצאת דרך הקשת?", "tr": "לשונית \"מנסרה חצי עגולה\", מסלול \"פוגעת ב-O מבחוץ\". שנו את הזווית.", "o": ["היא נעה לאורך רדיוס ופוגעת בקשת בניצב", "מקדם השבירה של הקשת שונה", "היא כן נשברת, אבל מעט"], "c": 0, "e": "כל קרן שיוצאת מהמרכז O היא רדיוס, והרדיוס ניצב לקשת: זווית פגיעה 0 (בגרות 2017 ב)."}, {"t": "לחצו \"בגרות 2017: ניסוי 2\" ואחר כך \"ניסוי 3 (במים)\". מה ההבדל?", "tr": "שני הכפתורים בלשונית \"מנסרה חצי עגולה\". השוו את הזווית הקריטית ואת מסלול הקרן.", "o": ["באוויר החזרה מלאה; במים הקרן יוצאת בזווית של כ-75°", "בשניהם החזרה מלאה", "באוויר הקרן יוצאת; במים החזרה מלאה"], "c": 0, "e": "באוויר <span class=\"eq\">θc = 30° < 40°</span>: החזרה מלאה. במים <span class=\"eq\">sin θc = 1.33/2 ⇐ θc ≈ 41.7° > 40°</span>: <span class=\"eq\">sin θ = 2·sin 40°/1.33 ⇐ θ ≈ 75°</span>."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

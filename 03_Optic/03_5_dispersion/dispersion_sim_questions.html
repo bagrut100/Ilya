@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת נפיצת האור</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-right:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לנפיצת אור</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="dispersion_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה שלוש לשוניות: <a class="sim" href="dispersion_lab.html?m=a" target="_blank" rel="noopener">מנסרה</a> (שאלות 1–6), <a class="sim" href="dispersion_lab.html?m=b" target="_blank" rel="noopener">שפה אחת ולוח זכוכית</a> (7–11) ו<a class="sim" href="dispersion_lab.html?m=c" target="_blank" rel="noopener">צבעים ומסננים</a> (12–15). אם לא נאמר אחרת: זכוכית רגילה, <span class="eq">n<sub>אדום</sub> = 1.51</span>, <span class="eq">n<sub>סגול</sub> = 1.53</span>.
+<div>נכונות: <span id="score">0 מתוך 15</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "מנסרה עם <span class=\"eq\">A = 60°</span>, זווית פגיעה <span class=\"eq\">50°</span>, זכוכית רגילה. איזה צבע יוצא הכי קרוב לבסיס המנסרה?", "tr": "לשונית \"מנסרה\", ערכי ההתחלה. הסתכלו על המניפה שיוצאת מהפאה הימנית.", "o": ["הסגול", "האדום", "הירוק"], "c": 0, "e": "כל הקרניים מתכופפות לכיוון הבסיס, והסגול (n הגדול ביותר) מתכופף הכי הרבה."}, {"t": "באותו מצב: מה זווית הסטייה של האור האדום?", "tr": "קראו את השורה \"סטייה δ\" של האדום בטבלה.", "o": ["≈ 38.06°", "≈ 48.06°", "≈ 29.51°"], "c": 0, "e": "r₁ = 30.49°, r₂ = 29.51°, θ₂ = 48.06°, ולכן <span class=\"eq\">δ = 50° + 48.06° − 60° = 38.06°</span>. 48.06° היא זווית היציאה, לא הסטייה."}, {"t": "מגדילים את זווית הראש ל-<span class=\"eq\">A = 71°</span> (זווית הפגיעה 50°). מה קורה?", "tr": "הזיזו את A ל-71° וקראו את שורות \"זווית יציאה\".", "o": ["האדום יוצא, הסגול מוחזר החזרה פנימית מלאה", "שני הצבעים יוצאים", "שני הצבעים מוחזרים"], "c": 0, "e": "אדום: <span class=\"eq\">r₂ = 71° − 30.49° = 40.51°</span>, קטנה מהזווית הקריטית שלו (41.47°): יוצא. סגול: <span class=\"eq\">r₂ = 40.95°</span>, גדולה מ-40.81°: מוחזר."}, {"t": "חוזרים ל-<span class=\"eq\">A = 60°</span>, <span class=\"eq\">θ₁ = 50°</span> ובוחרים \"זכוכית פלינט\" (1.61 / 1.65). מה קורה לפיזור בין האדום לסגול?", "tr": "לחצו על כפתור הפלינט והשוו את שורת הפיזור לזכוכית רגילה.", "o": ["גדל (בערך 4.5° במקום 1.75°)", "קטן", "לא משתנה"], "c": 0, "e": "בפלינט ההפרש בין מקדמי השבירה גדול יותר (0.04 במקום 0.02), ולכן הפיזור גדל: <span class=\"eq\">61.96° − 57.49° ≈ 4.46°</span>."}, {"t": "בזכוכית רגילה, A = 60°. מה קורה לזווית הסטייה של האדום כשמגדילים את θ₁ מ-30° ל-80°?", "tr": "הסתכלו על הקו האדום בגרף δ(θ₁).", "o": ["קודם קטנה ואחר כך גדלה", "גדלה כל הזמן", "קטנה כל הזמן"], "c": 0, "e": "δ ≈ 49.7° ב-30°, 38.1° ב-50° (קרוב למינימום) ו-49.9° ב-80°. לסטייה יש ערך מינימלי."}, {"t": "פגיעה ניצבת (<span class=\"eq\">θ₁ = 0</span>) ו-<span class=\"eq\">A = 41°</span>. איזה צבע יוצא מהפאה השנייה?", "tr": "שימו θ₁ = 0 ו-A = 41°.", "o": ["רק האדום", "רק הסגול", "שניהם"], "c": 0, "e": "בפגיעה ניצבת r₂ = A = 41°. הזווית הקריטית של האדום 41.47° (יוצא, ב-82.16°) ושל הסגול 40.81° (מוחזר)."}, {"t": "שפה אחת, אוויר ← זכוכית, <span class=\"eq\">θ₁ = 60°</span>. מה הפיזור הזוויתי?", "tr": "לשונית \"שפה אחת\", המעבר \"אוויר ← זכוכית\", θ₁ = 60°.", "o": ["≈ 0.52°", "≈ 5.2°", "≈ 0.05°"], "c": 0, "e": "אדום: 35.00°, סגול: 34.47°. <span class=\"eq\">Δθ ≈ 0.52°</span>."}, {"t": "באותו מעבר מקטינים את θ₁ ל-0. מה הפיזור הזוויתי?", "tr": "הזיזו את θ₁ ל-0.", "o": ["אפס: אין שבירה ואין הפרדה", "מקסימלי", "0.44°"], "c": 0, "e": "בפגיעה ניצבת אף צבע לא משנה כיוון: <span class=\"eq\">sin θ₂ = 0</span> לכולם."}, {"t": "זכוכית ← אוויר, <span class=\"eq\">θ₁ = 41°</span>. מה רואים?", "tr": "בחרו \"זכוכית ← אוויר\" ושימו θ₁ = 41°.", "o": ["האדום יוצא כמעט משיק לשפה, הסגול מוחזר", "שני הצבעים יוצאים", "שני הצבעים מוחזרים"], "c": 0, "e": "41° בין הזוויות הקריטיות: 40.81° (סגול) ו-41.47° (אדום). האדום יוצא ב-82.16°."}, {"t": "לוח זכוכית, θ₁ = 50°. באיזו זווית יוצאים הצבעים מהלוח?", "tr": "בחרו \"לוח זכוכית\" והסתכלו על הקרניים מתחת ללוח.", "o": ["כולם ב-50°, במקביל לקרן הנכנסת", "האדום ב-50° והסגול ב-49.5°", "תלוי בעובי הלוח"], "c": 0, "e": "בשתי הפאות המקבילות השבירה השנייה מבטלת את הראשונה: <span class=\"eq\">sin θ<sub>יציאה</sub> = sin θ₁</span> לכל צבע. הצבעים רק מוזזים, בכ-0.07 mm זה מזה בלוח של 1 cm."}, {"t": "אוויר ← מים (כפתור \"מים\"), θ₁ = 50°. הפיזור גדול או קטן מזה של זכוכית רגילה באותה זווית?", "tr": "בחרו \"מים\", השוו את Δθ ל-0.44° של זכוכית.", "o": ["קטן יותר (≈ 0.36°)", "גדול יותר", "שווה"], "c": 0, "e": "במים ההפרש 1.343 − 1.331 = 0.012, קטן מ-0.02 בזכוכית. <span class=\"eq\">35.14° − 34.78° ≈ 0.36°</span>."}, {"t": "מדליקים רק את הפנס האדום ואת הירוק. איזה צבע רואים במקום שבו האורות חופפים?", "tr": "לשונית \"צבעים ומסננים\". בטלו את הסימון של הפנס הכחול.", "o": ["צהוב", "חום", "לבן"], "c": 0, "e": "חיבור אורות: אדום + ירוק = צהוב."}, {"t": "אור לבן, מסנן כחול, חולצה אדומה. איך נראית החולצה?", "tr": "שלושת הפנסים דולקים, מסנן כחול, גוף אדום.", "o": ["שחורה", "סגולה", "אדומה"], "c": 0, "e": "דרך המסנן עובר רק כחול, והחולצה מחזירה רק אדום: לא נשאר אף רכיב."}, {"t": "אור לבן, מסנן ציאן, גוף צהוב. איך נראה הגוף?", "tr": "מסנן ציאן, גוף צהוב.", "o": ["ירוק", "צהוב", "שחור"], "c": 0, "e": "ציאן מעביר ירוק וכחול; צהוב מחזיר אדום וירוק; המשותף: ירוק."}, {"t": "מכבים את הפנס הכחול (אדום וירוק דולקים), בלי מסנן. איך נראה גוף מגנטה?", "tr": "בטלו את הפנס הכחול ובחרו גוף מגנטה.", "o": ["אדום", "מגנטה", "כחול"], "c": 0, "e": "מגנטה מחזיר אדום וכחול, ומגיע אליו רק אדום וירוק: רואים אדום."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

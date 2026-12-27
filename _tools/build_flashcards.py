@@ -26,6 +26,11 @@ UNITS = {  # prefix: (folder, colour)
  'nuclear': ('05_Middle_school/05_6_nuclear_energy', '#7C3AED'),
  'kin9': ('05_Middle_school/05_7_kinematics', '#1D4ED8'),
  'lab': ('04_Lab/04_1_experiments', '#0F766E'),
+ 'light': ('03_Optic/03_1_light', '#D97706'),
+ 'mirrors': ('03_Optic/03_2_mirrors', '#0E7490'),
+ 'refraction': ('03_Optic/03_3_refraction', '#2563EB'),
+ 'lenses': ('03_Optic/03_4_lenses', '#9D174D'),
+ 'dispersion': ('03_Optic/03_5_dispersion', '#C026D3'),
 }
 
 CSS = r"""
