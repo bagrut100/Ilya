@@ -76,6 +76,7 @@ KINDS = [
  ('bagrut',  'פתרונות מלאים לבגרות', '#FCEBEB', '#791F1F', '#B91C1C', 'לפתרון המלא'),
  ('builder', 'בונה פתרון',           '#EEEDFE', '#3C3489', '#6D28D9', 'כנסו לבונה הפתרון'),
  ('test',    'מבחנים בזמן',          '#FDECEC', '#7F1D1D', '#B91C1C', 'התחל מבחן'),
+ ('game',    'משחקים',               '#DCFCE7', '#14532D', '#16A34A', 'למשחק'),
  ('practice','תרגול עצמי',           '#FEF3C7', '#78350F', '#CA8A04', 'לתרגול'),
  ('pdf',     'סיכומים PDF',          '#FAEEDA', '#633806', '#B45309', 'פתח PDF'),
 ]
@@ -629,7 +630,25 @@ def collect():
                 desc = ''
                 missing.append(folder + '/' + f)
             items.append(dict(folder=folder, file=f, kind=kd, year=year, q=q, name=name, desc=desc))
+    items += believe_items()
     return items, missing
+
+
+def believe_items():
+    """One 'מאמין / לא מאמין' card per topic file in believe/topics (its unit: folder decides where it goes)."""
+    out = []
+    if not os.path.isdir('believe/topics'):
+        return out
+    for f in sorted(os.listdir('believe/topics')):
+        src = open(os.path.join('believe/topics', f), encoding='utf-8').read(600)
+        m = re.search(r"id:'([^']+)'.*?name:'([^']+)'.*?unit:'([^']+)'", src, re.S)
+        if not m or m.group(3) not in SECTIONS:
+            continue
+        tid, tname, folder = m.groups()
+        out.append(dict(folder=folder, file='../../believe/index.html?t=' + tid, kind='game', year='', q='',
+                        name='מאמין / לא מאמין: ' + tname,
+                        desc='המורה טוען טענות, חלקן מלכודות. מחליקים ימינה (מאמין) או שמאלה (לא מאמין) ומקבלים הסבר לכל טענה.'))
+    return out
 
 
 def pill(it):
@@ -639,7 +658,7 @@ def pill(it):
     if k == 'builder':
         return 'בונה פתרון' + (' · בגרות %s · שאלה %s' % (it['year'], it['q']) if it['year'] else '')
     return {'sim': 'סימולציה', 'unit': 'יחידת לימוד', 'pdf': 'סיכום PDF', 'path': 'יחידה מלאה · 6 שלבים',
-            'test': 'מבחן בזמן', 'practice': 'תרגול עצמי'}[k]
+            'test': 'מבחן בזמן', 'practice': 'תרגול עצמי', 'game': 'משחק'}[k]
 
 
 def card(it, href, topic=''):
