@@ -87,6 +87,13 @@ SIMS = {'graphs_lab.html', 'newton_virtual_lab.html', 'collision_virtual_lab.htm
 B_FORCES = 'בונים את הפתרון צעד אחר צעד: תרשים כוחות, משוואות תנועה וחישוב.'
 B_PROJ = 'בונים את הפתרון צעד אחר צעד: רכיבי המהירות, משוואות התנועה וחישוב.'
 META = {
+ # 3D simulations
+ 'circular_3d.html': ('תנועה מעגלית בתלת-ממד', 'מטוטלת קונית עם רכיבי המתיחות, ומכונית בפנייה משופעת עם חיכוך וטווח מהירויות בטוח.'),
+ 'satellites_3d.html': ('לוויינים בתלת-ממד', 'לוויין סביב כדור הארץ עם גובה ונטייה, מסלול גיאוסטציונרי, ו-4 לוויינים לחוק השלישי של קפלר.'),
+ 'electrostatics_3d.html': ('שדה חשמלי בתלת-ממד', 'קווי שדה ומשטחים שווי פוטנציאל סביב מטענים, מטען בוחן נגרר, ומטען שנע בין לוחות.'),
+ 'magnetism_3d.html': ('מגנטיות בתלת-ממד', 'שדה של תיל ושל סליל עם מצפן שגוררים, כלל יד ימין, ומטען שנע בספירלה בשדה מגנטי.'),
+ 'magnetism_forces_3d.html': ('כוחות מגנטיים בתלת-ממד', 'בורר מהירויות וספקטרומטר מסות, שני תילים מקבילים, ומסגרת עם זרם שמסתובבת כמו מנוע.'),
+ 'induction_3d.html': ('השראה בתלת-ממד', 'שטף דרך מסגרת מוטה, גנרטור עם נורה וגרף כא"מ, ומגנט שעובר דרך סליל (חוק לנץ).'),
  # modern: 06_1_atom
  'atom_learning_unit.html': ('מבנה האטום ומודל בוהר: מההתחלה ועד הבגרות', 'מבינים, משחקים, בודקים, פותרים יחד, לבד ובגרות. מניסוי רתרפורד ועד שאלות בגרות על רמות אנרגיה.'),
  'atom_concepts.html': ('מושגי יסוד במבנה האטום ומודל בוהר', '44 כללים בשישה חלקים עם איורים, מלכודות ושאלות לבדיקה עצמית.'),
@@ -590,7 +597,7 @@ def kind_of(name, title):
         return 'test'
     if 'practice' in name:
         return 'practice'
-    if name in SIMS or 'simulation' in name:
+    if name in SIMS or 'simulation' in name or name.endswith('_3d.html'):
         return 'sim'
     if 'בונה הפתרון' in title or 'builder' in name:
         return 'builder'
@@ -605,7 +612,7 @@ def collect():
         if not os.path.isdir(folder):
             continue
         for f in sorted(os.listdir(folder)):
-            if f == 'index.html' or not f.endswith(('.html', '.pdf')) or f.endswith(('_3d.html', '_v2.html')):  # 3D and v2 pages stay unlinked for now
+            if f == 'index.html' or not f.endswith(('.html', '.pdf')) or f.endswith('_v2.html'):  # the v2 restyle trial stays unlinked
                 continue
             title = ''
             if f.endswith('.html'):
