@@ -34,6 +34,8 @@ UNITS = {  # prefix: (folder, colour)
  'waves': ('03_Optic/03_6_waves', '#0F766E'),
  'interference': ('03_Optic/03_7_interference', '#4338CA'),
  'diffraction': ('03_Optic/03_8_diffraction', '#A16207'),
+ 'atom': ('06_Modern/06_1_atom', '#7E22CE'),
+ 'nucleus': ('06_Modern/06_2_nucleus', '#BE123C'),
 }
 
 CSS = r"""

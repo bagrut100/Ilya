@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: הגרעין ורדיואקטיביות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--v:#7c3aed;--fb:#be123c;--fe:#d97706;--k:#BE123C;--cur:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:10px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:19px;margin:0;font-weight:800}
+h2{font-size:16px;margin:10px 0 2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{font:inherit;font-weight:700;border:2px solid #FECDD3;background:#fff;color:#9F1239;border-radius:999px;padding:4px 14px;cursor:pointer}
+.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(280px,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcff;border:1px solid #eef0f6}
+#gr{margin-top:8px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:8px}
+.ctl .row{display:contents}
+.ctl label{font-weight:600;white-space:nowrap}
+.ctl input[type=range],.ctl select{width:100%}
+.ctl select{font:inherit;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.ctl output{font-weight:700;direction:ltr;unicode-bidi:isolate;min-width:96px;text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font:inherit;font-weight:700;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 12px;cursor:pointer}
+.btns button.pri{background:var(--k);color:#fff;border-color:var(--k)}
+.chks{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:14px}
+table.r{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+table.r td{border-bottom:1px solid #eef0f6;padding:3px 6px}
+table.r td:last-child{direction:ltr;unicode-bidi:isolate;text-align:left;font-weight:700;font-family:Consolas,monospace}
+table.r tr.sec td{background:#FFE4E6;font-weight:800;color:#9F1239;font-family:Heebo,sans-serif;text-align:right}
+table.s{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+table.s th,table.s td{border:1px solid #e5e7eb;padding:2px 4px;text-align:center}
+table.s th{background:#f1f5f9}
+table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;font-weight:700;margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:14px;height:3px;margin-left:4px;vertical-align:middle;background:currentColor}
+.note{color:var(--mute);font-size:13px;margin-top:6px}
+.res{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f6f7fb;font-weight:700}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>מעבדה: הגרעין ורדיואקטיביות</h1><a href="index.html">← חזרה לגרעין</a></header>
+<div class="wrap">
+<div class="tabs" id="tabs">
+ <button data-m="a" class="on">דעיכה רדיואקטיבית</button>
+ <button data-m="b">מפת גרעינים ושרשרת</button>
+ <button data-m="c">חדירה וסטייה בשדה מגנטי</button>
+</div>
+<div class="grid">
+<div class="card">
+ <canvas id="cv" width="640" height="420"></canvas>
+ <div class="lg" id="lg"></div>
+ <canvas id="gr" width="640" height="230"></canvas>
+ <div class="btns" id="acts"></div>
+ <div class="ctl" id="ctl"></div>
+ <div class="chks" id="chks"></div>
+ <div class="note" id="hint"></div>
+</div>
+<div class="card">
+ <div class="res" id="res">—</div>
+ <table class="r" id="rd"></table>
+ <div id="saveBox"><h2>מדידות שמורות</h2>
+ <div class="btns"><button id="save">שמירת מדידה</button><button id="clr">ניקוי הטבלה</button></div>
+ <table class="s" id="saved"></table></div>
+ <div class="note" id="saveNote"></div>
+</div>
+</div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const LN2=Math.log(2);
+const f3=x=>{if(!isFinite(x))return '—';if(x===0)return '0';const a=Math.abs(x);if(a>=1e5||a<1e-3){const e=Math.floor(Math.log10(a));let m=+(x/Math.pow(10,e)).toPrecision(3);return m+'·10'+sup(e);}return String(+x.toPrecision(3));};
+const SUPM={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const SUBM={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋','+':'₊'};
+function sup(n){return String(n).split('').map(c=>SUPM[c]||c).join('');}
+function sub(n){return String(n).split('').map(c=>SUBM[c]||c).join('');}
+const cv=$('cv'),cx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d');
+let mode=new URLSearchParams(location.search).get('m')||'a';if(!'abc'.includes(mode))mode='a';
+let raf=null;
+/* ================= A: דעיכה ================= */
+const PRE={gen:{n:'כללי (שניות)',T:5,u:'s',us:1},I:{n:'יוד 131',T:8.0,u:'ימים',us:86400},Rn:{n:'ראדון 222',T:3.8,u:'ימים',us:86400},Mo:{n:'מוליבדן 99',T:66,u:'h',us:3600},C:{n:'פחמן 14',T:5730,u:'שנים',us:3.1536e7},Pu:{n:'פלוטוניום 238',T:88,u:'שנים',us:3.1536e7}};
+const A={pre:'gen',N0:400,T:5,speed:1,graph:'N',run:0,t:0,alive:null,dead:0,hist:[],binDec:0,binT:0,lastR:NaN};
+function aReset(){const p=PRE[A.pre];if(A.pre!=='gen')A.T=p.T;A.t=0;A.alive=new Uint8Array(A.N0).fill(1);A.dead=0;A.hist=[{t:0,N:A.N0,R:NaN}];A.binDec=0;A.binT=0;A.lastR=NaN;A.run=0;A.flash=new Float32Array(A.N0);}
+function aLam(){return LN2/A.T;}
+function aStep(dt){const lam=aLam(),p=1-Math.exp(-lam*dt);let k=0;
+  for(let i=0;i<A.N0;i++)if(A.alive[i]&&Math.random()<p){A.alive[i]=0;A.flash[i]=1;k++;}
+  A.dead+=k;A.t+=dt;A.binDec+=k;A.binT+=dt;
+  const bin=A.T/8;if(A.binT>=bin-1e-12){A.lastR=A.binDec/A.binT;A.hist.push({t:A.t,N:A.N0-A.dead,R:A.lastR});A.binDec=0;A.binT=0;}
+  if(A.N0-A.dead===0||A.t>8*A.T)A.run=0;}
+function aN(){return A.N0-A.dead;}
+function aDraw(){
+  const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  const n=A.N0,cols=Math.ceil(Math.sqrt(n*W/H)),rows=Math.ceil(n/cols),cw=W/cols,ch=(H-30)/rows,r=Math.max(1.5,Math.min(cw,ch)*0.36);
+  for(let i=0;i<n;i++){const x=(i%cols+0.5)*cw,y=30+(Math.floor(i/cols)+0.5)*ch;
+    let c=A.alive[i]?'#be123c':'#cbd5e1';if(!A.alive[i]&&A.flash[i]>0){c='#f59e0b';A.flash[i]-=0.04;}
+    cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();}
+  cx.fillStyle='#1d2433';cx.font='bold 15px Heebo,sans-serif';cx.textAlign='left';
+  cx.fillText('t = '+f3(A.t)+' '+PRE[A.pre].u+'   N = '+aN()+' / '+A.N0,8,20);
+  aGraph();}
+function aGraph(){
+  const W=gr.width,H=gr.height,L=56,R=14,T=14,B=34;gx.clearRect(0,0,W,H);
+  const tmax=Math.max(4*A.T,A.t*1.05),lam=aLam(),g=A.graph;
+  const val=(o)=>g==='N'?o.N:g==='R'?o.R:(o.N>0?Math.log(o.N):NaN);
+  const theo=t=>g==='N'?A.N0*Math.exp(-lam*t):g==='R'?lam*A.N0*Math.exp(-lam*t):Math.log(A.N0)-lam*t;
+  let ymax=g==='N'?A.N0:g==='R'?lam*A.N0*1.25:Math.log(A.N0)*1.05,ymin=0;
+  const X=t=>L+t/tmax*(W-L-R),Y=v=>T+(ymax-v)/(ymax-ymin)*(H-T-B);
+  gx.strokeStyle='#e5e7eb';gx.lineWidth=1;gx.font='11px Heebo,sans-serif';gx.fillStyle='#5b6478';
+  for(let k=1;k*A.T<=tmax;k++){gx.setLineDash([4,3]);gx.strokeStyle='#94a3b8';gx.beginPath();gx.moveTo(X(k*A.T),T);gx.lineTo(X(k*A.T),H-B);gx.stroke();gx.setLineDash([]);gx.textAlign='center';gx.fillText(k+'T½',X(k*A.T),H-B+26);}
+  for(let k=0;k<=4;k++){const t=tmax*k/4;gx.textAlign='center';gx.fillText(f3(t),X(t),H-B+13);}
+  if(g==='N'){[1,2,4,8].forEach(d=>{gx.strokeStyle='#f1f5f9';gx.beginPath();gx.moveTo(L,Y(A.N0/d));gx.lineTo(W-R,Y(A.N0/d));gx.stroke();gx.textAlign='right';gx.fillText(d===1?'N₀':'N₀/'+d,L-4,Y(A.N0/d)+4);});}
+  else{for(let k=0;k<=4;k++){const v=ymin+(ymax-ymin)*k/4;gx.textAlign='right';gx.fillText(f3(v),L-4,Y(v)+4);}}
+  gx.strokeStyle='#1d2433';gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.lineTo(W-R,H-B);gx.stroke();
+  gx.fillStyle='#1d2433';gx.font='bold 12px Heebo,sans-serif';gx.textAlign='left';
+  gx.fillText(g==='N'?'N':g==='R'?'R (1/'+PRE[A.pre].u+')':'ln N',L+4,T+8);gx.textAlign='right';gx.fillText('t ('+PRE[A.pre].u+')',W-R,H-B-6);
+  gx.strokeStyle='#64748b';gx.setLineDash([6,4]);gx.lineWidth=2;gx.beginPath();for(let i=0;i<=100;i++){const t=tmax*i/100;const v=theo(t);if(i)gx.lineTo(X(t),Y(v));else gx.moveTo(X(t),Y(v));}gx.stroke();gx.setLineDash([]);
+  gx.fillStyle='#be123c';A.hist.forEach(o=>{const v=val(o);if(isFinite(v)){gx.beginPath();gx.arc(X(o.t),Y(v),3,0,7);gx.fill();}});
+}
+function aRead(){const lam=aLam(),p=PRE[A.pre],n=A.t/A.T,Nth=A.N0*Math.exp(-lam*A.t);
+  $('res').textContent=`N = ${aN()} גרעינים לא התפרקו (התאוריה: ${f3(Nth)})`;
+  const rows=[['sec','זמן'],['t',f3(A.t)+' '+p.u],['n = t / T½',f3(n)],['sec','מספר גרעינים'],['N (נמדד)',aN()],['N₀e^(−λt) (תאוריה)',f3(Nth)],['N₀/2ⁿ',f3(A.N0/Math.pow(2,n))],['התפרקו N₀ − N',A.dead],
+   ['sec','קבועים'],['T½',f3(A.T)+' '+p.u],['λ = ln2 / T½',f3(lam)+' 1/'+p.u],['λ (1/s)',f3(lam/p.us)+' s⁻¹'],
+   ['sec','פעילות'],['R נמדד (ממוצע אחרון)',isFinite(A.lastR)?f3(A.lastR)+' 1/'+p.u:'—'],['R = λN (תאוריה)',f3(lam*aN())+' 1/'+p.u],['R = λN ב-Bq',f3(lam/p.us*aN())+' Bq']];
+  $('rd').innerHTML=rows.map(r=>r[0]==='sec'?`<tr class="sec"><td colspan="2">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
+function aLoop(){if(mode!=='a')return;if(A.run){const dt=A.T/150*A.speed;for(let k=0;k<2;k++)if(A.run)aStep(dt/2);}aDraw();aRead();raf=requestAnimationFrame(aLoop);}
+function aUI(){
+  $('acts').innerHTML='<button class="pri" id="go">▶ התחלה / עצירה</button><button id="st">צעד של T½/8</button><button id="rs">איפוס</button>';
+  $('go').onclick=()=>{if(aN()===0||A.t>8*A.T)aReset();A.run=!A.run;};$('st').onclick=()=>{A.run=0;aStep(A.T/8);};$('rs').onclick=()=>{aReset();};
+  $('ctl').innerHTML=`<div class="row"><label>איזוטופ</label><select id="pre">${Object.keys(PRE).map(k=>`<option value="${k}" ${k===A.pre?'selected':''}>${PRE[k].n}</option>`).join('')}</select><output id="preO"></output></div>
+  <div class="row"><label>N₀</label><input type="range" id="n0" min="100" max="2000" step="100" value="${A.N0}"><output id="n0O"></output></div>
+  <div class="row"><label>T½</label><input type="range" id="tt" min="1" max="20" step="0.5" value="${A.pre==='gen'?A.T:5}" ${A.pre==='gen'?'':'disabled'}><output id="ttO"></output></div>
+  <div class="row"><label>מהירות</label><input type="range" id="sp" min="0.25" max="4" step="0.25" value="${A.speed}"><output id="spO"></output></div>
+  <div class="row"><label>גרף</label><select id="gsel"><option value="N">N כפונקציה של t</option><option value="R">פעילות R כפונקציה של t</option><option value="L">ln N כפונקציה של t</option></select><output></output></div>`;
+  $('gsel').value=A.graph;
+  const out=()=>{$('preO').textContent='T½ = '+A.T+' '+PRE[A.pre].u;$('n0O').textContent=A.N0;$('ttO').textContent=A.T+' '+PRE[A.pre].u;$('spO').textContent='×'+A.speed;};
+  $('pre').onchange=e=>{A.pre=e.target.value;if(A.pre==='gen')A.T=+$('tt').value;aReset();aUI();};
+  $('n0').oninput=e=>{A.N0=+e.target.value;aReset();out();};
+  $('tt').oninput=e=>{A.T=+e.target.value;aReset();out();};
+  $('sp').oninput=e=>{A.speed=+e.target.value;out();};
+  $('gsel').onchange=e=>{A.graph=e.target.value;};out();
+  $('lg').innerHTML='<span style="color:#be123c">גרעין שעוד לא התפרק</span><span style="color:#f59e0b">התפרק עכשיו</span><span style="color:#94a3b8">התפרק</span><span style="color:#64748b">תאוריה N₀e^(−λt) (מקווקו)</span>';
+  $('chks').innerHTML='';$('hint').innerHTML='כל גרעין מתפרק באקראי, בהסתברות <span class="eq">λ·Δt</span> בכל צעד קטן. לכן העקומה הנמדדת "רועדת" סביב התאוריה, והרעידות קטנות כשמגדילים את N₀. בכל T½ נשאר בערך חצי ממה שהיה. בגרף ln N מתקבל קו ישר ששיפועו −λ. <b>λ כאן הוא קבוע הדעיכה.</b>';
+  $('saveBox').style.display='';
+}
+/* ================= B: מפת גרעינים ================= */
+const SYM=['n','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu'];
+const HEB={1:'מימן',2:'הליום',6:'פחמן',7:'חנקן',8:'חמצן',26:'ברזל',27:'קובלט',38:'סטרונציום',39:'איטריום',40:'זירקוניום',42:'מוליבדן',43:'טכנציום',53:'יוד',54:'קסנון',81:'תליום',82:'עופרת',83:'ביסמוט',84:'פולוניום',86:'ראדון',88:'רדיום',90:'תוריום',91:'פרוטקטיניום',92:'אורניום',93:'נפטוניום',94:'פלוטוניום'};
+const STABLE=new Set(['5,10','5,11','6,12','6,13','7,14','7,15','8,16','2,4','1,1','1,2','26,56','27,59','28,60','38,88','40,90','42,98','43,99','44,99','54,131','56,137','82,206','82,207','82,208','83,209']);
+const STARTS=[[92,238],[92,235],[90,232],[88,226],[86,222],[83,210],[93,238],[6,14],[53,131],[42,99],[38,90],[27,60],[6,11]];
+const TARGETS={'92,238':[82,206],'92,235':[82,207],'90,232':[82,208],'88,226':[84,214]};
+const B={Z:92,A:238,path:[],start:'92,238',target:'82,206'};
+function nucTxt(Z,A,ex){return sup(A)+sub(Z)+(SYM[Z]||'?')+(ex?'*':'');}
+function bReset(){const [Z,A]=B.start.split(',').map(Number);B.Z=Z;B.A=A;B.path=[];B.target=TARGETS[B.start]?TARGETS[B.start].join(','):'';}
+function bApply(k){const z=B.Z,a=B.A;let Z=z,A=a,eq='';
+  if(k==='a'){Z=z-2;A=a-4;eq=`${nucTxt(z,a)} → ${nucTxt(Z,A)} + ⁴₂He`;}
+  if(k==='bm'){Z=z+1;eq=`${nucTxt(z,a)} → ${nucTxt(Z,A)} + ⁰₋₁e + ν̄`;}
+  if(k==='bp'){Z=z-1;eq=`${nucTxt(z,a)} → ${nucTxt(Z,A)} + ⁰₊₁e + ν`;}
+  if(k==='g'){eq=`${nucTxt(z,a,1)} → ${nucTxt(z,a)} + γ`;}
+  if(Z<1||A<Z)return;B.path.push({k,z,a,Z,A,eq});B.Z=Z;B.A=A;}
+function nStable(Z){/* מרכז עמק היציבות (קירוב אמפירי, לא בדף הנוסחאות) */let A=2*Z;for(let i=0;i<30;i++)A=Z*(1.98+0.0155*Math.pow(A,2/3));return A-Z;}
+function bCounts(){const c={a:0,bm:0,bp:0,g:0};B.path.forEach(p=>c[p.k]++);return c;}
+function bDraw(){const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  const N=B.A-B.Z,cols=16,rows=12,cs=Math.min((W-60)/cols,(H-50)/rows);
+  const pts=B.path.map(p=>[p.a-p.z,p.z]).concat([[N,B.Z]]);
+  const nmin=Math.min(...pts.map(p=>p[0])),nmax=Math.max(...pts.map(p=>p[0])),zmin=Math.min(...pts.map(p=>p[1])),zmax=Math.max(...pts.map(p=>p[1]));
+  let n0=Math.round((nmin+nmax)/2-cols/2),z0=Math.round((zmin+zmax)/2-rows/2);
+  if(nmax-nmin>=cols-1){n0=nmin-1;} if(zmax-zmin>=rows-1){z0=zmin-1;}
+  const cs2=Math.min((W-60)/Math.max(cols,nmax-nmin+3),(H-50)/Math.max(rows,zmax-zmin+3)),nc=Math.floor((W-60)/cs2),nr=Math.floor((H-50)/cs2);
+  if(nmax-nmin+3>cols)n0=nmin-1; if(zmax-zmin+3>rows)z0=zmin-1;
+  const X=n=>50+(n-n0)*cs2,Y=z=>H-30-(z-z0+1)*cs2;
+  cx.font='11px Heebo,sans-serif';
+  for(let i=0;i<nc;i++)for(let j=0;j<nr;j++){const n=n0+i,z=z0+j;if(z<1||n<0)continue;const x=X(n),y=Y(z);
+    const d=Math.abs(n-nStable(z));cx.fillStyle=STABLE.has(z+','+(z+n))?'#bbf7d0':(d<1.5?'#f0fdf4':'#fff');cx.fillRect(x,y,cs2,cs2);cx.strokeStyle='#e5e7eb';cx.strokeRect(x,y,cs2,cs2);
+    if(STABLE.has(z+','+(z+n))){cx.fillStyle='#15803d';cx.textAlign='center';cx.fillText('★',x+cs2/2,y+cs2/2+4);}}
+  cx.fillStyle='#5b6478';cx.textAlign='center';for(let i=0;i<nc;i+=2)cx.fillText(n0+i,X(n0+i)+cs2/2,H-14);
+  cx.textAlign='right';for(let j=0;j<nr;j+=2)if(z0+j>0)cx.fillText((z0+j)+' '+(SYM[z0+j]||''),46,Y(z0+j)+cs2/2+4);
+  cx.font='bold 12px Heebo,sans-serif';cx.fillStyle='#1d2433';cx.textAlign='right';cx.fillText('N (נויטרונים) →',W-8,H-2);cx.textAlign='left';cx.fillText('↑ Z (פרוטונים)',4,12);
+  const col={a:'#be123c',bm:'#2563eb',bp:'#7c3aed',g:'#16a34a'};
+  B.path.forEach(p=>{if(p.k==='g')return;const x1=X(p.a-p.z)+cs2/2,y1=Y(p.z)+cs2/2,x2=X(p.A-p.Z)+cs2/2,y2=Y(p.Z)+cs2/2;cx.strokeStyle=col[p.k];cx.lineWidth=3;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();
+    const an=Math.atan2(y2-y1,x2-x1);cx.fillStyle=col[p.k];cx.beginPath();cx.moveTo(x2,y2);cx.lineTo(x2-9*Math.cos(an-0.4),y2-9*Math.sin(an-0.4));cx.lineTo(x2-9*Math.cos(an+0.4),y2-9*Math.sin(an+0.4));cx.fill();});
+  if(B.target){const [tz,ta]=B.target.split(',').map(Number);cx.strokeStyle='#f59e0b';cx.lineWidth=3;cx.strokeRect(X(ta-tz)+1,Y(tz)+1,cs2-2,cs2-2);}
+  cx.fillStyle='#be123c';cx.beginPath();cx.arc(X(N)+cs2/2,Y(B.Z)+cs2/2,cs2*0.32,0,7);cx.fill();
+  cx.fillStyle='#1d2433';cx.font='bold 16px Heebo,sans-serif';cx.textAlign='left';cx.fillText(nucTxt(B.Z,B.A)+'  Z = '+B.Z+', A = '+B.A+', N = '+N,60,22);cx.lineWidth=1;
+  /* gr: רשימת המשוואות */
+  const W2=gr.width,H2=gr.height;gx.clearRect(0,0,W2,H2);gx.font='15px "Cambria Math",serif';gx.fillStyle='#1d2433';gx.textAlign='left';
+  const last=B.path.slice(-9);if(!last.length){gx.fillText('בחרו התפרקות: α, β⁻, β⁺ או γ',20,30);}
+  last.forEach((p,i)=>{gx.fillStyle=col[p.k];gx.fillText((B.path.length-last.length+i+1)+'.  '+p.eq,20,24+i*24);});}
+function bRead(){const c=bCounts(),N=B.A-B.Z,st=STABLE.has(B.Z+','+B.A);
+  $('res').innerHTML=`${nucTxt(B.Z,B.A)}  ${HEB[B.Z]||''} ${st?'· יציב ★':''}`;
+  const rows=[['sec','הגרעין'],['Z (פרוטונים)',B.Z],['A (נוקלאונים)',B.A],['N = A − Z',N],['N/Z',(N/B.Z).toFixed(3)],['N במרכז עמק היציבות (קירוב)',nStable(B.Z).toFixed(1)],
+    ['sec','מה עשינו'],['התפרקויות α',c.a],['התפרקויות β⁻',c.bm],['התפרקויות β⁺',c.bp],['פליטות γ',c.g],['ΔA מההתחלה',B.path.length?B.path[0].a-B.A:0]];
+  if(B.target){const [tz,ta]=B.target.split(',').map(Number),[z0,a0]=B.start.split(',').map(Number),na=(a0-ta)/4,nb=tz-(z0-2*na);
+    rows.push(['sec','היעד: '+nucTxt(tz,ta)],['α דרושות: ΔA/4',na],['β⁻ דרושות: Z<sub>יעד</sub> − (Z₀ − 2n<sub>α</sub>)',nb],['הגענו?',(B.Z===tz&&B.A===ta)?'כן ✓':'עוד לא']);}
+  $('rd').innerHTML=rows.map(r=>r[0]==='sec'?`<tr class="sec"><td colspan="2">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');}
+function bUI(){
+  $('acts').innerHTML='<button class="pri" data-k="a">α</button><button class="pri" data-k="bm">β⁻</button><button class="pri" data-k="bp">β⁺</button><button class="pri" data-k="g">γ</button><button id="undo">ביטול צעד</button><button id="brs">איפוס</button>';
+  $('acts').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bApply(b.dataset.k);bAll();});
+  $('undo').onclick=()=>{const p=B.path.pop();if(p){B.Z=p.z;B.A=p.a;}bAll();};$('brs').onclick=()=>{bReset();bAll();};
+  $('ctl').innerHTML=`<div class="row"><label>גרעין התחלה</label><select id="bst">${STARTS.map(([z,a])=>`<option value="${z},${a}">${nucTxt(z,a)} ${HEB[z]||''} ${a}</option>`).join('')}</select><output></output></div>`;
+  $('bst').value=B.start;$('bst').onchange=e=>{B.start=e.target.value;bReset();bAll();};
+  $('lg').innerHTML='<span style="color:#be123c">α: Z−2, A−4</span><span style="color:#2563eb">β⁻: Z+1</span><span style="color:#7c3aed">β⁺: Z−1</span><span style="color:#15803d">★ גרעין יציב</span><span style="color:#f59e0b">מסגרת: יעד</span>';
+  $('chks').innerHTML='';$('hint').innerHTML='בכל התפרקות נשמרים מספר הנוקלאונים (A) והמטען (Z). α מזיזה את הגרעין 2 משבצות שמאלה ו-2 למטה (N−2, Z−2); β⁻ משבצת שמאלה ואחת למעלה (N−1, Z+1); β⁺ הפוך; γ לא מזיזה. הרקע הירקרק מסמן בקירוב את עמק היציבות (לא בדף הנוסחאות).';
+  $('saveBox').style.display='none';}
+function bAll(){bDraw();bRead();}
+/* ================= C: חדירה ושדה מגנטי ================= */
+const MeV=1.602e-13,cL=3e8,qe=1.6e-19,ma=6.64e-27,me=9.11e-31;
+const Ea=5,Eb=1;/* MeV, אנרגיה קינטית לדוגמה */
+const pa=Math.sqrt(2*ma*Ea*MeV),pb=Math.sqrt(Math.pow(Eb*MeV,2)+2*Eb*MeV*me*cL*cL)/cL;
+const C={Bt:0.05,dir:1,mat:'none',thAl:1,thPb:10,air:0,on:{a:1,b:1,g:1},ps:[],cnt:{a:[0,0],b:[0,0],g:[0,0]},run:1};
+const CM=200/30;/* px לס"מ: אזור השדה 30 ס"מ = 200px? */
+const PXCM=13;/* פיקסלים לסנטימטר */
+function rCm(k){if(C.Bt<=0||k==='g')return Infinity;return (k==='a'?pa/(2*qe*C.Bt):pb/(qe*C.Bt))*100;}
+function trans(k){const m=C.mat;if(m==='none')return 1;
+  if(k==='a')return 0;
+  if(k==='b'){if(m==='paper')return 0.95;if(m==='al')return Math.max(0,1-C.thAl/1.5);return Math.max(0,1-C.thPb/0.36);}
+  if(m==='paper')return 1;if(m==='al')return Math.exp(-0.166*C.thAl/10);return Math.exp(-0.77*C.thPb/10);}
+const FX0=70,FX1=420,PLX=470,DX=600,SY=210;
+function cEmit(){const ks=['a','b','g'].filter(k=>C.on[k]);if(!ks.length)return;const k=ks[Math.floor(Math.random()*ks.length)];
+  C.ps.push({k,x:FX0-40,y:SY+(Math.random()-0.5)*6,th:(Math.random()-0.5)*0.03,s:0,dead:0,life:0,done:0});C.cnt[k][0]++;}
+function cStep(){const ds=4;
+  C.ps.forEach(p=>{if(p.dead||p.done){p.life++;return;}
+    const inF=p.x>=FX0&&p.x<=FX1&&C.Bt>0&&p.k!=='g';
+    if(inF){const r=rCm(p.k)*PXCM;const sgn=(p.k==='a'?-1:1)*C.dir;p.th+=sgn*ds/r;}
+    const ox=p.x;p.x+=ds*Math.cos(p.th);p.y+=ds*Math.sin(p.th);p.s+=ds/PXCM;
+    if(C.air&&p.k==='a'&&p.s>4){p.dead=1;return;}
+    if(ox<PLX&&p.x>=PLX&&p.y>20&&p.y<400){if(Math.random()>trans(p.k)){p.dead=1;p.x=PLX;return;}}
+    if(p.x>=DX){p.done=1;p.x=DX;if(p.y>20&&p.y<400)C.cnt[p.k][1]++;}
+    if(p.y<0||p.y>cv.height||p.x<0)p.dead=1;});
+  C.ps=C.ps.filter(p=>p.life<40);}
+function cDraw(){const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  if(C.Bt>0){cx.fillStyle='#f8fafc';cx.fillRect(FX0,20,FX1-FX0,380);cx.fillStyle='#94a3b8';cx.font='13px Heebo,sans-serif';cx.textAlign='center';
+    for(let x=FX0+20;x<FX1;x+=50)for(let y=45;y<400;y+=50)cx.fillText(C.dir>0?'⊗':'⊙',x,y);
+    cx.fillStyle='#5b6478';cx.fillText('B = '+C.Bt.toFixed(2)+' T '+(C.dir>0?'(לתוך הדף)':'(החוצה מהדף)'),(FX0+FX1)/2,16);}
+  cx.fillStyle='#475569';cx.fillRect(FX0-60,SY-14,30,28);cx.fillStyle='#fff';cx.font='11px Heebo';cx.textAlign='center';cx.fillText('מקור',FX0-45,SY+4);
+  if(C.mat!=='none'){const col={paper:'#fde68a',al:'#cbd5e1',pb:'#64748b'}[C.mat],w={paper:3,al:Math.max(3,C.thAl*1.2),pb:Math.max(4,C.thPb*0.6)}[C.mat];cx.fillStyle=col;cx.fillRect(PLX,20,w,380);
+    cx.fillStyle='#1d2433';cx.fillText({paper:'נייר',al:'אלומיניום '+C.thAl+' mm',pb:'עופרת '+C.thPb+' mm'}[C.mat],PLX+10,412);}
+  cx.fillStyle='#1d2433';cx.fillRect(DX,20,8,380);cx.fillText('גלאי',DX+4,412);
+  const col={a:'#be123c',b:'#2563eb',g:'#16a34a'};
+  C.ps.forEach(p=>{cx.globalAlpha=p.dead||p.done?Math.max(0,1-p.life/40):1;cx.fillStyle=col[p.k];cx.beginPath();cx.arc(p.x,p.y,p.k==='a'?4:p.k==='b'?2.5:2,0,7);cx.fill();});cx.globalAlpha=1;
+  /* גרף עמודות */
+  const W2=gr.width,H2=gr.height;gx.clearRect(0,0,W2,H2);gx.font='13px Heebo,sans-serif';
+  const ks=[['a','α'],['b','β⁻'],['g','γ']];
+  ks.forEach(([k,nm],i)=>{const [e,d]=C.cnt[k],fr=e?d/e:0,x=90+i*190;gx.fillStyle='#e2e8f0';gx.fillRect(x,30,60,150);gx.fillStyle=col[k];gx.fillRect(x,30+150*(1-fr),60,150*fr);
+    gx.fillStyle='#1d2433';gx.textAlign='center';gx.fillText(nm+': הגיעו '+d+' מתוך '+e,x+30,205);gx.fillText(e?Math.round(100*fr)+'%':'—',x+30,22);});}
+function cRead(){const rows=[['sec','רדיוס המסלול בשדה (r = p/(qB), לא בדף הנוסחאות)'],['α ('+Ea+' MeV)',isFinite(rCm('a'))?f3(rCm('a'))+' cm':'∞ (ישר)'],['β⁻ ('+Eb+' MeV)',isFinite(rCm('b'))?f3(rCm('b'))+' cm':'∞ (ישר)'],['γ','∞ (אין מטען)'],
+   ['sec','חלק שעובר את החומר (מודל מפושט)'],['α',Math.round(100*trans('a'))+'%'],['β⁻',Math.round(100*trans('b'))+'%'],['γ',(100*trans('g')).toFixed(1)+'%'],['טווח α באוויר','≈ 4 cm']];
+  $('rd').innerHTML=rows.map(r=>r[0]==='sec'?`<tr class="sec"><td colspan="2">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('res').textContent=C.Bt>0?`α סוטה ${C.dir>0?'למעלה':'למטה'}, β⁻ ${C.dir>0?'למטה':'למעלה'} (חזק יותר), γ ישר`:'אין שדה: כל הקרינות ממשיכות ישר';}
+let cTick=0;
+function cLoop(){if(mode!=='c')return;if(C.run){if(++cTick%3===0)cEmit();cStep();}cDraw();cRead();raf=requestAnimationFrame(cLoop);}
+function cUI(){
+  $('acts').innerHTML='<button class="pri" id="cgo">▶ / ⏸</button><button id="crs">איפוס מונים</button>';
+  $('cgo').onclick=()=>{C.run=!C.run;};$('crs').onclick=()=>{C.cnt={a:[0,0],b:[0,0],g:[0,0]};C.ps=[];};
+  $('ctl').innerHTML=`<div class="row"><label>שדה מגנטי B</label><input type="range" id="cb" min="0" max="0.3" step="0.01" value="${C.Bt}"><output id="cbO"></output></div>
+  <div class="row"><label>כיוון השדה</label><select id="cdir"><option value="1">לתוך הדף ⊗</option><option value="-1">החוצה מהדף ⊙</option></select><output></output></div>
+  <div class="row"><label>חומר בולם</label><select id="cmat"><option value="none">אין</option><option value="paper">דף נייר</option><option value="al">אלומיניום</option><option value="pb">עופרת</option></select><output></output></div>
+  <div class="row"><label>עובי אלומיניום</label><input type="range" id="cal" min="0.5" max="10" step="0.5" value="${C.thAl}"><output id="calO"></output></div>
+  <div class="row"><label>עובי עופרת</label><input type="range" id="cpb" min="1" max="50" step="1" value="${C.thPb}"><output id="cpbO"></output></div>`;
+  $('cdir').value=String(C.dir);$('cmat').value=C.mat;
+  const out=()=>{$('cbO').textContent=C.Bt.toFixed(2)+' T';$('calO').textContent=C.thAl+' mm';$('cpbO').textContent=C.thPb+' mm';};
+  $('cb').oninput=e=>{C.Bt=+e.target.value;out();};$('cdir').onchange=e=>{C.dir=+e.target.value;};
+  $('cmat').onchange=e=>{C.mat=e.target.value;C.cnt={a:[0,0],b:[0,0],g:[0,0]};};$('cal').oninput=e=>{C.thAl=+e.target.value;out();C.cnt={a:[0,0],b:[0,0],g:[0,0]};};$('cpb').oninput=e=>{C.thPb=+e.target.value;out();C.cnt={a:[0,0],b:[0,0],g:[0,0]};};out();
+  $('chks').innerHTML='<label><input type="checkbox" id="ka" checked> α</label><label><input type="checkbox" id="kb" checked> β⁻</label><label><input type="checkbox" id="kg" checked> γ</label><label><input type="checkbox" id="kair"> אוויר בתא (בלי סימון: ריק)</label>';
+  ['a','b','g'].forEach(k=>{$('k'+k).checked=!!C.on[k];$('k'+k).onchange=e=>{C.on[k]=e.target.checked?1:0;};});$('kair').checked=!!C.air;$('kair').onchange=e=>{C.air=e.target.checked?1:0;};
+  $('lg').innerHTML='<span style="color:#be123c">α (גרעין הליום, +2e)</span><span style="color:#2563eb">β⁻ (אלקטרון, −e)</span><span style="color:#16a34a">γ (פוטון, ללא מטען)</span>';
+  $('hint').innerHTML='הכוח המגנטי ניצב למהירות, ולכן חלקיק טעון נע בקשת מעגל. α ו-β⁻ בעלי מטענים מנוגדים, ולכן סוטים לכיוונים מנוגדים. ל-β מסה קטנה בהרבה, ולכן הרדיוס שלו קטן בהרבה (r = p/(qB), לא בדף הנוסחאות). אנרגיות לדוגמה: α ‏5 MeV, β ‏1 MeV. בשדה של 0.3 T β מסתובב במעגל קטן, ו-α כמעט לא סוטה. החדירה מחושבת במודל מפושט, רק להמחשה.';
+  $('saveBox').style.display='none';}
+/* ================= מנהל ================= */
+function setMode(m){mode=m;if(raf)cancelAnimationFrame(raf);
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  if(m==='a'){aUI();aLoop();}else if(m==='b'){bUI();bAll();}else{cUI();cLoop();}}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+/* שמירת מדידות (דעיכה) */
+let saved=[];
+function drawSaved(){$('saved').innerHTML=saved.length?'<tr><th>#</th><th>t</th><th>N</th><th>N₀e^(−λt)</th><th>R נמדד</th></tr>'+saved.map((s,i)=>`<tr><td>${i+1}</td><td>${s.t}</td><td>${s.N}</td><td>${s.th}</td><td>${s.R}</td></tr>`).join(''):'';}
+$('save').onclick=()=>{saved.push({t:f3(A.t)+' '+PRE[A.pre].u,N:aN(),th:f3(A.N0*Math.exp(-aLam()*A.t)),R:isFinite(A.lastR)?f3(A.lastR):'—'});drawSaved();$('saveNote').textContent='שמרו כמה מדידות בזמנים T½, 2T½, 3T½ ובדקו שבכל פעם נשאר בערך חצי.';};
+$('clr').onclick=()=>{saved=[];drawSaved();};
+aReset();bReset();setMode(mode);
+window.__SIM={A,B,C,aStep,aReset,bApply,bReset,bCounts,rCm,trans,setMode,nStable};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת האטום</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#FAF5FF;border-right:4px solid #7E22CE;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#7E22CE}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#7E22CE}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה למבנה האטום</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="atom_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה שלוש לשוניות: <a class="sim" href="atom_lab.html?m=a" target="_blank" rel="noopener">ניסוי רתרפורד</a> (שאלות 1–7), <a class="sim" href="atom_lab.html?m=b" target="_blank" rel="noopener">אטום המימן של בוהר</a> (8–11) ו<a class="sim" href="atom_lab.html?m=c" target="_blank" rel="noopener">דיאגרמת רמות מבגרות</a> (12–16).
+<div>נכונות: <span id="score">0 מתוך 16</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "בלשונית \"ניסוי רתרפורד\": זהב, <span class=\"eq\">E<sub>k</sub> = 5 MeV</span>, <span class=\"eq\">b = 30 fm</span>. מה זווית הסטייה בערך?", "tr": "קראו את השורה \"זווית סטייה (נוסחה)\".", "o": ["74°", "10°", "180°"], "c": 0, "e": "<span class=\"eq\">tan(θ/2) = d/(2b)</span> עם <span class=\"eq\">d = 45.5 fm</span> נותן בערך 74.4°. (הנוסחה לא בדף הנוסחאות; הסימולציה גם מחשבת את המסלול צעד אחר צעד ומקבלת אותו דבר.)"}, {"t": "מקטינים את b ל־<span class=\"eq\">5 fm</span> (אותה אנרגיה). מה קורה לזווית?", "tr": "הזיזו את המחוון b וקראו את הזווית.", "o": ["גדלה מאוד (בערך 155°)", "קטנה", "לא משתנה"], "c": 0, "e": "ככל שהחלקיק עובר קרוב יותר לגרעין, הכוח החשמלי גדול יותר והסטייה גדולה יותר."}, {"t": "<span class=\"eq\">b = 30 fm</span>. מגדילים את האנרגיה מ־<span class=\"eq\">5 MeV</span> ל־<span class=\"eq\">10 MeV</span>. מה קורה לזווית?", "tr": "שנו את מחוון האנרגיה.", "o": ["קטנה (מכ־74° לכ־42°)", "גדלה", "לא משתנה"], "c": 0, "e": "חלקיק מהיר יותר מוסט פחות: ב־10 MeV יוצא בערך 42°."}, {"t": "<span class=\"eq\">b = 0</span> (פגיעה חזיתית), זהב, <span class=\"eq\">5 MeV</span>. מה המרחק המינימלי מהגרעין?", "tr": "קבעו b = 0 וקראו את \"מרחק התקרבות בפגיעה חזיתית\".", "o": ["בערך 45 fm", "0: החלקיק פוגע בגרעין", "בערך 7 fm"], "c": 0, "e": "<span class=\"eq\">r<sub>min</sub> = kQq/E<sub>k</sub> ≈ 45.5 fm ≈ 4.6·10⁻¹⁴ m</span>. זה גדול מרדיוס הגרעין (כ־7 fm), ולכן החלקיק לא נוגע בו."}, {"t": "רוחב אלומה \"150 fm\", זהב, <span class=\"eq\">5 MeV</span>. לחצו פעמיים \"אלומה\". בערך איזה חלק מהחלקיקים חוזר לאחור (מעל 90°)?", "tr": "קראו את שורת \"חזרו לאחור\" אחרי 600 חלקיקים.", "o": ["בערך 2%", "בערך 50%", "אף אחד"], "c": 0, "e": "חזרה מעל 90° קורית כש־<span class=\"eq\">b < d/2 ≈ 23 fm</span>. החלק <span class=\"eq\">(23/150)² ≈ 2.3%</span>. גם כאן רובם עוברים בסטייה קטנה."}, {"t": "עכשיו בחרו רוחב אלומה \"150000 fm = גודל אטום\" ושלחו כמה אלומות. מה רואים?", "tr": "איפוס המונים, ואז \"אלומה\" כמה פעמים.", "o": ["כמעט כל החלקיקים סוטים בפחות מ־10°", "רובם חוזרים לאחור", "החלקיקים נעצרים"], "c": 0, "e": "ברדיד אמיתי רוב החלקיקים עוברים רחוק מכל גרעין, כי הגרעין קטן פי <span class=\"eq\">~10⁵</span> מהאטום. זו התוצאה העיקרית של רתרפורד: האטום ריק ברובו."}, {"t": "בחרו \"מודל תומסון\" (<span class=\"eq\">5 MeV</span>). מה הזווית הגדולה ביותר שאפשר לקבל, בכל b?", "tr": "גררו את b וקראו את הזווית. גם האלומה.", "o": ["פחות מ־0.02°", "בערך 90°", "180°"], "c": 0, "e": "כשהמטען מפוזר בכל האטום השדה חלש מאוד. מודל תומסון לא יכול להסביר חלקיקים שחוזרים."}, {"t": "בלשונית \"אטום המימן\", מצב \"מעבר ידני\": לחצו על <span class=\"eq\">n = 3</span> ואחר כך על <span class=\"eq\">n = 2</span>. מה אורך הגל של הפוטון שנפלט?", "tr": "בטלו קודם \"ירידה אוטומטית\" כדי שהאטום יישאר ב־n = 3.", "o": ["656 nm, אדום", "486 nm", "103 nm"], "c": 0, "e": "<span class=\"eq\">ΔE = −1.51 − (−3.4) = 1.89 eV</span>, <span class=\"eq\">λ = 1240/1.89 ≈ 656 nm</span>: הקו האדום של בלמר."}, {"t": "מצב \"שולחים פוטון\", האטום ברמת היסוד. שולחים פוטון של <span class=\"eq\">12.5 eV</span>. מה קורה?", "tr": "קבעו 12.5 eV ולחצו \"שליחה\".", "o": ["הפוטון לא נבלע", "עירור ל־n = 3", "יינון"], "c": 0, "e": "ההפרשים מרמת היסוד: 10.2, 12.09, 12.75 eV. 12.5 לא שווה לאף אחד (בגרות 2020 ב)."}, {"t": "מצב \"שולחים אלקטרון\", <span class=\"eq\">12.6 eV</span>, מרמת היסוד. לאילו רמות האטום יכול לעלות?", "tr": "שלחו כמה פעמים וקראו את ההודעה.", "o": ["n = 2 או n = 3", "רק n = 4", "אף רמה"], "c": 0, "e": "אלקטרון מוסר רק חלק מהאנרגיה: עד <span class=\"eq\">12.09 eV</span> (n = 3). ל־n = 4 דרושים 12.75 eV (בגרות 2025)."}, {"t": "הדגישו \"בלמר\". כמה מקווי הסדרה שמוצגים (מ־n ≤ 6) נמצאים בתחום הנראה?", "tr": "קראו את אורכי הגל שעל החצים.", "o": ["4", "1", "6"], "c": 0, "e": "656, 486, 434, 410 nm: כולם בין 400 ל־700 nm."}, {"t": "בלשונית \"דיאגרמת רמות\", כספית (2022). כמה קווי פליטה יש מ־4 רמות, ומה הארוך ביותר?", "tr": "קראו את טבלת קווי הפליטה.", "o": ["6 קווים, הארוך 689 nm (3→2)", "4 קווים, הארוך 141 nm", "6 קווים, הארוך 141 nm (4→1)"], "c": 0, "e": "<span class=\"eq\">4·3/2 = 6</span>. הארוך הוא ההפרש הקטן: <span class=\"eq\">1.8 eV ⇐ 689 nm</span>."}, {"t": "כספית, פוטון <span class=\"eq\">185 nm</span> ואחר כך <span class=\"eq\">170 nm</span>. מה קורה בכל מקרה?", "tr": "קבעו אורך גל ולחצו \"פוטון\".", "o": ["185 nm נבלע (עירור ל־n = 3); 170 nm לא נבלע", "שניהם נבלעים", "שניהם מייננים"], "c": 0, "e": "<span class=\"eq\">1240/185 ≈ 6.7 eV</span> = הפרש 1→3. <span class=\"eq\">1240/170 ≈ 7.3 eV</span> לא מתאים לאף הפרש וקטן מ־10.4 eV (בגרות 2026 ד)."}, {"t": "כספית, אלומת אלקטרונים של <span class=\"eq\">8 eV</span>. כמה קווים בספקטרום הפליטה?", "tr": "קבעו 8 eV ולחצו \"אלומת אלקטרונים\".", "o": ["3", "6", "1"], "c": 0, "e": "עירור עד n = 3 (6.7 eV ≤ 8 < 8.8), ולכן 3 קווים (בגרות 2022 ה)."}, {"t": "בחרו \"אטום דמוי מימן (2023)\" והחליפו את האפס ל־<span class=\"eq\">E₁ = 0</span>. מה קורה לאורכי הגל של הקווים?", "tr": "השוו את הטבלה לפני ואחרי.", "o": ["לא משתנים", "גדלים", "מתהפכים"], "c": 0, "e": "כל הרמות זזות ב־<span class=\"eq\">7.0 eV</span> יחד; ההפרשים לא משתנים (בגרות 2023 ב)."}, {"t": "נתרן (2019). אילו קווי פליטה בתחום הנראה?", "tr": "קראו את הטבלה וחפשו \"נראה\".", "o": ["589 nm ו־552 nm", "רק 589 nm", "330 nm ו־285 nm"], "c": 0, "e": "<span class=\"eq\">2→1</span>: 589 nm, <span class=\"eq\">4→2</span>: 552 nm. <span class=\"eq\">3→2</span> ב־750 nm כבר תת־אדום (בגרות 2019 ו)."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>

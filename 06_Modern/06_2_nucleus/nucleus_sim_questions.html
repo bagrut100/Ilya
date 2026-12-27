@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים: שאלות למעבדת הגרעין</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#FFF1F2;border-right:4px solid #BE123C;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 נסו בסימולציה: ";font-weight:800;color:#BE123C}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#BE123C}
+</style>
+</head>
+<body>
+<header><h1>משחקים: שאלות לסימולציה</h1><a href="index.html">← חזרה לגרעין</a></header>
+<div class="wrap">
+<div class="intro">פתחו את <a class="sim" href="nucleus_lab.html" target="_blank" rel="noopener">הסימולציה בחלון נפרד ↗</a> (או בלשונית "סימולציה" למעלה). לכל שאלה: קודם נחשו, אחר כך בדקו בסימולציה, ורק אז בחרו תשובה. אחרי הבחירה מופיע הסבר.
+בסימולציה שלוש לשוניות: <a class="sim" href="nucleus_lab.html?m=a" target="_blank" rel="noopener">דעיכה</a> (שאלות 1–8), <a class="sim" href="nucleus_lab.html?m=b" target="_blank" rel="noopener">מפת גרעינים</a> (9–13) ו<a class="sim" href="nucleus_lab.html?m=c" target="_blank" rel="noopener">חדירה ושדה מגנטי</a> (14–17).
+<div>נכונות: <span id="score">0 מתוך 17</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "איזוטופ \"כללי\", <span class=\"eq\">N₀ = 400</span>, <span class=\"eq\">T₁/₂ = 5 s</span>. בערך כמה גרעינים לא יתפרקו אחרי <span class=\"eq\">10 s</span>?", "tr": "לחצו \"התחלה\", עצרו כשהשעון מראה בערך 10 s וקראו את N.", "o": ["בערך 200", "בערך 100", "אף אחד"], "c": 1, "e": "<span class=\"eq\">10 s = 2T₁/₂</span> ⇐ <span class=\"eq\">400/4 = 100</span>. בגלל האקראיות יוצא מספר קרוב ל-100, לא בדיוק."}, {"t": "באותה הגדרה, איזה חלק מהגרעינים נשאר אחרי <span class=\"eq\">3T₁/₂</span>?", "tr": "קראו את N כשהקו המקווקו 3T½ בגרף מגיע.", "o": ["1/3", "1/8", "1/6"], "c": 1, "e": "<span class=\"eq\">2³ = 8</span> ⇐ בערך <span class=\"eq\">400/8 = 50</span> גרעינים."}, {"t": "מגדילים את <span class=\"eq\">N₀</span> מ-400 ל-1600. מה קורה לזמן שבו N יורד לחצי?", "tr": "שנו את N₀ והריצו שוב.", "o": ["גדל פי 4", "לא משתנה", "קטן פי 4"], "c": 1, "e": "זמן מחצית החיים תכונה של האיזוטופ, לא תלוי בכמות (בגרות 2026 ו). העקומה רק \"רועדת\" פחות."}, {"t": "בוחרים \"ln N כפונקציה של t\". מה מקבלים, ומה השיפוע כש-<span class=\"eq\">T₁/₂ = 5 s</span>?", "tr": "בחרו גרף ln N והריצו.", "o": ["קו ישר, שיפוע <span class=\"eq\">−0.139 1/s</span>", "עקומה יורדת, שיפוע משתנה", "קו ישר, שיפוע <span class=\"eq\">−5 s</span>"], "c": 0, "e": "<span class=\"eq\">ln N = ln N₀ − λt</span>, ‏<span class=\"eq\">λ = ln2/5 ≈ 0.139 s⁻¹</span>."}, {"t": "גרף הפעילות R, <span class=\"eq\">N₀ = 400</span>, <span class=\"eq\">T₁/₂ = 5 s</span>. מה הפעילות ההתחלתית לפי התאוריה?", "tr": "בחרו \"פעילות R\" וקראו בטבלה את R = λN ברגע t = 0.", "o": ["בערך 55 התפרקויות בשנייה", "400 התפרקויות בשנייה", "80 התפרקויות בשנייה"], "c": 0, "e": "<span class=\"eq\">R₀ = λN₀ = 0.1386·400 ≈ 55.5 s⁻¹</span>."}, {"t": "איך משתנה הפעילות R במשך זמן מחצית חיים אחד?", "tr": "השוו את R בטבלה ב-t = 0 וב-t = T½.", "o": ["קטנה פי 2", "לא משתנה", "קטנה ב-λ"], "c": 0, "e": "<span class=\"eq\">R = λN</span> ו-N קטן פי 2, ולכן גם R."}, {"t": "בוחרים \"יוד 131\". מה קבוע הדעיכה ביחידות <span class=\"eq\">1/s</span>?", "tr": "קראו את השורה λ (1/s).", "o": ["<span class=\"eq\">1.0·10⁻⁶ s⁻¹</span>", "<span class=\"eq\">0.087 s⁻¹</span>", "<span class=\"eq\">8 s⁻¹</span>"], "c": 0, "e": "<span class=\"eq\">λ = ln2/(8·86400 s) ≈ 1.0·10⁻⁶ s⁻¹</span>. ‏0.087 הוא λ ביחידות 1/יום."}, {"t": "בוחרים \"פחמן 14\". אחרי כמה זמן נשאר רבע מהגרעינים?", "tr": "הריצו עד הקו 2T½.", "o": ["5730 שנה", "11460 שנה", "2865 שנה"], "c": 1, "e": "רבע ⇐ 2 זמני מחצית חיים ⇐ <span class=\"eq\">2·5730 = 11460</span> שנה."}, {"t": "מפת גרעינים: התחלה ב-<span class=\"eq\">²³⁸₉₂U</span>, היעד <span class=\"eq\">²⁰⁶₈₂Pb</span>. כמה התפרקויות α ו-β⁻ צריך?", "tr": "לחצו α ו-β⁻ עד שמגיעים למסגרת הכתומה, וקראו את המונים.", "o": ["8 α ו-6 β⁻", "6 α ו-8 β⁻", "32 α ו-10 β⁻"], "c": 0, "e": "<span class=\"eq\">ΔA = 32</span> ⇐ 8 α; Z יורד ל-76 ⇐ 6 β⁻ עד 82."}, {"t": "התחלה ב-<span class=\"eq\">²²⁶₈₈Ra</span> (בגרות 2019), היעד <span class=\"eq\">²¹⁴₈₄Po</span>. כמה α ו-β⁻?", "tr": "בחרו Ra 226 והגיעו ליעד.", "o": ["3 α ו-2 β⁻", "2 α ו-3 β⁻", "3 α ו-0 β⁻"], "c": 0, "e": "<span class=\"eq\">ΔA = 12</span> ⇐ 3 α ⇐ Z = 82 ⇐ 2 β⁻ עד 84."}, {"t": "התחלה ב-<span class=\"eq\">¹⁴₆C</span>. איזו התפרקות מביאה לגרעין יציב (★)?", "tr": "נסו β⁻ ו-β⁺ ובדקו איפה מופיע ★.", "o": ["β⁻, ל-<span class=\"eq\">¹⁴₇N</span>", "α, ל-<span class=\"eq\">¹⁰₄Be</span>", "β⁺, ל-<span class=\"eq\">¹⁴₅B</span>"], "c": 0, "e": "לפחמן 14 עודף נויטרונים (8 נויטרונים, 6 פרוטונים): נויטרון הופך לפרוטון (בגרות 2020)."}, {"t": "התחלה ב-<span class=\"eq\">¹¹₆C</span> (5 נויטרונים, 6 פרוטונים). איזו התפרקות מביאה לגרעין יציב?", "tr": "נסו β⁻ ו-β⁺.", "o": ["β⁺, ל-<span class=\"eq\">¹¹₅B</span>", "β⁻, ל-<span class=\"eq\">¹¹₇N</span>", "γ"], "c": 0, "e": "עודף פרוטונים ⇐ פרוטון הופך לנויטרון: <span class=\"eq\">¹¹₆C → ¹¹₅B + ⁰₊₁e + ν</span>."}, {"t": "במפת הגרעינים (N אופקי, Z אנכי), איך זזה התפרקות α?", "tr": "בצעו α וצפו בחץ האדום.", "o": ["2 משבצות שמאלה ו-2 למטה", "4 משבצות שמאלה", "משבצת אחת שמאלה ואחת למעלה"], "c": 0, "e": "α מורידה 2 פרוטונים ו-2 נויטרונים. משבצת שמאלה ולמעלה היא β⁻."}, {"t": "חדירה וסטייה: <span class=\"eq\">B = 0.1 T</span> לתוך הדף. מה רדיוס המסלול של α (5 MeV) ושל β⁻ (1 MeV)?", "tr": "הזיזו את B ל-0.10 T וקראו בטבלה.", "o": ["α ≈ 322 cm, β⁻ ≈ 4.7 cm", "α ≈ 4.7 cm, β⁻ ≈ 322 cm", "שניהם ≈ 50 cm"], "c": 0, "e": "למרות שהמטען של α כפול, התנע שלו גדול בהרבה (מסה גדולה פי אלפים). לכן β⁻ סוטה הרבה יותר. כיוונים מנוגדים כי המטענים מנוגדים."}, {"t": "בוחרים \"דף נייר\". אילו קרינות מגיעות לגלאי?", "tr": "בחרו \"דף נייר\" והסתכלו על העמודות.", "o": ["β⁻ ו-γ", "רק γ", "רק α"], "c": 0, "e": "α נעצרת בנייר; β ו-γ עוברות."}, {"t": "עופרת בעובי <span class=\"eq\">10 mm</span>. איזה חלק מקרינת γ (1 MeV) עובר, ומה קורה ל-α ול-β?", "tr": "בחרו עופרת 10 mm.", "o": ["כ-46% מ-γ; α ו-β נעצרות", "כל ה-γ; α ו-β עוברות", "שום דבר לא עובר"], "c": 0, "e": "בעופרת γ נחלשת אבל לא נעצרת לגמרי: <span class=\"eq\">e<sup>−0.77·1</sup> ≈ 0.46</span> (מודל מפושט). α ו-β נעצרות מזמן."}, {"t": "מסמנים \"אוויר בתא\" (B = 0). מה קורה ל-α?", "tr": "סמנו את התיבה וצפו בנקודות האדומות.", "o": ["נעצרת אחרי כ-4 cm של אוויר", "עוברת את כל התא", "סוטה למעלה"], "c": 0, "e": "לחלקיקי α חדירה קצרה מאוד באוויר (בגרות 2024 ה)."}];
+// ערבוב סדר התשובות
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 מתוך '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'אבג'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' מתוך '+Q.length;});
+</script>
+</body>
+</html>
