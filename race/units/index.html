@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מרוץ היחידות: המרת יחידות בפיזיקה</title>
+<meta name="theme-color" content="#0b1020">
+<style>
+:root{--bg:#0b1020;--panel:#141b33;--panel2:#1c2547;--ink:#f8fafc;--mute:#a9b4d0;--yel:#ffd60a;--red:#ff4d5e;--grn:#2ee59d;--blu:#4cc9f0;--pur:#b388ff;--asph:#2a2f3d}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:radial-gradient(1200px 600px at 50% -200px,#1e2a5a 0,var(--bg) 60%) fixed;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:clamp(15px,1.1vw + 11px,22px);line-height:1.45;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap}
+sup{font-size:.65em;line-height:0}
+.wrap{max-width:760px;margin:0 auto;padding:12px 14px 28px;min-height:100%}
+.screen{display:none}.screen.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.topbar a{color:var(--blu);text-decoration:none;font-size:.85em}
+.icons{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center;font-size:1.1em;border:1px solid #2b3766}
+.ib[aria-pressed="true"]{outline:2px solid var(--yel)}
+h1.logo{font-size:clamp(30px,6vw,52px);font-weight:900;text-align:center;letter-spacing:.5px;margin:10px 0 2px;background:linear-gradient(90deg,var(--yel),#ff8c42,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic}
+.sub{text-align:center;color:var(--mute);margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 14px}
+.chip{background:var(--panel2);border:1px solid #33407a;border-radius:999px;padding:3px 12px;font-size:.85em}
+.card{background:var(--panel);border:1px solid #27325f;border-radius:18px;padding:16px;margin:12px 0}
+.card h2{font-size:1.15em;margin-bottom:8px;color:var(--yel)}
+.card p,.card li{color:#dbe3f7}
+.card ul{padding-inline-start:20px}
+label.fl{display:block;font-weight:700;margin-bottom:6px}
+input.tx{width:100%;font:inherit;font-size:1.1em;padding:12px 14px;border-radius:12px;border:2px solid #33407a;background:#0e1430;color:var(--ink);outline:none}
+input.tx:focus{border-color:var(--yel)}
+.hint{color:var(--mute);font-size:.82em;margin-top:6px}
+.err{color:var(--red);font-weight:700;margin-top:6px;min-height:1.2em}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:16px;font-weight:800;font-size:1.08em;padding:10px 16px;margin:8px 0;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.go{background:linear-gradient(180deg,#ffe14d,#ffb703);color:#1a1300;box-shadow:0 6px 0 #b77d00}
+.btn.go:active{box-shadow:0 2px 0 #b77d00;transform:translateY(4px)}
+.btn.b2{background:var(--panel2);border:1px solid #3a4a8c}
+.btn.b3{background:transparent;border:1px dashed #44528f;color:var(--mute);min-height:48px}
+.btn.red{background:#3b1220;border:1px solid var(--red);color:#ffd3d8}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lvl{background:var(--panel2);border:2px solid #3a4a8c;border-radius:14px;padding:12px 8px;text-align:center;font-weight:700;min-height:64px}
+.lvl small{display:block;color:var(--mute);font-weight:400;font-size:.75em}
+.warn{background:#3a2a05;border:1px solid var(--yel);color:#ffe9a6;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.9em}
+/* achievements */
+.ach{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:flex;align-items:center;gap:6px;background:#0e1430;border:1px solid #33407a;border-radius:12px;padding:6px 10px;font-size:.85em;opacity:.45}
+.badge.got{opacity:1;border-color:var(--yel);background:#2a2208}
+.badge b{font-size:1.2em}
+/* countdown */
+#count{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,8,20,.88);z-index:50}
+#count.on{display:grid}
+#countN{font-size:min(38vw,260px);font-weight:900;color:var(--yel);text-shadow:0 0 40px rgba(255,214,10,.6)}
+#countN.pop{animation:pop .9s ease}
+@keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:.9}}
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.hb{background:var(--panel);border:1px solid #27325f;border-radius:12px;padding:4px 6px;text-align:center}
+.hb small{display:block;color:var(--mute);font-size:.68em}
+.hb b{font-size:1.25em;font-variant-numeric:tabular-nums}
+.hb.time b{color:var(--grn)}
+.hb.time.low b{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+.hb.streak.hot{border-color:#ff8c42;box-shadow:0 0 14px rgba(255,140,66,.5)}
+/* track */
+.track{position:relative;height:84px;border-radius:14px;background:var(--asph);overflow:hidden;border:3px solid #444b60;margin-bottom:10px}
+.track .lane{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,#f5f5f5 0 24px,transparent 24px 48px)}
+.track.move .lane{animation:road .5s linear}
+@keyframes road{to{background-position:-96px 0}}
+.track .finish{position:absolute;left:0;top:0;bottom:0;width:16px;background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/8px 8px}
+.track .start{position:absolute;right:58px;top:0;bottom:0;width:3px;background:#fff;opacity:.5}
+.track .pb{position:absolute;top:2px;font-size:.62em;color:var(--yel);transform:translateX(50%);text-align:center;line-height:1.1;white-space:nowrap}
+.track .pb i{display:block;width:2px;height:66px;margin:0 auto;background:repeating-linear-gradient(180deg,var(--yel) 0 6px,transparent 6px 10px)}
+.car{position:absolute;top:50%;width:64px;height:34px;margin-top:-17px;right:4px;transition:right .45s cubic-bezier(.2,.8,.3,1.2)}
+.car svg{width:100%;height:100%;display:block;overflow:visible}
+.car .flame{opacity:0;transition:opacity .2s}
+.car.turbo .flame{opacity:1;animation:flick .15s infinite alternate}
+@keyframes flick{to{transform:scaleX(1.3)}}
+.lap{position:absolute;top:4px;right:8px;font-size:.7em;color:#cfd6ea}
+/* task */
+.task{position:relative;background:linear-gradient(180deg,#fdfdff,#e9edfb);color:#0f1530;border-radius:18px;padding:14px 14px 12px;text-align:center;min-height:132px;box-shadow:0 8px 0 #9aa6cf}
+.task .tag{font-size:.72em;color:#4b5680;font-weight:700}
+.q{font-size:clamp(26px,6.5vw,46px);font-weight:900;margin:4px 0 2px}
+.q .eq{color:#6b7398;font-weight:700;margin:0 .2em}
+.q .to{color:#c2185b}
+.disp{margin-top:6px;background:#0f1530;color:#fff;border-radius:12px;min-height:56px;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,6vw,38px);font-weight:800;direction:ltr;padding:4px 10px;font-variant-numeric:tabular-nums}
+.disp .ph{color:#66708f;font-weight:400;font-size:.6em}
+.disp .cur{display:inline-block;width:3px;height:1em;background:var(--yel);margin-left:2px;animation:blink 1s steps(2) infinite}
+.disp .ex{color:var(--yel)}
+.task.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(8px)}50%{transform:translateX(-8px)}75%{transform:translateX(4px)}}
+/* feedback */
+.fb{position:absolute;inset:0;border-radius:18px;display:none;flex-direction:column;align-items:center;justify-content:center;padding:10px 12px;text-align:center;z-index:3}
+.fb.on{display:flex}
+.fb.ok{background:rgba(16,120,80,.96);color:#fff}
+.fb.bad{background:#fff4f5;color:#3b0a12;border:3px solid var(--red)}
+.fb .big{font-size:1.5em;font-weight:900}
+.fb .bonus{color:#ffe14d;font-weight:800}
+.fb .expl{font-size:.88em;margin-top:4px;color:#3b0a12}
+.fb .btn{min-height:46px;margin:8px 0 0;width:auto;padding:6px 22px;background:#0f1530;color:#fff;font-size:.95em}
+.pts{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-weight:900;color:var(--yel);font-size:1.4em;pointer-events:none;opacity:0;text-shadow:0 2px 6px #000}
+.pts.fly{animation:fly .8s ease-out}
+@keyframes fly{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-60px)}}
+/* keypad */
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;direction:ltr}
+.k{min-height:58px;border-radius:14px;background:#222c55;border:1px solid #3a4a8c;font-size:1.35em;font-weight:800;box-shadow:0 4px 0 #111734}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 #111734}
+.k.fn{background:#2b2350;font-size:1em}
+.k.fn.on{background:var(--pur);color:#1a1040}
+.k.ok{grid-column:span 2;background:linear-gradient(180deg,#36f0a8,#16b77a);color:#04231a;box-shadow:0 4px 0 #0b6e48}
+.k:disabled{opacity:.35}
+.under{display:flex;gap:8px;margin-top:10px}
+.under .btn{margin:0;min-height:50px}
+.trainbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.trainbar b{color:var(--yel)}
+/* end */
+.score-big{text-align:center;font-size:clamp(48px,13vw,92px);font-weight:900;color:var(--yel);line-height:1.05}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.st{background:var(--panel2);border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.st span{color:var(--mute);font-size:.88em}
+.st b{font-size:1.1em}
+.rec{background:linear-gradient(90deg,#3d2a00,#4a1630);border:2px solid var(--yel);border-radius:16px;padding:12px;text-align:center;margin:10px 0}
+.rec h3{color:var(--yel);font-size:1.3em}
+.better{background:#0d2f24;border:1px solid var(--grn);border-radius:14px;padding:10px 12px;margin:10px 0}
+/* board */
+table.bd{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.92em}
+.bd th{color:var(--mute);font-weight:600;font-size:.78em;text-align:center;padding:0 4px}
+.bd td{background:var(--panel2);padding:9px 6px;text-align:center;font-variant-numeric:tabular-nums}
+.bd td:first-child{border-radius:0 12px 12px 0;font-weight:900}
+.bd td:last-child{border-radius:12px 0 0 12px}
+.bd td.nm{text-align:right;font-weight:700;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd tr.p1 td{background:#3d3208}.bd tr.p2 td{background:#2c3140}.bd tr.p3 td{background:#3a2414}
+.bd tr.me td{outline:2px solid var(--blu);outline-offset:-2px}
+.newrec{display:inline-block;background:var(--red);color:#fff;border-radius:8px;font-size:.7em;padding:1px 6px;margin-inline-start:4px}
+.empty{text-align:center;color:var(--mute);padding:22px 8px}
+/* review */
+.mist{background:var(--panel2);border-radius:14px;padding:12px;margin:10px 0;border-inline-start:5px solid var(--red)}
+.mist .mq{font-size:1.2em;font-weight:800}
+.mist .line{margin-top:4px}
+.mist .rule{margin-top:6px;color:var(--mute);font-size:.86em}
+.mist .btn{min-height:44px;width:auto;display:inline-flex;padding:6px 14px;font-size:.9em}
+.skill-list li{margin:3px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f1530;border:1px solid var(--yel);color:#fff;padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+textarea.tx{width:100%;min-height:120px;font:inherit;font-size:.9em;padding:10px;border-radius:12px;border:2px solid #33407a;background:#0e1430;color:var(--ink)}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:420px){.k{min-height:54px}.track{height:72px}.task{min-height:120px}}
+@media (min-width:900px) and (min-height:800px){.wrap{max-width:900px}.k{min-height:72px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../../games/index.html" target="_top">← למשחקים</a>
+    <div class="icons">
+      <button class="ib" id="bSound" aria-pressed="false" title="צליל" aria-label="צליל">🔊</button>
+      <button class="ib" id="bMotion" aria-pressed="false" title="פחות אנימציה" aria-label="פחות אנימציה">🎞️</button>
+    </div>
+  </div>
+  <div id="storeWarn" class="warn" hidden>הדפדפן לא מאפשר לשמור תוצאות במכשיר. אפשר לשחק, אבל הטבלה תימחק כשסוגרים את הדף. כדאי להעתיק את כרטיס התוצאה או לייצא CSV.</div>
+
+  <!-- HOME -->
+  <section class="screen on" id="sHome">
+    <h1 class="logo">🏁 מרוץ היחידות</h1>
+    <p class="sub">פיזיקה · כיתה י · המרת יחידות</p>
+    <div class="chips"><span class="chip">cm ↔ m</span><span class="chip">km/h ↔ m/s</span><span class="chip">g ↔ kg</span><span class="chip">min, h ↔ s</span><span class="chip">m, μ, k, M</span></div>
+    <div class="card">
+      <label class="fl" for="nick">כינוי במשחק</label>
+      <input class="tx" id="nick" maxlength="16" autocomplete="off" placeholder="למשל: טורבו 7">
+      <p class="hint">רק כינוי. לא לכתוב שם מלא, טלפון או אימייל.</p>
+      <p class="err" id="nickErr"></p>
+      <button class="btn go" id="bRace">🏎️ התחל מרוץ (2 דקות)</button>
+      <div class="row2">
+        <button class="btn b2" id="bTrain">🧭 אימון בלי זמן</button>
+        <button class="btn b2" id="bFix">🔧 עבודה על הטעויות</button>
+      </div>
+      <div class="row2">
+        <button class="btn b2" id="bBoard">🏆 טבלת המובילים</button>
+        <button class="btn b2" id="bHow">❓ איך משחקים</button>
+      </div>
+    </div>
+    <div class="card" id="meCard" hidden>
+      <h2 id="meTitle">ההתקדמות שלי</h2>
+      <div class="stats" id="meStats"></div>
+      <div class="ach" id="meAch"></div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="screen" id="sHow">
+    <div class="card">
+      <h2>איך משחקים</h2>
+      <ul>
+        <li>מופיע גודל עם יחידה, למשל <span class="ltr">72 km/h = ? m/s</span>. מקלידים את המספר ולוחצים ✓.</li>
+        <li>תשובה נכונה: <b>100 נקודות</b> והמכונית מתקדמת. תשובה לא נכונה או דילוג: 0 נקודות, הרצף מתאפס.</li>
+        <li>בונוס רצף: 3 נכונות ברצף <b>+50</b>, 5 ברצף <b>+100</b>, 10 ברצף <b>+200</b>.</li>
+        <li>המרוץ נמשך 2 דקות. התרגילים נעשים קשים יותר: קודם תחילית אחת, אחר כך <span class="ltr">km/h ↔ m/s</span> ושניות, ובסוף חזקות של 10.</li>
+        <li>אפשר לכתוב מספר רגיל (<span class="ltr">0.005</span>) או בחזקות של 10: לוחצים <b>×10ⁿ</b>, מקלידים את החזקה, ו־<b>−</b> לחזקה שלילית. <span class="ltr">5 ×10⁻³</span> זה אותו מספר.</li>
+        <li>אחרי המרוץ: כל הטעויות עם הסבר, ו"עבודה על הטעויות" נותנת תרגילים דומים.</li>
+        <li>הטבלה שומרת את התוצאה הטובה של כל כינוי, <b>במכשיר הזה בלבד</b>.</li>
+      </ul>
+      <p class="hint">במחשב אפשר להקליד גם מהמקלדת: ספרות, נקודה, <span class="ltr">e</span> או <span class="ltr">^</span> לחזקה, <span class="ltr">-</span>, Backspace ו־Enter.</p>
+    </div>
+    <button class="btn b2" data-home>← חזרה</button>
+  </section>
+
+  <!-- TRAIN PICK -->
+  <section class="screen" id="sPick">
+    <div class="card">
+      <h2>אימון בלי זמן</h2>
+      <p>בוחרים רמה. אחרי כל טעות מופיע הסבר. התוצאה לא נכנסת לטבלה.</p>
+      <div class="row2" style="margin-top:10px">
+        <button class="lvl" data-lvl="1">רמה 1<small>cm, mm, km, g, דקות</small></button>
+        <button class="lvl" data-lvl="2">רמה 2<small>km/h ↔ m/s, שעות, m, k</small></button>
+        <button class="lvl" data-lvl="3">רמה 3<small>μ, M, cm², g/cm³</small></button>
+        <button class="lvl" data-lvl="0">מעורב<small>כמו במרוץ, בלי זמן</small></button>
+      </div>
+    </div>
+    <button class="btn b2" data-home>← חזרה</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="sGame">
+    <div class="hud" id="hudRace">
+      <div class="hb time" id="hbTime"><small>זמן</small><b id="hTime">2:00</b></div>
+      <div class="hb"><small>ניקוד</small><b id="hScore">0</b></div>
+      <div class="hb"><small>נכונות</small><b id="hCorr">0</b></div>
+      <div class="hb streak" id="hbStreak"><small>רצף</small><b id="hStreak">0</b></div>
+    </div>
+    <div class="trainbar" id="trainBar" hidden>
+      <span id="trainTitle">אימון</span>
+      <span><b id="tCorr">0</b> נכונות · <b id="tWrong">0</b> טעויות</span>
+    </div>
+    <div class="track" id="track" aria-hidden="true">
+      <div class="lane"></div><div class="finish"></div><div class="start"></div>
+      <div class="pb" id="pbMark" hidden>השיא שלך<i></i></div>
+      <div class="lap" id="lapTxt"></div>
+      <div class="car" id="car">
+        <svg viewBox="0 0 64 34">
+          <g class="flame" transform-origin="60 20"><path d="M58 15 L72 20 L58 25 Z" fill="#ff8c42"/><path d="M58 17 L67 20 L58 23 Z" fill="#ffe14d"/></g>
+          <path d="M6 20 Q8 10 20 9 L36 8 Q46 8 52 14 L58 16 Q61 17 60 22 L58 26 L8 26 Q4 25 6 20 Z" fill="#ef233c"/>
+          <path d="M22 10 L34 9.5 Q42 10 46 14 L24 15 Z" fill="#9be7ff"/>
+          <rect x="26" y="17" width="16" height="3" rx="1.5" fill="#fff"/>
+          <text x="34" y="24" font-size="6" font-weight="900" fill="#fff" text-anchor="middle">10</text>
+          <circle cx="16" cy="26" r="6" fill="#111"/><circle cx="16" cy="26" r="2.5" fill="#bbb"/>
+          <circle cx="48" cy="26" r="6" fill="#111"/><circle cx="48" cy="26" r="2.5" fill="#bbb"/>
+          <rect x="1" y="12" width="6" height="8" rx="1" fill="#111"/>
+        </svg>
+      </div>
+    </div>
+    <div class="task" id="task">
+      <div class="pts" id="pts"></div>
+      <div class="tag" id="tTag"></div>
+      <div class="q" id="tQ" dir="ltr"></div>
+      <div class="disp" id="disp" aria-live="polite"></div>
+      <div class="fb" id="fb" role="status" aria-live="assertive"></div>
+    </div>
+    <div class="pad" id="pad">
+      <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button><button class="k fn" data-k="back" aria-label="מחק">⌫</button>
+      <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button><button class="k fn" data-k="exp" id="kExp" aria-label="כפול עשר בחזקת">×10ⁿ</button>
+      <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button><button class="k fn" data-k="neg" id="kNeg" aria-label="חזקה שלילית">−</button>
+      <button class="k" data-k="0">0</button><button class="k" data-k=".">.</button><button class="k ok" data-k="ok" aria-label="בדיקה">✓ בדיקה</button>
+    </div>
+    <div class="under">
+      <button class="btn b3" id="bSkip">דילוג ⏭</button>
+      <button class="btn b3" id="bStop">יציאה</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="sEnd">
+    <h2 id="endTitle" style="text-align:center;color:var(--mute);font-size:1.1em;margin-top:8px">🏁 סיום המרוץ</h2>
+    <div class="score-big" id="eScore">0</div>
+    <p style="text-align:center;color:var(--mute)">נקודות</p>
+    <div id="eRec"></div>
+    <div class="stats" id="eStats"></div>
+    <div id="eAch"></div>
+    <button class="btn go" id="eAgain">🏎️ עוד מרוץ</button>
+    <div class="row2">
+      <button class="btn b2" id="eFix">🔧 עבודה על הטעויות</button>
+      <button class="btn b2" id="eBoard">🏆 טבלת המובילים</button>
+    </div>
+    <div class="card">
+      <h2>כרטיס תוצאה למורה</h2>
+      <p class="hint" style="margin-top:0">התוצאה נשמרת רק במכשיר הזה. כדי שהמורה יראה אותה, שולחים לו את הכרטיס.</p>
+      <div class="row3" style="margin-top:8px">
+        <button class="btn b2" id="eCopy">📋 העתקה</button>
+        <button class="btn b2" id="ePng">🖼️ תמונה</button>
+        <button class="btn b2" id="eShare">📤 שיתוף</button>
+      </div>
+    </div>
+    <button class="btn b3" data-home>למסך הראשי</button>
+  </section>
+
+  <!-- BOARD -->
+  <section class="screen" id="sBoard">
+    <h2 style="text-align:center;color:var(--yel);margin:8px 0">🏆 טבלת המובילים</h2>
+    <p class="hint" style="text-align:center">מרוץ של 2 דקות · התוצאה הטובה של כל כינוי · נשמרת במכשיר הזה בלבד</p>
+    <div id="boardBox"></div>
+    <div class="row2">
+      <button class="btn b2" id="bCsv">⬇️ ייצוא CSV</button>
+      <button class="btn b2" id="bTeacher">👩‍🏫 מצב מורה</button>
+    </div>
+    <button class="btn b3" data-home>← חזרה</button>
+  </section>
+
+  <!-- REVIEW -->
+  <section class="screen" id="sReview">
+    <h2 style="text-align:center;color:var(--yel);margin:8px 0">🔧 עבודה על הטעויות</h2>
+    <div id="revBox"></div>
+    <button class="btn go" id="rStart">תרגילים דומים לטעויות</button>
+    <button class="btn b3" data-home>← למסך הראשי</button>
+  </section>
+
+  <!-- TEACHER -->
+  <section class="screen" id="sTeacher">
+    <h2 style="text-align:center;color:var(--yel);margin:8px 0">👩‍🏫 מצב מורה</h2>
+    <div class="card">
+      <h2>הדבקת כרטיסי תוצאה</h2>
+      <p class="hint" style="margin-top:0">מדביקים כרטיס אחד או כמה כרטיסים שהתלמידים שלחו. בודקים את הקוד שבכרטיס: זו בדיקה פשוטה לשינוי ידני, לא הגנה מלאה.</p>
+      <textarea class="tx" id="tPaste" placeholder="🏁 מרוץ היחידות&#10;כינוי: ...&#10;ניקוד: ..."></textarea>
+      <button class="btn b2" id="tImport">הוספה לטבלה</button>
+      <p class="hint" id="tImpMsg"></p>
+    </div>
+    <div class="card">
+      <h2>הוספה ידנית</h2>
+      <div class="row2">
+        <input class="tx" id="mNick" placeholder="כינוי" maxlength="16">
+        <input class="tx" id="mScore" placeholder="ניקוד" inputmode="numeric">
+        <input class="tx" id="mCorr" placeholder="נכונות" inputmode="numeric">
+        <input class="tx" id="mAcc" placeholder="דיוק %" inputmode="numeric">
+        <input class="tx" id="mStreak" placeholder="רצף" inputmode="numeric">
+        <button class="btn b2" id="mAdd" style="margin:0">הוספה</button>
+      </div>
+      <p class="err" id="mErr"></p>
+    </div>
+    <div class="card">
+      <h2>תוצאות שהוספתי</h2>
+      <div id="manList"></div>
+    </div>
+    <button class="btn b2" id="tCsv">⬇️ ייצוא CSV של כל הטבלה</button>
+    <button class="btn red" id="tClear">🗑️ ניקוי הטבלה</button>
+    <button class="btn b3" id="tBack">← לטבלה</button>
+  </section>
+</div>
+
+<div id="count" aria-live="assertive"><div id="countN">3</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ================= עזר ================= */
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clean=x=>Number(Number(x).toPrecision(12));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUPS={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const supTxt=s=>String(s).split('').map(c=>SUPS[c]||c).join('');
+/* מספר לתצוגה: רגיל, או חזקות של 10 למספרים גדולים מאוד וקטנים מאוד */
+function sciParts(x){
+  const s=Number(x).toExponential(10);           // "3.2000000000e-6"
+  const [m,e]=s.split('e');
+  return {m:Number(Number(m).toPrecision(10)),e:Number(e)};
+}
+function fmt(x,plain){
+  x=clean(x);
+  const a=Math.abs(x);
+  if(a!==0&&(a>=1e6||a<1e-3)){
+    const p=sciParts(x);
+    return (p.m===1?'':p.m+' × ')+'10'+(plain?supTxt(p.e):'<sup>'+String(p.e).replace('-','−')+'</sup>');
+  }
+  return String(x);
+}
+
+/* ================= מחולל תרגילים =================
+   כל סוג: big, small, k (כמה small יש ב-1 big), B() מחזיר כמות "נוחה" ביחידה הגדולה.
+   כיוון אקראי: big→small (כופלים ב-k) או small→big (מחלקים ב-k). */
+const nice=()=>pick([R(2,20),R(2,20),R(1,9)+pick([.5,.25,.2,.75]),pick([0.5,0.2,0.8,0.25,0.4,1.5,2.5,0.05,0.35,1.2,3.6,0.75])]);
+const niceS=()=>pick([R(2,9),R(10,99),R(1,9)*10,R(1,9)*100,pick([2.5,1.5,12.5,0.5])]);
+const SKILLS={
+  cm:{n:'סנטימטר ומטר (c = 10⁻²)'},
+  mm:{n:'מילימטר ומטר (m = 10⁻³)'},
+  km:{n:'קילומטר ומטר (k = 10³)'},
+  kg:{n:'גרם וקילוגרם'},
+  time:{n:'דקות, שעות ושניות'},
+  speed:{n:'km/h ו־m/s'},
+  hs:{n:'שעות ושניות (1 h = 3600 s)'},
+  milli:{n:'התחילית מילי m = 10⁻³ (mA, ms, mg)'},
+  kilo:{n:'התחילית קילו k = 10³ (kJ, kW, kN)'},
+  micro:{n:'התחילית מיקרו μ = 10⁻⁶'},
+  mega:{n:'התחילית מגה M = 10⁶'},
+  area:{n:'יחידות שטח cm² ו־m²'},
+  dens:{n:'צפיפות g/cm³ ו־kg/m³'},
+  kmcm:{n:'קילומטר וסנטימטר'}
+};
+const RULES={
+  cm:'ב־1 m יש 100 cm. מ־cm ל־m מחלקים ב־100, מ־m ל־cm כופלים ב־100.',
+  mm:'ב־1 m יש 1000 mm. מ־mm ל־m מחלקים ב־1000, מ־m ל־mm כופלים ב־1000.',
+  km:'ב־1 km יש 1000 m. מ־km ל־m כופלים ב־1000, מ־m ל־km מחלקים ב־1000.',
+  kg:'ב־1 kg יש 1000 g. מ־g ל־kg מחלקים ב־1000.',
+  time:'ב־1 min יש 60 s, וב־1 h יש 60 min. ליחידה קטנה כופלים ב־60, ליחידה גדולה מחלקים ב־60.',
+  speed:'1 m/s = 3.6 km/h, כי 1 km/h = 1000 m ÷ 3600 s. מ־km/h ל־m/s מחלקים ב־3.6, מ־m/s ל־km/h כופלים ב־3.6.',
+  hs:'1 h = 60 min = 60 · 60 s = 3600 s.',
+  milli:'מילי (m) = 10⁻³: ביחידה אחת יש 1000 מילי. ממילי ליחידה מחלקים ב־1000.',
+  kilo:'קילו (k) = 10³: ב־1 kJ יש 1000 J. מקילו ליחידה כופלים ב־1000.',
+  micro:'מיקרו (μ) = 10⁻⁶: ביחידה אחת יש מיליון מיקרו. ממיקרו ליחידה כופלים ב־10⁻⁶.',
+  mega:'מגה (M) = 10⁶: ב־1 MW יש מיליון W. ממגה ליחידה כופלים ב־10⁶.',
+  area:'1 m = 100 cm, לכן 1 m² = 100 cm · 100 cm = 10⁴ cm². ביחידות שטח הגורם מועלה בריבוע.',
+  dens:'1 g/cm³ = 1000 kg/m³: 1 g = 10⁻³ kg ו־1 cm³ = 10⁻⁶ m³, ו־10⁻³ ÷ 10⁻⁶ = 10³.',
+  kmcm:'1 km = 1000 m = 1000 · 100 cm = 10⁵ cm.'
+};
+const DEFS=[
+  {s:'cm',l:1,big:'m',small:'cm',k:100,B:nice},
+  {s:'mm',l:1,big:'m',small:'mm',k:1000,B:nice},
+  {s:'km',l:1,big:'km',small:'m',k:1000,B:nice},
+  {s:'kg',l:1,big:'kg',small:'g',k:1000,B:nice},
+  {s:'time',l:1,big:'min',small:'s',k:60,B:()=>pick([R(2,12),R(2,12),0.5,1.5,2.5,0.25,0.75])},
+  {s:'time',l:1,big:'h',small:'min',k:60,B:()=>pick([R(2,5),0.5,1.5,0.25,0.75,0.1,0.2,0.4,1.2,2.5])},
+  {s:'speed',l:2,big:'m/s',small:'km/h',k:3.6,B:()=>pick([5,10,15,20,25,30,2.5,12.5,7.5,35,40]),Bup:()=>R(2,30)},
+  {s:'hs',l:2,big:'h',small:'s',k:3600,B:()=>pick([0.5,1,1.5,2,0.25,0.1,0.2,2.5,3])},
+  {s:'milli',l:2,big:'A',small:'mA',k:1000,B:nice},
+  {s:'milli',l:2,big:'s',small:'ms',k:1000,B:nice},
+  {s:'milli',l:2,big:'g',small:'mg',k:1000,B:nice},
+  {s:'kilo',l:2,big:'kJ',small:'J',k:1000,B:nice},
+  {s:'kilo',l:2,big:'kW',small:'W',k:1000,B:nice},
+  {s:'kilo',l:2,big:'kN',small:'N',k:1000,B:nice},
+  {s:'micro',l:3,big:'s',small:'μs',k:1e6,B:()=>clean(niceS()*1e-6)},
+  {s:'micro',l:3,big:'m',small:'μm',k:1e6,B:()=>clean(niceS()*1e-6)},
+  {s:'micro',l:3,big:'A',small:'μA',k:1e6,B:()=>clean(niceS()*1e-6)},
+  {s:'micro',l:3,big:'C',small:'μC',k:1e6,B:()=>clean(niceS()*1e-6)},
+  {s:'mega',l:3,big:'MW',small:'W',k:1e6,B:nice},
+  {s:'mega',l:3,big:'MJ',small:'J',k:1e6,B:nice},
+  {s:'area',l:3,big:'m²',small:'cm²',k:1e4,B:()=>pick([clean(niceS()*1e-4),pick([0.5,2,1.5,0.2,3,0.05,0.25])])},
+  {s:'dens',l:3,big:'g/cm³',small:'kg/m³',k:1000,B:()=>pick([1,2.7,7.8,0.8,13.6,8.9,0.9,11.3,19.3,1.2,2.5,0.6])},
+  {s:'kmcm',l:3,big:'km',small:'cm',k:1e5,B:()=>pick([0.2,0.5,1.5,2,0.05,3,0.01,1.2])}
+];
+function mkTask(def,dir){
+  if(dir==null)dir=Math.random()<.5?'down':'up';
+  let B=(dir==='down'&&def.Bup)?def.Bup():def.B();
+  if(def.s==='speed'&&dir==='up')B=def.B();
+  const S=clean(B*def.k);
+  const t={s:def.s,l:def.l,big:def.big,small:def.small,k:def.k,dir,id:Math.random().toString(36).slice(2)};
+  if(dir==='down'){t.v=B;t.u=def.big;t.to=def.small;t.ans=S;}   // יחידה גדולה → קטנה: כופלים
+  else{t.v=S;t.u=def.small;t.to=def.big;t.ans=B;}               // קטנה → גדולה: מחלקים
+  return t;
+}
+function explain(t){
+  const kk=fmt(t.k);
+  const base=`<span class="ltr">1 ${t.big} = ${kk} ${t.small}</span>`;
+  if(t.dir==='down')return `${base}, לכן כופלים ב־<span class="ltr">${kk}</span>: <span class="ltr">${fmt(t.v)} × ${kk} = ${fmt(t.ans)} ${t.to}</span>`;
+  return `${base}, לכן מחלקים ב־<span class="ltr">${kk}</span>: <span class="ltr">${fmt(t.v)} ÷ ${kk} = ${fmt(t.ans)} ${t.to}</span>`;
+}
+const LEVEL_POOL=l=>DEFS.filter(d=>d.l===l);
+/* סדר הרמות במרוץ זהה לכולם: 4 תרגילים ברמה 1, 6 ברמה 2, ואחר כך 2 מתוך כל 3 ברמה 3 */
+function levelAt(i){return i<4?1:i<10?2:(i%3===1?2:3);}
+function nextTask(level,skillFilter,lastSkill){
+  let pool=skillFilter?DEFS.filter(d=>skillFilter.includes(d.s)):LEVEL_POOL(level);
+  if(pool.length>1){const p2=pool.filter(d=>d.s!==lastSkill);if(p2.length)pool=p2;}
+  return mkTask(pick(pool));
+}
+function isRight(t,val){return val!=null&&isFinite(val)&&Math.abs(val-t.ans)<=1e-7*Math.abs(t.ans);}
+
+/* ================= אחסון ================= */
+const SKEY='race-units-v1';
+let store={players:{},manual:[],nick:'',sound:true,reduce:null,pin:null};
+let storageOK=true;
+function load(){
+  try{
+    localStorage.setItem(SKEY+'-t','1');localStorage.removeItem(SKEY+'-t');
+    const s=localStorage.getItem(SKEY);if(s)store=Object.assign(store,JSON.parse(s));
+  }catch(e){storageOK=false;}
+  if(!store.players||typeof store.players!=='object')store.players={};
+  if(!Array.isArray(store.manual))store.manual=[];
+  $('storeWarn').hidden=storageOK;
+}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(store));}catch(e){storageOK=false;$('storeWarn').hidden=false;}}
+const keyOf=n=>String(n).trim().toLowerCase();
+function player(n){
+  const k=keyOf(n);
+  if(!store.players[k])store.players[k]={nick:String(n).trim(),runs:0,best:null,last:null,bestAcc:0,bestStreak:0,bestCorrect:0,ach:[],weak:{},lastMistakes:[]};
+  return store.players[k];
+}
+
+/* ================= צליל ================= */
+let AC=null;
+function beep(f,d,type,vol,when){
+  if(!store.sound)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const t0=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.08,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d+.02);
+  }catch(e){}
+}
+const sndOk=()=>{beep(660,.12,'triangle');beep(990,.16,'triangle',.08,.09);};
+const sndBad=()=>beep(220,.22,'sine',.06);
+const sndTick=()=>beep(520,.12,'square',.05);
+const sndGo=()=>beep(880,.35,'square',.06);
+const sndWin=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.08,i*.12));
+
+/* ================= מסכים ================= */
+let screen='sHome';
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  screen=id;window.scrollTo(0,0);
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600);}
+function needNick(){
+  const n=$('nick').value.trim();
+  if(n.length<2){$('nickErr').textContent='כתבו כינוי של 2 תווים לפחות.';$('nick').focus();return null;}
+  if(/@|\d{7,}/.test(n)){$('nickErr').textContent='רק כינוי, בלי אימייל או טלפון.';$('nick').focus();return null;}
+  $('nickErr').textContent='';store.nick=n;save();return n;
+}
+
+/* ================= הישגים ================= */
+const ACH=[
+  {id:'first',i:'🚦',n:'יציאה ראשונה',d:'סיימת מרוץ ראשון'},
+  {id:'clean',i:'🎯',n:'בלי טעויות',d:'מרוץ עם דיוק 100% ולפחות 8 תשובות'},
+  {id:'turbo',i:'🔥',n:'טורבו',d:'5 תשובות נכונות ברצף'},
+  {id:'master',i:'⚡',n:'מאסטר רצפים',d:'10 תשובות נכונות ברצף'},
+  {id:'record',i:'🏆',n:'שיא חדש',d:'שיפרת את השיא שלך'},
+  {id:'second',i:'🔁',n:'הזדמנות שנייה',d:'פתרת נכון תרגיל בעבודה על הטעויות'},
+  {id:'precise',i:'🧮',n:'דייקן',d:'לפחות 12 תשובות עם דיוק 90% ומעלה'},
+  {id:'steady',i:'🛞',n:'מתמיד',d:'5 מרוצים'}
+];
+function grant(p,id,list){if(!p.ach.includes(id)){p.ach.push(id);if(list)list.push(id);return true;}return false;}
+function achHtml(ids,onlyGot){
+  return '<div class="ach">'+ACH.filter(a=>!onlyGot||ids.includes(a.id)).map(a=>`<span class="badge ${ids.includes(a.id)?'got':''}" title="${esc(a.d)}"><b>${a.i}</b>${esc(a.n)}<span class="sr"> ${ids.includes(a.id)?'(הושג)':'(עוד לא)'}: ${esc(a.d)}</span></span>`).join('')+'</div>';
+}
+
+/* ================= מצב המשחק ================= */
+const DUR=120, GOAL=20;
+let G=null;           // המשחק הנוכחי
+let inp={m:'',e:'',ex:false,eneg:false};
+let timerH=null,nextH=null;
+
+function resetInput(){inp={m:'',e:'',ex:false,eneg:false};drawInput();}
+function inputValue(){
+  if(!inp.m&&!inp.ex)return null;
+  let m=inp.m||'1';if(m==='.')return null;
+  if(inp.ex){if(!inp.e)return null;return Number(m+'e'+(inp.eneg?'-':'')+inp.e);}
+  return Number(m);
+}
+function drawInput(){
+  const d=$('disp');
+  if(!inp.m&&!inp.ex){d.innerHTML='<span class="ph">הקלידו מספר</span><span class="cur"></span>';}
+  else{
+    let h=esc(inp.m||'1');
+    if(inp.ex)h+=' <span class="ex">×10<sup>'+(inp.eneg?'−':'')+esc(inp.e)+'</sup></span>';
+    d.innerHTML=h+'<span class="cur"></span>';
+  }
+  $('kExp').classList.toggle('on',inp.ex);
+  $('kNeg').disabled=!inp.ex;
+}
+function key(k){
+  if(!G||G.locked||G.over)return;
+  if(k==='ok')return submit();
+  if(k==='back'){
+    if(inp.ex){if(inp.e)inp.e=inp.e.slice(0,-1);else if(inp.eneg)inp.eneg=false;else inp.ex=false;}
+    else inp.m=inp.m.slice(0,-1);
+  }else if(k==='exp'){inp.ex=!inp.ex;if(!inp.ex){inp.e='';inp.eneg=false;}}
+  else if(k==='neg'){if(inp.ex)inp.eneg=!inp.eneg;}
+  else if(k==='.'){if(!inp.ex&&!inp.m.includes('.')&&inp.m.length<12)inp.m+=inp.m?'.':'0.';}
+  else if(/^\d$/.test(k)){
+    if(inp.ex){if(inp.e.length<2)inp.e+=k;}
+    else if(inp.m.length<12){if(inp.m==='0')inp.m=k;else inp.m+=k;}
+  }
+  drawInput();
+}
+
+function newGame(mode,opt){
+  clearTimeout(nextH);clearInterval(timerH);
+  const p=player(store.nick);
+  G={mode,opt:opt||{},score:0,correct:0,wrong:0,skip:0,streak:0,bestStreak:0,idx:0,mistakes:[],locked:false,over:false,
+     lap:1,t:null,lastSkill:null,queue:[],nick:store.nick,prevBest:p.best?Object.assign({},p.best):null};
+  const race=mode==='race';
+  G.locked=true;            // עד שהתרגיל הראשון מופיע
+  $('hudRace').hidden=!race;$('trainBar').hidden=race;$('bStop').textContent=race?'יציאה':'סיום';
+  $('trainTitle').textContent=mode==='fix'?'עבודה על הטעויות':('אימון · '+(G.opt.level?'רמה '+G.opt.level:'מעורב'));
+  if(mode==='fix')G.queue=(opt&&opt.queue)||[];
+  // סימון השיא על המסלול
+  const pb=$('pbMark');
+  if(race&&G.prevBest&&G.prevBest.correct>0&&G.prevBest.correct<=GOAL){pb.hidden=false;pb.style.right=carRight(G.prevBest.correct)+32+'px';}
+  else pb.hidden=true;
+  $('car').classList.remove('turbo');$('lapTxt').textContent='';
+  placeCar(0);updHud();show('sGame');
+  if(race)countdown(()=>{G.t0=performance.now();timerH=setInterval(tick,100);tick();serve();});
+  else serve();
+}
+function countdown(done){
+  const c=$('count'),n=$('countN');let i=3;c.classList.add('on');
+  const step=()=>{
+    n.textContent=i>0?i:'צאו!';n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop');
+    i>0?sndTick():sndGo();
+    if(i-->0)setTimeout(step,800);else setTimeout(()=>{c.classList.remove('on');done();},600);
+  };
+  step();
+}
+function remaining(){return Math.max(0,DUR-(performance.now()-G.t0)/1000);}
+function tick(){
+  if(!G||G.over||G.mode!=='race')return;
+  const r=remaining(),s=Math.ceil(r);
+  $('hTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('hbTime').classList.toggle('low',r<=15);
+  if(r<=0)finishRace();
+}
+function serve(){
+  if(!G||G.over)return;
+  let t;
+  if(G.mode==='race')t=nextTask(levelAt(G.idx),null,G.lastSkill);
+  else if(G.mode==='fix'){
+    if(G.queue.length){const q=G.queue.shift();t=mkTask(pick(DEFS.filter(d=>d.s===q.s&&d.l===q.l)));}
+    else t=nextTask(0,G.opt.skills,G.lastSkill);
+  }else t=G.opt.level?nextTask(G.opt.level,null,G.lastSkill):nextTask(levelAt(G.idx%14),null,G.lastSkill);
+  G.t=t;G.lastSkill=t.s;G.locked=false;
+  $('tTag').textContent=(G.mode==='race'?'תרגיל '+(G.idx+1)+' · ':'')+'רמה '+t.l+' · '+SKILLS[t.s].n;
+  $('tQ').innerHTML=`<span>${fmt(t.v)} ${esc(t.u)}</span><span class="eq">=</span><span class="to">? ${esc(t.to)}</span>`;
+  $('fb').className='fb';$('fb').innerHTML='';
+  resetInput();
+}
+function updHud(){
+  $('hScore').textContent=G.score;$('hCorr').textContent=G.correct;$('hStreak').textContent=G.streak;
+  $('hbStreak').classList.toggle('hot',G.streak>=3);
+  $('tCorr').textContent=G.correct;$('tWrong').textContent=G.wrong;
+}
+function carRight(c){const w=$('track').clientWidth||320;return 4+(w-96)*Math.min(c,GOAL)/GOAL;}
+function placeCar(c){$('car').style.right=carRight(c)+'px';}
+function advanceCar(){
+  const tr=$('track');tr.classList.remove('move');void tr.offsetWidth;tr.classList.add('move');
+  let c=G.correct-(G.lap-1)*GOAL;
+  if(c>GOAL){G.lap++;c=1;$('lapTxt').textContent='הקפה '+G.lap;$('pbMark').hidden=true;toast('🏁 הקפה '+G.lap+'!');}
+  placeCar(c);
+  $('car').classList.toggle('turbo',G.streak>=5);
+}
+const BONUS={3:50,5:100,10:200};
+function submit(){
+  if(!G||G.locked||G.over)return;
+  const val=inputValue();
+  if(val==null){const tk=$('task');tk.classList.remove('shake');void tk.offsetWidth;tk.classList.add('shake');return;}
+  G.locked=true;
+  const t=G.t,ok=isRight(t,val),given=inp.ex?(inp.m||'1')+' ×10'+supTxt((inp.eneg?'-':'')+inp.e):inp.m;
+  G.idx++;
+  if(ok){
+    G.correct++;G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);
+    let add=0,bonus=0;
+    if(G.mode==='race'){add=100;bonus=BONUS[G.streak]||0;G.score+=add+bonus;}
+    if(G.mode==='fix'){const p=player(G.nick);if(p.weak[t.s]){p.weak[t.s]--;if(p.weak[t.s]<=0)delete p.weak[t.s];}const nw=[];grant(p,'second',nw);save();if(nw.length)toast('🔁 הישג חדש: הזדמנות שנייה');}
+    sndOk();advanceCar();updHud();
+    const fb=$('fb');fb.className='fb ok on';
+    fb.innerHTML=`<div class="big">✓ נכון!</div>`+(add?`<div>+${add}${bonus?` <span class="bonus">+${bonus} בונוס רצף ${G.streak}</span>`:''}</div>`:'');
+    if(add){const pt=$('pts');pt.textContent='+'+(add+bonus);pt.classList.remove('fly');void pt.offsetWidth;pt.classList.add('fly');}
+    nextH=setTimeout(serve,G.mode==='race'?550:700);
+  }else{
+    G.wrong++;G.streak=0;$('car').classList.remove('turbo');
+    G.mistakes.push({t,given,skipped:false});
+    const p=player(G.nick);p.weak[t.s]=(p.weak[t.s]||0)+1;save();
+    sndBad();updHud();showWrong(t,'✗ לא נכון');
+  }
+}
+function showWrong(t,title){
+  const fb=$('fb');fb.className='fb bad on';
+  fb.innerHTML=`<div class="big">${title}</div><div>התשובה: <span class="ltr"><b>${fmt(t.ans)} ${esc(t.to)}</b></span></div><div class="expl">${explain(t)}</div><button class="btn" id="fbNext">המשך ←</button>`;
+  $('fbNext').onclick=()=>{clearTimeout(nextH);serve();};
+  if(G.mode==='race')nextH=setTimeout(serve,3000);
+}
+function skip(){
+  if(!G||G.locked||G.over)return;
+  G.locked=true;G.idx++;G.skip++;G.streak=0;$('car').classList.remove('turbo');
+  G.mistakes.push({t:G.t,given:null,skipped:true});
+  const p=player(G.nick);p.weak[G.t.s]=(p.weak[G.t.s]||0)+1;save();
+  updHud();showWrong(G.t,'⏭ דילגת');
+  if(G.mode==='race'){clearTimeout(nextH);nextH=setTimeout(serve,1800);}
+}
+
+/* ================= סוף מרוץ ================= */
+function resultOf(g){
+  const answered=g.correct+g.wrong;
+  return {score:g.score,correct:g.correct,wrong:g.wrong,skip:g.skip,acc:answered?Math.round(100*g.correct/answered):0,streak:g.bestStreak,date:new Date().toISOString()};
+}
+/* השוואה לטבלה: ניקוד, אחר כך דיוק, אחר כך נכונות */
+function cmp(a,b){return (b.score-a.score)||(b.acc-a.acc)||(b.correct-a.correct);}
+function finishRace(){
+  if(G.over)return;
+  G.over=true;G.locked=true;clearInterval(timerH);clearTimeout(nextH);
+  $('hTime').textContent='0:00';
+  const res=resultOf(G),p=player(G.nick),prev=G.prevBest,newAch=[];
+  const prevBestAcc=p.bestAcc,prevBestStreak=p.bestStreak,prevBestCorrect=p.bestCorrect,prevRuns=p.runs;
+  const isRecord=!!prev&&cmp(res,prev)<0;
+  p.runs++;p.last=res;p.lastMistakes=G.mistakes.map(m=>({t:m.t,given:m.given,skipped:m.skipped}));
+  if(!prev||isRecord){p.best=res;}
+  if(res.correct+res.wrong>=5)p.bestAcc=Math.max(p.bestAcc,res.acc);
+  p.bestStreak=Math.max(p.bestStreak,res.streak);p.bestCorrect=Math.max(p.bestCorrect,res.correct);
+  grant(p,'first',newAch);
+  if(res.streak>=5)grant(p,'turbo',newAch);
+  if(res.streak>=10)grant(p,'master',newAch);
+  if(res.acc===100&&res.correct>=8)grant(p,'clean',newAch);
+  if(res.correct+res.wrong>=12&&res.acc>=90)grant(p,'precise',newAch);
+  if(isRecord)grant(p,'record',newAch);
+  if(p.runs>=5)grant(p,'steady',newAch);
+  save();
+  G.result=res;
+  setTimeout(()=>renderEnd(res,{prev,isRecord,prevBestAcc,prevBestStreak,prevBestCorrect,prevRuns,newAch}),350);
+}
+function boardRows(){
+  const m=new Map();
+  const put=(nick,r,src,isNew)=>{const k=keyOf(nick),cur=m.get(k);const row={nick,score:+r.score||0,correct:+r.correct||0,acc:+r.acc||0,streak:+r.streak||0,src,date:r.date||''};
+    if(!cur||cmp(row,cur)<0)m.set(k,row);};
+  Object.values(store.players).forEach(p=>{if(p.best)put(p.nick,p.best,'device');});
+  store.manual.forEach(r=>put(r.nick,r,'teacher'));
+  const rows=[...m.values()].sort(cmp);
+  rows.forEach((r,i)=>{r.rank=(i>0&&cmp(r,rows[i-1])===0)?rows[i-1].rank:i+1;});
+  return rows;
+}
+function renderEnd(res,info){
+  const p=player(G.nick);
+  $('eScore').textContent=res.score;
+  const rows=boardRows(),me=rows.find(r=>keyOf(r.nick)===keyOf(G.nick));
+  const tasks=res.correct+res.wrong+res.skip;
+  const st=[['משימות',tasks],['נכונות ✓',res.correct],['טעויות ✗',res.wrong],['דילוגים ⏭',res.skip],
+            ['דיוק',(res.correct+res.wrong)?res.acc+'%':'—'],['רצף הכי ארוך',res.streak],
+            ['מקום בטבלה',me?me.rank+' מתוך '+rows.length:'—'],['השיא שלך',p.best?p.best.score:res.score]];
+  $('eStats').innerHTML=st.map(s=>`<div class="st"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+  let h='';
+  if(!info.prev){h=`<div class="better">🚦 זה המרוץ הראשון שלך עם הכינוי הזה. מעכשיו כל מרוץ יושווה לתוצאה הזאת.</div>`;}
+  else if(info.isRecord){
+    h=`<div class="rec"><h3>🏆 שיא אישי חדש!</h3><div>היה: <b>${info.prev.score}</b> · עכשיו: <b>${res.score}</b> · שיפור: <b>${res.score-info.prev.score>=0?'+':''}${res.score-info.prev.score}</b></div></div>`;
+    confetti();sndWin();
+  }else{
+    const imp=[];
+    if(res.correct+res.wrong>=5&&res.acc>info.prevBestAcc)imp.push(`דיוק: ${res.acc}% (הכי טוב עד עכשיו היה ${info.prevBestAcc}%)`);
+    if(res.streak>info.prevBestStreak)imp.push(`רצף: ${res.streak} (הכי ארוך עד עכשיו היה ${info.prevBestStreak})`);
+    if(res.correct>info.prevBestCorrect)imp.push(`נכונות: ${res.correct} (הכי הרבה עד עכשיו היה ${info.prevBestCorrect})`);
+    h=imp.length?`<div class="better">📈 שיפור לעומת המרוצים הקודמים:<br>${imp.join('<br>')}</div>`
+                 :`<div class="better">השיא שלך: <b>${info.prev.score}</b>. חסרות לך ${info.prev.score-res.score} נקודות. עוד מרוץ?</div>`;
+  }
+  $('eRec').innerHTML=h;
+  $('eAch').innerHTML=info.newAch.length?`<div class="card"><h2>הישגים חדשים</h2>${achHtml(info.newAch,true)}</div>`:'';
+  $('eFix').textContent=G.mistakes.length?`🔧 עבודה על הטעויות (${G.mistakes.length})`:'🔧 עבודה על הטעויות';
+  show('sEnd');
+}
+function confetti(){
+  if(document.body.classList.contains('rm'))return;
+  const cols=['#ffd60a','#ff4d5e','#2ee59d','#4cc9f0','#b388ff'];
+  for(let i=0;i<70;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=pick(cols);
+    d.style.animationDuration=(1.6+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
+}
+
+/* ================= כרטיס תוצאה ================= */
+function hashCode(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36).toUpperCase().slice(-4).padStart(4,'0');}
+const sigOf=(nick,r)=>hashCode(['RU1',keyOf(nick),r.score,r.correct,r.wrong,r.skip,r.acc,r.streak].join('|'));
+function dateTxt(iso){const d=new Date(iso);return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});}
+function cardText(nick,r){
+  return ['🏁 מרוץ היחידות',`כינוי: ${nick}`,`ניקוד: ${r.score}`,`נכונות: ${r.correct}`,`טעויות: ${r.wrong}`,`דילוגים: ${r.skip}`,`דיוק: ${r.acc}%`,`רצף: ${r.streak}`,`תאריך: ${dateTxt(r.date)}`,`קוד: ${sigOf(nick,r)}`].join('\n');
+}
+function parseCards(txt){
+  const out=[];
+  txt.split(/מרוץ היחידות/).slice(1).forEach(ch=>{
+    const g=re=>{const m=ch.match(new RegExp('^\\s*'+re.source,'m'));return m?m[1].trim():null;};   // כל שדה בתחילת שורה ("קוד" נמצא גם בתוך "ניקוד")
+    const nick=g(/כינוי:\s*(.+)/),n=re=>{const v=g(re);return v==null?null:Number(v);};
+    const r={score:n(/ניקוד:\s*(-?\d+)/),correct:n(/נכונות:\s*(\d+)/),wrong:n(/טעויות:\s*(\d+)/),skip:n(/דילוגים:\s*(\d+)/),acc:n(/דיוק:\s*(\d+)/),streak:n(/רצף:\s*(\d+)/)};
+    const code=g(/קוד:\s*([0-9A-Z]{4})/);
+    if(!nick||r.score==null||r.correct==null||r.acc==null||r.streak==null)return;
+    r.ok=code!=null&&r.wrong!=null&&r.skip!=null&&code===sigOf(nick,r);
+    out.push(Object.assign({nick},r));
+  });
+  return out;
+}
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);toast('הכרטיס הועתק. אפשר להדביק בהודעה למורה.');}
+  catch(e){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('הכרטיס הועתק.');}catch(_){prompt('העתיקו את הכרטיס:',s);}ta.remove();}
+}
+function cardCanvas(nick,r){
+  const c=document.createElement('canvas'),W=720,H=900;c.width=W;c.height=H;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1e2a5a');gr.addColorStop(1,'#0b1020');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  for(let i=0;i<W;i+=40){x.fillStyle=(i/40)%2?'#fff':'#111';x.fillRect(i,0,40,20);x.fillStyle=(i/40)%2?'#111':'#fff';x.fillRect(i,20,40,20);}
+  x.direction='rtl';x.textAlign='center';x.fillStyle='#ffd60a';x.font='900 64px system-ui,Arial';x.fillText('🏁 מרוץ היחידות',W/2,130);
+  x.fillStyle='#fff';x.font='700 44px system-ui,Arial';x.fillText(nick,W/2,210);
+  x.fillStyle='#ffd60a';x.font='900 150px system-ui,Arial';x.fillText(String(r.score),W/2,380);
+  x.fillStyle='#a9b4d0';x.font='32px system-ui,Arial';x.fillText('נקודות',W/2,430);
+  const rows=[['נכונות',r.correct],['טעויות',r.wrong],['דילוגים',r.skip],['דיוק',r.acc+'%'],['רצף הכי ארוך',r.streak]];
+  x.font='600 36px system-ui,Arial';
+  rows.forEach((row,i)=>{const y=510+i*62;x.fillStyle='#1c2547';x.fillRect(90,y-44,540,54);x.textAlign='right';x.fillStyle='#dbe3f7';x.fillText(row[0],610,y);x.textAlign='left';x.fillStyle='#fff';x.fillText(String(row[1]),110,y);});
+  x.textAlign='center';x.fillStyle='#a9b4d0';x.font='28px system-ui,Arial';x.fillText(dateTxt(r.date)+'  ·  קוד '+sigOf(nick,r),W/2,850);
+  return c;
+}
+function downloadCard(){
+  const r=G&&G.result;if(!r)return;
+  const a=document.createElement('a');a.download='race-'+keyOf(G.nick).replace(/[^\w\u0590-\u05FF-]+/g,'_')+'.png';
+  a.href=cardCanvas(G.nick,r).toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
+}
+async function shareCard(){
+  const r=G&&G.result;if(!r)return;const txt=cardText(G.nick,r);
+  if(navigator.share){try{await navigator.share({title:'מרוץ היחידות',text:txt});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  copyText(txt);
+}
+
+/* ================= טבלה ================= */
+function renderBoard(highlightNew){
+  const rows=boardRows(),me=keyOf(store.nick||'');
+  if(!rows.length){$('boardBox').innerHTML='<div class="empty">עדיין אין תוצאות.<br>אחרי המרוץ הראשון התוצאה תופיע כאן.</div>';return;}
+  const med=['🥇','🥈','🥉'];
+  $('boardBox').innerHTML=`<table class="bd"><thead><tr><th>מקום</th><th>כינוי</th><th>ניקוד</th><th>נכונות</th><th>דיוק</th><th>רצף</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr class="${r.rank<=3?'p'+r.rank:''} ${keyOf(r.nick)===me?'me':''}"><td>${r.rank<=3?med[r.rank-1]:r.rank}</td><td class="nm">${esc(r.nick)}${keyOf(r.nick)===me?' <span class="sr">(את/ה)</span>👈':''}${highlightNew&&keyOf(r.nick)===me?'<span class="newrec">שיא חדש</span>':''}${r.src==='teacher'?' <small title="נוסף על ידי המורה">✍️</small>':''}</td><td><b>${r.score}</b></td><td>${r.correct}</td><td>${r.acc}%</td><td>${r.streak}</td></tr>`).join('')+'</tbody></table>';
+}
+function csv(){
+  const rows=boardRows(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const lines=[['מקום','כינוי','ניקוד','נכונות','דיוק %','רצף','מקור','תאריך'].map(q).join(',')]
+    .concat(rows.map(r=>[r.rank,r.nick,r.score,r.correct,r.acc,r.streak,r.src==='teacher'?'מורה':'מכשיר',r.date?dateTxt(r.date):''].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='race-units-results.csv';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+/* ================= עבודה על הטעויות ================= */
+function renderReview(){
+  const p=player(store.nick),ms=p.lastMistakes||[];
+  const cnt={};ms.forEach(m=>cnt[m.t.s]=(cnt[m.t.s]||0)+1);
+  const rep=Object.keys(cnt).filter(s=>cnt[s]>=2);
+  const weak=Object.keys(p.weak||{}).filter(s=>p.weak[s]>0&&SKILLS[s]).sort((a,b)=>p.weak[b]-p.weak[a]);
+  let h='';
+  if(!ms.length&&!weak.length){h='<div class="card"><p>אין טעויות לתרגל 🎉. אפשר לצאת למרוץ או לאימון.</p></div>';$('rStart').hidden=true;$('revBox').innerHTML=h;return;}
+  $('rStart').hidden=false;
+  if(rep.length)h+=`<div class="card"><h2>כדאי לתרגל</h2><ul class="skill-list">${rep.map(s=>`<li>${esc(SKILLS[s].n)} <small>(${cnt[s]} טעויות במרוץ האחרון)</small></li>`).join('')}</ul><p class="hint">מרוץ אחד קצר לא מספיק כדי לדעת אם הנושא כבר ידוע או לא. זה רק כיוון לתרגול.</p></div>`;
+  else if(weak.length)h+=`<div class="card"><h2>נושאים לחיזוק</h2><ul class="skill-list">${weak.slice(0,5).map(s=>`<li>${esc(SKILLS[s].n)}</li>`).join('')}</ul></div>`;
+  if(ms.length){
+    h+=`<h2 style="color:var(--mute);font-size:1em;margin:12px 4px 0">הטעויות במשחק האחרון (${ms.length})</h2>`;
+    h+=ms.map((m,i)=>`<div class="mist"><div class="mq"><span class="ltr">${fmt(m.t.v)} ${esc(m.t.u)} = ? ${esc(m.t.to)}</span></div>
+      <div class="line">התשובה שלך: ${m.skipped?'דילגת':`<span class="ltr">${esc(m.given)} ${esc(m.t.to)}</span> ✗`}</div>
+      <div class="line">התשובה הנכונה: <span class="ltr"><b>${fmt(m.t.ans)} ${esc(m.t.to)}</b></span> ✓</div>
+      <div class="line">${explain(m.t)}</div>
+      <div class="rule">📐 הכלל: ${esc(RULES[m.t.s])}</div>
+      <button class="btn b2" data-sim="${i}">תרגיל דומה ←</button></div>`).join('');
+  }
+  $('revBox').innerHTML=h;
+  $('revBox').querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.sim];newGame('fix',{queue:[{s:m.t.s,l:m.t.l}],skills:[m.t.s]});});
+}
+function startFix(){
+  const p=player(store.nick),ms=p.lastMistakes||[];
+  const weak=Object.keys(p.weak||{}).filter(s=>p.weak[s]>0&&SKILLS[s]);
+  const skills=[...new Set(ms.map(m=>m.t.s).concat(weak))];
+  if(!skills.length){toast('אין טעויות לתרגל 🎉');return;}
+  newGame('fix',{queue:ms.map(m=>({s:m.t.s,l:m.t.l})),skills});
+}
+function stopGame(){
+  clearInterval(timerH);clearTimeout(nextH);
+  if(G&&G.mode==='race'&&!G.over){if(!confirm('לצאת מהמרוץ? התוצאה לא תישמר.'))return;G.over=true;show('sHome');renderHome();return;}
+  if(G&&G.mode!=='race'){
+    const p=player(G.nick);
+    if(G.mode==='train'){p.lastMistakes=G.mistakes.map(m=>({t:m.t,given:m.given,skipped:m.skipped}));save();}
+    G.over=true;
+    toast(`${G.correct} נכונות · ${G.wrong} טעויות · ${G.skip} דילוגים`);
+    if(G.mistakes.length&&G.mode==='train'){renderReview();show('sReview');return;}
+  }
+  show('sHome');renderHome();
+}
+
+/* ================= מצב מורה ================= */
+function teacherGate(){
+  if(store.pin){const v=prompt('קוד מורה:');if(v==null)return false;if(v!==store.pin){alert('הקוד לא נכון.');return false;}return true;}
+  const v=prompt('מצב מורה. אפשר לקבוע קוד של 4 ספרות כדי שתלמידים לא ימחקו את הטבלה במכשיר משותף. משאירים ריק כדי להמשיך בלי קוד.','');
+  if(v==null)return false;
+  if(v.trim()){if(!/^\d{4}$/.test(v.trim())){alert('הקוד צריך להיות 4 ספרות.');return false;}store.pin=v.trim();save();toast('הקוד נשמר');}
+  return true;
+}
+function renderManual(){
+  if(!store.manual.length){$('manList').innerHTML='<p class="hint">עוד לא הוספת תוצאות.</p>';return;}
+  $('manList').innerHTML=`<table class="bd"><thead><tr><th>כינוי</th><th>ניקוד</th><th>דיוק</th><th></th></tr></thead><tbody>`+
+    store.manual.map((r,i)=>`<tr><td class="nm">${esc(r.nick)}${r.ok===false?' ⚠️':''}</td><td>${r.score}</td><td>${r.acc}%</td><td><button class="ib" style="width:36px;height:36px;margin:auto" data-del="${i}" aria-label="מחיקה">✕</button></td></tr>`).join('')+'</tbody></table>'+
+    (store.manual.some(r=>r.ok===false)?'<p class="hint">⚠️ הקוד בכרטיס לא תאם את הנתונים. אולי מישהו שינה את הכרטיס.</p>':'');
+  $('manList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.manual.splice(+b.dataset.del,1);save();renderManual();});
+}
+function addManual(r){
+  const i=store.manual.findIndex(x=>keyOf(x.nick)===keyOf(r.nick));
+  if(i>=0){if(cmp(r,store.manual[i])<0)store.manual[i]=r;else return 'kept';}
+  else store.manual.push(r);
+  return 'added';
+}
+
+/* ================= מסך הבית ================= */
+function renderHome(){
+  $('nick').value=store.nick||'';
+  const k=keyOf(store.nick||''),p=k&&store.players[k];
+  if(!p||!p.runs&&!p.ach.length){$('meCard').hidden=true;return;}
+  $('meCard').hidden=false;$('meTitle').textContent='ההתקדמות של '+p.nick;
+  const st=[['השיא',p.best?p.best.score:'—'],['המרוץ האחרון',p.last?p.last.score:'—'],['מרוצים',p.runs],['הדיוק הכי טוב',p.bestAcc?p.bestAcc+'%':'—'],['הרצף הכי ארוך',p.bestStreak]];
+  $('meStats').innerHTML=st.map(s=>`<div class="st"><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+  $('meAch').innerHTML=achHtml(p.ach);
+}
+function applyPrefs(){
+  $('bSound').textContent=store.sound?'🔊':'🔇';$('bSound').setAttribute('aria-pressed',String(!store.sound));
+  $('bSound').setAttribute('aria-label',store.sound?'השתקה':'הפעלת צליל');
+  const rm=store.reduce==null?!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches):store.reduce;
+  document.body.classList.toggle('rm',rm);$('bMotion').setAttribute('aria-pressed',String(rm));
+}
+
+/* ================= חיבור כפתורים ================= */
+function init(){
+  load();applyPrefs();renderHome();
+  $('bSound').onclick=()=>{store.sound=!store.sound;save();applyPrefs();};
+  $('bMotion').onclick=()=>{store.reduce=!document.body.classList.contains('rm');save();applyPrefs();};
+  $('nick').addEventListener('input',()=>{$('nickErr').textContent='';});
+  $('nick').addEventListener('change',()=>{const n=$('nick').value.trim();if(n.length>=2){store.nick=n;save();renderHome();}});
+  $('bRace').onclick=()=>{if(needNick())newGame('race');};
+  $('bTrain').onclick=()=>{if(needNick())show('sPick');};
+  $('bFix').onclick=()=>{if(needNick()){renderReview();show('sReview');}};
+  $('bBoard').onclick=()=>{renderBoard(false);show('sBoard');};
+  $('bHow').onclick=()=>show('sHow');
+  document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{show('sHome');renderHome();});
+  document.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>newGame('train',{level:+b.dataset.lvl}));
+  $('pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)key(b.dataset.k);});
+  $('bSkip').onclick=skip;$('bStop').onclick=stopGame;
+  document.addEventListener('keydown',e=>{
+    if(screen!=='sGame'||!G||e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=e.key;let m=null;
+    if(/^\d$/.test(k))m=k;else if(k==='.'||k===',')m='.';else if(k==='Backspace')m='back';else if(k==='Enter')m='ok';
+    else if(k==='e'||k==='E'||k==='^'||k==='x'||k==='*')m='exp';else if(k==='-')m=inp.ex?'neg':'exp_neg';
+    if(m==='exp_neg'){key('exp');key('neg');e.preventDefault();return;}
+    if(m==='ok'&&$('fb').classList.contains('bad')&&$('fb').classList.contains('on')){clearTimeout(nextH);serve();e.preventDefault();return;}
+    if(m){key(m);e.preventDefault();}
+  });
+  $('eAgain').onclick=()=>newGame('race');
+  $('eFix').onclick=()=>{renderReview();show('sReview');};
+  $('eBoard').onclick=()=>{renderBoard(G&&G.result&&G.prevBest&&cmp(G.result,G.prevBest)<0);show('sBoard');};
+  $('eCopy').onclick=()=>{if(G&&G.result)copyText(cardText(G.nick,G.result));};
+  $('ePng').onclick=downloadCard;$('eShare').onclick=shareCard;
+  $('rStart').onclick=startFix;
+  $('bCsv').onclick=csv;$('tCsv').onclick=csv;
+  $('bTeacher').onclick=()=>{if(teacherGate()){renderManual();show('sTeacher');}};
+  $('tBack').onclick=()=>{renderBoard(false);show('sBoard');};
+  $('tImport').onclick=()=>{
+    const cards=parseCards($('tPaste').value);
+    if(!cards.length){$('tImpMsg').textContent='לא נמצא כרטיס תקין. צריך להדביק את כל הכרטיס, משורת "מרוץ היחידות" ועד "קוד".';return;}
+    let add=0,kept=0,bad=0;
+    cards.forEach(c=>{const r={nick:c.nick,score:c.score,correct:c.correct,acc:c.acc,streak:c.streak,ok:c.ok,date:new Date().toISOString()};if(!c.ok)bad++;addManual(r)==='added'?add++:kept++;});
+    save();renderManual();$('tPaste').value='';
+    $('tImpMsg').textContent=`נוספו ${add} תוצאות`+(kept?`, ${kept} לא שיפרו תוצאה קיימת`:'')+(bad?`. ב־${bad} הקוד לא תאם (מסומן ⚠️)`:'')+'.';
+  };
+  $('mAdd').onclick=()=>{
+    const nick=$('mNick').value.trim(),num=id=>Number($(id).value.trim());
+    const r={nick,score:num('mScore'),correct:num('mCorr'),acc:num('mAcc'),streak:num('mStreak'),date:new Date().toISOString()};
+    if(nick.length<2||![r.score,r.correct,r.acc,r.streak].every(v=>Number.isFinite(v)&&v>=0)||r.acc>100){$('mErr').textContent='צריך כינוי ו־4 מספרים (דיוק בין 0 ל־100).';return;}
+    $('mErr').textContent='';addManual(r);save();renderManual();['mNick','mScore','mCorr','mAcc','mStreak'].forEach(id=>$(id).value='');
+  };
+  $('tClear').onclick=()=>{
+    if(!confirm('למחוק את כל הטבלה במכשיר הזה? זה כולל את השיאים וההתקדמות של כל הכינויים.'))return;
+    if(!confirm('בטוח? אי אפשר לבטל. כדאי קודם לייצא CSV.'))return;
+    store.players={};store.manual=[];save();renderManual();toast('הטבלה נמחקה');
+  };
+  window.addEventListener('resize',()=>{if(G&&screen==='sGame'){placeCar(G.correct-(G.lap-1)*GOAL);}});
+}
+init();
+</script>
+</body>
+</html>
