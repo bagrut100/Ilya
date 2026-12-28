@@ -53,7 +53,9 @@ function rnd(a){return a[Math.random()*a.length|0]}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function beep(f,to){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+.3);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)}catch(e){}}
 // each round: up to 4 true claims, the rest false, in random order
-function start(t){if(t)T=t;const tr=shuffle(T.q.filter(x=>x.t)),fa=shuffle(T.q.filter(x=>!x.t));const k=Math.min(4,tr.length,ROUND);
+function start(t){if(t)T=t;const only=(new URLSearchParams(location.search).get('only')||'').split(',').map(Number).filter(i=>i>0&&T.q[i-1]);
+ if(only.length&&T===direct){list=only.map(i=>T.q[i-1]);n=score=streak=best=0;missed=[];show();return}
+ const tr=shuffle(T.q.filter(x=>x.t)),fa=shuffle(T.q.filter(x=>!x.t));const k=Math.min(4,tr.length,ROUND);
  list=shuffle(tr.slice(0,k).concat(fa.slice(0,ROUND-k)));n=score=streak=best=0;missed=[];show()}
 function show(){
  const p=list[n];busy=false;app.textContent='';
