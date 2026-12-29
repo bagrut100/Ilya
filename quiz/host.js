@@ -48,6 +48,12 @@
           p.append(txt('span', '', 'יש משחק פתוח עם הקוד ' + old + '.'));
           const b = el('button', 'btn green', 'המשך את המשחק'); b.onclick = () => openGame(old);
           p.append(b); app.append(p);
+        } else if (h === net.uid && st && st.status === 'end') {
+          // the last game is over, but its results are still on the server until a new game is made
+          const p = el('div', 'panel row');
+          p.append(txt('span', '', 'המשחק האחרון (קוד ' + old + ') הסתיים. התוצאות שלו נשמרות עד שתיצרו משחק חדש.'));
+          const b = el('button', 'btn yellow', '📊 תוצאות המשחק האחרון'); b.onclick = () => openGame(old);
+          p.append(b); app.append(p);
         }
       } catch (e) { }
     }
@@ -599,7 +605,9 @@
   function newGame() {
     subs.forEach(f => f()); subs = []; if (ansSub) ansSub(); ansSub = null;
     bots.forEach(b => b.stop()); bots = [];
-    localStorage.removeItem(LS.game); code = null; G = blank(); lastView = ''; endDrawn = false; setup();
+    // an ended game stays offered on the setup screen, so its results can be opened again
+    if (!(G.state && G.state.status === 'end')) localStorage.removeItem(LS.game);
+    code = null; G = blank(); lastView = ''; endDrawn = false; setup();
   }
 
   // ---------- demo students (local mode only) ----------
