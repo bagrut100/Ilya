@@ -1,18 +1,19 @@
 // מסך המורה של הקוויז החי
 (function () {
-  const { el, txt, safe, beep, download, LETTERS, rnd } = QuizUI;
+  const { el, txt, safe, sfx, soundButton, download, LETTERS, rnd } = QuizUI;
   const C = QuizCore;
   const app = document.getElementById('app');
   const LS = { game: 'quiz-host-game', prev: 'quiz-host-prev', opts: 'quiz-host-opts' };
   const GUIDE = 'https://github.com/bagrut100/ilya/blob/main/quiz/FIREBASE_SETUP_RU.md';
   let net, code = null, G = blank(), key = null, subs = [], ansSub = null, liveAnswers = {}, revealing = -1;
-  let qrLib = null, endDrawn = false, hostRes = {}, gradeChain = Promise.resolve(), bots = [], lastTickSec = null;
+  let lastJoined = 0, lastAnswered = 0, qrLib = null, endDrawn = false, hostRes = {}, gradeChain = Promise.resolve(), bots = [], lastTickSec = null;
   function blank() { return { meta: null, state: null, qs: [], players: {}, scores: {}, banned: {} }; }
   const P = p => 'games/' + code + (p ? '/' + p : '');
   const limits = () => G.qs.map(q => (q.t || 30) * 1000);
 
   // ---------- start ----------
   async function init() {
+    soundButton();
     app.textContent = '';
     app.append(txt('p', 'center muted', 'מתחבר…'));
     try { net = await QuizNet.connect(); }
@@ -213,6 +214,8 @@
     const names = Object.entries(G.players || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
     p.append(el('h2', '', '👥 ' + names.length + ' משתתפים' + (names.length ? ' <span class="muted small">(לחיצה על שם מוציאה מהמשחק)</span>' : '')));
     const chips = el('div', 'chips');
+    if (names.length > lastJoined) sfx('join');
+    lastJoined = names.length;
     names.forEach(([uid, pl]) => { const b = txt('button', 'chip pop', pl.name); b.onclick = () => kick(uid, pl.name); chips.append(b); });
     if (!names.length) chips.append(txt('span', 'muted', 'מחכים לתלמידים…'));
     p.append(chips); app.append(p);
@@ -254,8 +257,12 @@
   function question(fresh) {
     const qi = G.state.qi, q = G.qs[qi]; if (!q) return;
     const answered = Object.keys(liveAnswers).filter(u => G.players[u]).length;
-    if (!fresh && document.getElementById('ansCount')) { document.getElementById('ansCount').textContent = answered + ' / ' + nPlayers() + ' ענו'; return; }
-    lastView = 'question:' + qi; lastTickSec = null;
+    if (!fresh && document.getElementById('ansCount')) {
+      if (answered > lastAnswered) sfx('answerIn');
+      lastAnswered = answered;
+      document.getElementById('ansCount').textContent = answered + ' / ' + nPlayers() + ' ענו'; return;
+    }
+    lastView = 'question:' + qi; lastTickSec = null; lastAnswered = answered;
     app.textContent = '';
     app.append(header());
     const top = el('div', 'row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '10px';
@@ -286,7 +293,7 @@
     const sec = Math.max(0, Math.ceil(left / 1000));
     const tl = document.getElementById('tleft'), tb = document.getElementById('tbar');
     if (tl) tl.textContent = sec; if (tb) tb.style.width = Math.max(0, 100 * left / lim) + '%';
-    if (sec !== lastTickSec) { lastTickSec = sec; if (sec <= 5 && sec > 0) beep(880, 880, .08); }
+    if (sec !== lastTickSec) { lastTickSec = sec; if (sec <= 5 && sec > 0) sfx('tick'); }
     const answered = Object.keys(liveAnswers).filter(u => G.players[u]).length;
     if (left < -600 || (nPlayers() && answered >= nPlayers() && left < lim - 1000)) revealQ(qi);
   }, 250);
@@ -306,7 +313,7 @@
     up['reveal/' + qi] = { k: key.k[qi], e: key.e[qi] || '' };
     up['state/status'] = 'reveal';
     await net.update(P(), up);
-    beep(523, 1046, .35);
+    sfx('reveal');
   }
   function reveal() {
     const qi = G.state.qi, q = G.qs[qi];
@@ -374,6 +381,9 @@
     await net.update(P(), { ['scores/' + uid]: C.totals(clean, L), ['fb/' + uid + '/' + qi]: { k: key.k[qi], e: key.e[qi] || '' } });
   }
   function selfBoard() {
+    const nAns = Object.values(G.scores || {}).reduce((s, x) => s + (x.n || 0), 0);
+    if (lastView === 'running' && nAns > lastAnswered) sfx('answerIn');
+    lastAnswered = nAns;
     lastView = 'running';
     app.textContent = '';
     app.append(header(), el('h1', '', '🏃 כל אחד בקצב שלו'));
@@ -414,7 +424,7 @@
       pod.append(d);
     });
     app.append(pod);
-    setTimeout(() => { beep(523, 523, .15); setTimeout(() => beep(659, 659, .15), 160); setTimeout(() => beep(784, 1046, .4), 320); }, 900);
+    setTimeout(() => sfx('fanfare'), 900);
     const t = el('table', 'board white');
     t.append(el('tr', '', '<th>מקום</th><th>שם</th><th>נכונות</th><th>רצף</th><th>ניקוד</th>'));
     rs.forEach(r => t.append(el('tr', '', '<td class="pl">' + r.place + '</td><td>' + esc(r.name) + '</td><td>' + r.correct + '/' + G.qs.length + '</td><td>' + (r.best || 0) + '</td><td><b>' + r.score + '</b></td>')));

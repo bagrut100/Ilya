@@ -1,6 +1,6 @@
 // מסך התלמיד של הקוויז החי
 (function () {
-  const { el, txt, safe, beep, LETTERS, rnd } = QuizUI;
+  const { el, txt, safe, sfx, soundButton, LETTERS, rnd } = QuizUI;
   const C = QuizCore;
   const app = document.getElementById('app');
   const GOOD = ['😱 מי לימד אתכם?!', '🏆 נכון! (אל תספרו שאמרתי)', '😤 טוב, הפעם צדקת.', '😭 לא הצלחתי לעבוד עליך!', '🧠 ניוטון גאה בך.'];
@@ -10,6 +10,7 @@
 
   async function init() {
     document.body.classList.add('phone');
+    soundButton();
     app.textContent = '';
     app.append(txt('p', 'center muted', 'מתחבר…'));
     try { net = await QuizNet.connect(); }
@@ -48,7 +49,7 @@
         await net.set('games/' + cc + '/players/' + net.uid, { name: nn, at: QuizNet.TS });
         code = cc; name = nn;
         localStorage.setItem('quiz-player', JSON.stringify({ code, name }));
-        beep(500, 1000); enter();
+        sfx('join'); enter();
       } catch (e) { joinForm(cc, nn, 'משהו השתבש. נסו שוב.'); }
     };
     box.append(b); app.append(box);
@@ -117,13 +118,13 @@
       return;
     }
     drawQuestion(q, qi, (G.state.qStart || net.now()) + q.t * 1000, c => answer(qi, c), () => {
-      view = 'timeout'; stopTimer(); app.textContent = ''; app.append(bar(), el('div', 'result late', '<div class="em">⏰</div>הזמן נגמר'));
+      view = 'timeout'; stopTimer(); sfx('timeout'); app.textContent = ''; app.append(bar(), el('div', 'result late', '<div class="em">⏰</div>הזמן נגמר'));
     });
   }
   async function answer(qi, c) {
     if (myAns[qi] != null) return;
     myAns[qi] = c; sessionStorage.setItem('quiz-ans-' + code, JSON.stringify(myAns));
-    beep(660, 660, .08);
+    sfx('tap');
     try { await net.set(P('answers/' + qi + '/' + net.uid), { c, at: QuizNet.TS }); } catch (e) { /* already answered or time is up */ }
     view = ''; render();
   }
@@ -213,10 +214,10 @@
     const box = el('div', 'result pop ' + (r.ok ? 'ok' : r.c === -1 ? 'late' : 'no'));
     if (r.ok) {
       box.innerHTML = '<div class="em">✅</div>' + esc(rnd(GOOD)) + '<div class="pts">+' + (r.pts || 0) + '</div>' + (r.streak >= 2 ? '🔥 רצף ' + r.streak + '!' : '');
-      beep(500, 1200);
+      sfx('correct'); if (r.streak >= 3) sfx('streak');
     } else {
       box.innerHTML = '<div class="em">' + (r.c === -1 ? '⏰' : '❌') + '</div>' + (r.c === -1 ? 'לא הספקת לענות' : esc(rnd(BAD)));
-      box.classList.add('shake'); beep(220, 90);
+      box.classList.add('shake'); sfx(r.c === -1 ? 'timeout' : 'wrong');
     }
     app.append(box);
     if (!r.ok) app.append(el('div', 'why', '<b>התשובה הנכונה: </b>' + safe(right)));
