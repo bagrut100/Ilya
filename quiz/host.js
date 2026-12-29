@@ -81,7 +81,9 @@
 
     // sources: subject -> topic -> up to three kinds of questions
     const sp = el('div', 'panel');
-    sp.append(el('h2', '', 'מאיפה השאלות?'));
+    const eh = el('div', 'row'); eh.style.justifyContent = 'space-between';
+    const ed = el('a', 'btn gray small', '✏️ עורך השאלות שלי'); ed.href = 'editor.html' + location.search;
+    eh.append(el('h2', '', 'מאיפה השאלות?'), ed); sp.append(eh);
     const srcs = QuizBanks.sources(), byId = {}; srcs.forEach(s => { byId[s.id] = s; });
     opts.src = opts.src.filter(id => byId[id]);
     const n = id => (byId[id] && byId[id].n) || 0;
@@ -151,7 +153,7 @@
     async function pick() {
       const pool = [];
       for (const id of opts.src) {
-        try { (await QuizBanks.load(id)).forEach(q => pool.push(Object.assign({ src: (byId[id] || {}).name || '' }, q))); } catch (e) { }
+        try { (await QuizBanks.load(id)).forEach((q, k) => pool.push(Object.assign({ src: (byId[id] || {}).name || '' }, q, /^loc:/.test(id) ? { loc: { set: id.slice(4), i: k } } : {}))); } catch (e) { }
       }
       preview = (opts.randomOrder ? C.shuffle(pool) : pool).slice(0, Math.min(opts.n, 100));
       draw(); refresh();
@@ -163,7 +165,16 @@
       preview.forEach((q, i) => {
         const it = el('div', 'it');
         const x = el('button', '', '✕'); x.title = 'הסר'; x.onclick = () => { preview.splice(i, 1); draw(); };
-        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), QuizUI.bidi(el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : ''))), txt('span', 'muted small', ' · ' + (q.src || '')));
+        // ✏️ a site question is copied to my sets and opened in the editor; the site's own files stay as they are
+        const ed = el('button', 'edq', '✏️'); ed.title = 'ערוך (עותק בשאלות שלי)';
+        ed.onclick = () => {
+          if (!window.QuizMy) return;
+          const r = q.src && /^✏️ /.test(q.src) && q.loc ? q.loc : QuizMy.copyToEdited(q);
+          if (!r) return;
+          if (!opts.src.includes('loc:' + r.set)) { opts.src.push('loc:' + r.set); save(); }
+          location.href = 'editor.html' + (location.search ? location.search + '&' : '?') + 'set=' + encodeURIComponent(r.set) + '&q=' + r.i;
+        };
+        it.append(x, ed, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), QuizUI.fmt(el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : ''))), txt('span', 'muted small', ' · ' + (q.src || '')));
         list.append(it);
       });
     }
@@ -219,7 +230,7 @@
 
   // ---------- rendering ----------
   let lastView = '', lastSig = '';
-  function render() { render0(); app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.bidi); }
+  function render() { render0(); app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.fmt); }
   function render0() {
     if (!G.meta || !G.state) return;
     const s = G.state.status, view = s + ':' + G.state.qi;
@@ -517,8 +528,8 @@
       const tr = el('tr', 'click', '<td class="pl">' + (qi + 1) + '</td><td class="qq"></td>' +
         '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% <bdi>(' + x.ok + '/' + x.n + ')</bdi></span></div></td>' +
         '<td class="wr"></td><td><bdi>' + (x.ans ? secs(x.avgMs) : '–') + '</bdi></td>');
-      tr.querySelector('.qq').textContent = shortQ(q); QuizUI.bidi(tr.querySelector('.qq'));
-      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.bidi(el('bdi', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
+      tr.querySelector('.qq').textContent = shortQ(q); QuizUI.fmt(tr.querySelector('.qq'));
+      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.fmt(el('bdi', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
       tr.onclick = () => discuss(byHard, k);
       ht.append(tr);
     });
@@ -590,7 +601,7 @@
     nm.onclick = () => { showWho = !showWho; who.classList.toggle('hidden', !showWho); nm.classList.toggle('on', showWho); };
     const sm = el('button', 'btn gray', '📊 סיכום'); sm.onclick = () => summary();
     r.append(prev, show, next, nm, sm); app.append(r);
-    app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.bidi);
+    app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.fmt);
     keyNav = e => {
       if (e.target.closest('input,textarea,select')) return;
       if (e.key === 'ArrowLeft' && k < order.length - 1) discuss(order, k + 1);

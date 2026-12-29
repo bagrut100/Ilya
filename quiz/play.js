@@ -200,7 +200,7 @@
       t.append(b);
     });
     app.append(t);
-    app.querySelectorAll('.qtext,.tile .tx').forEach(QuizUI.bidi);
+    app.querySelectorAll('.qtext,.tile .tx').forEach(QuizUI.fmt);
     const lim = q.t * 1000;
     const tick = () => {
       const left = endAt - net.now();
@@ -225,7 +225,7 @@
     app.append(box);
     if (!r.ok) app.append(el('div', 'why', '<b>התשובה הנכונה: </b><bdi>' + safe(right) + '</bdi>'));
     if (rv.e) app.append(el('div', 'why', '<b>💡 </b>' + safe(rv.e)));
-    app.querySelectorAll('.why').forEach(QuizUI.bidi);
+    app.querySelectorAll('.why').forEach(QuizUI.fmt);
   }
   function finish() {
     if (view === 'end') return; view = 'end'; stopTimer();

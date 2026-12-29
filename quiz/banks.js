@@ -69,7 +69,7 @@
   function loadTest(path) {
     return chain = chain.then(async () => {
       window.QUIZ_TEST = undefined;
-      await loadScript('banks/tests/' + path.split('/').pop() + '.js?v=20261229n');
+      await loadScript('banks/tests/' + path.split('/').pop() + '.js?v=20261229o');
       const B = window.QUIZ_TEST;
       return B.q.map(x => ({ type: 'mc', q: x.q, a: x.a.slice(), c: x.c, e: x.e || '', img: x.img || '', part: B.parts && B.parts[x.p] || '' }));
     });
@@ -84,6 +84,8 @@
   const KIND = { u: '📘 מושגים', t: '📝 מבחן', b: '🤔 נכון / לא נכון' };
   function sources() {
     const out = window.QUIZ_BANKS.map((b, i) => ({ id: 'my:' + i, kind: 'my', name: b.name, group: b.group || 'השאלות שלי', n: (b.questions || []).length }));
+    // sets made in the question editor of this browser
+    if (window.QuizMy) QuizMy.list().forEach(s => out.push({ id: 'loc:' + s.id, kind: 'my', name: '✏️ ' + s.name, group: 'השאלות שלי', n: s.questions.length }));
     topics().forEach(tp => {
       if (tp.u) out.push({ id: tp.u, kind: 'u', name: tp.name + ' · ' + KIND.u, group: tp.group, n: count(tp.u) });
       if (tp.t) out.push({ id: tp.t, kind: 't', name: tp.name + ' · ' + KIND.t, group: tp.group, n: count(tp.t) });
@@ -92,13 +94,13 @@
     return out;
   }
   async function load(id) {
-    if (cache[id]) return cache[id];
+    if (cache[id] && !/^loc:/.test(id)) return cache[id];
     const [k, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
     let qs;
     if (k === 'u') qs = await loadUnit(rest);
     else if (k === 'b') qs = await loadBelieve(rest);
     else if (k === 't') qs = await loadTest(rest);
-    else qs = (window.QUIZ_BANKS[+rest].questions || []).map(x => ({
+    else qs = ((k === 'loc' ? (window.QuizMy && QuizMy.get(rest) || { questions: [] }) : window.QUIZ_BANKS[+rest]).questions || []).map(x => ({
       type: x.a.length === 2 && /^נכון$/.test(x.a[0]) ? 'tf' : 'mc', q: x.q, a: x.a.slice(), c: x.c || 0,
       e: x.e || '', img: x.img || '', t: x.t || 0 }));
     return cache[id] = qs.filter(x => x.q && x.a && x.a.length >= 2 && x.c >= 0 && x.c < x.a.length);

@@ -12,7 +12,7 @@
         if (n.nodeType === 3) return;
         if (n.nodeType !== 1 || !OK_TAGS.has(n.tagName)) { n.replaceWith(document.createTextNode(n.textContent || '')); return; }
         [...n.attributes].forEach(a => {
-          const keep = a.name === 'class' || (n.tagName === 'IMG' && a.name === 'src' && (/^https:\/\//.test(a.value) || /^data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]+$/.test(a.value) || !/[:\\]/.test(a.value))) || (n.tagName === 'IMG' && a.name === 'alt');
+          const keep = a.name === 'class' || (n.tagName === 'IMG' && a.name === 'src' && (/^https:\/\//.test(a.value) || /^data:image\/(svg\+xml|png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(a.value) || !/[:\\]/.test(a.value))) || (n.tagName === 'IMG' && a.name === 'alt');
           if (!keep) n.removeAttribute(a.name);
         });
         walk(n);
@@ -24,12 +24,50 @@
   // wrap each run of numbers / Latin letters / formulas in <bdi> so it stays in one piece, left to right
   const HEB = /[\u0590-\u05FF]/;
   const RUN = /[0-9A-Za-z\u0370-\u03FF½¼¾⅓⅔°²³⁰¹⁴-⁹⁺⁻₀-₉·×÷=+−\-–\/^.,'′″()\[\] ]+/g;
+  const FORMULA = /\$[^$\n]{1,300}\$/;
+  const KCDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+  let katexP = null;
+  function loadKatex() {
+    if (window.katex) return Promise.resolve();
+    if (!katexP) katexP = new Promise((res, rej) => {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KCDN + 'katex.min.css'; document.head.append(l);
+      const sc = document.createElement('script'); sc.src = KCDN + 'katex.min.js'; sc.onload = res; sc.onerror = () => { katexP = null; rej(); }; document.head.append(sc);
+    });
+    return katexP;
+  }
+  // draw $...$ formulas inside root; returns true when there were formulas but KaTeX is still loading
+  function math(root) {
+    if (!root) return false;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = []; while (tw.nextNode()) if (FORMULA.test(tw.currentNode.nodeValue) && !tw.currentNode.parentElement.closest('.math,svg')) nodes.push(tw.currentNode);
+    if (!nodes.length) return false;
+    if (!window.katex) return true;
+    nodes.forEach(t => {
+      const out = []; let last = 0; const s = t.nodeValue, re = /\$([^$\n]{1,300})\$/g; let m;
+      while ((m = re.exec(s))) {
+        out.push(document.createTextNode(s.slice(last, m.index)));
+        const sp = document.createElement('span'); sp.className = 'math'; sp.dir = 'ltr';
+        try { window.katex.render(m[1], sp, { throwOnError: false, output: 'html' }); } catch (e) { sp.textContent = m[1]; }
+        out.push(sp); last = m.index + m[0].length;
+      }
+      out.push(document.createTextNode(s.slice(last)));
+      t.replaceWith(...out);
+    });
+    return false;
+  }
+  // formulas, then numbers with units in Hebrew text; redraws by itself when KaTeX arrives
+  function fmt(root) {
+    if (!root) return root;
+    if (math(root)) loadKatex().then(() => { if (root.isConnected !== false) fmt(root); }).catch(() => { });
+    bidi(root);
+    return root;
+  }
   function bidi(root) {
     if (!root) return root;
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
     nodes.forEach(t => {
-      if (!HEB.test(t.nodeValue) || t.parentElement.closest('bdi,.eq,svg,table,.nu,[dir=ltr]')) return;
+      if (!HEB.test(t.nodeValue) || t.parentElement.closest('bdi,.eq,svg,table,.nu,.math,[dir=ltr]') || FORMULA.test(t.nodeValue)) return;
       const s = t.nodeValue; let out = [], last = 0, m; RUN.lastIndex = 0;
       const spans = [];
       while ((m = RUN.exec(s))) {
@@ -98,5 +136,5 @@
     a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   const rnd = a => a[Math.floor(Math.random() * a.length)];
-  window.QuizUI = { LETTERS, el, txt, safe, bidi, beep, sfx, muted, soundButton, download, rnd };
+  window.QuizUI = { LETTERS, el, txt, safe, bidi, beep, sfx, muted, soundButton, download, rnd, math, fmt, loadKatex };
 })();
