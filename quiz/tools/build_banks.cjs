@@ -56,8 +56,10 @@ function compose(items, css) {
     placed.push({ ...it, x, y, w, h, ch }); x += w + GAP; rowH = Math.max(rowH, h + ch); W = Math.max(W, x - GAP);
   }
   const H = y + rowH;
-  let out = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" direction="ltr"><style>' + css +
-    '.cap{font:700 14px Arial,sans-serif;fill:#1d2433}</style><rect width="100%" height="100%" fill="#ffffff"/>';
+  // 3 px of white around everything, so the frames' strokes are not cut at the edges
+  const P = 3;
+  let out = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (W + 2 * P) + '" height="' + (H + 2 * P) + '" viewBox="' + -P + ' ' + -P + ' ' + (W + 2 * P) + ' ' + (H + 2 * P) + '" direction="ltr"><style>' + css +
+    '.cap{font:700 14px Arial,sans-serif;fill:#1d2433}</style><rect x="' + -P + '" y="' + -P + '" width="' + (W + 2 * P) + '" height="' + (H + 2 * P) + '" fill="#ffffff"/>';
   for (const p of placed) {
     if (p.cap) out += '<text class="cap" x="' + (p.x + p.w / 2) + '" y="' + (p.y + 15) + '" text-anchor="middle" direction="rtl">' + escXml(p.cap) + '</text>';
     const inner = p.svg.replace(/^<svg/, '<svg x="' + p.x + '" y="' + (p.y + p.ch) + '"');

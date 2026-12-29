@@ -311,7 +311,12 @@
     const r = el('div', 'row'); r.style.justifyContent = 'center'; r.style.marginTop = '14px';
     const b = el('button', 'btn gray', '⏹ עצור וחשוף תשובה'); b.onclick = () => revealQ(qi); r.append(b); app.append(r);
   }
-  function img(src) { const i = el('img', 'qimg'); i.src = src; i.alt = ''; return i; }
+  function img(src) {
+    const i = el('img', 'qimg'); i.alt = '';
+    // a drawing from a unit test: on the board make it about twice its own size, as wide as the card allows
+    if (/^data:image\/svg/.test(src)) i.onload = () => { if (i.naturalWidth) i.style.width = 'min(100%,' + Math.round(i.naturalWidth * 1.9) + 'px)'; };
+    i.src = src; return i;
+  }
   function tiles(q, counts, right) {
     const t = el('div', 'tiles');
     q.a.forEach((a, i) => {
