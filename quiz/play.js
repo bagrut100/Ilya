@@ -212,11 +212,13 @@
   function feedback(q, r, rv) {
     const k = rv.k, right = q.a[k];
     const box = el('div', 'result pop ' + (r.ok ? 'ok' : r.c === -1 ? 'late' : 'no'));
+    const pics = (window.QUIZ_REACTIONS || {})[r.ok ? 'correct' : 'wrong'] || [];
+    const pic = pics.length ? '<img class="react" alt="" src="reactions/' + encodeURI(rnd(pics)) + '">' : '';
     if (r.ok) {
-      box.innerHTML = '<div class="em">✅</div>' + esc(rnd(GOOD)) + '<div class="pts">+' + (r.pts || 0) + '</div>' + (r.streak >= 2 ? '🔥 רצף ' + r.streak + '!' : '');
+      box.innerHTML = (pic || '<div class="em">✅</div>') + esc(rnd(GOOD)) + '<div class="pts">+' + (r.pts || 0) + '</div>' + (r.streak >= 2 ? '🔥 רצף ' + r.streak + '!' : '');
       sfx('correct'); if (r.streak >= 3) sfx('streak');
     } else {
-      box.innerHTML = '<div class="em">' + (r.c === -1 ? '⏰' : '❌') + '</div>' + (r.c === -1 ? 'לא הספקת לענות' : esc(rnd(BAD)));
+      box.innerHTML = (pic && r.c !== -1 ? pic : '<div class="em">' + (r.c === -1 ? '⏰' : '❌') + '</div>') + (r.c === -1 ? 'לא הספקת לענות' : esc(rnd(BAD)));
       box.classList.add('shake'); sfx(r.c === -1 ? 'timeout' : 'wrong');
     }
     app.append(box);

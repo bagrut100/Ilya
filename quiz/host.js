@@ -342,16 +342,9 @@
     const qi = G.state.qi;
     app.textContent = '';
     app.append(header(), el('h1', '', '🏆 הטבלה אחרי שאלה ' + (qi + 1)));
-    const t = el('table', 'board white');
-    rows().slice(0, 8).forEach(r => {
-      const last = r.res && r.res[qi];
-      const tr = el('tr');
-      tr.append(el('td', 'pl ' + (r.place <= 3 ? 'medal' + r.place : ''), r.place <= 3 ? ['🥇', '🥈', '🥉'][r.place - 1] : r.place), txt('td', '', r.name),
-        el('td', '', last && last.pts ? '<span style="color:#16a34a">+' + last.pts + '</span>' + (last.streak >= 2 ? ' 🔥' + last.streak : '') : '<span class="muted">+0</span>'),
-        el('td', '', '<b>' + r.score + '</b>'));
-      t.append(tr);
-    });
-    app.append(t);
+    app.append(QuizBoard.picker(() => board()));
+    const box = el('div'); app.append(box);
+    QuizBoard.render(box, rows(), G.qs.length);
     const r = el('div', 'row'); r.style.justifyContent = 'center'; r.style.marginTop = '14px'; r.append(nextBtn()); app.append(r);
   }
 
@@ -390,7 +383,10 @@
     const N = G.qs.length, rs = rows();
     const done = rs.filter(r => r.n >= N).length;
     app.append(txt('p', 'center muted', done + ' מתוך ' + rs.length + ' סיימו'));
-    const t = el('table', 'board white');
+    app.append(QuizBoard.picker(() => { lastView = ''; selfBoard(); }));
+    const box = el('div'); app.append(box);
+    QuizBoard.render(box, rs, N);
+    const t = el('table', 'board white'); t.style.marginTop = '12px';
     t.append(el('tr', '', '<th>מקום</th><th>שם</th><th>התקדמות</th><th>נכונות</th><th>ניקוד</th>'));
     rs.forEach(r => {
       const tr = el('tr');
