@@ -175,7 +175,7 @@
         r.append(rb, txt('b', 'lt', form.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]));
         if (form.type === 'tf') { const f = txt('span', 'tfl', a); r.append(f); form.ans.push({ fixed: a }); }
         else {
-          const f = rte(a, 'one', true, 'תשובה ' + LETTERS[i]); f.dir = 'auto'; r.append(f); form.ans.push(f);
+          const f = rte(a, 'one', true, 'תשובה ' + LETTERS[i]); const dirOf = () => { f.dir = !f.textContent.trim() || /[\u0590-\u05FF]/.test(f.textContent) ? 'rtl' : 'ltr'; }; dirOf(); f.addEventListener('input', dirOf); r.append(f); form.ans.push(f);
           if (list.length > 2) { const del = el('button', 'btn small gray', '🗑'); del.title = 'הסרת התשובה'; del.onclick = () => { const cur = readAnswers(); cur.splice(i, 1); if (form.c >= cur.length || form.c === i) form.c = 0; else if (form.c > i) form.c--; drawAnswers(cur); changed(); }; r.append(del); }
         }
         ansBox.append(r);
