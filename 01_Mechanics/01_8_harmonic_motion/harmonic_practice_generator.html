@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: תנועה הרמונית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: תנועה הרמונית</h1><a href="index.html">← חזרה לתנועה הרמונית</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. π ≈ 3.14. אפשר להקליד מספרים עשרוניים.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+const PI=Math.PI,G10="g = 10 m/s²";
+const AA=[0.02,0.04,0.05,0.1,0.2],TT=[0.5,1,2,4],MM=[0.2,0.5,1,2],KK=[20,50,80,200];
+function shmGraph(kind,amp,T,yl,unit){ // kind: 'cos'|'sin'|'-cos'
+  const pts=[];for(let i=0;i<=160;i++){const t=2*T*i/160,ph=2*PI*t/T;let y=kind==='sin'?Math.sin(ph):Math.cos(ph);if(kind==='-cos')y=-y;if(kind==='-sin')y=-Math.sin(ph);pts.push([t,amp*y]);}
+  return graph({xmax:2*T,ymin:-amp,ymax:amp,xstep:T/4,ystep:amp/2,xl:'t (s)',yl:yl+' ('+unit+')',series:[{pts,col:'#2563eb'}]});}
+const piTxt=k=>k===1?'π':fmt(k)+'π';
+
+/* ===== Level 1: basic quantities ===== */
+add(1,'זמן מחזור ותדירות',10,()=>{const N=R.pick([10,20,25,40]),T=R.pick([0.2,0.5,0.8,1.5,2]),t=N*T;
+ return{text:`גוף מתנודד ומבצע ${m(N)} תנודות שלמות בזמן ${m(fmt(t)+' s')}.`,
+ parts:[{q:'מה זמן המחזור ומה התדירות?',f:[fld('T','s',T),fld('f','Hz',1/T)],sol:`${m('T = t/N = '+fmt(t)+'/'+N+' = '+fmt(T)+' s')}, ${m('f = 1/T = '+fmt(1/T)+' Hz')}.`}]};});
+add(1,'תדירות זוויתית',10,()=>{const T=R.pick([0.25,0.5,1,2,4]);
+ return{text:`זמן המחזור של תנודה הרמונית הוא ${m(T+' s')}.`,
+ parts:[{q:'מה התדירות ומה התדירות הזוויתית?',f:[fld('f','Hz',1/T),fld('ω','rad/s',2*PI/T)],sol:`${m('f = 1/T = '+fmt(1/T)+' Hz')}, ${m('ω = 2π/T = '+fmt(2*PI/T)+' rad/s')}.`}]};});
+add(1,'דרך במחזורים',10,()=>{const A=R.pick(AA),n=R.pick([2,3,5,10]);
+ return{text:`גוף מתנודד בתנועה הרמונית באמפליטודה ${m(A+' m')}.`,
+ parts:[{q:'כמה דרך הוא עובר במחזור אחד?',f:[fld('s₁','m',4*A)],sol:`במחזור אחד הגוף עובר ${m('4A = '+fmt(4*A)+' m')}.`},
+        {q:`מה הדרך ב-${n} מחזורים ומה ההעתק בסופם?`,f:[fld('s','m',4*A*n),fld('Δx','m',0)],sol:`${m('s = '+n+'·4A = '+fmt(4*A*n)+' m')}. אחרי מחזורים שלמים הגוף חוזר לאותה נקודה, ${m('Δx = 0 m')}.`}]};});
+add(1,'קריאת משוואת מקום',10,()=>{const A=R.pick(AA),k=R.pick([1,2,4,0.5]),w=k*PI;
+ return{text:`מקום גוף נתון במשוואה ${m('x(t) = '+A+'·cos('+piTxt(k)+'·t)')} (x במטרים, t בשניות).`,
+ parts:[{q:'מה האמפליטודה, התדירות הזוויתית וזמן המחזור?',f:[fld('A','m',A),fld('ω','rad/s',w),fld('T','s',2/k)],sol:`${m('A = '+A+' m')}, ${m('ω = '+piTxt(k)+' = '+fmt(w)+' rad/s')}, ${m('T = 2π/ω = '+fmt(2/k)+' s')}.`}]};});
+add(1,'מהירות מרבית',10,()=>{const A=R.pick(AA),T=R.pick(TT),w=2*PI/T;
+ return{text:`גוף מתנודד באמפליטודה ${m(A+' m')} ובזמן מחזור ${m(T+' s')}.`,
+ parts:[{q:'מה המהירות המרבית של הגוף?',f:[fld('v_max','m/s',w*A)],sol:`${m('ω = 2π/T = '+fmt(w)+' rad/s')}, ${m('v_max = ωA = '+fmt(w*A)+' m/s')}. הגוף מהיר ביותר בנקודת שיווי המשקל.`}]};});
+add(1,'תאוצה מרבית',10,()=>{const A=R.pick(AA),T=R.pick([0.5,1,2]),w=2*PI/T;
+ return{text:`גוף מתנודד באמפליטודה ${m(A+' m')} ובזמן מחזור ${m(T+' s')}.`,
+ parts:[{q:'מה גודל התאוצה המרבית, והיכן היא מתקבלת?',f:[fld('a_max','m/s²',w*w*A)],sol:`${m('a_max = ω²A = '+fmt(w)+'²·'+A+' = '+fmt(w*w*A)+' m/s²')}, בנקודות הקיצון ${m('x = ±A')}.`}]};});
+add(1,'מקום אחרי חלק ממחזור',10,()=>{const A=R.pick([0.04,0.1,0.2]),T=R.pick([1.2,2.4,6]),[d,c,cs]=R.pick([[6,0.5,'0.5'],[4,0,'0'],[3,-0.5,'−0.5'],[2,-1,'−1']]);
+ return{text:`גוף מתנודד לפי ${m('x(t) = A·cos(2πt/T)')}, עם ${m('A = '+A+' m')} ו-${m('T = '+T+' s')}.`,
+ parts:[{q:`מה מקום הגוף ברגע ${m('t = '+fmt(T/d)+' s')}?`,f:[fld('x','m',A*c)],sol:`${m('t = T/'+d)}, ולכן ${m('2πt/T = 2π/'+d)}, ${m('cos = '+cs)}: ${m('x = '+fmt(A*c)+' m')}.`}]};});
+add(1,'מהירות במקום נתון',10,()=>{const A=R.pick([0.05,0.1,0.2]),T=R.pick([0.5,1,2]),w=2*PI/T,[fx,fs]=R.pick([[0.6,'0.6'],[0.8,'0.8'],[0.5,'0.5']]),x=A*fx,v=w*Math.sqrt(A*A-x*x);
+ return{text:`גוף מתנודד באמפליטודה ${m(A+' m')} ובזמן מחזור ${m(T+' s')}.`,
+ parts:[{q:`מה גודל המהירות כשהגוף במרחק ${m(fmt(x)+' m')} משיווי המשקל?`,f:[fld('v','m/s',v)],sol:`${m('v = ω√(A² − x²) = '+fmt(w)+'·√('+A+'² − '+fmt(x)+'²) = '+fmt(v)+' m/s')}.`}]};});
+add(1,'תאוצה במקום נתון',10,()=>{const T=R.pick([0.5,1,2]),w=2*PI/T,x=R.pick([0.01,0.02,0.03,0.05]);
+ return{text:`גוף מתנודד בתנועה הרמונית בזמן מחזור ${m(T+' s')}.`,
+ parts:[{q:`מה גודל התאוצה כשהגוף במרחק ${m(x+' m')} משיווי המשקל?`,f:[fld('a','m/s²',w*w*x)],sol:`${m('a = −ω²x')}, בגודל ${m(fmt(w)+'²·'+x+' = '+fmt(w*w*x)+' m/s²')}, לכיוון שיווי המשקל.`}]};});
+add(1,'ω ו-A מ-v_max ו-a_max',10,()=>{const w=R.pick([2,4,5,10]),A=R.pick([0.05,0.1,0.2,0.4]),vm=w*A,am=w*w*A;
+ return{text:`בתנודה הרמונית המהירות המרבית ${m(fmt(vm)+' m/s')} והתאוצה המרבית ${m(fmt(am)+' m/s²')}.`,
+ parts:[{q:'מה התדירות הזוויתית ומה האמפליטודה?',f:[fld('ω','rad/s',w),fld('A','m',A)],sol:`${m('ω = a_max/v_max = '+fmt(am)+'/'+fmt(vm)+' = '+w+' rad/s')}, ${m('A = v_max/ω = '+fmt(A)+' m')}.`}]};});
+
+/* ===== Level 2: mass on a spring ===== */
+add(2,'זמן מחזור של קפיץ',10,()=>{const mm=R.pick(MM),k=R.pick(KK),T=2*PI*Math.sqrt(mm/k);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מחובר לקפיץ שקבועו ${m(k+' N/m')} ומתנודד על משטח אופקי חלק.`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:'מה זמן המחזור ומה התדירות?',f:[fld('T','s',T),fld('f','Hz',1/T)],sol:`${m('T = 2π√(m/k) = 2π√('+mm+'/'+k+') = '+fmt(T)+' s')}, ${m('f = '+fmt(1/T)+' Hz')}.`}]};});
+add(2,'קבוע הקפיץ מזמן המחזור',10,()=>{const mm=R.pick(MM),T=R.pick([0.4,0.5,0.8,1]),k=4*PI*PI*mm/T/T;
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ בזמן מחזור ${m(T+' s')}.`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:'מה קבוע הקפיץ?',f:[fld('k','N/m',k)],sol:`${m('k = 4π²m/T² = 4π²·'+mm+'/'+T+'² = '+fmt(k)+' N/m')}.`}]};});
+add(2,'שינוי המסה',10,()=>{const n=R.pick([4,9,16,0.25]),T=R.pick([0.6,1,1.2,2]);
+ return{text:`גוף על קפיץ מתנודד בזמן מחזור ${m(T+' s')}. מחליפים אותו בגוף שמסתו גדולה פי ${m(n)}.`,
+ parts:[{q:'מה זמן המחזור החדש?',f:[fld('T\'','s',T*Math.sqrt(n))],sol:`${m('T ∝ √m')}: ${m('T\' = '+T+'·√'+n+' = '+fmt(T*Math.sqrt(n))+' s')}. האמפליטודה אינה משפיעה.`}]};});
+add(2,'קפיץ אנכי מהתארכות',10,()=>{const d=R.pick([0.025,0.04,0.1,0.16,0.4]),T=2*PI*Math.sqrt(d/10);
+ return{text:`גוף תלוי על קפיץ אנכי, והקפיץ התארך ב-${m(d+' m')} עד שיווי המשקל. ${m(G10)}.`,fig:hangSpringFig({m:''}),
+ parts:[{q:'מה זמן המחזור של התנודות?',f:[fld('T','s',T)],sol:`בשיווי משקל ${m('kΔ = mg')}, ולכן ${m('m/k = Δ/g')}: ${m('T = 2π√(Δ/g) = 2π√('+d+'/10) = '+fmt(T)+' s')}.`}]};});
+add(2,'מהירות מרבית בקפיץ',10,()=>{const mm=R.pick(MM),k=R.pick(KK),A=R.pick(AA),v=A*Math.sqrt(k/mm);
+ return{text:`גוף שמסתו ${m(mm+' kg')} על קפיץ ${m(k+' N/m')} נמשך ${m(A+' m')} משיווי המשקל ומשוחרר ממנוחה (משטח חלק).`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:'מה המהירות המרבית?',f:[fld('v_max','m/s',v)],sol:`${m('A = '+A+' m')}, ${m('ω = √(k/m) = '+fmt(Math.sqrt(k/mm))+' rad/s')}, ${m('v_max = ωA = '+fmt(v)+' m/s')}.`}]};});
+add(2,'כוח ותאוצה מרביים',10,()=>{const mm=R.pick(MM),k=R.pick(KK),A=R.pick(AA);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ ${m(k+' N/m')} באמפליטודה ${m(A+' m')} על משטח חלק.`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:'מה הכוח המרבי של הקפיץ ומה התאוצה המרבית?',f:[fld('F_max','N',k*A),fld('a_max','m/s²',k*A/mm)],sol:`${m('F_max = kA = '+fmt(k*A)+' N')}, ${m('a_max = F/m = '+fmt(k*A/mm)+' m/s²')}.`}]};});
+add(2,'אנרגיית התנודה',10,()=>{const k=R.pick(KK),A=R.pick(AA),E=k*A*A/2;
+ return{text:`גוף מתנודד על קפיץ שקבועו ${m(k+' N/m')} באמפליטודה ${m(A+' m')} על משטח חלק.`,
+ parts:[{q:'מה האנרגיה המכנית של המערכת?',f:[fld('E','J',E)],sol:`${m('E = ½kA² = ½·'+k+'·'+A+'² = '+fmt(E)+' J')}. היא נשמרת לאורך כל התנודה.`}]};});
+add(2,'מהירות במקום מאנרגיה',10,()=>{const mm=R.pick(MM),k=R.pick(KK),A=R.pick([0.05,0.1,0.2]),[fx]=R.pick([[0.6],[0.8],[0.5]]),x=fx*A,v=Math.sqrt(k/mm*(A*A-x*x));
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ ${m(k+' N/m')} באמפליטודה ${m(A+' m')}.`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:`מה מהירותו במרחק ${m(fmt(x)+' m')} משיווי המשקל?`,f:[fld('v','m/s',v)],sol:`${m('½kA² = ½kx² + ½mv²')} ⇒ ${m('v = √(k(A² − x²)/m) = '+fmt(v)+' m/s')}.`}]};});
+add(2,'מסה נוספת מכפילה את זמן המחזור',10,()=>{const mm=R.pick(MM),n=R.pick([2,3]);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ. מוסיפים לו מסה, וזמן המחזור גדל פי ${m(n)}.`,
+ parts:[{q:'כמה מסה הוסיפו?',f:[fld('Δm','kg',mm*(n*n-1))],sol:`${m('T ∝ √m')}, ולכן המסה גדלה פי ${m(n*n)}: ${m('Δm = '+mm+'·('+n*n+' − 1) = '+fmt(mm*(n*n-1))+' kg')}.`}]};});
+add(2,'אנרגיה קינטית בחצי אמפליטודה',10,()=>{const k=R.pick(KK),A=R.pick(AA),E=k*A*A/2;
+ return{text:`גוף מתנודד על קפיץ ${m(k+' N/m')} באמפליטודה ${m(A+' m')}.`,
+ parts:[{q:`מה האנרגיה הפוטנציאלית והקינטית כשהגוף ב-${m('x = A/2')}?`,f:[fld('E_p','J',E/4),fld('E_k','J',3*E/4)],sol:`${m('E = ½kA² = '+fmt(E)+' J')}, ${m('E_p = ½k(A/2)² = E/4 = '+fmt(E/4)+' J')}, ${m('E_k = 3E/4 = '+fmt(3*E/4)+' J')}.`}]};});
+
+/* ===== Level 3: pendulum ===== */
+add(3,'זמן מחזור של מטוטלת',10,()=>{const L=R.pick([0.4,0.9,1,1.6,2.5]),T=2*PI*Math.sqrt(L/10);
+ return{text:`מטוטלת פשוטה באורך ${m(L+' m')} מתנודדת בזוויות קטנות. ${m(G10)}.`,fig:pendFig({ang:15,L:L+' m'}),
+ parts:[{q:'מה זמן המחזור ומה התדירות?',f:[fld('T','s',T),fld('f','Hz',1/T)],sol:`${m('T = 2π√(L/g) = 2π√('+L+'/10) = '+fmt(T)+' s')}, ${m('f = '+fmt(1/T)+' Hz')}.`}]};});
+add(3,'אורך מטוטלת מזמן מחזור',10,()=>{const T=R.pick([1,1.5,2,3]),L=10*T*T/(4*PI*PI);
+ return{text:`רוצים לבנות מטוטלת פשוטה שזמן המחזור שלה ${m(T+' s')}. ${m(G10)}.`,
+ parts:[{q:'מה צריך להיות אורכה?',f:[fld('L','m',L)],sol:`${m('L = gT²/4π² = 10·'+T+'²/4π² = '+fmt(L)+' m')}.`}]};});
+add(3,'שינוי אורך המטוטלת',10,()=>{const n=R.pick([4,9,0.25]),T=R.pick([1,1.2,2]);
+ return{text:`זמן המחזור של מטוטלת הוא ${m(T+' s')}. משנים את אורכה פי ${m(n)}.`,
+ parts:[{q:'מה זמן המחזור החדש?',f:[fld('T\'','s',T*Math.sqrt(n))],sol:`${m('T ∝ √L')}: ${m('T\' = '+T+'·√'+n+' = '+fmt(T*Math.sqrt(n))+' s')}. המסה אינה משפיעה.`}]};});
+add(3,'מטוטלת על הירח',10,()=>{const L=R.pick([0.4,1,1.6]),gm=1.6,T=2*PI*Math.sqrt(L/gm);
+ return{text:`מטוטלת באורך ${m(L+' m')} מועברת לירח, שם ${m('g = 1.6 m/s²')}.`,fig:pendFig({ang:15,L:L+' m'}),
+ parts:[{q:'מה זמן המחזור על הירח, ופי כמה הוא גדול מעל כדור הארץ?',f:[fld('T','s',T),fld('T/T_E','',Math.sqrt(10/gm))],sol:`${m('T = 2π√(L/g) = '+fmt(T)+' s')}. היחס ${m('√(10/1.6) = '+fmt(Math.sqrt(10/gm)))}.`}]};});
+add(3,'מספר תנודות',10,()=>{const L=R.pick([0.4,0.9,1.6,2.5]),T=2*PI*Math.sqrt(L/10),t=R.pick([60,120,300]);
+ return{text:`מטוטלת באורך ${m(L+' m')} מתנודדת. ${m(G10)}.`,
+ parts:[{q:`כמה תנודות שלמות היא מבצעת ב-${m(t+' s')}?`,f:[fld('N','',Math.floor(t/T))],sol:`${m('T = '+fmt(T)+' s')}, ${m('t/T = '+fmt(t/T))}, כלומר ${m(Math.floor(t/T))} תנודות שלמות.`}]};});
+add(3,'מדידת g במעבדה',10,()=>{const L=R.pick([0.5,0.8,1,1.2]),g=R.pick([9.7,9.8,9.81]),T=2*PI*Math.sqrt(L/g),N=20,t=Math.round(N*T*100)/100,Tm=t/N,gm=4*PI*PI*L/Tm/Tm;
+ return{text:`תלמידה מדדה ${m(N)} תנודות של מטוטלת באורך ${m(L+' m')} בזמן ${m(t+' s')}.`,
+ parts:[{q:'מה זמן המחזור, ומה ערך g שהיא קיבלה?',f:[fld('T','s',Tm),fld('g','m/s²',gm)],sol:`${m('T = '+t+'/'+N+' = '+fmt(Tm)+' s')}, ${m('g = 4π²L/T² = '+fmt(gm)+' m/s²')}.`}]};});
+add(3,'מהירות מרבית במטוטלת',10,()=>{const L=R.pick([0.4,1,1.6,2.5]),A=R.pick([0.02,0.04,0.05,0.1]),w=Math.sqrt(10/L);
+ return{text:`מטוטלת באורך ${m(L+' m')} מתנודדת באמפליטודה קטנה של ${m(A+' m')} (לאורך הקשת). ${m(G10)}.`,fig:pendFig({ang:12,L:L+' m'}),
+ parts:[{q:'מה המהירות המרבית של המשקולת?',f:[fld('v_max','m/s',w*A)],sol:`${m('ω = √(g/L) = '+fmt(w)+' rad/s')}, ${m('v_max = ωA = '+fmt(w*A)+' m/s')}.`}]};});
+add(3,'מטוטלת וקפיץ באותו זמן מחזור',10,()=>{const mm=R.pick(MM),k=R.pick(KK),L=mm*10/k;
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ ${m(k+' N/m')}. רוצים מטוטלת פשוטה עם אותו זמן מחזור. ${m(G10)}.`,
+ parts:[{q:'מה אורך המטוטלת?',f:[fld('L','m',L)],sol:`${m('2π√(m/k) = 2π√(L/g)')} ⇒ ${m('L = mg/k = '+fmt(L)+' m')}.`}]};});
+add(3,'מטוטלת במעלית',10,()=>{const L=R.pick([0.4,1,1.6]),a=R.pick([2,2.5,5]),up=R.pick([true,false]),ge=up?10+a:10-a,T=2*PI*Math.sqrt(L/ge);
+ return{text:`מטוטלת באורך ${m(L+' m')} תלויה במעלית שמאיצה ${up?'כלפי מעלה':'כלפי מטה'} בתאוצה ${m(a+' m/s²')}. ${m(G10)}.`,
+ parts:[{q:'מה זמן המחזור במעלית?',f:[fld('T','s',T)],sol:`${m('g_eff = g '+(up?'+':'−')+' a = '+ge+' m/s²')}, ${m('T = 2π√(L/g_eff) = '+fmt(T)+' s')}.`}]};});
+add(3,'שינוי האורך לזמן מחזור רצוי',10,()=>{const L=R.pick([0.5,1,2]),n=R.pick([2,0.5,1.5]);
+ return{text:`מטוטלת באורך ${m(L+' m')}. רוצים שזמן המחזור ישתנה פי ${m(n)}.`,
+ parts:[{q:'מה צריך להיות האורך החדש?',f:[fld('L\'','m',L*n*n)],sol:`${m('L ∝ T²')}: ${m('L\' = '+L+'·'+n+'² = '+fmt(L*n*n)+' m')}.`}]};});
+
+/* ===== Level 4: graphs and energy ===== */
+add(4,'גרף מקום-זמן',10,()=>{const A=R.pick([0.02,0.05,0.1]),T=R.pick([0.4,1,2]),w=2*PI/T,kind=R.pick(['cos','sin']);
+ return{text:'בגרף מתואר מקום גוף המתנודד בתנועה הרמונית.',fig:shmGraph(kind,A,T,'x','m'),
+ parts:[{q:'מה האמפליטודה וזמן המחזור?',f:[fld('A','m',A),fld('T','s',T)],sol:`מהגרף: ${m('A = '+A+' m')}, ${m('T = '+T+' s')}.`},
+        {q:'מה המהירות המרבית?',f:[fld('v_max','m/s',w*A)],sol:`${m('v_max = 2πA/T = '+fmt(w*A)+' m/s')}.`}]};});
+add(4,'גרף מהירות-זמן',10,()=>{const vm=R.pick([0.2,0.5,1,2]),T=R.pick([0.5,1,2]),w=2*PI/T;
+ return{text:'בגרף מתוארת מהירות גוף המתנודד בתנועה הרמונית.',fig:shmGraph('-sin',vm,T,'v','m/s'),
+ parts:[{q:'מה האמפליטודה של התנודה?',f:[fld('A','m',vm/w)],sol:`מהגרף ${m('v_max = '+vm+' m/s')}, ${m('T = '+T+' s')}. ${m('A = v_max/ω = v_max·T/2π = '+fmt(vm/w)+' m')}.`}]};});
+add(4,'גרף תאוצה-זמן',10,()=>{const am=R.pick([2,4,5,8]),T=R.pick([0.5,1,2]),w=2*PI/T;
+ return{text:'בגרף מתוארת תאוצת גוף המתנודד בתנועה הרמונית.',fig:shmGraph('-cos',am,T,'a','m/s²'),
+ parts:[{q:'מה האמפליטודה של התנודה?',f:[fld('A','m',am/w/w)],sol:`מהגרף ${m('a_max = '+am+' m/s²')}, ${m('ω = 2π/'+T+' = '+fmt(w)+' rad/s')}, ${m('A = a_max/ω² = '+fmt(am/w/w)+' m')}.`}]};});
+add(4,'אנרגיה מגרף מקום',10,()=>{const A=R.pick([0.05,0.1,0.2]),T=R.pick([0.5,1,2]),mm=R.pick(MM),w=2*PI/T,E=mm*w*w*A*A/2;
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ, ומקומו מתואר בגרף.`,fig:shmGraph('cos',A,T,'x','m'),
+ parts:[{q:'מה קבוע הקפיץ?',f:[fld('k','N/m',mm*w*w)],sol:`${m('k = mω² = '+mm+'·(2π/'+T+')² = '+fmt(mm*w*w)+' N/m')}.`},
+        {q:'מה האנרגיה המכנית?',f:[fld('E','J',E)],sol:`${m('E = ½kA² = '+fmt(E)+' J')}.`}]};});
+add(4,'פוטנציאלית וקינטית',10,()=>{const k=R.pick(KK),A=R.pick([0.05,0.1,0.2]),x=A*R.pick([0.2,0.4,0.6]),E=k*A*A/2,Ep=k*x*x/2;
+ return{text:`גוף מתנודד על קפיץ ${m(k+' N/m')} באמפליטודה ${m(A+' m')}.`,
+ parts:[{q:`מה האנרגיה הפוטנציאלית והקינטית ב-${m('x = '+fmt(x)+' m')}?`,f:[fld('E_p','J',Ep),fld('E_k','J',E-Ep)],sol:`${m('E_p = ½kx² = '+fmt(Ep)+' J')}, ${m('E_k = ½kA² − E_p = '+fmt(E)+' − '+fmt(Ep)+' = '+fmt(E-Ep)+' J')}.`}]};});
+add(4,'היכן E_k = E_p',10,()=>{const A=R.pick([0.04,0.1,0.2,0.3]);
+ return{text:`גוף מתנודד באמפליטודה ${m(A+' m')}.`,
+ parts:[{q:'באיזה מרחק משיווי המשקל האנרגיה הקינטית שווה לפוטנציאלית?',f:[fld('x','m',A/Math.SQRT2)],sol:`${m('½kx² = ½·½kA²')} ⇒ ${m('x = A/√2 = '+fmt(A/Math.SQRT2)+' m')}.`}]};});
+add(4,'גרף כוח-מקום',10,()=>{const k=R.pick([20,40,50,100]),x=R.pick([0.1,0.2]),mm=R.pick(MM),F=k*x,T=2*PI*Math.sqrt(mm/k);
+ return{text:`בגרף מתואר הכוח של קפיץ על גוף שמסתו ${m(mm+' kg')} כפונקציה של מקומו.`,
+  fig:graph({xmax:x*1.25,ymin:-F,ymax:F,xstep:x/2,ystep:F/2,xl:'x (m)',yl:'F (N)',series:[{pts:[[0,0],[x,-F]],col:'#2563eb'}]}),
+ parts:[{q:'מה קבוע הקפיץ?',f:[fld('k','N/m',k)],sol:`${m('F = −kx')}, השיפוע ${m('−'+F+'/'+x)}, ולכן ${m('k = '+k+' N/m')}.`},
+        {q:'מה זמן המחזור?',f:[fld('T','s',T)],sol:`${m('T = 2π√(m/k) = '+fmt(T)+' s')}.`}]};});
+add(4,'זמן מקיצון לאמצע ולחצי',10,()=>{const T=R.pick([0.6,1.2,2.4,3]);
+ return{text:`גוף מתנודד בזמן מחזור ${m(T+' s')}. ברגע ${m('t = 0')} הוא בנקודת הקיצון ${m('x = A')}.`,
+ parts:[{q:'כמה זמן עד שהוא מגיע לראשונה לשיווי המשקל?',f:[fld('t₁','s',T/4)],sol:`${m('t₁ = T/4 = '+fmt(T/4)+' s')}.`},
+        {q:`כמה זמן עד שהוא מגיע לראשונה ל-${m('x = A/2')}?`,f:[fld('t₂','s',T/6)],sol:`${m('cos(2πt/T) = ½')} ⇒ ${m('2πt/T = π/3')}, ${m('t₂ = T/6 = '+fmt(T/6)+' s')}.`}]};});
+add(4,'זמן משיווי משקל לחצי אמפליטודה',10,()=>{const T=R.pick([0.6,1.2,2.4,6]);
+ return{text:`גוף מתנודד בזמן מחזור ${m(T+' s')} ועובר דרך שיווי המשקל.`,
+ parts:[{q:`כמה זמן לוקח לו להגיע משם ל-${m('x = A/2')}?`,f:[fld('t','s',T/12)],sol:`${m('x = A sin(2πt/T) = A/2')} ⇒ ${m('2πt/T = π/6')}, ${m('t = T/12 = '+fmt(T/12)+' s')}.`}]};});
+add(4,'הכפלת האמפליטודה',10,()=>{const n=R.pick([2,3]),E=R.pick([0.2,0.5,1,2]),vm=R.pick([0.5,1,2]),T=R.pick([0.5,1]);
+ return{text:`גוף על קפיץ מתנודד באנרגיה ${m(E+' J')}, מהירות מרבית ${m(vm+' m/s')} וזמן מחזור ${m(T+' s')}. מגדילים את האמפליטודה פי ${m(n)}.`,
+ parts:[{q:'מה האנרגיה החדשה, המהירות המרבית החדשה וזמן המחזור החדש?',f:[fld('E\'','J',E*n*n),fld('v\'_max','m/s',vm*n),fld('T\'','s',T)],sol:`${m('E ∝ A²')}: ${m(fmt(E*n*n)+' J')}. ${m('v_max ∝ A')}: ${m(fmt(vm*n)+' m/s')}. זמן המחזור לא משתנה: ${m(T+' s')}.`}]};});
+
+/* ===== Level 5: bagrut style ===== */
+add(5,'קפיץ: ניתוח מלא',15,()=>{const mm=R.pick(MM),k=R.pick(KK),A=R.pick([0.05,0.1,0.2]),w=Math.sqrt(k/mm);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מחובר לקפיץ ${m(k+' N/m')} על משטח אופקי חלק. מושכים אותו ${m(A+' m')} ומשחררים ממנוחה.`,fig:springFig({m:mm+' kg'}),
+ parts:[{q:'מה זמן המחזור?',f:[fld('T','s',2*PI/w)],sol:`${m('T = 2π√(m/k) = '+fmt(2*PI/w)+' s')}.`},
+        {q:'מה המהירות המרבית והתאוצה המרבית?',f:[fld('v_max','m/s',w*A),fld('a_max','m/s²',w*w*A)],sol:`${m('ω = '+fmt(w)+' rad/s')}, ${m('v_max = ωA = '+fmt(w*A)+' m/s')}, ${m('a_max = ω²A = '+fmt(w*w*A)+' m/s²')}.`},
+        {q:'מה האנרגיה המכנית?',f:[fld('E','J',k*A*A/2)],sol:`${m('E = ½kA² = '+fmt(k*A*A/2)+' J')}.`}]};});
+add(5,'קפיץ אנכי',15,()=>{const mm=R.pick([0.2,0.5,1]),d=R.pick([0.05,0.1,0.2]),k=mm*10/d,A=R.pick([0.02,0.04,0.05]),w=Math.sqrt(k/mm);
+ return{text:`תולים גוף שמסתו ${m(mm+' kg')} על קפיץ אנכי, והקפיץ מתארך ב-${m(d+' m')}. אחר כך מושכים את הגוף עוד ${m(A+' m')} למטה ומשחררים. ${m(G10)}.`,fig:hangSpringFig({m:mm+' kg'}),
+ parts:[{q:'מה קבוע הקפיץ?',f:[fld('k','N/m',k)],sol:`${m('k = mg/Δ = '+mm*10+'/'+d+' = '+fmt(k)+' N/m')}.`},
+        {q:'מה זמן המחזור?',f:[fld('T','s',2*PI/w)],sol:`${m('T = 2π√(m/k) = '+fmt(2*PI/w)+' s')}.`},
+        {q:'מה המהירות המרבית?',f:[fld('v_max','m/s',w*A)],sol:`האמפליטודה ${m(A+' m')} סביב נקודת שיווי המשקל: ${m('v_max = ωA = '+fmt(w*A)+' m/s')}.`}]};});
+add(5,'מטוטלת: ניתוח מלא',15,()=>{const L=R.pick([0.4,1,1.6,2.5]),A=R.pick([0.03,0.05,0.08]),w=Math.sqrt(10/L);
+ return{text:`מטוטלת פשוטה באורך ${m(L+' m')} מוסטת ${m(A+' m')} (קשת קטנה) ומשוחררת. ${m(G10)}.`,fig:pendFig({ang:12,L:L+' m'}),
+ parts:[{q:'מה זמן המחזור?',f:[fld('T','s',2*PI/w)],sol:`${m('T = 2π√(L/g) = '+fmt(2*PI/w)+' s')}.`},
+        {q:'מה המהירות המרבית?',f:[fld('v_max','m/s',w*A)],sol:`${m('v_max = ωA = '+fmt(w)+'·'+A+' = '+fmt(w*A)+' m/s')}.`},
+        {q:'מה גודל התאוצה המשיקית המרבית?',f:[fld('a_max','m/s²',w*w*A)],sol:`${m('a_max = ω²A = gA/L = '+fmt(w*w*A)+' m/s²')}, בנקודות הקיצון.`}]};});
+add(5,'מגרף לקבוע הקפיץ',15,()=>{const A=R.pick([0.04,0.1,0.2]),T=R.pick([0.5,1,2]),mm=R.pick(MM),w=2*PI/T;
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ. הגרף מתאר את מקומו.`,fig:shmGraph('sin',A,T,'x','m'),
+ parts:[{q:'מה התדירות הזוויתית?',f:[fld('ω','rad/s',w)],sol:`${m('T = '+T+' s')}, ${m('ω = 2π/T = '+fmt(w)+' rad/s')}.`},
+        {q:'מה קבוע הקפיץ?',f:[fld('k','N/m',mm*w*w)],sol:`${m('k = mω² = '+fmt(mm*w*w)+' N/m')}.`},
+        {q:`מה מהירות הגוף ברגע ${m('t = '+fmt(T/2)+' s')} (עם סימן)?`,f:[fld('v','m/s',-w*A)],sol:`${m('v = Aω cos(ωt)')}, ב-${m('t = T/2')}: ${m('v = −Aω = −'+fmt(w*A)+' m/s')}. הגוף עובר בשיווי המשקל בכיוון השלילי.`}]};});
+add(5,'משוואת מקום ומהירות',15,()=>{const A=R.pick([0.05,0.1,0.2]),k=R.pick([2,4,5]),w=k*PI,T=2/k,[d,c,s,cs,ss]=R.pick([[6,0.5,Math.sqrt(3)/2,'0.5','0.866'],[12,Math.sqrt(3)/2,0.5,'0.866','0.5'],[8,Math.SQRT1_2,Math.SQRT1_2,'0.707','0.707']]),t=T/d;
+ return{text:`מקום גוף נתון ב-${m('x(t) = '+A+'·cos('+piTxt(k)+'·t)')} (במטרים ובשניות).`,
+ parts:[{q:'מה זמן המחזור?',f:[fld('T','s',T)],sol:`${m('T = 2π/ω = 2/'+k+' = '+fmt(T)+' s')}.`},
+        {q:`מה המקום ברגע ${m('t = T/'+d)}?`,f:[fld('x','m',A*c)],sol:`${m('ωt = 2π/'+d)}, ${m('cos = '+cs)}: ${m('x = '+fmt(A*c)+' m')}.`},
+        {q:'מה המהירות באותו רגע (עם סימן)?',f:[fld('v','m/s',-A*w*s)],sol:`${m('v = −Aω sin(ωt) = −'+A+'·'+fmt(w)+'·'+ss+' = '+fmt(-A*w*s)+' m/s')}.`}]};});
+add(5,'מכה בגוף שבשיווי משקל',15,()=>{const mm=R.pick(MM),k=R.pick(KK),v0=R.pick([0.5,1,2]),w=Math.sqrt(k/mm);
+ return{text:`גוף שמסתו ${m(mm+' kg')} נח על קפיץ ${m(k+' N/m')} על משטח חלק. נותנים לו מכה, ומהירותו מיד אחריה ${m(v0+' m/s')}.`,fig:springFig({m:mm+' kg',v:v0+' m/s'}),
+ parts:[{q:'מה האמפליטודה של התנודות?',f:[fld('A','m',v0/w)],sol:`הגוף בשיווי משקל, ולכן ${m('v₀ = v_max = ωA')}: ${m('A = v₀/ω = '+v0+'/'+fmt(w)+' = '+fmt(v0/w)+' m')}.`},
+        {q:'כמה זמן עד שהוא נעצר לראשונה?',f:[fld('t','s',PI/2/w)],sol:`רבע מחזור: ${m('t = T/4 = '+fmt(PI/2/w)+' s')}.`}]};});
+add(5,'קפיץ ומטוטלת על הירח',15,()=>{const mm=R.pick(MM),k=R.pick(KK),L=R.pick([0.4,1,1.6]),Ts=2*PI*Math.sqrt(mm/k),Tp=2*PI*Math.sqrt(L/10);
+ return{text:`על כדור הארץ (${m(G10)}) יש גוף ${m(mm+' kg')} על קפיץ ${m(k+' N/m')} ומטוטלת באורך ${m(L+' m')}. מעבירים את שניהם לירח (${m('g = 1.6 m/s²')}).`,
+ parts:[{q:'מה זמן המחזור של הקפיץ על הירח?',f:[fld('T_s','s',Ts)],sol:`${m('T = 2π√(m/k) = '+fmt(Ts)+' s')}, בלי תלות ב-g.`},
+        {q:'מה זמן המחזור של המטוטלת על הירח?',f:[fld('T_p','s',Tp*Math.sqrt(10/1.6))],sol:`${m('T = 2π√(L/1.6) = '+fmt(Tp*Math.sqrt(10/1.6))+' s')}, גדול פי ${m('2.5')} מעל כדור הארץ.`}]};});
+add(5,'אמפליטודה ממהירות מאנרגיה',15,()=>{const mm=R.pick(MM),k=R.pick(KK),E=R.pick([0.1,0.25,0.4,1]),A=Math.sqrt(2*E/k);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ ${m(k+' N/m')}, והאנרגיה המכנית ${m(E+' J')}.`,
+ parts:[{q:'מה האמפליטודה?',f:[fld('A','m',A)],sol:`${m('A = √(2E/k) = '+fmt(A)+' m')}.`},
+        {q:'מה המהירות המרבית?',f:[fld('v_max','m/s',Math.sqrt(2*E/mm))],sol:`${m('½mv_max² = E')} ⇒ ${m('v_max = √(2E/m) = '+fmt(Math.sqrt(2*E/mm))+' m/s')}.`}]};});
+add(5,'אמפליטודה ממהירות במקום',15,()=>{const mm=R.pick(MM),k=R.pick(KK),x1=R.pick([0.02,0.03,0.05]),v1=R.pick([0.2,0.4,0.5]),A=Math.sqrt(x1*x1+mm*v1*v1/k),w=Math.sqrt(k/mm);
+ return{text:`גוף שמסתו ${m(mm+' kg')} מתנודד על קפיץ ${m(k+' N/m')}. כשהוא ב-${m('x = '+x1+' m')} מהירותו ${m(v1+' m/s')}.`,fig:springFig({m:mm+' kg',v:v1+' m/s'}),
+ parts:[{q:'מה האמפליטודה?',f:[fld('A','m',A)],sol:`${m('½kA² = ½kx² + ½mv²')} ⇒ ${m('A = √(x² + mv²/k) = '+fmt(A)+' m')}.`},
+        {q:'מה המהירות המרבית?',f:[fld('v_max','m/s',w*A)],sol:`${m('v_max = A√(k/m) = '+fmt(w*A)+' m/s')}.`}]};});
+add(5,'מציאת מסה לא ידועה',15,()=>{const m1=R.pick([0.2,0.5,1]),k=R.pick(KK),n=R.pick([1.5,2,2.5]),T1=2*PI*Math.sqrt(m1/k),m2=m1*(n*n-1);
+ return{text:`גוף שמסתו ${m(m1+' kg')} על קפיץ ${m(k+' N/m')}. מצמידים אליו גוף נוסף, וזמן המחזור גדל פי ${m(n)}.`,
+ parts:[{q:'מה זמן המחזור לפני ההצמדה?',f:[fld('T₁','s',T1)],sol:`${m('T₁ = 2π√(m₁/k) = '+fmt(T1)+' s')}.`},
+        {q:'מה מסת הגוף הנוסף?',f:[fld('m₂','kg',m2)],sol:`${m('(m₁ + m₂)/m₁ = '+n+'² = '+fmt(n*n))} ⇒ ${m('m₂ = '+fmt(m2)+' kg')}.`}]};});
+
+GEN_START(['מושגי יסוד','גוף על קפיץ','מטוטלת','גרפים ואנרגיה','בגרות']);
+</script>
+</body>
+</html>

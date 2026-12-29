@@ -196,6 +196,11 @@ function trackFig(o){ // curved ramp from height to floor; o:{h:'label', rough:'
   if(o.spring){let p='M380,178';for(let i=1;i<=10;i++)p+=` L${380+70*(i-0.5)/10},${i%2?168:188}`;b+=`<path d="${p} L450,178" fill="none" stroke="#334155" stroke-width="2"/><rect x="450" y="150" width="12" height="40" fill="#94a3b8"/>`;}
   if(o.h2)b+=`<path d="M300,190 Q400,190 440,110" fill="none" stroke="#475569" stroke-width="3"/><line x1="452" y1="110" x2="452" y2="190" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="400" y="150" font-weight="700">${o.h2}</text>`;
   return SV(480,215,b).replace('viewBox="0 0 480 215"','viewBox="0 20 480 200"');}
+function hangSpringFig(o){ // spring hanging from ceiling with block; o:{m,d}
+  let b=arrowDef+`<line x1="120" y1="20" x2="280" y2="20" stroke="#555" stroke-width="3"/>`;for(let x=126;x<280;x+=14)b+=`<line x1="${x}" y1="20" x2="${x-8}" y2="10" stroke="#999"/>`;
+  let p='M200,20 L200,34';for(let i=1;i<=10;i++)p+=` L${i%2?186:214},${34+90*(i-0.5)/10}`;b+=`<path d="${p} L200,124 L200,134" fill="none" stroke="#334155" stroke-width="2"/>`+box(175,134,50,40,o.m);
+  if(o.d)b+=`<text x="232" y="90">${o.d}</text>`;
+  return SV(400,190,b);}
 function vspringFig(o){ // vertical spring with ball on top / bungee
   let b=`<line x1="120" y1="200" x2="280" y2="200" stroke="#555" stroke-width="2"/>`;let p='M200,200';for(let i=1;i<=10;i++)p+=` L${i%2?186:214},${200-80*(i-0.5)/10}`;b+=`<path d="${p} L200,120" fill="none" stroke="#334155" stroke-width="2"/><rect x="180" y="112" width="40" height="8" fill="#64748b"/><circle cx="200" cy="100" r="12" fill="#ef4444"/>`;
   if(o.x)b+=`<text x="230" y="170">${o.x}</text>`;
