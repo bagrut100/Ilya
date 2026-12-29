@@ -10,7 +10,7 @@
   const get = () => { try { return localStorage.getItem(KEY) || 'rockets'; } catch (e) { return 'rockets'; } };
   const set = t => { try { localStorage.setItem(KEY, t); } catch (e) { } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const hue = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const hue = uid => { let h = 2166136261; for (const c of String(uid)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.round(((h >>> 0) * 0.618033988) % 1 * 360); };
   const medal = p => ['🥇', '🥈', '🥉'][p - 1] || p;
   const div = (cls, html, css) => { const d = document.createElement('div'); d.className = cls; if (html != null) d.innerHTML = html; if (css) d.style.cssText = css; return d; };
 
@@ -66,7 +66,7 @@
     sc.append(div('bd-moon', '🌕'), div('bd-stars'));
     const n = Math.max(top.length, 1);
     top.forEach((r, i) => {
-      const col = div('bd-col', null, 'left:' + (i * 100 / n) + '%;width:' + (100 / n) + '%');
+      const col = div('bd-col', null, 'right:' + (i * 100 / n) + '%;width:' + (100 / n) + '%');
       const rk = div('bd-rk' + (r.place <= 3 ? ' lead' : ''), '<div class="bd-sc">' + (r.score || 0) + '</div><div class="bd-ship">🚀</div>');
       col.append(rk, div('bd-nm', label(r)));
       sc.append(col);
@@ -86,41 +86,46 @@
       car.append(sc2);
       lane.append(div('bd-nm', label(r)), car);
       sc.append(lane);
-      const at = p => (22 + p * 70) + '%';
+      const at = p => (22.5 + p * 68) + '%';
       items.push({ uid: r.uid, el: car, from: p => { car.style.transition = 'none'; car.style.left = at(p); }, to: () => { car.style.transition = ''; car.style.left = at(pos(r)); } });
     });
   }
 
-  // 3. solar system: everyone leaves the Sun and passes the planets' orbits
+  // lanes shared by the solar system and cannon themes: one row per student
+  const laneY = (i, n, H, top, bottom) => top * H + (i + 0.5) * ((1 - top - bottom) * H) / n;
+
+  // 3. solar system: everyone flies away from the Sun past the planets' orbits
   function solar(sc, top, pos, W, H, items) {
-    const cx = W * 0.05, cy = H * 0.5, Rx = W * 0.9, Ry = H * 0.62;
-    sc.append(div('bd-sun', '☀️', 'left:' + cx + 'px;top:' + cy + 'px'));
+    const cx = -W * 1.1, x0 = W * 0.1, span = W * 0.84;
+    sc.append(div('bd-sun'));
     PLANETS.forEach((p, k) => {
-      const f = (k + 1) / PLANETS.length;
-      sc.append(div('bd-orbit', null, 'left:' + (cx - Rx * f) + 'px;top:' + (cy - Ry * f) + 'px;width:' + (2 * Rx * f) + 'px;height:' + (2 * Ry * f) + 'px'));
-      sc.append(div('bd-planet', '<i></i>' + p, 'left:' + (cx + Rx * f * Math.cos(.95)) + 'px;top:' + (cy - Ry * f * Math.sin(.95)) + 'px'));
+      const px = x0 + span * (k + 1) / PLANETS.length, r = px - cx;
+      sc.append(div('bd-orbit', null, 'left:' + (cx - r) + 'px;top:' + (H / 2 - r) + 'px;width:' + 2 * r + 'px;height:' + 2 * r + 'px'));
+      const y = 12, x = cx + Math.sqrt(Math.max(0, r * r - (H / 2 - y) * (H / 2 - y)));
+      sc.append(div('bd-planet', '<i></i>' + p, 'left:' + x + 'px;top:' + y + 'px'));
     });
-    // fixed angle per student (by id), so nobody jumps sideways
-    const order = top.map(r => r.uid).sort();
-    top.forEach(r => {
-      const k = order.indexOf(r.uid), n = Math.max(top.length - 1, 1);
-      const th = (-0.75 + 1.5 * k / n) * (top.length > 1 ? 1 : 0);
-      const xy = p => [cx + Rx * Math.max(p, .04) * Math.cos(th), cy + Ry * Math.max(p, .04) * Math.sin(th)];
-      const s = div('bd-sat' + (r.place <= 3 ? ' lead' : ''), '<b style="background:hsl(' + hue(r.uid) + ',80%,55%)"></b><span>' + label(r) + ' · ' + (r.score || 0) + '</span>');
+    const n = Math.max(top.length, 1);
+    top.forEach((r, i) => {
+      const y = laneY(i, n, H, .1, .03);
+      const s = div('bd-sat' + (r.place <= 3 ? ' lead' : ''), '<b style="background:hsl(' + hue(r.uid) + ',85%,60%)"></b><span>' + label(r) + ' · ' + (r.score || 0) + '</span>', 'top:' + y + 'px');
       sc.append(s);
-      const place = p => { const [x, y] = xy(p); s.style.left = x + 'px'; s.style.top = y + 'px'; };
-      items.push({ uid: r.uid, el: s, from: p => { s.style.transition = 'none'; place(p); }, to: () => { s.style.transition = ''; place(pos(r)); } });
+      const at = p => (x0 + span * p) + 'px';
+      items.push({ uid: r.uid, el: s, from: p => { s.style.transition = 'none'; s.style.left = at(p); }, to: () => { s.style.transition = ''; s.style.left = at(pos(r)); } });
     });
   }
 
-  // 4. cannon: each student's ball lands farther as the score grows
+  // 4. cannon: every student has a lane; the ball flies along a parabola and lands farther as the score grows
   function cannon(sc, top, pos, W, H, items) {
     sc.append(div('bd-ground'), div('bd-gun', '<i></i><b></b>'));
-    for (let m = 0; m <= 10; m++) sc.append(div('bd-tick', (m * 10) + ' m', 'left:' + (10 + m * 8.4) + '%'));
+    const x0p = 12, spanP = 84;
+    for (let m = 0; m <= 10; m++) sc.append(div('bd-tick', (m * 10) + ' m', 'left:' + (x0p + m * spanP / 10) + '%'));
+    const n = Math.max(top.length, 1);
     top.forEach((r, i) => {
-      const fl = div('bd-flag' + (r.place <= 3 ? ' lead' : ''), '<div class="bd-ft" style="border-color:hsl(' + hue(r.uid) + ',75%,50%)">' + label(r) + ' · ' + (r.score || 0) + '</div>', 'height:' + (14 + (i % 4) * 11) + '%');
+      const y = laneY(i, n, H, .05, .16);
+      sc.append(div('bd-cl', null, 'top:' + y + 'px'));
+      const fl = div('bd-mark' + (r.place <= 3 ? ' lead' : ''), '<i style="background:hsl(' + hue(r.uid) + ',80%,50%)"></i><span>' + label(r) + ' · ' + (r.score || 0) + '</span>', 'top:' + y + 'px');
       sc.append(fl);
-      const xPct = p => 10 + p * 84;
+      const xPct = p => x0p + p * spanP;
       const ball = div('bd-ball');
       sc.append(ball);
       items.push({
@@ -129,12 +134,12 @@
         to: () => {
           const p0 = fl._from, p1 = pos(r);
           if (Math.abs(p1 - p0) < 1e-4) { ball.remove(); fl.style.transition = ''; return; }
-          // the ball flies along a parabola from the cannon to the new landing point
-          const x0 = W * 0.06, y0 = H * 0.82, x1 = W * xPct(p1) / 100, peak = H * (0.35 + 0.2 * Math.random());
-          const t0 = performance.now() + i * 160, dur = 1300;
+          // muzzle -> landing point in this student's lane, along a parabola
+          const xs = W * 0.07, ys = H * 0.72, xe = W * xPct(p1) / 100, peak = H * (0.25 + 0.15 * Math.random());
+          const t0 = performance.now() + i * 180, dur = 1300;
           const step = now => {
             const t = Math.min(1, Math.max(0, (now - t0) / dur));
-            ball.style.left = (x0 + (x1 - x0) * t) + 'px'; ball.style.top = (y0 - peak * 4 * t * (1 - t)) + 'px';
+            ball.style.left = (xs + (xe - xs) * t) + 'px'; ball.style.top = (ys + (y - ys) * t - peak * 4 * t * (1 - t)) + 'px';
             if (t < 1) requestAnimationFrame(step); else { ball.classList.add('land'); fl.style.transition = ''; fl.style.left = xPct(p1) + '%'; setTimeout(() => ball.remove(), 600); }
           };
           requestAnimationFrame(step);
@@ -150,7 +155,7 @@
     top.forEach(r => { mostBlocks = Math.max(mostBlocks, Object.values(r.res || {}).filter(x => x.ok).length); });
     const bh = Math.max(6, Math.min(30, (H * 0.68) / Math.max(mostBlocks, 8)));
     top.forEach((r, i) => {
-      const col = div('bd-col', null, 'left:' + (i * 100 / n) + '%;width:' + (100 / n) + '%');
+      const col = div('bd-col', null, 'right:' + (i * 100 / n) + '%;width:' + (100 / n) + '%');
       const tw = div('bd-tower' + (r.place <= 3 ? ' lead' : ''));
       const res = r.res || {}, keys = Object.keys(res).map(Number).sort((a, b) => a - b).filter(k => res[k].ok);
       const had = (prev[r.uid] || {}).blocks || 0;
