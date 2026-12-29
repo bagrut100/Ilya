@@ -509,9 +509,9 @@
     byHard.forEach((qi, k) => {
       const x = st[qi], q = G.qs[qi];
       const tr = el('tr', 'click', '<td class="pl">' + (qi + 1) + '</td><td class="qq"></td>' +
-        '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% (' + x.ok + '/' + x.n + ')</span></div></td>' +
-        '<td class="wr"></td><td>' + (x.ans ? secs(x.avgMs) : '–') + '</td>');
-      tr.querySelector('.qq').textContent = shortQ(q);
+        '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% <bdi>(' + x.ok + '/' + x.n + ')</bdi></span></div></td>' +
+        '<td class="wr"></td><td><bdi>' + (x.ans ? secs(x.avgMs) : '–') + '</bdi></td>');
+      tr.querySelector('.qq').textContent = shortQ(q); QuizUI.bidi(tr.querySelector('.qq'));
       if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.bidi(el('span', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
       tr.onclick = () => discuss(byHard, k);
       ht.append(tr);
@@ -556,7 +556,7 @@
     app.append(header());
     const top = el('div', 'row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '10px';
     top.append(txt('b', '', 'שאלה ' + (qi + 1) + ' · ' + (k + 1) + ' מתוך ' + order.length + ' בדיון'),
-      el('span', 'pbar big ' + pctClass(x.pct), '<i style="width:' + x.pct + '%"></i><span>' + x.pct + '% צדקו (' + x.ok + '/' + x.n + ')' + (x.none ? ' · ' + x.none + ' לא ענו' : '') + '</span>'));
+      el('span', 'pbar big ' + pctClass(x.pct), '<i style="width:' + x.pct + '%"></i><span>' + x.pct + '% צדקו <bdi>(' + x.ok + '/' + x.n + ')</bdi>' + (x.none ? ' · ' + x.none + ' לא ענו' : '') + '</span>'));
     app.append(top);
     const qt = el('div', 'qtext', q.q); if (q.img) qt.append(img(q.img)); app.append(qt);
     app.append(tiles(q, x.counts, shown ? key.k[qi] : null));
@@ -568,7 +568,7 @@
     });
     if (shown && key.e[qi]) app.append(el('div', 'why', '<b>💡 הסבר: </b>' + key.e[qi]));
     // who answered what (off by default, the board is seen by the whole class)
-    const who = el('div', 'who hidden');
+    const who = el('div', 'who' + (showWho ? '' : ' hidden'));
     const groups = q.a.map(() => []), none = [];
     rs.forEach(r => { const a = r.res && r.res[qi]; if (a && a.c >= 0 && groups[a.c]) groups[a.c].push(r.name); else none.push(r.name); });
     groups.forEach((g, i) => { if (!g.length) return; const d = el('div', 'wg c' + (q.type === 'tf' ? (i ? 0 : 3) : i)); d.append(txt('b', '', (q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]) + ': '), txt('span', '', g.join(', '))); who.append(d); });
@@ -580,7 +580,8 @@
     show.onclick = () => { sfx('reveal'); discuss(order, k, true); };
     const next = el('button', 'btn blue', k < order.length - 1 ? 'הבאה ←' : '📊 לסיכום');
     next.onclick = () => k < order.length - 1 ? discuss(order, k + 1) : summary();
-    const nm = el('button', 'btn gray', '👀 מי ענה מה'); nm.onclick = () => { who.classList.toggle('hidden'); nm.classList.toggle('on'); };
+    const nm = el('button', 'btn gray', '👀 מי ענה מה'); if (showWho) nm.classList.add('on');
+    nm.onclick = () => { showWho = !showWho; who.classList.toggle('hidden', !showWho); nm.classList.toggle('on', showWho); };
     const sm = el('button', 'btn gray', '📊 סיכום'); sm.onclick = () => summary();
     r.append(prev, show, next, nm, sm); app.append(r);
     app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.bidi);
@@ -592,7 +593,7 @@
     };
     window.scrollTo(0, 0);
   }
-  let keyNav = null;
+  let keyNav = null, showWho = false;
   document.addEventListener('keydown', e => { if (keyNav && lastView === 'end' && document.querySelector('.who')) keyNav(e); });
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function newGame() {
