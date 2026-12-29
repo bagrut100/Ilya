@@ -112,6 +112,12 @@
     if (oneLine) d.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
     return d;
   }
+  let savedRange = null;
+  document.addEventListener('selectionchange', () => {
+    const sel = getSelection(); if (!sel.rangeCount) return;
+    const r = sel.getRangeAt(0), n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const box = n && n.closest && n.closest('.rte'); if (box) { lastRte = box; savedRange = r.cloneRange(); }
+  });
   function html(d) {
     let h = safe(d.innerHTML).replace(/&nbsp;/g, ' ');
     h = h.replace(/<div>(<br>)?<\/div>/g, '<br>').replace(/<div>/g, '<br>').replace(/<\/div>/g, '');
@@ -121,6 +127,8 @@
     const d = lastRte && lastRte.isConnected ? lastRte : form && form.q;
     if (!d) return;
     d.focus();
+    // put the caret back where it was before a button or the formula window took the focus
+    if (savedRange && d.contains(savedRange.startContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); }
     if (!document.execCommand('insertText', false, text)) d.append(text);
     changed();
   }
@@ -167,7 +175,7 @@
         r.append(rb, txt('b', 'lt', form.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]));
         if (form.type === 'tf') { const f = txt('span', 'tfl', a); r.append(f); form.ans.push({ fixed: a }); }
         else {
-          const f = rte(a, 'one', true, 'תשובה ' + LETTERS[i]); r.append(f); form.ans.push(f);
+          const f = rte(a, 'one', true, 'תשובה ' + LETTERS[i]); f.dir = 'auto'; r.append(f); form.ans.push(f);
           if (list.length > 2) { const del = el('button', 'btn small gray', '🗑'); del.title = 'הסרת התשובה'; del.onclick = () => { const cur = readAnswers(); cur.splice(i, 1); if (form.c >= cur.length || form.c === i) form.c = 0; else if (form.c > i) form.c--; drawAnswers(cur); changed(); }; r.append(del); }
         }
         ansBox.append(r);
