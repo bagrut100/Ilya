@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: אנרגיה חשמלית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: אנרגיה חשמלית</h1><a href="index.html">← חזרה לאנרגיה חשמלית</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. מתח הרשת בבית 230 V.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+/* ===== Level 1: charge and current ===== */
+add(1,'זרם ממטען וזמן',10,()=>{const q=R.pick([30,60,120]),t=R.pick([10,20,30]);return{text:`דרך נורה עוברים ${m(q+' C')} ב-${m(t+' s')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',q/t)],sol:`${m('I = q : t = '+fmt(q/t)+' A')}.`}]};});
+add(1,'מטען מזרם',10,()=>{const I=R.pick([0.5,2,3]),t=R.pick([15,60,120]);return{text:`זרם ${m(I+' A')} עובר ${m(t+' s')}.`,parts:[{q:'כמה מטען עבר?',f:[fld('q','C',I*t)],sol:`${m('q = I · t = '+fmt(I*t)+' C')}.`}]};});
+add(1,'זמן מזרם',10,()=>{const q=R.pick([90,120,300]),I=R.pick([1.5,2,3]);return{text:`זרם ${m(I+' A')}.`,parts:[{q:`כמה שניות כדי שיעברו ${m(q+' C')}?`,f:[fld('t','s',q/I)],sol:`${m(q+' : '+I+' = '+fmt(q/I)+' s')}.`}]};});
+add(1,'מיליאמפר',10,()=>{const mA=R.pick([200,50,500]),mn=R.pick([1,2]);return{text:`דרך LED עובר ${m(mA+' mA')} במשך ${m(mn+' min')}.`,parts:[{q:'כמה מטען עבר?',f:[fld('q','C',mA/1000*mn*60)],sol:`${m(mA/1000+' A · '+mn*60+' s = '+fmt(mA/1000*mn*60)+' C')}.`}]};});
+add(1,'אנרגיה ממתח ומטען',10,()=>{const V=R.pick([1.5,9,12]),q=R.pick([20,50,100]);return{text:`סוללה של ${m(V+' V')} העבירה ${m(q+' C')}.`,parts:[{q:'כמה אנרגיה נתנה?',f:[fld('E','J',V*q)],sol:`${m('E = V · q = '+fmt(V*q)+' J')}.`}]};});
+add(1,'מתח מאנרגיה',10,()=>{const E=R.pick([180,600,1200]),q=R.pick([20,50]);return{text:`מקור נתן ${m(E+' J')} ל-${m(q+' C')}.`,parts:[{q:'מה המתח?',f:[fld('V','V',E/q)],sol:`${m(E+' : '+q+' = '+fmt(E/q)+' V')}.`}]};});
+add(1,'סוללות בטור',10,()=>{const n=R.pick([2,3,4]),v=1.5;return{text:`בשלט ${m(n)} סוללות של ${m(v+' V')} בטור.`,parts:[{q:'מה המתח הכולל?',f:[fld('V','V',n*v)],sol:`${m(n+' · 1.5 = '+fmt(n*v)+' V')}.`}]};});
+add(1,'זרם בשעה',10,()=>{const I=R.pick([0.5,1,2]),h=R.pick([1,2]);return{text:`זרם ${m(I+' A')} עובר ${m(h+' h')}.`,parts:[{q:'כמה מטען עבר?',f:[fld('q','C',I*h*3600)],sol:`${m(I+' · '+h*3600+' = '+fmt(I*h*3600)+' C')}.`}]};});
+add(1,'אמפר למיליאמפר',10,()=>{const A=R.pick([0.25,0.04,1.2]);return{text:`זרם ${m(A+' A')}.`,parts:[{q:'כמה מיליאמפר?',f:[fld('I','mA',A*1000)],sol:`${m(fmt(A*1000)+' mA')}.`}]};});
+add(1,'שתי סוללות שונות',10,()=>{const a=R.pick([1.5,9]),b=R.pick([1.5,4.5]);return{text:`מחברים בטור סוללה של ${m(a+' V')} וסוללה של ${m(b+' V')}.`,parts:[{q:'מה המתח הכולל?',f:[fld('V','V',a+b)],sol:`${m(fmt(a+b)+' V')}.`}]};});
+/* ===== Level 2: Ohm's law ===== */
+add(2,'מתח מחוק אום',10,()=>{const Rr=R.pick([10,15,20]),I=R.pick([0.2,0.5,0.8]);return{text:`דרך נגד ${m(Rr+' Ω')} עובר ${m(I+' A')}.`,parts:[{q:'מה המתח עליו?',f:[fld('V','V',Rr*I)],sol:`${m('V = IR = '+fmt(Rr*I)+' V')}.`}]};});
+add(2,'זרם מחוק אום',10,()=>{const V=R.pick([6,12,24]),Rr=R.pick([4,6,8,48]);return{text:`נגד ${m(Rr+' Ω')} מחובר ל-${m(V+' V')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',V/Rr)],sol:`${m('I = V : R = '+fmt(V/Rr)+' A')}.`}]};});
+add(2,'התנגדות',10,()=>{const V=R.pick([230,12,4]),I=R.pick([0.5,2,0.25]);return{text:`במתח ${m(V+' V')} עובר ${m(I+' A')}.`,parts:[{q:'מה ההתנגדות?',f:[fld('R','Ω',V/I)],sol:`${m('R = V : I = '+fmt(V/I)+' Ω')}.`}]};});
+add(2,'מתח מקסימלי',10,()=>{const Rr=R.pick([20,40]),I=R.pick([0.5,0.25]);return{text:`נגד ${m(Rr+' Ω')} נשרף בזרם גדול מ-${m(I+' A')}.`,parts:[{q:'מה המתח הגדול ביותר שמותר?',f:[fld('V','V',Rr*I)],sol:`${m(fmt(Rr*I)+' V')}.`}]};});
+add(2,'שתי נורות בטור',10,()=>{const V=R.pick([6,12,24]);return{text:`שתי נורות זהות בטור למקור ${m(V+' V')}.`,parts:[{q:'מה המתח על כל אחת?',f:[fld('V₁','V',V/2)],sol:`${m(V/2+' V')}.`}]};});
+add(2,'נורות במקביל',10,()=>{const V=R.pick([4.5,9,12]),n=3;return{text:`${m(n)} נורות במקביל לסוללה של ${m(V+' V')}.`,parts:[{q:'מה המתח על כל אחת?',f:[fld('V₁','V',V)],sol:`במקביל המתח שווה: ${m(V+' V')}.`}]};});
+add(2,'זרם במקביל',10,()=>{const a=R.pick([0.3,0.5]),b=R.pick([0.2,0.7]);return{text:`שתי נורות במקביל. באחת ${m(a+' A')} ובשנייה ${m(b+' A')}.`,parts:[{q:'מה הזרם מהמקור?',f:[fld('I','A',a+b)],sol:`${m(fmt(a+b)+' A')}.`}]};});
+add(2,'נגדים בטור',10,()=>{const r1=R.pick([2,4,6]),r2=R.pick([3,6,10]),V=R.pick([12,24]);return{text:`נגדים ${m(r1+' Ω')} ו-${m(r2+' Ω')} בטור על ${m(V+' V')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',V/(r1+r2))],sol:`${m('R = '+(r1+r2)+' Ω')}, ${m('I = '+fmt(V/(r1+r2))+' A')}.`}]};});
+add(2,'זרם בענף',10,()=>{const V=R.pick([6,12]),r1=R.pick([3,6]),r2=R.pick([4,12]);return{text:`נגדים ${m(r1+' Ω')} ו-${m(r2+' Ω')} במקביל על ${m(V+' V')}.`,parts:[{q:'מה הזרם בכל אחד?',f:[fld('I₁','A',V/r1),fld('I₂','A',V/r2)],sol:`${m(fmt(V/r1)+' A')} ו-${m(fmt(V/r2)+' A')}.`}]};});
+add(2,'מתח בנגד בטור',10,()=>{const r1=R.pick([2,4]),r2=R.pick([4,8]),V=R.pick([12,18]),I=V/(r1+r2);return{text:`נגדים ${m(r1+' Ω')} ו-${m(r2+' Ω')} בטור על ${m(V+' V')}.`,parts:[{q:'מה המתח על הנגד הראשון?',f:[fld('V₁','V',I*r1)],sol:`${m('I = '+fmt(I)+' A')}, ${m('V₁ = '+fmt(I*r1)+' V')}.`}]};});
+/* ===== Level 3: power ===== */
+add(3,'הספק',10,()=>{const V=R.pick([230,12]),I=R.pick([0.5,2,5]);return{text:`מכשיר ב-${m(V+' V')} עם זרם ${m(I+' A')}.`,parts:[{q:'מה ההספק?',f:[fld('P','W',V*I)],sol:`${m('P = VI = '+fmt(V*I)+' W')}.`}]};});
+add(3,'זרם מהספק',10,()=>{const P=R.pick([60,100,2300]),V=230;return{text:`מכשיר של ${m(P+' W')} מחובר ל-${m(V+' V')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',P/V)],sol:`${m(P+' : 230 = '+fmt(P/V)+' A')}.`}]};});
+add(3,'אנרגיה מהספק',10,()=>{const P=R.pick([60,100,1000]),t=R.pick([60,600,3600]);return{text:`מכשיר של ${m(P+' W')} פועל ${m(t+' s')}.`,parts:[{q:'כמה אנרגיה צרך?',f:[fld('E','J',P*t)],sol:`${m(fmt(P*t)+' J')}.`}]};});
+add(3,'קוט״ש',10,()=>{const P=R.pick([2,1.5,0.1]),h=R.pick([2,3,10]);return{text:`מכשיר של ${m(P+' kW')} פועל ${m(h+' h')}.`,parts:[{q:'כמה קילוואט-שעה?',f:[fld('E','kWh',P*h)],sol:`${m(fmt(P*h)+' kWh')}.`}]};});
+add(3,'מחיר חשמל',10,()=>{const P=R.pick([2,3]),h=R.pick([1,2,4]),pr=R.pick([0.6,0.65]);return{text:`תנור של ${m(P+' kW')} פועל ${m(h+' h')}. מחיר קוט״ש ${m(pr+' ₪')}.`,parts:[{q:'כמה זה עולה?',f:[fld('₪','₪',P*h*pr)],sol:`${m(P*h+' kWh · '+pr+' = '+fmt(P*h*pr)+' ₪')}.`}]};});
+add(3,'קוט״ש לג׳אול',10,()=>{const k=R.pick([1,2,0.5]);return{text:`צריכה של ${m(k+' kWh')}.`,parts:[{q:'כמה ג׳אול זה?',f:[fld('E','J',k*3.6e6)],sol:`${m('1 kWh = 3,600,000 J')}: ${m(fmt(k*3.6e6)+' J')}.`}]};});
+add(3,'הספק בנגד',10,()=>{const I=R.pick([1,2,3]),Rr=R.pick([5,10]);return{text:`דרך נגד ${m(Rr+' Ω')} עובר ${m(I+' A')}.`,parts:[{q:'מה ההספק?',f:[fld('P','W',I*I*Rr)],sol:`${m('V = '+I*Rr+' V')}, ${m('P = VI = '+I*I*Rr+' W')}.`}]};});
+add(3,'נתיך',10,()=>{const f=R.pick([10,16]),P=R.pick([2000,1500]);return{text:`נתיך של ${m(f+' A')} ברשת ${m('230 V')}. כל מכשיר ${m(P+' W')}.`,parts:[{q:'כמה מכשירים לכל היותר?',f:[fld('n','',Math.floor(230*f/P))],sol:`${m('P_max = '+230*f+' W')}, ${m(Math.floor(230*f/P))} מכשירים.`}]};});
+add(3,'השוואת נורות',10,()=>{const a=R.pick([60,100]),b=R.pick([10,12]),h=R.pick([5,10]);return{text:`נורת להט ${m(a+' W')} ונורת LED ${m(b+' W')} דולקות ${m(h+' h')}.`,parts:[{q:'כמה קוט״ש חוסכת ה-LED?',f:[fld('ΔE','kWh',(a-b)*h/1000)],sol:`${m((a-b)+' W · '+h+' h = '+fmt((a-b)*h/1000)+' kWh')}.`}]};});
+add(3,'זמן ממחיר',10,()=>{const P=R.pick([2,3]),pr=0.6,cost=R.pick([3.6,6]);return{text:`תנור ${m(P+' kW')}, קוט״ש ${m(pr+' ₪')}. החשבון ${m(cost+' ₪')}.`,parts:[{q:'כמה שעות פעל?',f:[fld('t','h',cost/pr/P)],sol:`${m(cost+' : 0.6 = '+fmt(cost/pr)+' kWh')}, ${m(fmt(cost/pr/P)+' h')}.`}]};});
+/* ===== Level 4: circuits ===== */
+add(4,'התנגדות שקולה בטור',10,()=>{const a=R.pick([2,4]),b=R.pick([3,5]),c=R.pick([5,10]);return{text:`שלושה נגדים בטור: ${m(a+', '+b+', '+c+' Ω')}.`,parts:[{q:'מה ההתנגדות השקולה?',f:[fld('R','Ω',a+b+c)],sol:`${m(a+b+c+' Ω')}.`}]};});
+add(4,'שני נגדים זהים במקביל',10,()=>{const r=R.pick([10,20,30]);return{text:`שני נגדים של ${m(r+' Ω')} במקביל.`,parts:[{q:'מה ההתנגדות השקולה?',f:[fld('R','Ω',r/2)],sol:`${m(r+' : 2 = '+r/2+' Ω')}.`}]};});
+add(4,'שני נגדים במקביל',10,()=>{const a=R.pick([3,6]),b=R.pick([6,12]);return{text:`נגדים ${m(a+' Ω')} ו-${m(b+' Ω')} במקביל.`,parts:[{q:'מה ההתנגדות השקולה?',f:[fld('R','Ω',a*b/(a+b))],sol:`${m('R = R₁R₂ : (R₁ + R₂) = '+fmt(a*b/(a+b))+' Ω')}.`}]};});
+add(4,'זרם במעגל מקביל',10,()=>{const a=R.pick([6,12]),b=R.pick([4,12]),V=12;return{text:`נגדים ${m(a+' Ω')} ו-${m(b+' Ω')} במקביל למקור ${m('12 V')}.`,parts:[{q:'מה הזרם הכולל?',f:[fld('I','A',V/a+V/b)],sol:`${m(fmt(V/a)+' + '+fmt(V/b)+' = '+fmt(V/a+V/b)+' A')}.`}]};});
+add(4,'הספק בנורות בטור',10,()=>{const V=R.pick([12,24]),r=R.pick([6,12]);return{text:`שתי נורות של ${m(r+' Ω')} בטור על ${m(V+' V')}.`,parts:[{q:'מה ההספק של כל נורה?',f:[fld('P','W',(V/2)*(V/2/r))],sol:`${m('I = '+fmt(V/(2*r))+' A')}, ${m('P = '+fmt((V/2)*(V/2/r))+' W')}.`}]};});
+add(4,'נגד חסר',10,()=>{const V=R.pick([12,24]),I=R.pick([0.5,1,2]),r1=R.pick([2,4]);return{text:`נגד ${m(r1+' Ω')} ונגד לא ידוע בטור על ${m(V+' V')}. הזרם ${m(I+' A')}.`,parts:[{q:'מה הנגד הלא ידוע?',f:[fld('R₂','Ω',V/I-r1)],sol:`${m('R = '+V/I+' Ω')}, ${m('R₂ = '+fmt(V/I-r1)+' Ω')}.`}]};});
+add(4,'אמפרמטר',10,()=>{const V=R.pick([9,12]),r=R.pick([3,6]);return{text:`נורה של ${m(r+' Ω')} מחוברת ל-${m(V+' V')}, ואמפרמטר בטור.`,parts:[{q:'מה מראה האמפרמטר?',f:[fld('I','A',V/r)],sol:`${m(fmt(V/r)+' A')}.`}]};});
+add(4,'וולטמטר על נגד',10,()=>{const I=R.pick([0.2,0.5]),r=R.pick([10,20,40]);return{text:`וולטמטר מחובר במקביל לנגד ${m(r+' Ω')}. הזרם בנגד ${m(I+' A')}.`,parts:[{q:'מה מראה הוולטמטר?',f:[fld('V','V',I*r)],sol:`${m(fmt(I*r)+' V')}.`}]};});
+add(4,'גרף V מול I',10,()=>{const r=R.pick([5,10,20]);return{text:'הגרף מתאר מתח על נגד כפונקציה של הזרם.',fig:graph({xmax:1,ymin:0,ymax:r,xstep:0.2,ystep:r/5,xl:'I (A)',yl:'V (V)',series:[{pts:[[0,0],[1,r]]}]}),parts:[{q:'מה ההתנגדות?',f:[fld('R','Ω',r)],sol:`השיפוע: ${m('R = '+r+' Ω')}.`}]};});
+add(4,'הספק כולל',10,()=>{const a=R.pick([60,100]),b=R.pick([1000,2000]),c=R.pick([150,300]);return{text:`בבית פועלים יחד: נורה ${m(a+' W')}, קומקום ${m(b+' W')}, טלוויזיה ${m(c+' W')}.`,parts:[{q:'מה ההספק הכולל?',f:[fld('P','W',a+b+c)],sol:`${m(a+b+c+' W')}.`},{q:'מה הזרם מהרשת (230 V)?',f:[fld('I','A',(a+b+c)/230)],sol:`${m(fmt((a+b+c)/230)+' A')}.`}]};});
+/* ===== Level 5: challenge ===== */
+add(5,'קומקום',15,()=>{const P=R.pick([2000,2300]),t=R.pick([120,180]);return{text:`קומקום של ${m(P+' W')} ברשת ${m('230 V')} פועל ${m(t+' s')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',P/230)],sol:`${m(fmt(P/230)+' A')}.`},{q:'כמה אנרגיה צרך?',f:[fld('E','J',P*t)],sol:`${m(fmt(P*t)+' J')}.`}]};});
+add(5,'חשבון חודשי',15,()=>{const P=R.pick([1.5,2]),h=R.pick([2,3]),d=30,pr=0.6;return{text:`מזגן של ${m(P+' kW')} פועל ${m(h+' h')} ביום, ${m(d)} ימים. קוט״ש ${m(pr+' ₪')}.`,parts:[{q:'כמה קוט״ש בחודש?',f:[fld('E','kWh',P*h*d)],sol:`${m(fmt(P*h*d)+' kWh')}.`},{q:'כמה זה עולה?',f:[fld('₪','₪',P*h*d*pr)],sol:`${m(fmt(P*h*d*pr)+' ₪')}.`}]};});
+add(5,'מעגל טור מלא',15,()=>{const r1=R.pick([2,3]),r2=R.pick([4,6]),V=R.pick([12,18]),I=V/(r1+r2);return{text:`נגדים ${m(r1+' Ω')} ו-${m(r2+' Ω')} בטור על ${m(V+' V')}.`,parts:[{q:'מה הזרם?',f:[fld('I','A',I)],sol:`${m(fmt(I)+' A')}.`},{q:'מה המתח על כל נגד?',f:[fld('V₁','V',I*r1),fld('V₂','V',I*r2)],sol:`${m(fmt(I*r1)+' V')}, ${m(fmt(I*r2)+' V')}.`},{q:'מה ההספק הכולל?',f:[fld('P','W',V*I)],sol:`${m(fmt(V*I)+' W')}.`}]};});
+add(5,'מעגל מקביל מלא',15,()=>{const r1=R.pick([4,6]),r2=R.pick([12,6]),V=12;return{text:`נגדים ${m(r1+' Ω')} ו-${m(r2+' Ω')} במקביל על ${m('12 V')}.`,parts:[{q:'מה הזרם בכל ענף?',f:[fld('I₁','A',V/r1),fld('I₂','A',V/r2)],sol:`${m(fmt(V/r1)+' A')}, ${m(fmt(V/r2)+' A')}.`},{q:'מה ההתנגדות השקולה?',f:[fld('R','Ω',r1*r2/(r1+r2))],sol:`${m(fmt(r1*r2/(r1+r2))+' Ω')}.`}]};});
+add(5,'סוללה של טלפון',15,()=>{const mAh=R.pick([3000,4000]),V=3.7,I=R.pick([0.2,0.5]);return{text:`בסוללה ${m(mAh+' mAh')} ב-${m(V+' V')}. הטלפון צורך ${m(I+' A')}.`,parts:[{q:'כמה שעות תחזיק?',f:[fld('t','h',mAh/1000/I)],sol:`${m(mAh/1000+' Ah : '+I+' = '+fmt(mAh/1000/I)+' h')}.`},{q:'כמה מטען בסוללה?',f:[fld('q','C',mAh/1000*3600)],sol:`${m(fmt(mAh*3.6)+' C')}.`}]};});
+add(5,'נורות ובחירה',15,()=>{const V=12,P=R.pick([6,12,24]);return{text:`על נורה כתוב ${m(V+' V, '+P+' W')}.`,parts:[{q:'מה הזרם בה כשהיא דולקת כרגיל?',f:[fld('I','A',P/V)],sol:`${m(fmt(P/V)+' A')}.`},{q:'מה ההתנגדות שלה?',f:[fld('R','Ω',V*V/P)],sol:`${m(fmt(V*V/P)+' Ω')}.`}]};});
+add(5,'חיסכון בחשמל',15,()=>{const n=R.pick([10,20]),a=60,b=R.pick([8,10]),h=R.pick([4,5]),pr=0.6,d=365;return{text:`מחליפים ${m(n)} נורות של ${m(a+' W')} בנורות LED של ${m(b+' W')}. כל נורה דולקת ${m(h+' h')} ביום. קוט״ש ${m(pr+' ₪')}.`,parts:[{q:'כמה קוט״ש חוסכים בשנה?',f:[fld('E','kWh',n*(a-b)*h*d/1000)],sol:`${m(fmt(n*(a-b)*h*d/1000)+' kWh')}.`},{q:'כמה שקלים?',f:[fld('₪','₪',n*(a-b)*h*d/1000*pr)],sol:`${m(fmt(n*(a-b)*h*d/1000*pr)+' ₪')}.`}]};});
+add(5,'מטען ואנרגיה',15,()=>{const V=R.pick([9,12]),I=R.pick([0.5,2]),t=R.pick([60,300]);return{text:`מצבר ${m(V+' V')} מזין זרם ${m(I+' A')} במשך ${m(t+' s')}.`,parts:[{q:'כמה מטען עבר?',f:[fld('q','C',I*t)],sol:`${m(fmt(I*t)+' C')}.`},{q:'כמה אנרגיה?',f:[fld('E','J',V*I*t)],sol:`${m(fmt(V*I*t)+' J')}.`}]};});
+add(5,'שלוש נורות',15,()=>{const r=R.pick([6,12]),V=12;return{text:`שלוש נורות זהות של ${m(r+' Ω')}: שתיים במקביל, והשלישית בטור איתן. המקור ${m('12 V')}.`,parts:[{q:'מה ההתנגדות השקולה?',f:[fld('R','Ω',r*1.5)],sol:`${m(r/2+' + '+r+' = '+r*1.5+' Ω')}.`},{q:'מה הזרם בנורה השלישית?',f:[fld('I','A',V/(r*1.5))],sol:`${m(fmt(V/(r*1.5))+' A')}.`}]};});
+add(5,'מחמם מים חשמלי',15,()=>{const P=R.pick([2000,3000]),L=R.pick([50,80]),d=R.pick([30,40]);return{text:`דוד חשמלי של ${m(P+' W')} מחמם ${m(L+' L')} מים ב-${m(d+' °C')}. ${m('c = 4200 J/(kg·°C)')}.`,parts:[{q:'כמה אנרגיה צריך?',f:[fld('E','J',L*4200*d)],sol:`${m(fmt(L*4200*d)+' J')}.`},{q:'כמה שעות?',f:[fld('t','h',L*4200*d/P/3600)],sol:`${m(fmt(L*4200*d/P/3600)+' h')}.`}]};});
+GEN_START(['מטען וזרם','חוק אום','הספק ואנרגיה','מעגלים','אתגר']);
+</script>
+</body>
+</html>
