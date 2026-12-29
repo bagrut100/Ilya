@@ -96,8 +96,9 @@
   }
 
   // ---------- one question ----------
-  function rte(html, cls, oneLine) {
+  function rte(html, cls, oneLine, label) {
     const d = el('div', 'rte ' + (cls || '')); d.contentEditable = 'true'; d.dir = 'rtl'; d.innerHTML = safe(html || '');
+    d.setAttribute('role', 'textbox'); d.setAttribute('aria-label', label || ''); if (!oneLine) d.setAttribute('aria-multiline', 'true');
     d.addEventListener('focus', () => { lastRte = d; });
     d.addEventListener('input', changed);
     d.addEventListener('paste', e => {
@@ -140,7 +141,7 @@
     // toolbar for all text fields
     wrap.append(toolbar());
     wrap.append(el('label', 'lbl', 'השאלה'));
-    form.q = rte(src.q, 'big'); wrap.append(form.q);
+    form.q = rte(src.q, 'big', false, 'השאלה'); wrap.append(form.q);
     // picture
     wrap.append(el('label', 'lbl', 'תמונה (לא חובה)'));
     const imgBox = el('div', 'imgbox'); wrap.append(imgBox);
@@ -166,7 +167,7 @@
         r.append(rb, txt('b', 'lt', form.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]));
         if (form.type === 'tf') { const f = txt('span', 'tfl', a); r.append(f); form.ans.push({ fixed: a }); }
         else {
-          const f = rte(a, 'one', true); r.append(f); form.ans.push(f);
+          const f = rte(a, 'one', true, 'תשובה ' + LETTERS[i]); r.append(f); form.ans.push(f);
           if (list.length > 2) { const del = el('button', 'btn small gray', '🗑'); del.title = 'הסרת התשובה'; del.onclick = () => { const cur = readAnswers(); cur.splice(i, 1); if (form.c >= cur.length || form.c === i) form.c = 0; else if (form.c > i) form.c--; drawAnswers(cur); changed(); }; r.append(del); }
         }
         ansBox.append(r);
@@ -178,7 +179,7 @@
     drawAnswers(form.type === 'tf' ? ['נכון', 'לא נכון'] : src.a.concat(['', '', '', '']).slice(0, Math.max(2, src.a.length)));
     // explanation and time
     wrap.append(el('label', 'lbl', 'הסבר (מופיע אחרי שחושפים את התשובה)'));
-    form.e = rte(src.e, ''); wrap.append(form.e);
+    form.e = rte(src.e, '', false, 'הסבר'); wrap.append(form.e);
     const tr = el('div', 'row');
     tr.append(el('label', 'lbl', 'זמן לשאלה'));
     const ts = el('select');
