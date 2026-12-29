@@ -48,6 +48,12 @@
           p.append(txt('span', '', 'יש משחק פתוח עם הקוד ' + old + '.'));
           const b = el('button', 'btn green', 'המשך את המשחק'); b.onclick = () => openGame(old);
           p.append(b); app.append(p);
+        } else if (h === net.uid && st && st.status === 'end') {
+          // the last game is over, but its results are still on the server until a new game is made
+          const p = el('div', 'panel row');
+          p.append(txt('span', '', 'המשחק האחרון (קוד ' + old + ') הסתיים. התוצאות שלו נשמרות עד שתיצרו משחק חדש.'));
+          const b = el('button', 'btn yellow', '📊 תוצאות המשחק האחרון'); b.onclick = () => openGame(old);
+          p.append(b); app.append(p);
         }
       } catch (e) { }
     }
@@ -66,34 +72,69 @@
     const r = el('div', 'row');
     const tsel = field('זמן לשאלה', 'select', [10, 15, 20, 30, 45, 60, 90, 120].map(v => [v, v + ' שניות']));
     tsel.input.value = opts.t; tsel.input.onchange = () => { opts.t = +tsel.input.value; save(); };
-    const nsel = field('מספר שאלות', 'select', [5, 8, 10, 12, 15, 20, 25, 30, 40, 50].map(v => [v, v]));
+    const nsel = field('מספר שאלות', 'select', [5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100].map(v => [v, v]));
     nsel.input.value = opts.n; nsel.input.onchange = () => { opts.n = +nsel.input.value; save(); pick(); };
     r.append(tsel.box, nsel.box); pnl.append(r);
     pnl.append(check('ערבב את סדר התשובות', 'shuffleAnswers'), check('שאלות בסדר אקראי', 'randomOrder', pick));
     title.input.oninput = () => { opts.title = title.input.value; save(); };
     app.append(pnl);
 
-    // sources
+    // sources: subject -> topic -> up to three kinds of questions
     const sp = el('div', 'panel');
-    sp.append(el('h2', '', 'מאיפה השאלות?'));
-    sp.append(el('p', 'muted small', 'שאלות בחירה מתוך "תרגול מושגים" ביחידות, טענות "מאמין / לא מאמין" (נכון / לא נכון), והשאלות שלכם בקובץ <bdi>quiz/banks/my_questions.js</bdi>.'));
-    const srcs = QuizBanks.sources();
-    const kinds = [['my', '✍️ השאלות שלי'], ['unit', '📘 שאלות בחירה מהיחידות'], ['believe', '🤔 מאמין / לא מאמין']];
-    kinds.forEach(([k, name]) => {
-      const list = srcs.filter(s => s.kind === k); if (!list.length) return;
-      const d = el('details', 'grp'); d.open = list.some(s => opts.src.includes(s.id));
-      d.append(txt('summary', '', name + ' (' + list.length + ')'));
-      let lastG = '';
-      list.forEach(s => {
-        if (s.group !== lastG) { d.append(txt('div', 'muted small', s.group)); lastG = s.group; }
-        const lab = el('label', 'src'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = opts.src.includes(s.id);
-        const n = txt('span', 'n', '');
-        cb.onchange = async () => {
-          opts.src = opts.src.filter(x => x !== s.id); if (cb.checked) opts.src.push(s.id); save();
-          if (cb.checked) await count(s.id, n); pick();
-        };
-        if (cb.checked) count(s.id, n);
-        lab.append(cb, txt('span', '', s.name), n); d.append(lab);
+    const eh = el('div', 'row'); eh.style.justifyContent = 'space-between';
+    const ed = el('a', 'btn gray small', '✏️ עורך השאלות שלי'); ed.href = 'editor.html' + location.search;
+    eh.append(el('h2', '', 'מאיפה השאלות?'), ed); sp.append(eh);
+    const srcs = QuizBanks.sources(), byId = {}; srcs.forEach(s => { byId[s.id] = s; });
+    opts.src = opts.src.filter(id => byId[id]);
+    const n = id => (byId[id] && byId[id].n) || 0;
+    const allTotal = srcs.reduce((a, s) => a + (s.n || 0), 0);
+    sp.append(el('p', 'muted small', 'לכל נושא יש עד שלושה סוגי שאלות: <b>📘 מושגים</b> (שאלות קצרות מתרגול המושגים), ' +
+      '<b>📝 מבחן</b> (שאלות המבחן של היחידה, חלקן עם גרף) ו-<b>🤔 נכון / לא נכון</b>. המספר הוא כמות השאלות. ' +
+      'סה״כ באתר: <b>' + allTotal + '</b> שאלות.'));
+    const sel = txt('p', 'selinfo', '');
+    sp.append(sel);
+    const boxes = []; // {ids, cb}
+    const isOn = ids => ids.length && ids.every(id => opts.src.includes(id));
+    function setIds(ids, on) { opts.src = opts.src.filter(x => !ids.includes(x)); if (on) opts.src.push(...ids); }
+    function refresh() {
+      boxes.forEach(b => { b.cb.checked = isOn(b.ids); if (b.part) { const k = b.ids.filter(id => opts.src.includes(id)).length; b.cb.indeterminate = k > 0 && k < b.ids.length; } });
+      const picked = opts.src.reduce((a, id) => a + n(id), 0);
+      sel.textContent = opts.src.length ? 'סימנתם ' + picked + ' שאלות. מהן ייבחרו ' + Math.min(opts.n, picked) + ' למשחק.' : 'סמנו נושא אחד או יותר.';
+    }
+    function chip(ids, label, cls, part) {
+      const lab = el('label', 'pk ' + (cls || '')); const cb = el('input'); cb.type = 'checkbox';
+      cb.onchange = () => { setIds(ids, cb.checked); save(); refresh(); pick(); };
+      lab.append(cb, el('span', '', label)); boxes.push({ ids, cb, part }); return lab;
+    }
+    const groups = [];
+    const my = srcs.filter(s => s.kind === 'my');
+    if (my.length) groups.push({ name: '✍️ השאלות שלי', rows: my.map(s => ({ name: s.name, u: null, t: null, b: [], my: s.id })) });
+    QuizBanks.topics().forEach(tp => {
+      let g = groups.find(x => x.name === tp.group); if (!g) groups.push(g = { name: tp.group, rows: [] });
+      g.rows.push(tp);
+    });
+    groups.forEach(g => {
+      const ids = { u: [], t: [], b: [], my: [] };
+      g.rows.forEach(r => { if (r.u) ids.u.push(r.u); if (r.t) ids.t.push(r.t); ids.b.push(...r.b); if (r.my) ids.my.push(r.my); });
+      const all = [...ids.u, ...ids.t, ...ids.b, ...ids.my];
+      const total = all.reduce((a, id) => a + n(id), 0);
+      const d = el('details', 'grp'); d.open = all.some(id => opts.src.includes(id));
+      d.append(el('summary', '', '<b>' + g.name + '</b> <span class="muted small">· ' + g.rows.length + ' נושאים · ' + total + ' שאלות</span>'));
+      const head = el('div', 'trow thead');
+      head.append(chip(all, 'הכל בתחום', 'allg', true));
+      [['u', '📘 כל המושגים'], ['t', '📝 כל המבחנים'], ['b', '🤔 כל נכון/לא נכון']].forEach(([k, l]) => {
+        if (ids[k].length) head.append(chip(ids[k], l + ' (' + ids[k].reduce((a, id) => a + n(id), 0) + ')', 'col', true));
+      });
+      d.append(head);
+      g.rows.forEach(r => {
+        const row = el('div', 'trow');
+        row.append(txt('span', 'tname', r.name));
+        const cells = el('span', 'tcells');
+        if (r.my) cells.append(chip([r.my], '✍️ ' + n(r.my)));
+        cells.append(r.u ? chip([r.u], '📘 ' + n(r.u)) : el('span', 'pk empty', ''));
+        cells.append(r.t ? chip([r.t], '📝 ' + n(r.t)) : el('span', 'pk empty', ''));
+        cells.append(r.b.length ? chip(r.b, '🤔 ' + r.b.reduce((a, id) => a + n(id), 0)) : el('span', 'pk empty', ''));
+        row.append(cells); d.append(row);
       });
       sp.append(d);
     });
@@ -109,14 +150,13 @@
     btns.append(again, go); pv.append(info, list, btns); app.append(pv);
     app.append(el('p', 'center', '<a href="../games/index.html">← למשחקים</a>'));
 
-    async function count(id, span) { try { const q = await QuizBanks.load(id); span.textContent = '(' + q.length + ')'; } catch (e) { span.textContent = '(שגיאה)'; } }
     async function pick() {
       const pool = [];
       for (const id of opts.src) {
-        try { (await QuizBanks.load(id)).forEach(q => pool.push(Object.assign({ src: (srcs.find(s => s.id === id) || {}).name || '' }, q))); } catch (e) { }
+        try { (await QuizBanks.load(id)).forEach((q, k) => pool.push(Object.assign({ src: (byId[id] || {}).name || '' }, q, /^loc:/.test(id) ? { loc: { set: id.slice(4), i: k } } : {}))); } catch (e) { }
       }
       preview = (opts.randomOrder ? C.shuffle(pool) : pool).slice(0, Math.min(opts.n, 100));
-      draw();
+      draw(); refresh();
     }
     function draw() {
       list.textContent = '';
@@ -125,7 +165,16 @@
       preview.forEach((q, i) => {
         const it = el('div', 'it');
         const x = el('button', '', '✕'); x.title = 'הסר'; x.onclick = () => { preview.splice(i, 1); draw(); };
-        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), el('span', '', (i + 1) + '. ' + q.q));
+        // ✏️ a site question is copied to my sets and opened in the editor; the site's own files stay as they are
+        const ed = el('button', 'edq', '✏️'); ed.title = 'ערוך (עותק בשאלות שלי)';
+        ed.onclick = () => {
+          if (!window.QuizMy) return;
+          const r = q.src && /^✏️ /.test(q.src) && q.loc ? q.loc : QuizMy.copyToEdited(q);
+          if (!r) return;
+          if (!opts.src.includes('loc:' + r.set)) { opts.src.push('loc:' + r.set); save(); }
+          location.href = 'editor.html' + (location.search ? location.search + '&' : '?') + 'set=' + encodeURIComponent(r.set) + '&q=' + r.i;
+        };
+        it.append(x, ed, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), QuizUI.fmt(el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : ''))), txt('span', 'muted small', ' · ' + (q.src || '')));
         list.append(it);
       });
     }
@@ -180,15 +229,20 @@
   }
 
   // ---------- rendering ----------
-  let lastView = '';
-  function render() {
+  let lastView = '', lastSig = '';
+  function render() { render0(); app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.fmt); }
+  function render0() {
     if (!G.meta || !G.state) return;
     const s = G.state.status, view = s + ':' + G.state.qi;
     if (s === 'end') return finish();
     endDrawn = false;
     if (s === 'lobby') return lobby();
     if (s === 'question') return question(view !== lastView);
-    lastView = view;
+    // reveal and board are drawn from scores, so redraw only when they or the players change
+    // (late answers after the reveal must not redraw the screen and restart the animation)
+    const sig = view + '|' + JSON.stringify(G.scores || {}) + '|' + nPlayers();
+    if ((s === 'reveal' || s === 'board') && sig === lastSig) return;
+    lastView = view; lastSig = sig;
     if (s === 'reveal') return reveal();
     if (s === 'board') return board();
     if (s === 'running') return selfBoard();
@@ -274,12 +328,17 @@
     const r = el('div', 'row'); r.style.justifyContent = 'center'; r.style.marginTop = '14px';
     const b = el('button', 'btn gray', '⏹ עצור וחשוף תשובה'); b.onclick = () => revealQ(qi); r.append(b); app.append(r);
   }
-  function img(src) { const i = el('img', 'qimg'); i.src = src; i.alt = ''; return i; }
+  function img(src) {
+    const i = el('img', 'qimg'); i.alt = '';
+    // a drawing from a unit test: on the board make it about twice its own size, as wide as the card allows
+    if (/^data:image\/svg/.test(src)) i.onload = () => { if (i.naturalWidth) i.style.width = 'min(100%,' + Math.round(i.naturalWidth * 1.9) + 'px)'; };
+    i.src = src; return i;
+  }
   function tiles(q, counts, right) {
     const t = el('div', 'tiles');
     q.a.forEach((a, i) => {
       const d = el('div', 'tile c' + (q.type === 'tf' ? (i ? 0 : 3) : i) + (right != null ? (i === right ? ' right' : ' dim') : ''));
-      d.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', a));
+      d.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', a)); d.lastChild.dir = /[\u0590-\u05FF]/.test(d.lastChild.textContent) ? 'rtl' : 'ltr';
       if (counts) d.append(txt('span', 'cnt', counts[i] || 0));
       t.append(d);
     });
@@ -431,13 +490,135 @@
     const del = el('button', 'btn red', '🗑 מחק מהשרת');
     del.onclick = async () => { if (!confirm('למחוק את המשחק ואת התוצאות מהשרת? כדאי להוריד CSV קודם.')) return; await net.remove(P()); localStorage.removeItem(LS.game); newGame(); };
     const nw = el('button', 'btn green', 'משחק חדש'); nw.onclick = newGame;
-    b.append(csv, del, nw); app.append(b);
+    const an = el('button', 'btn yellow', '📊 ניתוח התוצאות'); an.onclick = () => summary();
+    b.append(an, csv, del, nw); app.append(b);
   }
+
+  // ---------- review after the game: summary table, hardest questions, going through the questions ----------
+  const pctClass = p => p >= 75 ? 'good' : p >= 45 ? 'mid' : 'bad';
+  const secs = ms => (ms / 1000).toFixed(1).replace(/\.0$/, '') + ' s';
+  function reviewData() {
+    const rs = rows();
+    return { rs, st: C.stats(rs, G.qs.map(q => q.a.length), key.k) };
+  }
+  function shortQ(q) { const d = document.createElement('div'); d.innerHTML = safe(q.q); const t = d.textContent.replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 88) + '…' : t; }
+  function summary() {
+    endDrawn = true; lastView = 'end';
+    const { rs, st } = reviewData();
+    app.textContent = '';
+    app.append(header(), el('h1', '', '📊 ניתוח התוצאות'));
+    const avg = st.length ? Math.round(st.reduce((s, x) => s + x.pct, 0) / st.length) : 0;
+    const hard = st.filter(x => x.pct < 50).length;
+    const cards = el('div', 'rvcards');
+    [['ממוצע הכיתה', avg + '%', pctClass(avg)], ['תלמידים', rs.length, ''], ['שאלות', st.length, ''], ['שאלות שפחות מחצי צדקו בהן', hard, hard ? 'bad' : 'good']]
+      .forEach(([l, v, c]) => cards.append(el('div', 'rvcard ' + c, '<div class="v">' + v + '</div><div class="l">' + l + '</div>')));
+    app.append(cards);
+    // go through the questions
+    const go = el('div', 'row'); go.style.justifyContent = 'center'; go.style.margin = '12px 0';
+    const byHard = st.slice().sort((a, b) => a.pct - b.pct || a.qi - b.qi).map(x => x.qi);
+    const b1 = el('button', 'btn red big', '🔥 לעבור על השאלות מהקשה לקלה'); b1.onclick = () => discuss(byHard, 0);
+    const b2 = el('button', 'btn blue big', '🔎 לעבור על השאלות לפי הסדר'); b2.onclick = () => discuss(st.map(x => x.qi), 0);
+    go.append(b1, b2); app.append(go);
+    // hardest questions first
+    app.append(el('h2', '', '🔥 השאלות מהקשה לקלה'), txt('p', 'muted', 'לחיצה על שאלה פותחת אותה לדיון.'));
+    const ht = el('table', 'board white rvq');
+    ht.append(el('tr', '', '<th>#</th><th>שאלה</th><th>צדקו</th><th>הטעות הנפוצה</th><th>זמן ממוצע</th>'));
+    byHard.forEach((qi, k) => {
+      const x = st[qi], q = G.qs[qi];
+      const tr = el('tr', 'click', '<td class="pl">' + (qi + 1) + '</td><td class="qq"></td>' +
+        '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% <bdi>(' + x.ok + '/' + x.n + ')</bdi></span></div></td>' +
+        '<td class="wr"></td><td><bdi>' + (x.ans ? secs(x.avgMs) : '–') + '</bdi></td>');
+      tr.querySelector('.qq').textContent = shortQ(q); QuizUI.fmt(tr.querySelector('.qq'));
+      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.fmt(el('bdi', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
+      tr.onclick = () => discuss(byHard, k);
+      ht.append(tr);
+    });
+    app.append(ht);
+    // students × questions
+    app.append(el('h2', '', '📋 טבלת סיכום: תלמיד × שאלה'), txt('p', 'muted', '✓ נכון · ✗ טעות (עם התשובה שנבחרה) · – לא ענה'));
+    const wrap = el('div', 'rvwrap'), mt = el('table', 'rvm');
+    let h = '<tr><th class="nm">שם</th><th>%</th>';
+    st.forEach(x => { h += '<th class="qh ' + pctClass(x.pct) + '" title="' + x.pct + '%">' + (x.qi + 1) + '</th>'; });
+    mt.append(el('tr', '', h + '</tr>'));
+    rs.forEach(r => {
+      const p = st.length ? Math.round(100 * (r.correct || 0) / st.length) : 0;
+      const tr = el('tr'); tr.append(txt('td', 'nm', r.name), el('td', 'pc ' + pctClass(p), p + '%'));
+      st.forEach(x => {
+        const a = r.res && r.res[x.qi], q = G.qs[x.qi];
+        const sym = !a || !(a.c >= 0) ? '–' : a.ok ? '✓' : (q.type === 'tf' ? (a.c ? '✗' : '✓') : LETTERS[a.c] || '✗');
+        const td = txt('td', !a || !(a.c >= 0) ? 'na' : a.ok ? 'ok' : 'no', sym);
+        td.title = r.name + ' · שאלה ' + (x.qi + 1) + (a && a.ms ? ' · ' + secs(a.ms) : '');
+        td.onclick = () => discuss(st.map(y => y.qi), x.qi);
+        tr.append(td);
+      });
+      mt.append(tr);
+    });
+    let f = '<tr class="ft"><td class="nm">צדקו</td><td></td>';
+    st.forEach(x => { f += '<td class="' + pctClass(x.pct) + '">' + x.pct + '%</td>'; });
+    mt.append(el('tr', 'ft', f.replace(/^<tr class="ft">/, '')));
+    wrap.append(mt); app.append(wrap);
+    const b = el('div', 'row'); b.style.justifyContent = 'center'; b.style.marginTop = '14px';
+    const back = el('button', 'btn gray', '🏁 חזרה לסוף המשחק'); back.onclick = () => { endDrawn = false; finish(); };
+    const csv = el('button', 'btn blue', '⬇ הורד תוצאות (CSV)');
+    csv.onclick = () => download('quiz_' + code + '_' + new Date().toISOString().slice(0, 10) + '.csv', C.csv(rows(), G.qs.length));
+    b.append(back, csv); app.append(b);
+    window.scrollTo(0, 0);
+  }
+  // one question at a time, for a class discussion: first only how the class answered, then the right answer
+  function discuss(order, k, shown) {
+    endDrawn = true; lastView = 'end';
+    const { rs, st } = reviewData();
+    const qi = order[k], q = G.qs[qi], x = st[qi];
+    app.textContent = '';
+    app.append(header());
+    const top = el('div', 'row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '10px';
+    top.append(txt('b', '', 'שאלה ' + (qi + 1) + ' · ' + (k + 1) + ' מתוך ' + order.length + ' בדיון'),
+      el('span', 'pbar big ' + pctClass(x.pct), '<i style="width:' + x.pct + '%"></i><span>' + x.pct + '% צדקו <bdi>(' + x.ok + '/' + x.n + ')</bdi>' + (x.none ? ' · ' + x.none + ' לא ענו' : '') + '</span>'));
+    app.append(top);
+    const qt = el('div', 'qtext', q.q); if (q.img) qt.append(img(q.img)); app.append(qt);
+    app.append(tiles(q, x.counts, shown ? key.k[qi] : null));
+    // share of the class on each answer
+    app.querySelectorAll('.tiles .tile').forEach((t, i) => {
+      const p = x.n ? Math.round(100 * (x.counts[i] || 0) / x.n) : 0;
+      const bar = el('i', 'share'); bar.style.width = p + '%'; t.append(bar);
+      const c = t.querySelector('.cnt'); if (c) c.textContent = (x.counts[i] || 0) + ' · ' + p + '%';
+    });
+    if (shown && key.e[qi]) app.append(el('div', 'why', '<b>💡 הסבר: </b>' + key.e[qi]));
+    // who answered what (off by default, the board is seen by the whole class)
+    const who = el('div', 'who' + (showWho ? '' : ' hidden'));
+    const groups = q.a.map(() => []), none = [];
+    rs.forEach(r => { const a = r.res && r.res[qi]; if (a && a.c >= 0 && groups[a.c]) groups[a.c].push(r.name); else none.push(r.name); });
+    groups.forEach((g, i) => { if (!g.length) return; const d = el('div', 'wg c' + (q.type === 'tf' ? (i ? 0 : 3) : i)); d.append(txt('b', '', (q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]) + ': '), txt('span', '', g.join(', '))); who.append(d); });
+    if (none.length) { const d = el('div', 'wg'); d.append(txt('b', '', 'לא ענו: '), txt('span', '', none.join(', '))); who.append(d); }
+    app.append(who);
+    const r = el('div', 'row'); r.style.justifyContent = 'center'; r.style.marginTop = '14px';
+    const prev = el('button', 'btn gray', '→ הקודמת'); prev.disabled = k === 0; prev.onclick = () => discuss(order, k - 1);
+    const show = el('button', 'btn green big', shown ? '✔ התשובה מוצגת' : '✔ הצג תשובה נכונה'); show.disabled = !!shown;
+    show.onclick = () => { sfx('reveal'); discuss(order, k, true); };
+    const next = el('button', 'btn blue', k < order.length - 1 ? 'הבאה ←' : '📊 לסיכום');
+    next.onclick = () => k < order.length - 1 ? discuss(order, k + 1) : summary();
+    const nm = el('button', 'btn gray', '👀 מי ענה מה'); if (showWho) nm.classList.add('on');
+    nm.onclick = () => { showWho = !showWho; who.classList.toggle('hidden', !showWho); nm.classList.toggle('on', showWho); };
+    const sm = el('button', 'btn gray', '📊 סיכום'); sm.onclick = () => summary();
+    r.append(prev, show, next, nm, sm); app.append(r);
+    app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.fmt);
+    keyNav = e => {
+      if (e.target.closest('input,textarea,select')) return;
+      if (e.key === 'ArrowLeft' && k < order.length - 1) discuss(order, k + 1);
+      else if (e.key === 'ArrowRight' && k > 0) discuss(order, k - 1);
+      else if ((e.key === ' ' || e.key === 'Enter') && !shown) { e.preventDefault(); discuss(order, k, true); }
+    };
+    window.scrollTo(0, 0);
+  }
+  let keyNav = null, showWho = false;
+  document.addEventListener('keydown', e => { if (keyNav && lastView === 'end' && document.querySelector('.who')) keyNav(e); });
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function newGame() {
     subs.forEach(f => f()); subs = []; if (ansSub) ansSub(); ansSub = null;
     bots.forEach(b => b.stop()); bots = [];
-    localStorage.removeItem(LS.game); code = null; G = blank(); lastView = ''; endDrawn = false; setup();
+    // an ended game stays offered on the setup screen, so its results can be opened again
+    if (!(G.state && G.state.status === 'end')) localStorage.removeItem(LS.game);
+    code = null; G = blank(); lastView = ''; endDrawn = false; setup();
   }
 
   // ---------- demo students (local mode only) ----------
