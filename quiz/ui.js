@@ -138,3 +138,14 @@
   const rnd = a => a[Math.floor(Math.random() * a.length)];
   window.QuizUI = { LETTERS, el, txt, safe, bidi, beep, sfx, muted, soundButton, download, rnd, math, fmt, loadKatex };
 })();
+// an unexpected error is shown at the bottom of the page instead of leaving it half drawn
+(function () {
+  const show = msg => {
+    if (!document.body || /ResizeObserver|Script error/.test(msg)) return;
+    let b = document.getElementById('qerr');
+    if (!b) { b = document.createElement('div'); b.id = 'qerr'; b.className = 'qerr'; document.body.append(b); }
+    b.textContent = 'משהו השתבש: ' + msg + ' · נסו לרענן את הדף.';
+  };
+  window.addEventListener('error', e => show((e.error && e.error.message) || e.message || 'error'));
+  window.addEventListener('unhandledrejection', e => show((e.reason && e.reason.message) || String(e.reason)));
+})();
