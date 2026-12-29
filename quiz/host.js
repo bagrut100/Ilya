@@ -157,7 +157,7 @@
       preview.forEach((q, i) => {
         const it = el('div', 'it');
         const x = el('button', '', '✕'); x.title = 'הסר'; x.onclick = () => { preview.splice(i, 1); draw(); };
-        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : '')), txt('span', 'muted small', ' · ' + (q.src || '')));
+        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), QuizUI.bidi(el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : ''))), txt('span', 'muted small', ' · ' + (q.src || '')));
         list.append(it);
       });
     }
