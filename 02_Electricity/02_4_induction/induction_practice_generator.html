@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: השראה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: השראה</h1><a href="index.html">← חזרה להשראה</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. אפשר להקליד מספרים עשרוניים, כמו 0.025.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+const PI=Math.PI;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(x){if(x===0)return '0';const a=Math.abs(x);if(a>=0.01&&a<10000)return fmt(x);const e=Math.floor(Math.log10(a));let mn=Math.round(x/10**e*100)/100,ee=e;if(Math.abs(mn)>=10){mn=Math.round(mn/10*100)/100;ee++;}return (mn+'').replace('-','−')+'·10'+String(ee).split('').map(c=>SUP[c]).join('');}
+function railFig(o){ // rod on rails in field, resistor on the left
+  let b=arrowDef+`<line x1="40" y1="40" x2="440" y2="40" stroke="#334155" stroke-width="3"/><line x1="40" y1="150" x2="440" y2="150" stroke="#334155" stroke-width="3"/>`;
+  for(let x=80;x<440;x+=50)for(let y=70;y<140;y+=30)b+=`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#94a3b8">×</text>`;
+  b+=`<rect x="240" y="34" width="10" height="122" fill="#b45309"/><text x="262" y="100">${o.L||''}</text>`;
+  b+=`<rect x="31" y="70" width="18" height="50" fill="#fff" stroke="#333"/><text x="22" y="100" text-anchor="end">${o.R||'R'}</text><line x1="40" y1="40" x2="40" y2="70" stroke="#334155" stroke-width="3"/><line x1="40" y1="120" x2="40" y2="150" stroke="#334155" stroke-width="3"/>`;
+  if(o.v)b+=arrow(256,170,316,170,false,o.v,286,188);
+  return SV(470,195,b);}
+function frameFig(o){ // square frame entering a field region
+  let b=arrowDef+`<rect x="230" y="20" width="220" height="150" fill="#f1f5f9" stroke="#cbd5e1"/>`;
+  for(let x=250;x<450;x+=40)for(let y=40;y<170;y+=35)b+=`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#64748b">×</text>`;
+  b+=`<rect x="150" y="55" width="80" height="80" fill="none" stroke="#b45309" stroke-width="3"/><text x="190" y="150" text-anchor="middle">${o.a||'a'}</text>`;
+  if(o.v)b+=arrow(100,95,140,95,false,o.v);
+  return SV(470,180,b);}
+function coilFig(o){ // coil seen from the side with N label
+  let b='';for(let i=0;i<7;i++)b+=`<ellipse cx="${140+i*28}" cy="80" rx="12" ry="45" fill="none" stroke="#b45309" stroke-width="2.5"/>`;
+  b+=`<text x="225" y="150" text-anchor="middle">${o.N||'N'}</text>`;return SV(450,165,b);}
+
+/* ===== Level 1: flux and Faraday ===== */
+add(1,'שטף דרך מסגרת',10,()=>{const B=R.pick([0.1,0.2,0.4,0.5]),a=R.pick([0.1,0.2,0.3]),F=B*a*a;
+ return{text:`מסגרת ריבועית שצלעה ${m(a+' m')} נמצאת בשדה ${m(B+' T')} הניצב למישורה.`,
+ parts:[{q:'מה השטף דרכה (ב-mWb)?',f:[fld('Φ','mWb',F*1e3)],sol:`${m('Φ = BA = '+B+'·'+a+'² = '+sci(F)+' Wb = '+fmt(F*1e3)+' mWb')}.`}]};});
+add(1,'שטף בזווית',10,()=>{const B=R.pick([0.2,0.5]),A=R.pick([0.01,0.02,0.05]),ang=R.pick([37,53,60]),c=TRIG[ang][1],F=B*A*c;
+ return{text:`לולאה ששטחה ${m(A+' m²')} נמצאת בשדה ${m(B+' T')}. הזווית בין השדה לאנך למישור הלולאה ${m(ang+'°')}. ${trigTxt(ang)}.`,
+ parts:[{q:'מה השטף (ב-mWb)?',f:[fld('Φ','mWb',F*1e3)],sol:`${m('Φ = BA cosθ = '+fmt(F*1e3)+' mWb')}.`}]};});
+add(1,'שטף דרך טבעת',10,()=>{const B=R.pick([0.1,0.3,0.5]),r=R.pick([0.05,0.1,0.2]),F=B*PI*r*r;
+ return{text:`טבעת ברדיוס ${m(r+' m')} ניצבת לשדה ${m(B+' T')}.`,
+ parts:[{q:'מה השטף (ב-mWb)?',f:[fld('Φ','mWb',F*1e3)],sol:`${m('Φ = Bπr² = '+fmt(F*1e3)+' mWb')}.`}]};});
+add(1,'סיבוב לולאה ברבע סיבוב',10,()=>{const B=R.pick([0.2,0.4]),A=R.pick([0.02,0.05]),N=R.pick([50,100,200]),dt=R.pick([0.1,0.2,0.5]),e=N*B*A/dt;
+ return{text:`סליל בן ${m(N)} כריכות ששטח כל כריכה ${m(A+' m²')} ניצב לשדה ${m(B+' T')}. מסובבים אותו ברבע סיבוב (עד שהוא מקביל לשדה) בזמן ${m(dt+' s')}.`,fig:coilFig({N:'N = '+N}),
+ parts:[{q:'מה הכא״מ הממוצע?',f:[fld('ε','V',e)],sol:`${m('ΔΦ = BA')} לכל כריכה, ${m('ε = NBA/Δt = '+fmt(e)+' V')}.`}]};});
+add(1,'כא״מ משינוי השדה',10,()=>{const N=R.pick([50,100,200,500]),A=R.pick([0.002,0.005,0.01]),B1=R.pick([0.1,0.2]),B2=R.pick([0.5,0.6,0.8]),dt=R.pick([0.05,0.1,0.2]),e=N*A*(B2-B1)/dt;
+ return{text:`השדה דרך סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) עולה מ-${m(B1+' T')} ל-${m(B2+' T')} בזמן ${m(dt+' s')}.`,fig:coilFig({N:'N = '+N}),
+ parts:[{q:'מה הכא״מ המושרה הממוצע?',f:[fld('ε','V',e)],sol:`${m('ε = NAΔB/Δt = '+N+'·'+A+'·'+fmt(B2-B1)+'/'+dt+' = '+fmt(e)+' V')}.`}]};});
+add(1,'היפוך סליל',10,()=>{const N=R.pick([20,50,100]),A=R.pick([0.01,0.02]),B=R.pick([0.1,0.3,0.5]),dt=R.pick([0.1,0.2]),e=2*N*B*A/dt;
+ return{text:`סליל בן ${m(N)} כריכות ששטחן ${m(A+' m²')} ניצב לשדה ${m(B+' T')}. הופכים אותו (חצי סיבוב) בזמן ${m(dt+' s')}.`,
+ parts:[{q:'מה הכא״מ הממוצע?',f:[fld('ε','V',e)],sol:`השטף משנה סימן: ${m('ΔΦ = 2BA')}, ${m('ε = 2NBA/Δt = '+fmt(e)+' V')}.`}]};});
+add(1,'זרם מושרה',10,()=>{const e=R.pick([0.5,1.2,2,3]),Rr=R.pick([2,4,5,10]);
+ return{text:`בסליל נוצר כא״מ ממוצע ${m(e+' V')}. ההתנגדות הכוללת במעגל ${m(Rr+' Ω')}.`,
+ parts:[{q:'מה הזרם המושרה?',f:[fld('I','A',e/Rr)],sol:`${m('I = ε/R = '+fmt(e/Rr)+' A')}.`}]};});
+add(1,'מטען שעבר במעגל',10,()=>{const N=R.pick([50,100,200]),A=R.pick([0.002,0.005,0.01]),B=R.pick([0.2,0.4,0.5]),Rr=R.pick([5,10,20]),q=N*B*A/Rr;
+ return{text:`מוציאים סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) משדה ${m(B+' T')} לאזור בלי שדה. ההתנגדות במעגל ${m(Rr+' Ω')}.`,
+ parts:[{q:'כמה מטען עבר במעגל (ב-mC)?',f:[fld('q','mC',q*1e3)],sol:`${m('q = NΔΦ/R = '+N+'·'+B+'·'+A+'/'+Rr+' = '+fmt(q*1e3)+' mC')}, בלי תלות בקצב.`}]};});
+add(1,'שדה שנעלם',10,()=>{const A=R.pick([0.01,0.04]),B=R.pick([0.5,1]),dt=R.pick([0.02,0.05,0.1]),Rr=R.pick([0.1,0.2,0.5]),e=B*A/dt;
+ return{text:`השדה דרך לולאה אחת (שטח ${m(A+' m²')}, התנגדות ${m(Rr+' Ω')}) יורד מ-${m(B+' T')} לאפס בזמן ${m(dt+' s')}.`,
+ parts:[{q:'מה הכא״מ והזרם הממוצעים?',f:[fld('ε','V',e),fld('I','A',e/Rr)],sol:`${m('ε = BA/Δt = '+fmt(e)+' V')}, ${m('I = '+fmt(e/Rr)+' A')}.`}]};});
+add(1,'שינוי השטח',10,()=>{const B=R.pick([0.2,0.5]),A1=R.pick([0.04,0.05]),A2=R.pick([0.01,0.02]),dt=R.pick([0.1,0.2]),e=B*(A1-A2)/dt;
+ return{text:`לולאה גמישה ניצבת לשדה ${m(B+' T')}. מכווצים אותה משטח ${m(A1+' m²')} לשטח ${m(A2+' m²')} בזמן ${m(dt+' s')}.`,
+ parts:[{q:'מה הכא״מ הממוצע (ב-mV)?',f:[fld('ε','mV',e*1e3)],sol:`${m('ε = BΔA/Δt = '+fmt(e*1e3)+' mV')}.`}]};});
+
+/* ===== Level 2: graphs and rates ===== */
+add(2,'כא״מ מגרף שטף',10,()=>{const N=R.pick([10,50,100]),F=R.pick([2,4,6]),t=R.pick([2,4]);
+ return{text:`הגרף מתאר את השטף דרך כל כריכה של סליל בן ${m(N)} כריכות.`,fig:graph({xmax:t+1,ymin:0,ymax:F,xstep:1,ystep:F/2,xl:'t (s)',yl:'Φ (mWb)',series:[{pts:[[0,0],[t,F],[t+1,F]]}]}),
+ parts:[{q:`מה הכא״מ בזמן ${m('0 < t < '+t+' s')} (ב-mV)?`,f:[fld('ε','mV',N*F/t)],sol:`${m('ε = NΔΦ/Δt = '+N+'·'+F+'/'+t+' = '+fmt(N*F/t)+' mV')}.`},
+        {q:`ומה הכא״מ אחרי ${m(t+' s')}?`,f:[fld('ε₂','mV',0)],sol:`השטף קבוע, ולכן ${m('ε = 0')}.`}]};});
+add(2,'גרף שדה בשני שלבים',10,()=>{const A=R.pick([0.01,0.02]),N=R.pick([100,200]),B1=R.pick([0.2,0.4]),t1=R.pick([1,2]),t2=R.pick([0.5,1]),e1=N*A*B1/t1,e2=N*A*B1/t2;
+ return{text:`הגרף מתאר את השדה דרך סליל בן ${m(N)} כריכות ששטחו ${m(A+' m²')}.`,fig:graph({xmax:t1+t2+1,ymin:0,ymax:B1,xstep:0.5,ystep:B1/2,xl:'t (s)',yl:'B (T)',series:[{pts:[[0,0],[t1,B1],[t1+1,B1],[t1+1+t2,0]]}]}),
+ parts:[{q:'מה הכא״מ בשלב העלייה?',f:[fld('ε₁','V',e1)],sol:`${m('ε₁ = NAΔB/Δt = '+fmt(e1)+' V')}.`},
+        {q:'מה הכא״מ בשלב הירידה?',f:[fld('ε₂','V',e2)],sol:`${m('ε₂ = '+fmt(e2)+' V')}, בכיוון הפוך.`}]};});
+add(2,'שדה שגדל בקצב קבוע',10,()=>{const k=R.pick([0.02,0.05,0.1,0.2]),N=R.pick([100,200,500]),A=R.pick([0.001,0.004,0.01]),e=N*A*k;
+ return{text:`השדה דרך סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) גדל לפי ${m('B = 0.1 + '+k+'t')} (ב-T ו-s).`,
+ parts:[{q:'מה הכא״מ (ב-mV)?',f:[fld('ε','mV',e*1e3)],sol:`${m('ΔB/Δt = '+k+' T/s')}, ${m('ε = NA·'+k+' = '+fmt(e*1e3)+' mV')}, קבוע.`}]};});
+add(2,'מדידת שדה בסליל חיפוש',10,()=>{const N=R.pick([50,100]),A=R.pick([0.0005,0.001,0.002]),Rr=R.pick([10,20,50]),B=R.pick([0.1,0.2,0.5]),q=N*B*A/Rr;
+ return{text:`סליל חיפוש בן ${m(N)} כריכות (שטח ${m(A+' m²')}) מחובר למעגל בהתנגדות ${m(Rr+' Ω')}. מוציאים אותו מהשדה, ועוברים ${m(fmt(q*1e6)+' μC')}.`,
+ parts:[{q:'מה עוצמת השדה?',f:[fld('B','T',B)],sol:`${m('q = NBA/R')} ⇒ ${m('B = qR/(NA) = '+fmt(B)+' T')}.`}]};});
+add(2,'הספק בנגד',10,()=>{const e=R.pick([2,3,6]),Rr=R.pick([2,3,4,6]);
+ return{text:`כא״מ מושרה של ${m(e+' V')} מזין נגד ${m(Rr+' Ω')}.`,
+ parts:[{q:'מה ההספק?',f:[fld('P','W',e*e/Rr)],sol:`${m('P = ε²/R = '+fmt(e*e/Rr)+' W')}.`}]};});
+add(2,'חום בנגד',10,()=>{const N=R.pick([100,200]),A=R.pick([0.01,0.02]),k=R.pick([0.5,1]),Rr=R.pick([5,10]),t=R.pick([2,5,10]),e=N*A*k;
+ return{text:`השדה דרך סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) עולה בקצב ${m(k+' T/s')} במשך ${m(t+' s')}. ההתנגדות ${m(Rr+' Ω')}.`,
+ parts:[{q:'כמה חום נוצר?',f:[fld('Q','J',e*e/Rr*t)],sol:`${m('ε = '+fmt(e)+' V')}, ${m('Q = ε²t/R = '+fmt(e*e/Rr*t)+' J')}.`}]};});
+add(2,'שתי לולאות באותו שדה',10,()=>{const r1=R.pick([0.05,0.1]),n=R.pick([2,3]),e=R.pick([4,6,10]);
+ return{text:`שתי טבעות במישור אחד באותו שדה משתנה. רדיוס השנייה גדול פי ${m(n)}. בראשונה נוצר ${m(e+' mV')}.`,
+ parts:[{q:'מה הכא״מ בשנייה?',f:[fld('ε₂','mV',e*n*n)],sol:`${m('ε ∝ A ∝ r²')}: ${m(e+'·'+n*n+' = '+e*n*n+' mV')}.`}]};});
+add(2,'קצב שינוי דרוש',10,()=>{const N=R.pick([100,200,500]),A=R.pick([0.001,0.002,0.005]),e=R.pick([0.5,1,2]),k=e/(N*A);
+ return{text:`סליל בן ${m(N)} כריכות ששטחן ${m(A+' m²')}.`,
+ parts:[{q:`באיזה קצב צריך לשנות את השדה כדי לקבל ${m(e+' V')}?`,f:[fld('ΔB/Δt','T/s',k)],sol:`${m('ΔB/Δt = ε/(NA) = '+fmt(k)+' T/s')}.`}]};});
+add(2,'טבעת מתיל',10,()=>{const r=R.pick([0.05,0.1,0.2]),lam=R.pick([0.1,0.2,0.5]),k=R.pick([0.5,1,2]),e=PI*r*r*k,Rr=2*PI*r*lam;
+ return{text:`טבעת ברדיוס ${m(r+' m')} עשויה מתיל שהתנגדותו ${m(lam+' Ω/m')}. השדה הניצב לה משתנה בקצב ${m(k+' T/s')}.`,
+ parts:[{q:'מה הכא״מ (ב-mV)?',f:[fld('ε','mV',e*1e3)],sol:`${m('ε = πr²·ΔB/Δt = '+fmt(e*1e3)+' mV')}.`},
+        {q:'מה הזרם (ב-mA)?',f:[fld('I','mA',e/Rr*1e3)],sol:`${m('R = 2πrλ = '+fmt(Rr)+' Ω')}, ${m('I = ε/R = rk/(2λ) = '+fmt(e/Rr*1e3)+' mA')}.`}]};});
+add(2,'שדה קבוע',10,()=>{const B=R.pick([0.3,0.5,0.8]),N=R.pick([100,500]),A=R.pick([0.01,0.02]);
+ return{text:`סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) נח בתוך שדה קבוע ${m(B+' T')}.`,
+ parts:[{q:'מה השטף דרך כל כריכה (ב-mWb) ומה הכא״מ?',f:[fld('Φ','mWb',B*A*1e3),fld('ε','V',0)],sol:`${m('Φ = BA = '+fmt(B*A*1e3)+' mWb')}. השטף לא משתנה, ולכן ${m('ε = 0')}.`}]};});
+
+/* ===== Level 3: moving rod ===== */
+add(3,'כא״מ במוט נע',10,()=>{const B=R.pick([0.2,0.5,1]),L=R.pick([0.2,0.4,0.5]),v=R.pick([2,4,5,10]);
+ return{text:`מוט באורך ${m(L+' m')} נע במהירות ${m(v+' m/s')} בניצב לשדה ${m(B+' T')}.`,fig:railFig({L:L+' m',v:v+' m/s'}),
+ parts:[{q:'מה הכא״מ בין קצותיו?',f:[fld('ε','V',B*L*v)],sol:`${m('ε = BLv = '+fmt(B*L*v)+' V')}.`}]};});
+add(3,'זרם במעגל עם מוט',10,()=>{const B=R.pick([0.5,1]),L=R.pick([0.2,0.5]),v=R.pick([2,4,6]),Rr=R.pick([1,2,4]);
+ return{text:`מוט באורך ${m(L+' m')} מחליק על מסילות במהירות ${m(v+' m/s')} בשדה ${m(B+' T')}. המסילות מחוברות בנגד ${m(Rr+' Ω')}.`,fig:railFig({L:L+' m',v:v+' m/s',R:Rr+' Ω'}),
+ parts:[{q:'מה הזרם?',f:[fld('I','A',B*L*v/Rr)],sol:`${m('I = BLv/R = '+fmt(B*L*v/Rr)+' A')}.`}]};});
+add(3,'כוח לשמירת מהירות',10,()=>{const B=R.pick([0.5,1]),L=R.pick([0.2,0.4,0.5]),v=R.pick([2,5]),Rr=R.pick([1,2,5]),F=B*B*L*L*v/Rr;
+ return{text:`מוט באורך ${m(L+' m')} נמשך במהירות קבועה ${m(v+' m/s')} על מסילות חלקות בשדה ${m(B+' T')}, עם נגד ${m(Rr+' Ω')}.`,fig:railFig({L:L+' m',v:v+' m/s',R:Rr+' Ω'}),
+ parts:[{q:'איזה כוח חיצוני צריך?',f:[fld('F','N',F)],sol:`${m('F = BIL = B²L²v/R = '+fmt(F)+' N')}, שווה לכוח המגנטי המעכב.`}]};});
+add(3,'הספק במוט',10,()=>{const B=R.pick([0.5,1]),L=R.pick([0.2,0.5]),v=R.pick([2,4]),Rr=R.pick([1,2]),e=B*L*v;
+ return{text:`מוט באורך ${m(L+' m')} נע ב-${m(v+' m/s')} בשדה ${m(B+' T')}, על מסילות עם נגד ${m(Rr+' Ω')}.`,fig:railFig({L:L+' m',v:v+' m/s',R:Rr+' Ω'}),
+ parts:[{q:'מה ההספק שהכוח החיצוני משקיע?',f:[fld('P','W',e*e/Rr)],sol:`${m('P = Fv = ε²/R = '+fmt(e*e/Rr)+' W')}, והכל הופך לחום בנגד.`}]};});
+add(3,'חום בזמן נתון',10,()=>{const B=R.pick([0.5,1]),L=R.pick([0.2,0.4]),v=R.pick([2,5]),Rr=R.pick([2,4]),t=R.pick([2,5,10]),e=B*L*v;
+ return{text:`מוט באורך ${m(L+' m')} נע במהירות קבועה ${m(v+' m/s')} בשדה ${m(B+' T')}, עם נגד ${m(Rr+' Ω')}.`,
+ parts:[{q:`כמה חום נוצר ב-${m(t+' s')}?`,f:[fld('Q','J',e*e/Rr*t)],sol:`${m('Q = ε²t/R = '+fmt(e*e/Rr*t)+' J')}.`}]};});
+add(3,'מהירות סופית במסילות אנכיות',10,()=>{const mm=R.pick([0.01,0.02,0.05]),Rr=R.pick([0.5,1,2]),B=R.pick([0.5,1]),L=R.pick([0.2,0.5]),v=mm*10*Rr/(B*B*L*L);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} נופל לאורך מסילות אנכיות, בשדה אופקי ${m(B+' T')}. נגד ${m(Rr+' Ω')} מחבר את המסילות. ${m('g = 10 m/s²')}.`,
+ parts:[{q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('B²L²v/R = mg')} ⇒ ${m('v = mgR/(B²L²) = '+fmt(v)+' m/s')}.`}]};});
+add(3,'מהירות סופית בכוח קבוע',10,()=>{const F=R.pick([0.5,1,2]),Rr=R.pick([1,2]),B=R.pick([0.5,1]),L=R.pick([0.4,0.5]),v=F*Rr/(B*B*L*L);
+ return{text:`כוח קבוע ${m(F+' N')} מושך מוט באורך ${m(L+' m')} על מסילות אופקיות חלקות בשדה ${m(B+' T')}, עם נגד ${m(Rr+' Ω')}.`,fig:railFig({L:L+' m',R:Rr+' Ω'}),
+ parts:[{q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('F = B²L²v/R')} ⇒ ${m('v = FR/(B²L²) = '+fmt(v)+' m/s')}.`}]};});
+add(3,'כא״מ בכנפי מטוס',10,()=>{const Bv=R.pick([20,30,40]),L=R.pick([30,40,60]),v=R.pick([200,250,300]),e=Bv*1e-6*L*v;
+ return{text:`מטוס טס אופקית ב-${m(v+' m/s')}. מוטת כנפיו ${m(L+' m')}, והרכיב האנכי של שדה כדור הארץ ${m(Bv+' μT')}.`,
+ parts:[{q:'מה הכא״מ בין קצות הכנפיים?',f:[fld('ε','V',e)],sol:`${m('ε = BLv = '+Bv+'·10⁻⁶·'+L+'·'+v+' = '+fmt(e)+' V')}.`}]};});
+add(3,'מהירות לכא״מ רצוי',10,()=>{const B=R.pick([0.2,0.5]),L=R.pick([0.25,0.5]),e=R.pick([0.5,1,1.5]);
+ return{text:`מוט באורך ${m(L+' m')} בשדה ${m(B+' T')}.`,
+ parts:[{q:`באיזו מהירות צריך להזיז אותו כדי לקבל ${m(e+' V')}?`,f:[fld('v','m/s',e/(B*L))],sol:`${m('v = ε/(BL) = '+fmt(e/(B*L))+' m/s')}.`}]};});
+add(3,'מסילות משופעות',10,()=>{const mm=R.pick([0.02,0.05]),ang=R.pick([30,37,53]),s=TRIG[ang][0],Rr=R.pick([1,2]),B=R.pick([0.5,1]),L=R.pick([0.4,0.5]),v=mm*10*s*Rr/(B*B*L*L);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} מחליק בלי חיכוך על מסילות בשיפוע ${m(ang+'°')}, בשדה ${m(B+' T')} הניצב למישור המסילות. נגד ${m(Rr+' Ω')}. ${m('g = 10 m/s²')}, ${trigTxt(ang)}.`,
+ parts:[{q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('B²L²v/R = mg sinθ')} ⇒ ${m('v = '+fmt(v)+' m/s')}.`}]};});
+
+/* ===== Level 4: frame and transformer ===== */
+add(4,'מסגרת נכנסת לשדה',10,()=>{const B=R.pick([0.2,0.5]),a=R.pick([0.1,0.2]),v=R.pick([1,2,5]),Rr=R.pick([0.1,0.2,0.5]),e=B*a*v;
+ return{text:`מסגרת ריבועית שצלעה ${m(a+' m')} והתנגדותה ${m(Rr+' Ω')} נכנסת במהירות ${m(v+' m/s')} לשדה ${m(B+' T')}.`,fig:frameFig({a:a+' m',v:v+' m/s'}),
+ parts:[{q:'מה הכא״מ והזרם בזמן הכניסה?',f:[fld('ε','V',e),fld('I','A',e/Rr)],sol:`רק הצלע הקדמית בשדה: ${m('ε = Bav = '+fmt(e)+' V')}, ${m('I = '+fmt(e/Rr)+' A')}.`}]};});
+add(4,'מטען בכניסה',10,()=>{const B=R.pick([0.2,0.5]),a=R.pick([0.1,0.2]),v=R.pick([1,2]),Rr=R.pick([0.1,0.5]);
+ return{text:`מסגרת ריבועית (צלע ${m(a+' m')}, התנגדות ${m(Rr+' Ω')}) נכנסת במלואה לשדה ${m(B+' T')} במהירות ${m(v+' m/s')}.`,fig:frameFig({a:a+' m',v:v+' m/s'}),
+ parts:[{q:'כמה זמן נמשכת הכניסה?',f:[fld('t','s',a/v)],sol:`${m('t = a/v = '+fmt(a/v)+' s')}.`},
+        {q:'כמה מטען עבר (ב-mC)?',f:[fld('q','mC',B*a*a/Rr*1e3)],sol:`${m('q = ΔΦ/R = Ba²/R = '+fmt(B*a*a/Rr*1e3)+' mC')}.`}]};});
+add(4,'כוח על מסגרת נכנסת',10,()=>{const B=R.pick([0.5,1]),a=R.pick([0.1,0.2]),v=R.pick([2,4]),Rr=R.pick([0.2,0.5]),F=B*B*a*a*v/Rr;
+ return{text:`מסגרת ריבועית (צלע ${m(a+' m')}, התנגדות ${m(Rr+' Ω')}) נכנסת במהירות קבועה ${m(v+' m/s')} לשדה ${m(B+' T')}.`,fig:frameFig({a:a+' m',v:v+' m/s'}),
+ parts:[{q:'איזה כוח צריך כדי לשמור על המהירות?',f:[fld('F','N',F)],sol:`${m('F = BIa = B²a²v/R = '+fmt(F)+' N')}.`}]};});
+add(4,'מסגרת כולה בתוך השדה',10,()=>{const B=R.pick([0.3,0.5]),a=R.pick([0.1,0.2]),v=R.pick([2,3]);
+ return{text:`מסגרת ריבועית (צלע ${m(a+' m')}) נמצאת כולה בתוך שדה אחיד ${m(B+' T')} ונעה בו במהירות ${m(v+' m/s')}.`,
+ parts:[{q:'מה הזרם במסגרת?',f:[fld('I','A',0)],sol:`השטף דרך המסגרת קבוע, ולכן ${m('ε = 0')} ו-${m('I = 0')}.`}]};});
+add(4,'חום בכניסה',10,()=>{const B=R.pick([0.5,1]),a=R.pick([0.1,0.2]),v=R.pick([1,2,4]),Rr=R.pick([0.1,0.2]),e=B*a*v,Q=e*e/Rr*a/v;
+ return{text:`מסגרת ריבועית (צלע ${m(a+' m')}, התנגדות ${m(Rr+' Ω')}) נכנסת במהירות קבועה ${m(v+' m/s')} לשדה ${m(B+' T')}.`,
+ parts:[{q:'כמה חום נוצר במסגרת עד שנכנסה כולה (ב-mJ)?',f:[fld('Q','mJ',Q*1e3)],sol:`${m('ε = '+fmt(e)+' V')}, ${m('t = a/v = '+fmt(a/v)+' s')}, ${m('Q = ε²t/R = '+fmt(Q*1e3)+' mJ')}.`}]};});
+add(4,'מתח במשני של שנאי',10,()=>{const N1=R.pick([200,500,1000]),N2=R.pick([50,100,2000,5000]),V1=R.pick([12,24,230]);
+ return{text:`לשנאי אידאלי ${m(N1)} כריכות בראשוני ו-${m(N2)} במשני. המתח בראשוני ${m(V1+' V')} (חילופין).`,
+ parts:[{q:'מה המתח במשני?',f:[fld('V₂','V',V1*N2/N1)],sol:`${m('V₂ = V₁N₂/N₁ = '+fmt(V1*N2/N1)+' V')}.`}]};});
+add(4,'כריכות בשנאי',10,()=>{const V1=230,V2=R.pick([23,46,115]),N1=R.pick([1000,2300]);
+ return{text:`רוצים לקבל ${m(V2+' V')} מרשת ${m(V1+' V')} בשנאי שבראשוני שלו ${m(N1)} כריכות.`,
+ parts:[{q:'כמה כריכות צריך במשני?',f:[fld('N₂','',N1*V2/V1)],sol:`${m('N₂ = N₁V₂/V₁ = '+fmt(N1*V2/V1))}.`}]};});
+add(4,'זרמים בשנאי',10,()=>{const V1=230,V2=R.pick([12,23,46]),Rl=R.pick([2,4,6]),I2=V2/Rl,I1=I2*V2/V1;
+ return{text:`שנאי אידאלי מוריד ${m(V1+' V')} ל-${m(V2+' V')} ומזין נגד ${m(Rl+' Ω')}.`,
+ parts:[{q:'מה הזרם במשני ומה בראשוני?',f:[fld('I₂','A',I2),fld('I₁','A',I1)],sol:`${m('I₂ = V₂/R = '+fmt(I2)+' A')}. שימור הספק: ${m('I₁ = I₂V₂/V₁ = '+fmt(I1)+' A')}.`}]};});
+add(4,'הפסדים בקו',10,()=>{const P=R.pick([100,200,500]),V=R.pick([10,20,50]),Rl=R.pick([2,5,10]),I=P*1e3/(V*1e3),L=I*I*Rl;
+ return{text:`תחנה מעבירה ${m(P+' kW')} במתח ${m(V+' kV')} בקו שהתנגדותו ${m(Rl+' Ω')}.`,
+ parts:[{q:'מה הזרם בקו ומה ההפסד (ב-W)?',f:[fld('I','A',I),fld('P_loss','W',L)],sol:`${m('I = P/V = '+fmt(I)+' A')}, ${m('P_loss = I²R = '+fmt(L)+' W')}.`}]};});
+add(4,'העלאת מתח ההולכה',10,()=>{const Pl=R.pick([800,1600,4000]),n=R.pick([2,5,10]);
+ return{text:`ההפסד בקו הולכה הוא ${m(Pl+' W')}. מעבירים את אותו הספק במתח גבוה פי ${m(n)}.`,
+ parts:[{q:'מה ההפסד החדש?',f:[fld('P\'','W',Pl/n/n)],sol:`הזרם קטן פי ${m(n)}, וההפסד ${m('∝ I²')}: ${m(Pl+'/'+n*n+' = '+fmt(Pl/n/n)+' W')}.`}]};});
+
+/* ===== Level 5: bagrut ===== */
+add(5,'מוט על מסילות: ניתוח מלא',15,()=>{const B=R.pick([0.5,1]),L=R.pick([0.2,0.4,0.5]),v=R.pick([2,4,5]),Rr=R.pick([1,2,4]),e=B*L*v,I=e/Rr;
+ return{text:`מוט באורך ${m(L+' m')} נמשך במהירות קבועה ${m(v+' m/s')} על מסילות חלקות בשדה ${m(B+' T')}. נגד ${m(Rr+' Ω')} סוגר את המעגל.`,fig:railFig({L:L+' m',v:v+' m/s',R:Rr+' Ω'}),
+ parts:[{q:'מה הכא״מ?',f:[fld('ε','V',e)],sol:`${m('ε = BLv = '+fmt(e)+' V')}.`},
+        {q:'מה הזרם ומה הכוח המעכב?',f:[fld('I','A',I),fld('F','N',B*I*L)],sol:`${m('I = '+fmt(I)+' A')}, ${m('F = BIL = '+fmt(B*I*L)+' N')}.`},
+        {q:'מה ההספק החשמלי בנגד?',f:[fld('P','W',e*I)],sol:`${m('P = εI = '+fmt(e*I)+' W = Fv')}.`}]};});
+add(5,'מוט נופל: מהירות סופית',15,()=>{const mm=R.pick([0.02,0.05,0.1]),Rr=R.pick([1,2]),B=R.pick([0.5,1]),L=R.pick([0.4,0.5]),v=mm*10*Rr/(B*B*L*L),I=mm*10/(B*L);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} נופל על מסילות אנכיות בשדה אופקי ${m(B+' T')}, עם נגד ${m(Rr+' Ω')}. ${m('g = 10 m/s²')}.`,
+ parts:[{q:'מה הזרם כשהמוט במהירות סופית?',f:[fld('I','A',I)],sol:`${m('BIL = mg')} ⇒ ${m('I = mg/(BL) = '+fmt(I)+' A')}.`},
+        {q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('v = IR/(BL) = '+fmt(v)+' m/s')}.`},
+        {q:'מה ההספק בנגד?',f:[fld('P','W',I*I*Rr)],sol:`${m('P = I²R = '+fmt(I*I*Rr)+' W = mgv')}.`}]};});
+add(5,'מסגרת: כניסה לשדה',15,()=>{const B=R.pick([0.5,1]),a=R.pick([0.1,0.2]),v=R.pick([2,5]),Rr=R.pick([0.2,0.5]),e=B*a*v,I=e/Rr;
+ return{text:`מסגרת ריבועית (צלע ${m(a+' m')}, התנגדות ${m(Rr+' Ω')}) נכנסת במהירות קבועה ${m(v+' m/s')} לשדה ${m(B+' T')}.`,fig:frameFig({a:a+' m',v:v+' m/s'}),
+ parts:[{q:'מה הזרם?',f:[fld('I','A',I)],sol:`${m('I = Bav/R = '+fmt(I)+' A')}.`},
+        {q:'מה הכוח הדרוש?',f:[fld('F','N',B*I*a)],sol:`${m('F = BIa = '+fmt(B*I*a)+' N')}.`},
+        {q:'כמה מטען עבר עד הכניסה המלאה (ב-mC)?',f:[fld('q','mC',B*a*a/Rr*1e3)],sol:`${m('q = Ba²/R = '+fmt(B*a*a/Rr*1e3)+' mC')}.`}]};});
+add(5,'סליל עם גרף שדה',15,()=>{const N=R.pick([100,200]),A=R.pick([0.01,0.02]),Rr=R.pick([5,10]),B1=R.pick([0.2,0.4]),t1=R.pick([2,4]),e=N*A*B1/t1;
+ return{text:`הגרף מתאר את השדה דרך סליל בן ${m(N)} כריכות (שטח ${m(A+' m²')}) המחובר לנגד ${m(Rr+' Ω')}.`,fig:graph({xmax:t1+2,ymin:0,ymax:B1,xstep:1,ystep:B1/2,xl:'t (s)',yl:'B (T)',series:[{pts:[[0,0],[t1,B1],[t1+2,B1]]}]}),
+ parts:[{q:'מה הכא״מ בשלב העלייה?',f:[fld('ε','V',e)],sol:`${m('ε = NAΔB/Δt = '+fmt(e)+' V')}.`},
+        {q:'מה הזרם?',f:[fld('I','A',e/Rr)],sol:`${m('I = '+fmt(e/Rr)+' A')}.`},
+        {q:'כמה מטען עבר בשלב העלייה?',f:[fld('q','C',e/Rr*t1)],sol:`${m('q = It = '+fmt(e/Rr*t1)+' C')}.`}]};});
+add(5,'שנאי ועומס',15,()=>{const V1=230,N1=R.pick([1000,2000]),N2=R.pick([100,200,400]),V2=V1*N2/N1,Rl=R.pick([5,10,20]),I2=V2/Rl;
+ return{text:`שנאי אידאלי עם ${m(N1)} כריכות בראשוני ו-${m(N2)} במשני מחובר ל-${m(V1+' V')}. במשני נגד ${m(Rl+' Ω')}.`,
+ parts:[{q:'מה המתח במשני?',f:[fld('V₂','V',V2)],sol:`${m('V₂ = '+fmt(V2)+' V')}.`},
+        {q:'מה הזרם במשני?',f:[fld('I₂','A',I2)],sol:`${m('I₂ = '+fmt(I2)+' A')}.`},
+        {q:'מה הזרם בראשוני?',f:[fld('I₁','A',I2*N2/N1)],sol:`${m('I₁ = I₂N₂/N₁ = '+fmt(I2*N2/N1)+' A')}.`}]};});
+add(5,'הולכת חשמל',15,()=>{const P=R.pick([200,500]),V=R.pick([5,10,25]),Rl=R.pick([5,10]),I=P/V,L=I*I*Rl;
+ return{text:`תחנה מעבירה ${m(P+' kW')} בקו שהתנגדותו ${m(Rl+' Ω')}.`,
+ parts:[{q:`מה הזרם בקו במתח ${m(V+' kV')}?`,f:[fld('I','A',I)],sol:`${m('I = P/V = '+fmt(I)+' A')}.`},
+        {q:'מה ההפסד (ב-kW) ומה אחוז ההפסד?',f:[fld('P_loss','kW',L/1e3),fld('%','%',L/(P*1e3)*100)],sol:`${m('P_loss = I²R = '+fmt(L/1e3)+' kW')}, ${m(fmt(L/(P*1e3)*100)+'%')}.`},
+        {q:'מה ההפסד (ב-kW) אם מעלים את המתח פי 10?',f:[fld('P\'','kW',L/100/1e3)],sol:`פי 100 פחות: ${m(fmt(L/1e5)+' kW')}.`}]};});
+add(5,'טבעת בשדה משתנה',15,()=>{const r=R.pick([0.1,0.2]),k=R.pick([0.5,1,2]),Rr=R.pick([0.1,0.2,0.5]),e=PI*r*r*k;
+ return{text:`טבעת ברדיוס ${m(r+' m')} והתנגדות ${m(Rr+' Ω')} ניצבת לשדה שגדל בקצב ${m(k+' T/s')}.`,
+ parts:[{q:'מה הכא״מ (ב-mV)?',f:[fld('ε','mV',e*1e3)],sol:`${m('ε = πr²k = '+fmt(e*1e3)+' mV')}.`},
+        {q:'מה הזרם (ב-mA)?',f:[fld('I','mA',e/Rr*1e3)],sol:`${m('I = '+fmt(e/Rr*1e3)+' mA')}.`},
+        {q:'מה ההספק (ב-mW)?',f:[fld('P','mW',e*e/Rr*1e3)],sol:`${m('P = ε²/R = '+fmt(e*e/Rr*1e3)+' mW')}.`}]};});
+add(5,'מוט בכוח קבוע',15,()=>{const F=R.pick([0.5,1]),Rr=R.pick([1,2]),B=R.pick([0.5,1]),L=R.pick([0.5,1]),v=F*Rr/(B*B*L*L),I=F/(B*L);
+ return{text:`כוח קבוע ${m(F+' N')} מושך מוט באורך ${m(L+' m')} על מסילות אופקיות חלקות בשדה ${m(B+' T')}, עם נגד ${m(Rr+' Ω')}.`,fig:railFig({L:L+' m',R:Rr+' Ω'}),
+ parts:[{q:'מה הזרם במהירות הסופית?',f:[fld('I','A',I)],sol:`${m('BIL = F')} ⇒ ${m('I = '+fmt(I)+' A')}.`},
+        {q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('v = FR/(B²L²) = '+fmt(v)+' m/s')}.`},
+        {q:'מה ההספק של הכוח במצב הסופי?',f:[fld('P','W',F*v)],sol:`${m('P = Fv = '+fmt(F*v)+' W = I²R')}.`}]};});
+add(5,'מדידת שדה של מגנט',15,()=>{const N=R.pick([50,100]),A=R.pick([0.0004,0.001]),Rr=R.pick([20,50]),B=R.pick([0.05,0.1,0.2]),q=N*B*A/Rr,dt=R.pick([0.1,0.2]);
+ return{text:`סליל קטן בן ${m(N)} כריכות (שטח ${m(A+' m²')}) מונח בשדה של מגנט, ניצב לו. מושכים אותו החוצה בזמן ${m(dt+' s')}. התנגדות המעגל ${m(Rr+' Ω')}, ועוברים ${m(fmt(q*1e6)+' μC')}.`,
+ parts:[{q:'מה השדה?',f:[fld('B','T',B)],sol:`${m('B = qR/(NA) = '+fmt(B)+' T')}.`},
+        {q:'מה הכא״מ הממוצע (ב-mV)?',f:[fld('ε','mV',N*B*A/dt*1e3)],sol:`${m('ε = NBA/Δt = '+fmt(N*B*A/dt*1e3)+' mV')}.`}]};});
+add(5,'מסילות משופעות: ניתוח',15,()=>{const mm=R.pick([0.05,0.1]),ang=R.pick([30,37]),s=TRIG[ang][0],Rr=R.pick([1,2]),B=R.pick([0.5,1]),L=R.pick([0.5,1]),I=mm*10*s/(B*L),v=I*Rr/(B*L);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} מחליק בלי חיכוך על מסילות בשיפוע ${m(ang+'°')}, בשדה ${m(B+' T')} ניצב למישורן. נגד ${m(Rr+' Ω')}. ${m('g = 10 m/s²')}, ${trigTxt(ang)}.`,
+ parts:[{q:'מה הזרם במהירות הסופית?',f:[fld('I','A',I)],sol:`${m('BIL = mg sinθ')} ⇒ ${m('I = '+fmt(I)+' A')}.`},
+        {q:'מה המהירות הסופית?',f:[fld('v','m/s',v)],sol:`${m('v = IR/(BL) = '+fmt(v)+' m/s')}.`}]};});
+
+GEN_START(['שטף וחוק פרדיי','גרפים וקצבים','מוט נע','מסגרת ושנאי','בגרות']);
+</script>
+</body>
+</html>
