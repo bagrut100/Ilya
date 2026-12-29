@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: קינמטיקה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--paper:#fff;--ink:#1d2433;--muted:#5b6578;--line:#d6dce8;--acc:#1b55c4;--acc-soft:#e4ecfb;--good:#13774f;--good-soft:#ddf3e8;--bad:#a8271f;--bad-soft:#fbe4e1;--gold:#ca8a04}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Heebo,system-ui,Arial,sans-serif}
+header{background:#0f172a;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.intro{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;color:var(--muted);font-size:15px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.lv{border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 8px;cursor:pointer;font:inherit;text-align:center;color:var(--ink)}
+.lv b{display:block;font-size:15px}.lv span{font-size:12.5px;color:var(--muted)}
+.lv.on{border-color:var(--acc);background:var(--acc-soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:14px}
+.bar input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:190px}
+.score{margin-inline-start:auto;font-weight:700}
+.btn{font:inherit;font-weight:700;border:0;border-radius:9px;padding:6px 14px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--acc-soft);color:var(--acc)}
+.btn.sm{padding:3px 10px;font-size:14px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.qh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.qh h2{margin:0;font-size:17px}
+.pts{background:#fef3c7;color:#78350f;border-radius:999px;padding:0 10px;font-size:13px;font-weight:700}
+.qh .btn{margin-inline-start:auto}
+.txt{margin:4px 0 8px}
+.fig{display:flex;justify-content:center;margin:6px 0 10px}
+.fig svg{max-width:100%;height:auto}
+.part{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.part .pq{margin-bottom:6px}
+.part .pq b{color:var(--acc)}
+.fields{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:6px}
+.f{display:inline-flex;align-items:center;gap:6px;direction:ltr}
+.f input{width:96px;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:3px 7px;text-align:center}
+.f input.ok{border-color:var(--good);background:var(--good-soft)}
+.f input.no{border-color:var(--bad);background:var(--bad-soft)}
+.f .u{color:var(--muted);font-size:14px}
+.msg{font-weight:700;font-size:14px}.msg.ok{color:var(--good)}.msg.no{color:var(--bad)}
+.sol{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px;font-size:15px}
+.m{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-family:'STIX Two Text','Cambria Math','Times New Roman',serif;font-size:1.06em}
+table.dt{border-collapse:collapse;margin:6px auto;direction:ltr}
+table.dt td,table.dt th{border:1px solid var(--line);padding:3px 12px;text-align:center}
+table.dt th{background:#f1f5f9}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin:18px 0}
+@media print{header,.levels,.bar .btn,.qh .btn,.part .btn{display:none}}
+</style>
+</head>
+<body>
+<header><h1>מחולל תרגול: קינמטיקה</h1><a href="index.html">← חזרה לקינמטיקה</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. בכל התרגילים <span class="m"><i>g</i> = 10 m/s²</span> ומזניחים את התנגדות האוויר.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const G=10;
+const R={int:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick:a=>a[Math.floor(Math.random()*a.length)]};
+function fmt(x){if(!isFinite(x))return '?';if(Math.abs(x)<1e-9)return '0';
+  const a=Math.abs(x);let s;
+  if(a>=100)s=(Math.round(x*10)/10).toString();
+  else if(a>=1)s=(Math.round(x*100)/100).toString();
+  else s=Number(x.toPrecision(3)).toString();
+  return s.replace('-','−');}
+const m=s=>`<span class="m">${s}</span>`;
+const P=x=>x<0?'('+fmt(x)+')':fmt(x);
+const V=(n,sub)=>`<i>${n}</i>${sub!==undefined?'<sub>'+sub+'</sub>':''}`;
+const deg=r=>r*180/Math.PI;
+const TRIG={30:[0.5,0.866],37:[0.6,0.8],45:[0.707,0.707],53:[0.8,0.6],60:[0.866,0.5]};
+const trigTxt=a=>m(`sin ${a}° = ${TRIG[a][0]}, cos ${a}° = ${TRIG[a][1]}`);
+const fld=(name,unit,val)=>({name,unit,val});
+
+/* ---------- SVG drawings ---------- */
+const SV=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="Heebo,Arial" font-size="13" direction="ltr">${body}</svg>`;
+const arrowDef=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1b55c4"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c2402f"/></marker></defs>`;
+function car(x,y,col,lab){return `<g><rect x="${x-22}" y="${y-16}" width="44" height="16" rx="4" fill="${col}"/><rect x="${x-12}" y="${y-26}" width="24" height="11" rx="3" fill="${col}" opacity=".75"/><circle cx="${x-12}" cy="${y}" r="5" fill="#333"/><circle cx="${x+12}" cy="${y}" r="5" fill="#333"/>${lab?`<text x="${x}" y="${y-30}" text-anchor="middle" font-weight="700">${lab}</text>`:''}</g>`;}
+function arrow(x1,y1,x2,y2,red,lab,lx,ly){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red?'#c2402f':'#1b55c4'}" stroke-width="2.2" marker-end="url(#${red?'ahr':'ah'})"/>${lab?`<text x="${lx??(x1+x2)/2}" y="${ly??(y1+y2)/2-6}" text-anchor="middle" fill="${red?'#c2402f':'#1b55c4'}" font-weight="700">${lab}</text>`:''}`;}
+function road(items,distLab){ // items: [{x,lab,col,v (+1 right / -1 left),vl}]
+  let b=arrowDef+`<line x1="10" y1="92" x2="470" y2="92" stroke="#555" stroke-width="2"/>`;
+  for(const it of items){b+=car(it.x,86,it.col,it.lab);if(it.v){const ay=it.lab?36:52;b+=arrow(it.x,ay,it.x+it.v*46,ay,false,it.vl,it.x+it.v*23,ay-6);}}
+  if(distLab){const xs=items.map(i=>i.x);b+=`<line x1="${Math.min(...xs)}" y1="108" x2="${Math.max(...xs)}" y2="108" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${(Math.min(...xs)+Math.max(...xs))/2}" y="124" text-anchor="middle">${distLab}</text>`;}
+  return SV(480,130,b);}
+function tower(o){ // o:{h:'label', v:'label', dir:'up'|'down'|null, ground:true}
+  let b=arrowDef+`<line x1="10" y1="200" x2="330" y2="200" stroke="#555" stroke-width="2"/><rect x="40" y="40" width="80" height="160" fill="#cbd5e1" stroke="#64748b"/>`;
+  for(let r=0;r<5;r++)for(let c=0;c<2;c++)b+=`<rect x="${55+c*30}" y="${55+r*28}" width="18" height="16" fill="#f8fafc"/>`;
+  b+=`<circle cx="140" cy="32" r="8" fill="#ef4444"/>`;
+  if(o.dir==='up')b+=arrow(140,22,140,-0+2,false,o.v,170,14);
+  if(o.dir==='down')b+=arrow(140,44,140,84,false,o.v,172,70);
+  b+=`<text x="200" y="130" font-weight="700">${o.h}</text><line x1="190" y1="40" x2="190" y2="200" stroke="#666" stroke-dasharray="4 3"/>`;
+  return SV(340,210,b).replace('viewBox="0 0 340 210"','viewBox="0 -6 340 216"');}
+function dropFig(hLab,vLab,up){
+  let b=arrowDef+`<line x1="20" y1="200" x2="300" y2="200" stroke="#555" stroke-width="2"/><circle cx="120" cy="40" r="9" fill="#ef4444"/>`;
+  if(vLab)b+=up?arrow(120,30,120,0,false,vLab,150,14):arrow(120,52,120,92,false,vLab,152,78);
+  b+=`<line x1="80" y1="40" x2="80" y2="200" stroke="#666" stroke-dasharray="4 3"/><text x="72" y="124" text-anchor="end" font-weight="700">${hLab}</text>`;
+  return SV(320,210,b).replace('viewBox="0 0 320 210"','viewBox="0 -6 320 216"');}
+function projFig(o){ // horizontal or oblique; o:{H:lab or '', v:lab, ang:lab or null, D:lab or ''}
+  const top=o.H?60:180;let b=arrowDef+`<line x1="10" y1="190" x2="470" y2="190" stroke="#555" stroke-width="2"/>`;
+  if(o.H)b+=`<rect x="10" y="${top}" width="70" height="${190-top}" fill="#d6c7a1" stroke="#8b7a4f"/><line x1="92" y1="${top}" x2="92" y2="190" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="98" y="${(top+190)/2}" font-weight="700">${o.H}</text>`;
+  const x0=o.H?80:40,y0=top;let path='';
+  if(o.ang){path=o.H?`M${x0},${y0} Q${x0+150},${y0-110} 430,190`:`M${x0},${y0} Q${x0+170},${y0-210} 400,190`;b+=arrow(x0,y0,x0+50,y0-55,false,o.v,x0+70,y0-48)+`<path d="M${x0+28},${y0} A28,28 0 0 0 ${x0+20},${y0-20}" fill="none" stroke="#c2402f"/><text x="${x0+34}" y="${y0-6}" fill="#c2402f">${o.ang}</text>`;}
+  else{path=`M${x0},${y0} Q${x0+240},${y0} 400,190`;b+=arrow(x0,y0-10,x0+60,y0-10,false,o.v,x0+30,y0-18);}
+  b+=`<path d="${path}" fill="none" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="2"/><circle cx="${x0}" cy="${y0}" r="7" fill="#ef4444"/>`;
+  if(o.D)b+=`<line x1="${x0}" y1="204" x2="${o.ang&&!o.H?400:400}" y2="204" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${(x0+400)/2}" y="220" text-anchor="middle" font-weight="700">${o.D}</text>`;
+  return SV(480,226,b);}
+function graph(o){ // o:{xmax,ymin,ymax,xstep,ystep,xl,yl,series:[{pts,col,lab}],marks:[[x,y]]}
+  const W=440,H=260,L=50,Rr=20,T=16,B=36,pw=W-L-Rr,ph=H-T-B;
+  const X=x=>L+x/o.xmax*pw,Y=y=>T+(o.ymax-y)/(o.ymax-o.ymin)*ph;
+  let b='';
+  for(let x=0;x<=o.xmax+1e-9;x+=o.xstep){b+=`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${T+ph}" stroke="#e2e8f0"/><text x="${X(x)}" y="${Y(o.ymin<0?o.ymin:0)+16+(o.ymin<0?0:0)}" text-anchor="middle" font-size="12">${fmt(x)}</text>`;}
+  for(let y=o.ymin;y<=o.ymax+1e-9;y+=o.ystep){b+=`<line x1="${L}" y1="${Y(y)}" x2="${L+pw}" y2="${Y(y)}" stroke="#e2e8f0"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end" font-size="12">${fmt(y)}</text>`;}
+  b+=`<line x1="${L}" y1="${Y(0)}" x2="${L+pw}" y2="${Y(0)}" stroke="#334155" stroke-width="1.5"/><line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="#334155" stroke-width="1.5"/>`;
+  b+=`<text x="${L+pw}" y="${Y(0)-6}" text-anchor="end" font-weight="700">${o.xl}</text><text x="${L+6}" y="${T+10}" font-weight="700">${o.yl}</text>`;
+  for(const s of o.series){b+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.col||'#1b55c4'}" stroke-width="2.6"/>`;
+    if(s.lab){const p=s.labStart?s.pts[0]:s.pts[s.pts.length-1];if(s.labStart){b+=`<text x="${X(p[0])+8}" y="${Y(p[1])+16}" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;continue;}b+=`<text x="${X(p[0])-4}" y="${Y(p[1])-8}" text-anchor="end" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;}}
+  return SV(W,H,b);}
+function curve(f,t0,t1,n=40){const a=[];for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;a.push([t,f(t)]);}return a;}
+const table=(head,rows)=>`<table class="dt"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- the 50 templates ----------
+   each gen() returns {text, fig?, parts:[{q, f:[fld], sol}]} */
+const T=[];
+const add=(lvl,title,pts,gen)=>T.push({lvl,title,pts,gen});
+
+/* ===== Level 1: uniform motion ===== */
+add(1,'תנועה במהירות קבועה',10,()=>{const v=R.pick([4,5,6,8,12,15,20,25,30]),t=R.int(5,40),x=v*t;
+ return{text:`רוכב אופניים נע בקו ישר במהירות קבועה ${m(V('v')+' = '+v+' m/s')}. איזה מרחק יעבור בזמן ${m(V('t')+' = '+t+' s')}?`,
+ fig:road([{x:120,col:'#2563eb',v:1,vl:'v'}]),
+ parts:[{q:'חשבו את המרחק.',f:[fld('Δx','m',x)],sol:`${m('Δx = v·t = '+v+'·'+t+' = '+x+' m')}`}]};});
+add(1,'זמן נסיעה ויחידות',10,()=>{const v=R.pick([60,72,80,90,100,120]),d=R.pick([30,45,60,90,120,150]),tm=60*d/v;
+ return{text:`מכונית נוסעת במהירות קבועה ${m(V('v')+' = '+v+' km/h')}. כמה זמן (בדקות) תיסע מרחק ${m(d+' km')}?`,
+ parts:[{q:'חשבו את זמן הנסיעה בדקות.',f:[fld('t','min',tm)],sol:`${m('t = d/v = '+d+'/'+v+' = '+fmt(d/v)+' h')} = ${m(fmt(tm)+' min')}.`}]};});
+add(1,'המרת km/h ל-m/s',10,()=>{const v=R.pick([18,36,54,72,90,108]),t=R.int(10,60),vs=v/3.6,x=vs*t;
+ return{text:`רכבת נוסעת במהירות קבועה ${m(v+' km/h')}.`,
+ parts:[{q:'מה מהירות הרכבת ביחידות m/s?',f:[fld('v','m/s',vs)],sol:`${m(v+' km/h = '+v+'/3.6 = '+fmt(vs)+' m/s')}.`},
+ {q:`איזה מרחק עוברת הרכבת בזמן ${m(t+' s')}?`,f:[fld('Δx','m',x)],sol:`${m('Δx = v·t = '+fmt(vs)+'·'+t+' = '+fmt(x)+' m')}.`}]};});
+add(1,'מהירות ממוצעת בשני קטעים',10,()=>{const v1=R.pick([10,12,15,20]),t1=R.int(10,40),v2=R.pick([5,6,8,25,30]),t2=R.int(10,40),x=v1*t1+v2*t2,va=x/(t1+t2);
+ return{text:`מכונית נוסעת ${m(t1+' s')} במהירות ${m(v1+' m/s')}, ואחר כך ${m(t2+' s')} באותו כיוון במהירות ${m(v2+' m/s')}.`,
+ parts:[{q:'מה הדרך הכוללת?',f:[fld('Δx','m',x)],sol:`${m('Δx = '+v1+'·'+t1+' + '+v2+'·'+t2+' = '+x+' m')}.`},
+ {q:'מה המהירות הממוצעת של המכונית?',f:[fld('v̄','m/s',va)],sol:`${m('v̄ = Δx/Δt = '+x+'/'+(t1+t2)+' = '+fmt(va)+' m/s')}. שימו לב: זו לא ממוצע המהירויות.`}]};});
+add(1,'מהירות ממוצעת בשני חצאי דרך',10,()=>{const [v1,v2]=R.pick([[40,60],[30,60],[60,90],[40,120],[50,75],[20,30],[60,120]]),va=2*v1*v2/(v1+v2);
+ return{text:`רוכב עובר את מחצית הדרך במהירות קבועה ${m(v1+' km/h')} ואת המחצית השנייה במהירות קבועה ${m(v2+' km/h')}.`,
+ parts:[{q:'מה המהירות הממוצעת שלו לאורך כל הדרך?',f:[fld('v̄','km/h',va)],sol:`נסמן את אורך כל הדרך ${m('2d')}. ${m('t = d/'+v1+' + d/'+v2)}, ולכן ${m('v̄ = 2d/t = 2·'+v1+'·'+v2+'/('+v1+'+'+v2+') = '+fmt(va)+' km/h')}.`}]};});
+add(1,'מפגש שתי מכוניות',10,()=>{const vA=R.int(12,25),vB=R.int(10,22),t=R.int(4,12),d=(vA+vB)*t;
+ return{text:`שתי מכוניות A ו-B נמצאות במרחק ${m(d+' m')} זו מזו ונוסעות זו לקראת זו במהירויות קבועות ${m(V('v','A')+' = '+vA+' m/s')} ו-${m(V('v','B')+' = '+vB+' m/s')}. שתיהן יוצאות באותו רגע.`,
+ fig:road([{x:60,lab:'A',col:'#2563eb',v:1,vl:'vA'},{x:420,lab:'B',col:'#dc2626',v:-1,vl:'vB'}],d+' m'),
+ parts:[{q:'כעבור כמה זמן ייפגשו?',f:[fld('t','s',t)],sol:`${m('x_A = '+vA+'t')}, ${m('x_B = '+d+' − '+vB+'t')}. במפגש ${m('('+vA+'+'+vB+')t = '+d)} ולכן ${m('t = '+t+' s')}.`},
+ {q:'באיזה מרחק מנקודת היציאה של A ייפגשו?',f:[fld('x','m',vA*t)],sol:`${m('x = '+vA+'·'+t+' = '+vA*t+' m')}.`}]};});
+add(1,'מרדף: יוצאת מאוחר יותר',10,()=>{const vA=R.pick([10,12,15,20]),dv=R.pick([5,10]),vB=vA+dv,dt=R.pick([10,20,30,40,60]),tB=vA*dt/dv,x=vB*tB;
+ return{text:`מכונית A יוצאת מנקודה O במהירות קבועה ${m(vA+' m/s')}. כעבור ${m(dt+' s')} יוצאת מאותה נקודה ובאותו כיוון מכונית B במהירות קבועה ${m(vB+' m/s')}.`,
+ fig:road([{x:110,lab:'B',col:'#dc2626',v:1,vl:'vB'},{x:330,lab:'A',col:'#2563eb',v:1,vl:'vA'}]),
+ parts:[{q:'כעבור כמה זמן מרגע היציאה של B היא משיגה את A?',f:[fld('t_B','s',tB)],sol:`כש-B יוצאת, A כבר במרחק ${m(vA*dt+' m')}. B מתקרבת ב-${m(dv+' m/s')}, ולכן ${m('t = '+vA*dt+'/'+dv+' = '+fmt(tB)+' s')}.`},
+ {q:'באיזה מרחק מ-O זה קורה?',f:[fld('x','m',x)],sol:`${m('x = '+vB+'·'+fmt(tB)+' = '+fmt(x)+' m')}.`}]};});
+add(1,'דרך לעומת העתק',10,()=>{const d1=R.pick([60,80,100,120,150]),d2=R.pick([20,30,40,50]),t1=R.pick([40,50,60]),t2=R.pick([20,25,30]),T=t1+t2;
+ return{text:`ילד הולך ${m(d1+' m')} מזרחה במשך ${m(t1+' s')}, ואחר כך ${m(d2+' m')} מערבה במשך ${m(t2+' s')}.`,
+ parts:[{q:'מה הדרך שעבר, ומה גודל ההעתק שלו?',f:[fld('s','m',d1+d2),fld('|Δx|','m',d1-d2)],sol:`דרך: ${m(d1+' + '+d2+' = '+(d1+d2)+' m')}. העתק: ${m(d1+' − '+d2+' = '+(d1-d2)+' m')} מזרחה.`},
+ {q:'מה הגודל הממוצע של המהירות (דרך חלקי זמן), ומה גודל המהירות הממוצעת (העתק חלקי זמן)?',f:[fld('s/t','m/s',(d1+d2)/T),fld('|v̄|','m/s',(d1-d2)/T)],sol:`${m('s/t = '+(d1+d2)+'/'+T+' = '+fmt((d1+d2)/T)+' m/s')}, ${m('|v̄| = '+(d1-d2)+'/'+T+' = '+fmt((d1-d2)/T)+' m/s')}.`}]};});
+add(1,'משוואת מקום בתנועה קצובה',10,()=>{const v=R.pick([2,3,4,5,6,8]),k=R.int(2,8),x0=-v*k,t1=R.int(k+1,k+6),x1=x0+v*t1;
+ return{text:`מקום של גוף נתון במשוואה ${m(V('x')+'(t) = '+fmt(x0)+' + '+v+'t')} (${m('x')} במטרים, ${m('t')} בשניות).`,
+ parts:[{q:`מה מקום הגוף ברגע ${m('t = '+t1+' s')}?`,f:[fld('x','m',x1)],sol:`${m('x = '+fmt(x0)+' + '+v+'·'+t1+' = '+fmt(x1)+' m')}.`},
+ {q:'באיזה רגע עובר הגוף בראשית הצירים?',f:[fld('t','s',k)],sol:`${m('0 = '+fmt(x0)+' + '+v+'t ⇒ t = '+k+' s')}.`}]};});
+add(1,'רכבת חוצה גשר',10,()=>{const L=R.pick([100,120,150,200,250]),B=R.pick([300,400,500,600,750]),v=R.pick([10,15,20,25]),t=(L+B)/v;
+ return{text:`רכבת שאורכה ${m(L+' m')} נוסעת במהירות קבועה ${m(v+' m/s')} ועוברת גשר שאורכו ${m(B+' m')}.`,
+ parts:[{q:'כמה זמן עובר מהרגע שקטר הרכבת נכנס לגשר עד שהקרון האחרון יוצא ממנו?',f:[fld('t','s',t)],sol:`הקטר צריך לעבור את אורך הגשר ועוד את אורך הרכבת: ${m('t = ('+B+'+'+L+')/'+v+' = '+fmt(t)+' s')}.`}]};});
+
+/* ===== Level 2: constant acceleration ===== */
+add(2,'תאוצה משינוי מהירות',10,()=>{const v1=R.pick([0,18,36,54]),v2=v1+R.pick([18,36,54]),t=R.pick([2,4,5,10]),a=(v2-v1)/3.6/t;
+ return{text:`מהירות של מכונית גדלה באופן קצוב מ-${m(v1+' km/h')} ל-${m(v2+' km/h')} בזמן ${m(t+' s')}.`,
+ parts:[{q:'מה תאוצת המכונית?',f:[fld('a','m/s²',a)],sol:`${m((v1/3.6)+' m/s')} ו-${m((v2/3.6)+' m/s')}. ${m('a = Δv/Δt = '+((v2-v1)/3.6)+'/'+t+' = '+fmt(a)+' m/s²')}.`}]};});
+add(2,'האצה ממנוחה',10,()=>{const a=R.pick([1,1.5,2,2.5,3,4]),t=R.int(3,12),v=a*t,x=a*t*t/2;
+ return{text:`מכונית מתחילה לנוע ממנוחה בתאוצה קבועה ${m(V('a')+' = '+a+' m/s²')}.`,fig:road([{x:80,col:'#2563eb'}]),
+ parts:[{q:`מה מהירותה כעבור ${m(t+' s')}?`,f:[fld('v','m/s',v)],sol:`${m('v = at = '+a+'·'+t+' = '+fmt(v)+' m/s')}.`},
+ {q:'איזה מרחק עברה בזמן הזה?',f:[fld('Δx','m',x)],sol:`${m('Δx = ½at² = ½·'+a+'·'+t+'² = '+fmt(x)+' m')}.`}]};});
+add(2,'בלימה עד עצירה',10,()=>{const v0=R.pick([10,15,20,25,30]),a=R.pick([2,2.5,4,5]),t=v0/a,d=v0*v0/2/a;
+ return{text:`מכונית שנוסעת במהירות ${m(v0+' m/s')} מתחילה לבלום בתאוטה קבועה שגודלה ${m(a+' m/s²')}.`,
+ parts:[{q:'כמה זמן נמשכת הבלימה עד העצירה?',f:[fld('t','s',t)],sol:`${m('0 = '+v0+' − '+a+'t ⇒ t = '+fmt(t)+' s')}.`},
+ {q:'מה מרחק הבלימה?',f:[fld('Δx','m',d)],sol:`${m('Δx = v₀²/(2a) = '+v0+'²/(2·'+a+') = '+fmt(d)+' m')}.`}]};});
+add(2,'מהירות אחרי מרחק נתון',10,()=>{const a=R.pick([1,2,4,5]),v0=R.pick([2,4,6,10]),v=v0+R.pick([2,4,6,10]),dx=(v*v-v0*v0)/2/a;
+ return{text:`גוף נע במהירות ${m(v0+' m/s')} ומתחיל להאיץ בתאוצה קבועה ${m(a+' m/s²')}.`,
+ parts:[{q:`מה מהירותו לאחר שעבר ${m(fmt(dx)+' m')}?`,f:[fld('v','m/s',v)],sol:`${m('v² = v₀² + 2aΔx = '+v0+'² + 2·'+a+'·'+fmt(dx)+' = '+v*v)}, ולכן ${m('v = '+v+' m/s')}.`},
+ {q:'כמה זמן ארכה ההאצה?',f:[fld('t','s',(v-v0)/a)],sol:`${m('t = (v − v₀)/a = ('+v+' − '+v0+')/'+a+' = '+fmt((v-v0)/a)+' s')}.`}]};});
+add(2,'תאוצה ממרחק בלימה',10,()=>{const v0=R.pick([20,24,30]),v=R.pick([4,6,10]),dx=R.pick([40,50,64,80,100]),a=(v0*v0-v*v)/2/dx;
+ return{text:`מכונית מאטה באופן קצוב ממהירות ${m(v0+' m/s')} למהירות ${m(v+' m/s')} לאורך ${m(dx+' m')}.`,
+ parts:[{q:'מה גודל התאוטה?',f:[fld('|a|','m/s²',a)],sol:`${m('a = (v² − v₀²)/(2Δx) = ('+v*v+' − '+v0*v0+')/(2·'+dx+') = −'+fmt(a)+' m/s²')}.`},
+ {q:'כמה זמן נמשכה ההאטה?',f:[fld('t','s',(v0-v)/a)],sol:`${m('t = (v₀ − v)/|a| = '+(v0-v)+'/'+fmt(a)+' = '+fmt((v0-v)/a)+' s')}.`}]};});
+add(2,'הדרך בשנייה מסוימת',10,()=>{const a=R.pick([2,3,4,6]),n=R.int(3,8),dn=a*(2*n-1)/2;
+ return{text:`גוף מתחיל לנוע ממנוחה בתאוצה קבועה ${m(a+' m/s²')}.`,
+ parts:[{q:`איזו דרך עובר הגוף במהלך השנייה ה-${n} לתנועתו (בין ${m('t = '+(n-1)+' s')} ל-${m('t = '+n+' s')})?`,f:[fld('Δx','m',dn)],sol:`${m('x('+n+') − x('+(n-1)+') = ½·'+a+'·('+n*n+' − '+(n-1)*(n-1)+') = '+fmt(dn)+' m')}.`}]};});
+add(2,'האצה ואחריה מהירות קבועה',10,()=>{const a=R.pick([1,2,2.5,4]),t1=R.pick([4,6,8,10]),t2=R.pick([10,15,20,30]),v=a*t1,x=a*t1*t1/2+v*t2;
+ return{text:`אופנוע מאיץ ממנוחה בתאוצה ${m(a+' m/s²')} במשך ${m(t1+' s')}, ואחר כך ממשיך במהירות קבועה עוד ${m(t2+' s')}.`,
+ parts:[{q:'מה המהירות המרבית?',f:[fld('v','m/s',v)],sol:`${m('v = at₁ = '+fmt(v)+' m/s')}.`},
+ {q:'מה הדרך הכוללת?',f:[fld('Δx','m',x)],sol:`${m('½·'+a+'·'+t1+'² + '+fmt(v)+'·'+t2+' = '+fmt(a*t1*t1/2)+' + '+fmt(v*t2)+' = '+fmt(x)+' m')}.`}]};});
+add(2,'זמן תגובה ובלימה',10,()=>{const vk=R.pick([54,72,90,108]),v=vk/3.6,tr=R.pick([0.5,0.8,1,1.2]),a=R.pick([5,6,8]),d1=v*tr,d2=v*v/2/a;
+ return{text:`נהג נוסע במהירות ${m(vk+' km/h')} ורואה מכשול. זמן התגובה שלו ${m(tr+' s')}, ואחריו הוא בולם בתאוטה ${m(a+' m/s²')}.`,
+ parts:[{q:'איזה מרחק עוברת המכונית בזמן התגובה?',f:[fld('d₁','m',d1)],sol:`${m(vk+' km/h = '+fmt(v)+' m/s')}, ${m('d₁ = '+fmt(v)+'·'+tr+' = '+fmt(d1)+' m')}.`},
+ {q:'מה מרחק העצירה הכולל מהרגע שראה את המכשול?',f:[fld('d','m',d1+d2)],sol:`${m('d₂ = v²/(2a) = '+fmt(d2)+' m')}, ${m('d = '+fmt(d1)+' + '+fmt(d2)+' = '+fmt(d1+d2)+' m')}.`}]};});
+add(2,'שוטר יוצא ממנוחה',10,()=>{const v=R.pick([15,20,25,30]),a=R.pick([2,2.5,3,4,5]),t=2*v/a;
+ return{text:`מכונית חולפת על פני שוטר על אופנוע במהירות קבועה ${m(v+' m/s')}. באותו רגע השוטר מתחיל לנוע ממנוחה בתאוצה קבועה ${m(a+' m/s²')}.`,
+ fig:road([{x:90,lab:'שוטר',col:'#0f766e'},{x:210,lab:'מכונית',col:'#dc2626',v:1,vl:'v'}]),
+ parts:[{q:'כעבור כמה זמן ישיג השוטר את המכונית?',f:[fld('t','s',t)],sol:`${m(v+'t = ½·'+a+'t² ⇒ t = 2v/a = '+fmt(t)+' s')}.`},
+ {q:'מה מהירות השוטר ברגע זה?',f:[fld('v','m/s',a*t)],sol:`${m('v = at = '+fmt(a*t)+' m/s')} (פי 2 ממהירות המכונית).`}]};});
+add(2,'משוואת מקום עם תאוצה',10,()=>{const x0=R.int(0,20),v0=R.pick([8,10,12,16,20,24]),c=R.pick([1,2,4]),a=-2*c,ts=v0/(2*c),t1=R.pick([1,2]),xs=x0+v0*ts-c*ts*ts;
+ return{text:`מקום של גוף נתון במשוואה ${m(V('x')+'(t) = '+x0+' + '+v0+'t − '+c+'t²')} (במטרים ובשניות).`,
+ parts:[{q:'מה המהירות ההתחלתית ומה התאוצה?',f:[fld('v₀','m/s',v0),fld('a','m/s²',a)],sol:`בהשוואה ל-${m('x = x₀ + v₀t + ½at²')}: ${m('v₀ = '+v0+' m/s')}, ${m('½a = −'+c+' ⇒ a = '+fmt(a)+' m/s²')}.`},
+ {q:`מה מהירות הגוף ברגע ${m('t = '+t1+' s')}?`,f:[fld('v','m/s',v0+a*t1)],sol:`${m('v = '+v0+' + '+P(a)+'·'+t1+' = '+fmt(v0+a*t1)+' m/s')}.`},
+ {q:'באיזה רגע הגוף נעצר, ומה מקומו אז?',f:[fld('t','s',ts),fld('x','m',xs)],sol:`${m('0 = '+v0+' − '+(2*c)+'t ⇒ t = '+fmt(ts)+' s')}, ${m('x = '+fmt(xs)+' m')}.`}]};});
+
+/* ===== Level 3: free fall and vertical throw ===== */
+const ROOF=[[10,15,20],[15,20,25],[20,25,30],[10,40,30],[20,60,40],[5,30,25],[30,35,40],[5,60,35]]; // v0,h0,sqrt(v0²+2gh0)
+add(3,'נפילה חופשית',10,()=>{const t=R.pick([1,2,3,4,5,6]),h=5*t*t;
+ return{text:`אבן משוחררת ממנוחה מגובה ${m(h+' m')} מעל הקרקע.`,fig:dropFig(h+' m'),
+ parts:[{q:'כמה זמן נמשכת הנפילה?',f:[fld('t','s',t)],sol:`${m('h = ½gt² ⇒ t = √(2h/g) = √('+(2*h)+'/10) = '+t+' s')}.`},
+ {q:'מה מהירות האבן רגע לפני הפגיעה?',f:[fld('v','m/s',G*t)],sol:`${m('v = gt = '+G*t+' m/s')}.`}]};});
+add(3,'זריקה אנכית למעלה',10,()=>{const v0=R.pick([10,15,20,25,30,35,40]),t=v0/G,h=v0*v0/2/G;
+ return{text:`כדור נזרק אנכית כלפי מעלה מהקרקע במהירות ${m(v0+' m/s')}.`,
+ parts:[{q:'כעבור כמה זמן מגיע הכדור לשיא?',f:[fld('t','s',t)],sol:`בשיא ${m('v = 0')}: ${m('t = v₀/g = '+fmt(t)+' s')}.`},
+ {q:'מה הגובה המרבי?',f:[fld('h','m',h)],sol:`${m('h = v₀²/(2g) = '+v0*v0+'/20 = '+fmt(h)+' m')}.`}]};});
+add(3,'מהירות בגובה נתון',10,()=>{const v0=R.pick([20,25,30,40]),v=R.pick([5,10,15]),h=(v0*v0-v*v)/2/G;
+ return{text:`כדור נזרק אנכית כלפי מעלה מהקרקע במהירות ${m(v0+' m/s')}.`,
+ parts:[{q:'מה זמן המעוף הכולל עד שהכדור חוזר לקרקע?',f:[fld('T','s',2*v0/G)],sol:`${m('T = 2v₀/g = '+fmt(2*v0/G)+' s')}.`},
+ {q:`מה גודל מהירות הכדור בגובה ${m(fmt(h)+' m')}?`,f:[fld('v','m/s',v)],sol:`${m('v² = v₀² − 2gh = '+v0*v0+' − 20·'+fmt(h)+' = '+v*v)} ⇒ ${m('v = '+v+' m/s')}.`}]};});
+add(3,'זריקה מגג כלפי מעלה',15,()=>{const [v0,h0,vf]=R.pick(ROOF),tg=(v0+vf)/G;
+ return{text:`כדור נזרק אנכית כלפי מעלה במהירות ${m(v0+' m/s')} מגג בניין שגובהו ${m(h0+' m')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'up'}),
+ parts:[{q:'מה הגובה המרבי של הכדור מעל הקרקע?',f:[fld('H','m',h0+v0*v0/20)],sol:`${m(h0+' + v₀²/(2g) = '+h0+' + '+fmt(v0*v0/20)+' = '+fmt(h0+v0*v0/20)+' m')}.`},
+ {q:'כעבור כמה זמן מהזריקה פוגע הכדור בקרקע?',f:[fld('t','s',tg)],sol:`${m('−'+h0+' = '+v0+'t − 5t²')}, ${m('t = ('+v0+' + √('+v0*v0+' + 20·'+h0+'))/10 = ('+v0+' + '+vf+')/10 = '+fmt(tg)+' s')}.`}]};});
+add(3,'זריקה מגג כלפי מטה',10,()=>{const [v0,h0,vf]=R.pick(ROOF);
+ return{text:`אבן נזרקת אנכית כלפי מטה במהירות ${m(v0+' m/s')} מגובה ${m(h0+' m')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'down'}),
+ parts:[{q:'מה מהירות האבן רגע לפני הפגיעה בקרקע?',f:[fld('v','m/s',vf)],sol:`${m('v² = v₀² + 2gh = '+v0*v0+' + '+20*h0+' = '+vf*vf)} ⇒ ${m('v = '+vf+' m/s')}.`},
+ {q:'כמה זמן נמשכה הנפילה?',f:[fld('t','s',(vf-v0)/G)],sol:`${m('t = (v − v₀)/g = ('+vf+' − '+v0+')/10 = '+fmt((vf-v0)/G)+' s')}.`}]};});
+add(3,'הדרך בשנייה האחרונה',10,()=>{const t=R.pick([2,3,4,5,6]),h=5*t*t,last=h-5*(t-1)*(t-1);
+ return{text:`גוף נופל נפילה חופשית ממנוחה מגובה ${m(h+' m')}.`,fig:dropFig(h+' m'),
+ parts:[{q:'כמה זמן נמשכת הנפילה?',f:[fld('t','s',t)],sol:`${m('t = √(2h/g) = '+t+' s')}.`},
+ {q:'איזו דרך עובר הגוף בשנייה האחרונה לנפילתו?',f:[fld('Δy','m',last)],sol:`עד ${m('t = '+(t-1)+' s')} עבר ${m('5·'+(t-1)+'² = '+5*(t-1)*(t-1)+' m')}, ולכן בשנייה האחרונה ${m(h+' − '+5*(t-1)*(t-1)+' = '+last+' m')}.`}]};});
+add(3,'שני רגעים באותו גובה',10,()=>{const v0=R.pick([20,25,30,40]),v=R.pick([5,10,15]),h=(v0*v0-v*v)/2/G;
+ return{text:`כדור נזרק אנכית כלפי מעלה מהקרקע במהירות ${m(v0+' m/s')}.`,
+ parts:[{q:`באילו שני רגעים נמצא הכדור בגובה ${m(fmt(h)+' m')}? (הקלידו את המוקדם ואחר כך את המאוחר)`,f:[fld('t₁','s',(v0-v)/G),fld('t₂','s',(v0+v)/G)],sol:`${m(fmt(h)+' = '+v0+'t − 5t²')}. הפתרונות: ${m('t = ('+v0+' ∓ '+v+')/10')}, כלומר ${m(fmt((v0-v)/G)+' s')} בעלייה ו-${m(fmt((v0+v)/G)+' s')} בירידה.`}]};});
+add(3,'שק חול מכדור פורח',15,()=>{const [u,h,vf]=R.pick(ROOF.filter(r=>r[0]<=15));
+ return{text:`כדור פורח עולה במהירות קבועה ${m(u+' m/s')}. כשהוא בגובה ${m(h+' m')} משחררים ממנו שק חול.`,fig:dropFig(h+' m',u+' m/s',true),
+ parts:[{q:'מה הגובה המרבי שהשק מגיע אליו?',f:[fld('H','m',h+u*u/20)],sol:`ברגע השחרור לשק יש מהירות ${m(u+' m/s')} כלפי מעלה. ${m('H = '+h+' + '+u*u+'/20 = '+fmt(h+u*u/20)+' m')}.`},
+ {q:'כעבור כמה זמן מהשחרור השק פוגע בקרקע?',f:[fld('t','s',(u+vf)/G)],sol:`${m('t = ('+u+' + √('+u*u+' + 20·'+h+'))/10 = ('+u+' + '+vf+')/10 = '+fmt((u+vf)/G)+' s')}.`}]};});
+add(3,'מהירות ומקום ברגע נתון',10,()=>{const v0=R.pick([15,20,25,30]),t=R.pick([1,2,3,4,5].filter(x=>x<2*v0/G&&x!==v0/G)),v=v0-G*t,y=v0*t-5*t*t;
+ return{text:`כדור נזרק אנכית כלפי מעלה מהקרקע במהירות ${m(v0+' m/s')}. הכיוון החיובי הוא כלפי מעלה.`,
+ parts:[{q:`מה מהירות הכדור ברגע ${m('t = '+t+' s')}? (עם סימן)`,f:[fld('v','m/s',v)],sol:`${m('v = '+v0+' − 10·'+t+' = '+fmt(v)+' m/s')}${v<0?' (הכדור כבר יורד)':' (הכדור עדיין עולה)'}.`},
+ {q:'באיזה גובה נמצא הכדור ברגע זה?',f:[fld('y','m',y)],sol:`${m('y = '+v0+'·'+t+' − 5·'+t+'² = '+fmt(y)+' m')}.`}]};});
+add(3,'חצי מהמהירות הסופית',10,()=>{const Tt=R.pick([2,3,4,5,6]),h=5*Tt*Tt;
+ return{text:`גוף נופל ממנוחה מגובה ${m(h+' m')}.`,
+ parts:[{q:'באיזה גובה מעל הקרקע מהירותו שווה למחצית המהירות שבה הוא פוגע בקרקע?',f:[fld('y','m',0.75*h)],sol:`${m('v² = 2g·(h − y)')}. חצי מהמהירות הסופית פירושו רבע מ-${m('v²')}, כלומר הגוף ירד ${m('h/4 = '+fmt(h/4)+' m')}, ולכן ${m('y = '+fmt(0.75*h)+' m')}.`},
+ {q:'באיזה רגע זה קורה?',f:[fld('t','s',Tt/2)],sol:`${m('v = gt')}, ולכן זה קורה בחצי מזמן הנפילה: ${m('t = '+fmt(Tt/2)+' s')}.`}]};});
+
+/* ===== Level 4: graphs and tables ===== */
+add(4,'גרף v(t): שיפוע ושטח',15,()=>{const v0=R.pick([0,2,4,6]),Tt=R.pick([4,5,6,8,10]),a=R.pick([1,2,3]),v1=v0+a*Tt,x=(v0+v1)/2*Tt;
+ return{text:'הגרף מתאר את מהירות הגוף כפונקציה של הזמן.',fig:graph({xmax:Tt+2,ymin:0,ymax:Math.ceil((v1+4)/5)*5,xstep:Tt+2>10?2:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[Tt,v1]]}]}),
+ parts:[{q:'מה תאוצת הגוף?',f:[fld('a','m/s²',a)],sol:`שיפוע הגרף: ${m('a = ('+v1+' − '+v0+')/'+Tt+' = '+a+' m/s²')}.`},
+ {q:`מה ההעתק בין ${m('t = 0')} ל-${m('t = '+Tt+' s')}?`,f:[fld('Δx','m',x)],sol:`השטח מתחת לגרף (טרפז): ${m('('+v0+' + '+v1+')/2·'+Tt+' = '+fmt(x)+' m')}.`}]};});
+add(4,'גרף v(t) בשלושה קטעים',15,()=>{const Vm=R.pick([4,6,8,10,12,20]),t1=R.pick([2,4,5]),t2=R.pick([4,5,6,10]),t3=R.pick([2,4,5]),Tt=t1+t2+t3,x=Vm*(t1/2+t2+t3/2);
+ return{text:'הגרף מתאר את מהירות מכונית צעצוע כפונקציה של הזמן.',fig:graph({xmax:Tt+1,ymin:0,ymax:Vm+(Vm>10?5:2),xstep:Tt>12?2:1,ystep:Vm>10?5:2,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,0],[t1,Vm],[t1+t2,Vm],[Tt,0]]}]}),
+ parts:[{q:'מה התאוצה בקטע הראשון ומה התאוצה בקטע האחרון?',f:[fld('a₁','m/s²',Vm/t1),fld('a₃','m/s²',-Vm/t3)],sol:`${m('a₁ = '+Vm+'/'+t1+' = '+fmt(Vm/t1)+' m/s²')}, ${m('a₃ = −'+Vm+'/'+t3+' = '+fmt(-Vm/t3)+' m/s²')}.`},
+ {q:'מה הדרך הכוללת ומה המהירות הממוצעת?',f:[fld('Δx','m',x),fld('v̄','m/s',x/Tt)],sol:`שטח הטרפז: ${m(fmt(x)+' m')}. ${m('v̄ = '+fmt(x)+'/'+Tt+' = '+fmt(x/Tt)+' m/s')}.`}]};});
+add(4,'גרף x(t) של תנועה קצובה',10,()=>{const x0=R.pick([-20,-10,0,10,20]),v=R.pick([2,4,5,-2,-4,-5]),Tt=R.pick([4,5,6,8,10]),x1=x0+v*Tt,lo=Math.min(x0,x1,0),hi=Math.max(x0,x1,0),st=(hi-lo)>40?10:5;
+ return{text:'הגרף מתאר את מקום הגוף כפונקציה של הזמן.',fig:graph({xmax:Tt,ymin:Math.floor(lo/st)*st,ymax:Math.ceil(hi/st)*st,xstep:1,ystep:st,xl:'t (s)',yl:'x (m)',series:[{pts:[[0,x0],[Tt,x1]]}]}),
+ parts:[{q:'מה מהירות הגוף (עם סימן)?',f:[fld('v','m/s',v)],sol:`שיפוע הגרף: ${m('v = ('+fmt(x1)+' − '+P(x0)+')/'+Tt+' = '+fmt(v)+' m/s')}.`},
+ {q:`מה יהיה מקום הגוף ברגע ${m('t = '+(Tt+4)+' s')} אם ימשיך באותה מהירות?`,f:[fld('x','m',x0+v*(Tt+4))],sol:`${m('x = '+fmt(x0)+' + '+P(v)+'·'+(Tt+4)+' = '+fmt(x0+v*(Tt+4))+' m')}.`}]};});
+add(4,'שני גופים בגרף x(t)',15,()=>{const vA=R.pick([2,3,4,5]),vB=R.pick([2,3,4,5,6]),t=R.pick([4,5,6]),D=(vA+vB)*t,Tm=t+2;
+ return{text:'הגרף מתאר את מקומם של שני גופים A ו-B כפונקציה של הזמן.',fig:graph({xmax:Tm,ymin:Math.min(0,Math.floor((D-vB*Tm)/5)*5),ymax:Math.ceil(D/10)*10,xstep:1,ystep:D>60?10:5,xl:'t (s)',yl:'x (m)',series:[{pts:[[0,0],[Tm,vA*Tm]],lab:'A'},{pts:[[0,D],[Tm,D-vB*Tm]],col:'#dc2626',lab:'B',labStart:true}]}),
+ parts:[{q:'מה המהירות של כל גוף (עם סימן)?',f:[fld('v_A','m/s',vA),fld('v_B','m/s',-vB)],sol:`${m('v_A = '+vA+' m/s')}, ${m('v_B = −'+vB+' m/s')} (B נע לכיוון השלילי).`},
+ {q:'באיזה רגע ובאיזה מקום הגופים נפגשים?',f:[fld('t','s',t),fld('x','m',vA*t)],sol:`${m(vA+'t = '+D+' − '+vB+'t ⇒ t = '+t+' s')}, ${m('x = '+vA*t+' m')}. זו נקודת החיתוך של הגרפים.`}]};});
+add(4,'דרך והעתק כשהמהירות מחליפה סימן',15,()=>{const v0=R.pick([10,12,15,20]),ts=R.pick([2,3,4,5]),a=-v0/ts,Tt=ts+R.pick([1,2,3]),vT=v0+a*Tt,disp=v0*Tt+a*Tt*Tt/2,dist=v0*ts/2+(-a)*(Tt-ts)**2/2;
+ return{text:'הגרף מתאר את מהירות הגוף כפונקציה של הזמן.',fig:graph({xmax:Tt+1,ymin:Math.floor(vT/5)*5-5,ymax:v0+5,xstep:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[Tt,vT]]}]}),
+ parts:[{q:'מה תאוצת הגוף?',f:[fld('a','m/s²',a)],sol:`${m('a = −'+v0+'/'+ts+' = '+fmt(a)+' m/s²')}.`},
+ {q:`מה ההעתק ומה הדרך בין ${m('t = 0')} ל-${m('t = '+Tt+' s')}?`,f:[fld('Δx','m',disp),fld('s','m',dist)],sol:`שטח מעל הציר: ${m(fmt(v0*ts/2)+' m')}, שטח מתחת לציר: ${m(fmt(dist-v0*ts/2)+' m')}. העתק ${m('= '+fmt(disp)+' m')}, דרך ${m('= '+fmt(dist)+' m')}.`}]};});
+add(4,'מתי הגוף חוזר לנקודת המוצא',10,()=>{const v0=R.pick([8,10,12,15,20]),ts=R.pick([2,3,4,5]),a=-v0/ts;
+ return{text:'הגרף מתאר את מהירות הגוף, שיצא מראשית הצירים ברגע 0.',fig:graph({xmax:2*ts+1,ymin:Math.floor((v0+a*(2*ts+1))/5)*5,ymax:v0+5,xstep:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[2*ts+1,v0+a*(2*ts+1)]]}]}),
+ parts:[{q:'מה המרחק המרבי של הגוף מהראשית?',f:[fld('x','m',v0*ts/2)],sol:`הגוף מתרחק כל עוד ${m('v > 0')}, עד ${m('t = '+ts+' s')}: ${m('x = ½·'+v0+'·'+ts+' = '+fmt(v0*ts/2)+' m')}.`},
+ {q:'באיזה רגע הגוף חוזר לראשית?',f:[fld('t','s',2*ts)],sol:`השטח מתחת לציר צריך להשתוות לשטח מעליו: לפי הסימטריה ${m('t = 2·'+ts+' = '+2*ts+' s')}.`}]};});
+add(4,'גרף a(t)',10,()=>{const a1=R.pick([2,3,4]),t1=R.pick([3,4,5]),t2=R.pick([4,5,6]),a3=R.pick([1,2]),t3=R.pick([2,3,4]),v1=a1*t1,v3=v1-a3*t3;
+ return{text:'הגוף יוצא ממנוחה. הגרף מתאר את תאוצתו כפונקציה של הזמן.',fig:graph({xmax:t1+t2+t3+1,ymin:-a3-1,ymax:a1+1,xstep:1,ystep:1,xl:'t (s)',yl:'a (m/s²)',series:[{pts:[[0,a1],[t1,a1],[t1,0],[t1+t2,0],[t1+t2,-a3],[t1+t2+t3,-a3],[t1+t2+t3,0]]}]}),
+ parts:[{q:`מה מהירות הגוף ברגע ${m('t = '+t1+' s')}?`,f:[fld('v','m/s',v1)],sol:`השטח מתחת לגרף a(t) הוא שינוי המהירות: ${m(a1+'·'+t1+' = '+v1+' m/s')}.`},
+ {q:'מה מהירות הגוף בסוף התנועה המתוארת?',f:[fld('v','m/s',v3)],sol:`${m(v1+' + 0 − '+a3+'·'+t3+' = '+v3+' m/s')}.`}]};});
+add(4,'שתי מכוניות בגרף v(t)',15,()=>{const vA=R.pick([10,15,20]),a=R.pick([2,2.5,4,5]),t=2*vA/a,Tm=Math.ceil(t/2)*2+2;
+ return{text:'שתי מכוניות יוצאות באותו רגע מאותה נקודה. הגרף מתאר את מהירותן כפונקציה של הזמן.',fig:graph({xmax:Tm,ymin:0,ymax:Math.ceil(a*Tm/10)*10,xstep:Tm>12?2:1,ystep:10,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,vA],[Tm,vA]],lab:'A'},{pts:[[0,0],[Tm,a*Tm]],col:'#dc2626',lab:'B'}]}),
+ parts:[{q:'מה תאוצת מכונית B?',f:[fld('a','m/s²',a)],sol:`שיפוע הקו של B: ${m(fmt(a)+' m/s²')}.`},
+ {q:'באיזה רגע B משיגה את A?',f:[fld('t','s',t)],sol:`השטחים מתחת לשני הגרפים שווים: ${m(vA+'t = ½·'+a+'t² ⇒ t = '+fmt(t)+' s')}. שימו לב: לא ברגע שהקווים נחתכים.`}]};});
+add(4,'טבלת מקום: מציאת v₀ ו-a',15,()=>{const v0=R.pick([0,2,3,4]),a=R.pick([2,4,6]),xs=[0,1,2,3,4].map(t=>v0*t+a*t*t/2);
+ return{text:'הטבלה מתארת את מקום הגוף ברגעים שונים. הגוף נע בתאוצה קבועה.'+table(['t (s)','0','1','2','3','4'],[['x (m)',...xs.map(fmt)]]),
+ parts:[{q:'מה תאוצת הגוף?',f:[fld('a','m/s²',a)],sol:`ההפרשים בין שניות עוקבות: ${xs.slice(1).map((x,i)=>fmt(x-xs[i])).join(', ')}. הם גדלים כל פעם ב-${m(fmt(a))}, ולכן ${m('a = '+a+' m/s²')}.`},
+ {q:'מה המהירות ההתחלתית?',f:[fld('v₀','m/s',v0)],sol:`${m('x(1) = v₀ + a/2 ⇒ v₀ = '+fmt(xs[1])+' − '+a/2+' = '+v0+' m/s')}.`}]};});
+add(4,'המרחק המרבי בין שתי מכוניות',15,()=>{const vA=R.pick([10,12,15,20]),a=R.pick([1,2,2.5,4]),t=vA/a,dx=vA*vA/2/a;
+ return{text:`מכונית A נוסעת במהירות קבועה ${m(vA+' m/s')}. ברגע שהיא חולפת על פני מכונית B שעומדת, B מתחילה לנוע אחריה בתאוצה ${m(a+' m/s²')}.`,fig:graph({xmax:Math.ceil(2*t)+1,ymin:0,ymax:Math.ceil(a*(Math.ceil(2*t)+1)/5)*5,xstep:Math.ceil(2*t)>12?2:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,vA],[Math.ceil(2*t)+1,vA]],lab:'A'},{pts:[[0,0],[Math.ceil(2*t)+1,a*(Math.ceil(2*t)+1)]],col:'#dc2626',lab:'B'}]}),
+ parts:[{q:'באיזה רגע המרחק בין המכוניות מרבי?',f:[fld('t','s',t)],sol:`המרחק גדל כל עוד A מהירה יותר. המרחק מרבי כשהמהירויות שוות: ${m('t = '+vA+'/'+a+' = '+fmt(t)+' s')}.`},
+ {q:'מה המרחק המרבי?',f:[fld('Δx','m',dx)],sol:`השטח בין הגרפים עד אותו רגע (משולש): ${m('½·'+vA+'·'+fmt(t)+' = '+fmt(dx)+' m')}.`}]};});
+
+/* ===== Level 5: bagrut style ===== */
+add(5,'רכבת בין שתי תחנות',25,()=>{const a1=R.pick([0.5,1,1.5,2]),t1=R.pick([10,20,30]),t2=R.pick([30,60,90,120]),a2=R.pick([1,1.5,2,2.5]),v=a1*t1,t3=v/a2,x=v*t1/2+v*t2+v*t3/2,Tt=t1+t2+t3;
+ return{text:`רכבת יוצאת ממנוחה מתחנה A ומאיצה בתאוצה ${m(a1+' m/s²')} במשך ${m(t1+' s')}. אחר כך היא נוסעת במהירות קבועה ${m(t2+' s')}, ולבסוף בולמת בתאוטה ${m(a2+' m/s²')} עד שהיא עוצרת בתחנה B.`,
+ parts:[{q:'מה המהירות המרבית של הרכבת?',f:[fld('v','m/s',v)],sol:`${m('v = '+a1+'·'+t1+' = '+fmt(v)+' m/s')}.`},
+ {q:'כמה זמן נמשכת הבלימה?',f:[fld('t₃','s',t3)],sol:`${m('t₃ = v/a₂ = '+fmt(v)+'/'+a2+' = '+fmt(t3)+' s')}.`},
+ {q:'מה המרחק בין התחנות?',f:[fld('d','m',x)],sol:`${m(fmt(v*t1/2)+' + '+fmt(v*t2)+' + '+fmt(v*t3/2)+' = '+fmt(x)+' m')}.`},
+ {q:'מה המהירות הממוצעת של הרכבת?',f:[fld('v̄','m/s',x/Tt)],sol:`${m('v̄ = '+fmt(x)+'/'+fmt(Tt)+' = '+fmt(x/Tt)+' m/s')}.`}]};});
+add(5,'זריקה מגג: ארבעה סעיפים',25,()=>{const [v0,h0,vf]=R.pick(ROOF);
+ return{text:`כדור נזרק אנכית כלפי מעלה מגג בניין שגובהו ${m(h0+' m')} במהירות ${m(v0+' m/s')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'up'}),
+ parts:[{q:'כעבור כמה זמן מגיע הכדור לשיא?',f:[fld('t','s',v0/G)],sol:`${m('t = v₀/g = '+fmt(v0/G)+' s')}.`},
+ {q:'מה הגובה המרבי מעל הקרקע?',f:[fld('H','m',h0+v0*v0/20)],sol:`${m(h0+' + '+fmt(v0*v0/20)+' = '+fmt(h0+v0*v0/20)+' m')}.`},
+ {q:'כעבור כמה זמן מהזריקה פוגע הכדור בקרקע?',f:[fld('t','s',(v0+vf)/G)],sol:`${m('t = ('+v0+' + '+vf+')/10 = '+fmt((v0+vf)/G)+' s')}.`},
+ {q:'מה גודל מהירות הכדור רגע לפני הפגיעה?',f:[fld('v','m/s',vf)],sol:`${m('v = √(v₀² + 2gh) = '+vf+' m/s')}.`}]};});
+add(5,'זריקה אופקית משולחן',20,()=>{const [H,t]=R.pick([[0.45,0.3],[0.8,0.4],[1.25,0.5],[1.8,0.6]]),v0=R.pick([2,3,4,5]),vy=G*t,vf=Math.hypot(v0,vy),ang=deg(Math.atan(vy/v0));
+ return{text:`כדור מתגלגל מעל קצה שולחן שגובהו ${m(H+' m')} במהירות אופקית ${m(v0+' m/s')}.`,fig:projFig({H:H+' m',v:v0+' m/s',D:'D'}),
+ parts:[{q:'כמה זמן נמשכת הנפילה?',f:[fld('t','s',t)],sol:`${m('t = √(2H/g) = '+t+' s')}.`},
+ {q:'באיזה מרחק אופקי מהשולחן פוגע הכדור ברצפה?',f:[fld('D','m',v0*t)],sol:`${m('D = v₀t = '+fmt(v0*t)+' m')}.`},
+ {q:'מה גודל המהירות רגע לפני הפגיעה, ובאיזו זווית מתחת לאופק?',f:[fld('v','m/s',vf),fld('θ','°',ang)],sol:`${m('v_y = gt = '+fmt(vy)+' m/s')}, ${m('v = √('+v0+'² + '+fmt(vy)+'²) = '+fmt(vf)+' m/s')}, ${m('tan θ = '+fmt(vy)+'/'+v0+' ⇒ θ = '+fmt(ang)+'°')}.`}]};});
+add(5,'זריקה אופקית מצוק',20,()=>{const t=R.pick([2,3,4]),H=5*t*t,v0=R.pick([10,15,20,30]),D=v0*t,vf=Math.hypot(v0,G*t);
+ return{text:`אבן נזרקת אופקית מראש צוק שגובהו ${m(H+' m')} ופוגעת בקרקע במרחק ${m(D+' m')} מבסיס הצוק.`,fig:projFig({H:H+' m',v:'v₀',D:D+' m'}),
+ parts:[{q:'כמה זמן האבן באוויר?',f:[fld('t','s',t)],sol:`${m('t = √(2H/g) = √('+2*H+'/10) = '+t+' s')}.`},
+ {q:'מה המהירות שבה נזרקה האבן?',f:[fld('v₀','m/s',v0)],sol:`${m('v₀ = D/t = '+D+'/'+t+' = '+v0+' m/s')}.`},
+ {q:'מה גודל המהירות רגע לפני הפגיעה?',f:[fld('v','m/s',vf)],sol:`${m('v = √('+v0+'² + '+G*t+'²) = '+fmt(vf)+' m/s')}.`}]};});
+add(5,'זריקה משופעת מהקרקע',25,()=>{const ang=R.pick([30,37,53,60]),v0=R.pick([10,20,25,30,40]),[s,c]=TRIG[ang],vx=v0*c,vy=v0*s,tt=vy/G,H=vy*vy/20,Tt=2*tt;
+ return{text:`כדור נבעט מהקרקע במהירות ${m(v0+' m/s')} בזווית ${m(ang+'°')} מעל האופק. נתון: ${trigTxt(ang)}.`,fig:projFig({v:v0+' m/s',ang:ang+'°',D:'D'}),
+ parts:[{q:'מה הרכיבים האופקי והאנכי של המהירות ההתחלתית?',f:[fld('v_x','m/s',vx),fld('v_y','m/s',vy)],sol:`${m('v_x = '+v0+'·'+c+' = '+fmt(vx)+' m/s')}, ${m('v_y = '+v0+'·'+s+' = '+fmt(vy)+' m/s')}.`},
+ {q:'מה הגובה המרבי?',f:[fld('H','m',H)],sol:`${m('H = v_y²/(2g) = '+fmt(H)+' m')}.`},
+ {q:'מה זמן המעוף ומה הטווח?',f:[fld('T','s',Tt),fld('D','m',vx*Tt)],sol:`${m('T = 2v_y/g = '+fmt(Tt)+' s')}, ${m('D = v_x T = '+fmt(vx*Tt)+' m')}.`}]};});
+add(5,'מכונית ואופנוע',25,()=>{const v=R.pick([10,15,20,25]),a=R.pick([2,2.5,4,5]),t=2*v/a;
+ return{text:`מכונית נוסעת במהירות קבועה ${m(v+' m/s')}. ברגע שהיא חולפת על פני אופנוע עומד, האופנוע מתחיל לנוע אחריה בתאוצה קבועה ${m(a+' m/s²')}.`,fig:road([{x:90,lab:'אופנוע',col:'#0f766e'},{x:210,lab:'מכונית',col:'#dc2626',v:1,vl:'v'}]),
+ parts:[{q:'כעבור כמה זמן האופנוע משיג את המכונית?',f:[fld('t','s',t)],sol:`${m(v+'t = ½·'+a+'t² ⇒ t = '+fmt(t)+' s')}.`},
+ {q:'איזה מרחק עברו עד המפגש?',f:[fld('x','m',v*t)],sol:`${m('x = '+v+'·'+fmt(t)+' = '+fmt(v*t)+' m')}.`},
+ {q:'מה מהירות האופנוע ברגע המפגש?',f:[fld('v','m/s',2*v)],sol:`${m('v = at = '+fmt(2*v)+' m/s')}.`},
+ {q:'מה המרחק המרבי בין השניים לפני המפגש?',f:[fld('Δx','m',v*v/2/a)],sol:`כשהמהירויות שוות, ${m('t = '+fmt(v/a)+' s')}: ${m('Δx = '+v+'·'+fmt(v/a)+' − ½·'+a+'·'+fmt(v/a)+'² = '+fmt(v*v/2/a)+' m')}.`}]};});
+add(5,'שני כדורים נפגשים באוויר',25,()=>{const v0=R.pick([10,15,20,25]),t=R.pick([0.5,1,1.5,2].filter(x=>x<2*v0/G-0.1)),H=v0*t,y=v0*t-5*t*t;
+ return{text:`כדור A נזרק אנכית כלפי מעלה מהקרקע במהירות ${m(v0+' m/s')}. באותו רגע משחררים ממנוחה כדור B מגובה ${m(fmt(H)+' m')}, בדיוק מעל A.`,
+ parts:[{q:'כעבור כמה זמן הכדורים נפגשים?',f:[fld('t','s',t)],sol:`${m('y_A = '+v0+'t − 5t²')}, ${m('y_B = '+fmt(H)+' − 5t²')}. ${m('y_A = y_B ⇒ t = '+fmt(H)+'/'+v0+' = '+fmt(t)+' s')}.`},
+ {q:'באיזה גובה הם נפגשים?',f:[fld('y','m',y)],sol:`${m('y = '+v0+'·'+fmt(t)+' − 5·'+fmt(t)+'² = '+fmt(y)+' m')}.`},
+ {q:'מה מהירות כל כדור ברגע המפגש (חיובי כלפי מעלה)?',f:[fld('v_A','m/s',v0-G*t),fld('v_B','m/s',-G*t)],sol:`${m('v_A = '+v0+' − 10·'+fmt(t)+' = '+fmt(v0-G*t)+' m/s')}, ${m('v_B = −10·'+fmt(t)+' = '+fmt(-G*t)+' m/s')}.`}]};});
+add(5,'האם המכונית תעצור בזמן?',25,()=>{const vk=R.pick([54,72,90]),v=vk/3.6,tr=R.pick([0.5,0.8,1]),a=R.pick([4,5,6]),S=v*tr+v*v/2/a,D=Math.round(S*R.pick([0.75,0.85])),amin=v*v/2/(D-v*tr);
+ return{text:`נהג נוסע במהירות ${m(vk+' km/h')} ורואה מכשול במרחק ${m(D+' m')}. זמן התגובה שלו ${m(tr+' s')}, והבלמים נותנים תאוטה ${m(a+' m/s²')}.`,
+ parts:[{q:'מה מרחק העצירה של המכונית?',f:[fld('S','m',S)],sol:`${m('S = '+fmt(v)+'·'+tr+' + '+fmt(v)+'²/(2·'+a+') = '+fmt(S)+' m')}, יותר מ-${m(D+' m')}, ולכן המכונית לא תעצור בזמן.`},
+ {q:'מה התאוטה המזערית הדרושה כדי לעצור בדיוק ליד המכשול?',f:[fld('a','m/s²',amin)],sol:`נשאר לבלימה ${m(D+' − '+fmt(v*tr)+' = '+fmt(D-v*tr)+' m')}. ${m('a = v²/(2d) = '+fmt(v*v)+'/(2·'+fmt(D-v*tr)+') = '+fmt(amin)+' m/s²')}.`}]};});
+add(5,'זריקה משופעת מגג',25,()=>{const [ang,vy,H,vf]=R.pick([[37,15,20,25],[37,30,35,40],[53,20,25,30],[53,20,60,40],[53,10,15,20],[53,10,40,30]]),[s,c]=TRIG[ang],v0=vy/s,vx=v0*c,Tt=(vy+vf)/G;
+ return{text:`אבן נזרקת מגג שגובהו ${m(H+' m')} במהירות ${m(fmt(v0)+' m/s')} בזווית ${m(ang+'°')} מעל האופק. נתון: ${trigTxt(ang)}.`,fig:projFig({H:H+' m',v:fmt(v0)+' m/s',ang:ang+'°',D:'D'}),
+ parts:[{q:'מה הגובה המרבי של האבן מעל הקרקע?',f:[fld('h','m',H+vy*vy/20)],sol:`${m('v_y = '+fmt(v0)+'·'+s+' = '+vy+' m/s')}, ${m('h = '+H+' + '+vy*vy+'/20 = '+fmt(H+vy*vy/20)+' m')}.`},
+ {q:'כמה זמן האבן באוויר?',f:[fld('t','s',Tt)],sol:`${m('−'+H+' = '+vy+'t − 5t² ⇒ t = ('+vy+' + √('+vy*vy+' + '+20*H+'))/10 = ('+vy+' + '+vf+')/10 = '+fmt(Tt)+' s')}.`},
+ {q:'באיזה מרחק אופקי מהבניין פוגעת האבן בקרקע?',f:[fld('D','m',vx*Tt)],sol:`${m('v_x = '+fmt(v0)+'·'+c+' = '+fmt(vx)+' m/s')}, ${m('D = '+fmt(vx)+'·'+fmt(Tt)+' = '+fmt(vx*Tt)+' m')}.`}]};});
+add(5,'משוואות תנועה של שני גופים',25,()=>{let c,t,vA,x0;do{c=R.pick([1,2]);t=R.pick([4,5,6,8,10]);vA=R.pick([2,4,5,6]);x0=c*t*t-vA*t;}while(x0<=0);
+ return{text:`מקומם של שני גופים נתון במשוואות ${m('x_A(t) = '+x0+' + '+vA+'t')} ו-${m('x_B(t) = '+c+'t²')} (במטרים ובשניות).`,
+ parts:[{q:'מה תאוצת B ומה מהירותו ההתחלתית?',f:[fld('a_B','m/s²',2*c),fld('v₀B','m/s',0)],sol:`${m('½a = '+c+' ⇒ a = '+2*c+' m/s²')}, ואין איבר ב-${m('t')} ולכן ${m('v₀ = 0')}.`},
+ {q:'באיזה רגע ובאיזה מקום הגופים נפגשים?',f:[fld('t','s',t),fld('x','m',c*t*t)],sol:`${m(c+'t² − '+vA+'t − '+x0+' = 0')} ⇒ ${m('t = '+t+' s')} (הפתרון השני שלילי), ${m('x = '+c*t*t+' m')}.`},
+ {q:'מה מהירות B ברגע המפגש?',f:[fld('v_B','m/s',2*c*t)],sol:`${m('v_B = '+2*c+'·'+t+' = '+2*c*t+' m/s')}.`}]};});
+
+/* ---------- UI ---------- */
+const LEVELS=[{n:1,h:'רמה 1',s:'תנועה קצובה (1–10)'},{n:2,h:'רמה 2',s:'תאוצה קבועה (11–20)'},{n:3,h:'רמה 3',s:'נפילה וזריקה אנכית (21–30)'},{n:4,h:'רמה 4',s:'גרפים וטבלאות (31–40)'},{n:5,h:'רמה 5',s:'בגרות (41–50)'},{n:0,h:'הכל (50)',s:'כל הרמות'}];
+let level=+(new URLSearchParams(location.search).get('level'))||1;if(level<0||level>5)level=1;
+const state=new Map(); // template index -> {data, solved:Set}
+function num(s){s=String(s).trim().replace(',','.').replace(/[−–]/g,'-').replace(/\s/g,'').replace(/[*·×]10\^/,'e');if(s==='')return NaN;return Number(s);}
+function ok(x,v){return Math.abs(x-v)<=Math.max(0.02*Math.abs(v),0.011);}
+function build(i){const t=T[i];state.set(i,{d:t.gen(),solved:new Set()});}
+function cardHTML(i,qn){const t=T[i],st=state.get(i),d=st.d;
+ return `<div class="q" data-i="${i}"><div class="qh"><h2>תרגיל ${i+1}: ${t.title}</h2><span class="pts">${t.pts} נק׳</span><button class="btn ghost sm" data-act="new">מספרים חדשים</button></div>
+ <div class="txt">${d.text}</div>${d.fig?`<div class="fig">${d.fig}</div>`:''}
+ ${d.parts.map((p,j)=>`<div class="part" data-j="${j}"><div class="pq">${d.parts.length>1?`<b>${'אבגדה'[j]}.</b> `:''}${p.q}</div>
+  <div class="fields">${p.f.map((f,k)=>`<label class="f"><span class="m">${f.name} =</span><input inputmode="decimal" data-k="${k}"><span class="u">${f.unit}</span></label>`).join('')}
+  <button class="btn sm" data-act="check">בדוק</button><button class="btn ghost sm" data-act="sol">פתרון</button><span class="msg"></span></div>
+  <div class="sol" hidden>${p.sol}</div></div>`).join('')}</div>`;}
+function shown(){return T.map((t,i)=>i).filter(i=>level===0||T[i].lvl===level);}
+function render(){
+ document.getElementById('levels').innerHTML=LEVELS.map(l=>`<button class="lv ${l.n===level?'on':''}" data-l="${l.n}"><b>${l.h}</b><span>${l.s}</span></button>`).join('');
+ const ids=shown();ids.forEach(i=>{if(!state.has(i))build(i);});
+ document.getElementById('list').innerHTML=ids.map((i,qn)=>cardHTML(i,qn)).join('');score();}
+function score(){const ids=shown();let tot=0,got=0,np=0,ns=0;
+ ids.forEach(i=>{const t=T[i],st=state.get(i),n=st.d.parts.length;tot+=t.pts;np+=n;ns+=st.solved.size;got+=t.pts*st.solved.size/n;});
+ document.getElementById('score').textContent=`נפתרו ${ns} מתוך ${np} סעיפים • ניקוד: ${Math.round(got)} / ${tot}`;}
+document.getElementById('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;level=+b.dataset.l;render();});
+document.getElementById('allnew').addEventListener('click',()=>{shown().forEach(build);render();});
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.q'),i=+card.dataset.i,st=state.get(i);
+ if(b.dataset.act==='new'){build(i);card.outerHTML=cardHTML(i);score();return;}
+ const part=b.closest('.part'),j=+part.dataset.j,p=st.d.parts[j];
+ if(b.dataset.act==='sol'){const s=part.querySelector('.sol');s.hidden=!s.hidden;b.textContent=s.hidden?'פתרון':'הסתר פתרון';return;}
+ if(b.dataset.act==='check'){let all=true;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good)all=false;});
+  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'נכון! כל הכבוד':'לא מדויק, נסו שוב';
+  if(all)st.solved.add(j);score();}});
+document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
+render();
+</script>
+</body>
+</html>
