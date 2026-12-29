@@ -20,6 +20,39 @@
     };
     const root = doc.body.firstChild; walk(root); return root.innerHTML;
   }
+  // Hebrew text with numbers and units ("ב-4 m", "30° ו-60°") is shown in the wrong order by the browser:
+  // wrap each run of numbers / Latin letters / formulas in <bdi> so it stays in one piece, left to right
+  const HEB = /[\u0590-\u05FF]/;
+  const RUN = /[0-9A-Za-z\u0370-\u03FF½¼¾⅓⅔°²³⁰¹⁴-⁹⁺⁻₀-₉·×÷=+−\-–\/^.,'′″()\[\] ]+/g;
+  function bidi(root) {
+    if (!root) return root;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+    nodes.forEach(t => {
+      if (!HEB.test(t.nodeValue) || t.parentElement.closest('bdi,.eq,svg,table,.nu,[dir=ltr]')) return;
+      const s = t.nodeValue; let out = [], last = 0, m; RUN.lastIndex = 0;
+      const spans = [];
+      while ((m = RUN.exec(s))) {
+        // a run never crosses the end of a sentence or a list: split it after ". " , ", " , ": "
+        let st = m.index; const re = /[.,;:]\s+/g, txt0 = m[0]; let k;
+        while ((k = re.exec(txt0))) { spans.push([st, m.index + k.index + 1]); st = m.index + k.index + k[0].length; }
+        spans.push([st, m.index + txt0.length]);
+      }
+      spans.forEach(([a, b]) => {
+        while (a < b && /[\s.,:;)\]–\-]/.test(s[a]) && !(/[-−]/.test(s[a]) && /\d/.test(s[a + 1] || '') && !HEB.test(s[a - 1] || ''))) a++;
+        while (b > a && /[\s.,:;(\[–\-]/.test(s[b - 1])) b--;
+        while (b > a && /[)\]]/.test(s[b - 1]) && (s.slice(a, b).split(/[(\[]/).length <= s.slice(a, b).split(/[)\]]/).length - 1)) b--;
+        const seg = s.slice(a, b);
+        if (a < last || !/[0-9A-Za-z\u0370-\u03FF½]/.test(seg) || !/[0-9½°=]|\s/.test(seg)) return; // single Latin words need no help
+        out.push(document.createTextNode(s.slice(last, a)));
+        const bd = document.createElement('bdi'); bd.textContent = seg; out.push(bd); last = b;
+      });
+      if (!out.length) return;
+      out.push(document.createTextNode(s.slice(last)));
+      t.replaceWith(...out);
+    });
+    return root;
+  }
   // ---------- sounds (Web Audio, no files) ----------
   let ac, master;
   const SKEY = 'quiz-sound';
@@ -65,5 +98,5 @@
     a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   const rnd = a => a[Math.floor(Math.random() * a.length)];
-  window.QuizUI = { LETTERS, el, txt, safe, beep, sfx, muted, soundButton, download, rnd };
+  window.QuizUI = { LETTERS, el, txt, safe, bidi, beep, sfx, muted, soundButton, download, rnd };
 })();

@@ -69,7 +69,7 @@
   function loadTest(path) {
     return chain = chain.then(async () => {
       window.QUIZ_TEST = undefined;
-      await loadScript('banks/tests/' + path.split('/').pop() + '.js?v=20261229g');
+      await loadScript('banks/tests/' + path.split('/').pop() + '.js?v=20261229h');
       const B = window.QUIZ_TEST;
       return B.q.map(x => ({ type: 'mc', q: x.q, a: x.a.slice(), c: x.c, e: x.e || '', img: x.img || '', part: B.parts && B.parts[x.p] || '' }));
     });

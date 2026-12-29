@@ -195,11 +195,12 @@
     const t = el('div', 'tiles');
     q.a.forEach((a, i) => {
       const b = el('button', 'tile c' + (q.type === 'tf' ? (i ? 0 : 3) : i));
-      b.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', safe(a)));
+      b.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', safe(a))); b.lastChild.dir = /[\u0590-\u05FF]/.test(b.lastChild.textContent) ? 'rtl' : 'ltr';
       b.onclick = () => { t.querySelectorAll('button').forEach(x => x.disabled = true); onAnswer(i); };
       t.append(b);
     });
     app.append(t);
+    app.querySelectorAll('.qtext,.tile .tx').forEach(QuizUI.bidi);
     const lim = q.t * 1000;
     const tick = () => {
       const left = endAt - net.now();
@@ -222,8 +223,9 @@
       box.classList.add('shake'); sfx(r.c === -1 ? 'timeout' : 'wrong');
     }
     app.append(box);
-    if (!r.ok) app.append(el('div', 'why', '<b>התשובה הנכונה: </b>' + safe(right)));
+    if (!r.ok) app.append(el('div', 'why', '<b>התשובה הנכונה: </b><bdi>' + safe(right) + '</bdi>'));
     if (rv.e) app.append(el('div', 'why', '<b>💡 </b>' + safe(rv.e)));
+    app.querySelectorAll('.why').forEach(QuizUI.bidi);
   }
   function finish() {
     if (view === 'end') return; view = 'end'; stopTimer();

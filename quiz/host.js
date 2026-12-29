@@ -213,7 +213,8 @@
 
   // ---------- rendering ----------
   let lastView = '', lastSig = '';
-  function render() {
+  function render() { render0(); app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.bidi); }
+  function render0() {
     if (!G.meta || !G.state) return;
     const s = G.state.status, view = s + ':' + G.state.qi;
     if (s === 'end') return finish();
@@ -315,7 +316,7 @@
     const t = el('div', 'tiles');
     q.a.forEach((a, i) => {
       const d = el('div', 'tile c' + (q.type === 'tf' ? (i ? 0 : 3) : i) + (right != null ? (i === right ? ' right' : ' dim') : ''));
-      d.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', a));
+      d.append(txt('span', 'lt', q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]), el('span', 'tx', a)); d.lastChild.dir = /[\u0590-\u05FF]/.test(d.lastChild.textContent) ? 'rtl' : 'ltr';
       if (counts) d.append(txt('span', 'cnt', counts[i] || 0));
       t.append(d);
     });
