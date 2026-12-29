@@ -189,3 +189,14 @@ function pendFig(o){ // pendulum released from angle o.ang (or 90)
   b+=`<line x1="${px}" y1="${py}" x2="${px+L*Math.sin(a)}" y2="${py+L*Math.cos(a)}" stroke="#333" stroke-width="2"/><circle cx="${px+L*Math.sin(a)}" cy="${py+L*Math.cos(a)}" r="10" fill="#ef4444"/><text x="${px+12}" y="${py+40}" fill="#c2402f" font-size="12">${o.ang}°</text>`;
   if(o.L)b+=`<text x="${px+L*Math.sin(a)/2+10}" y="${py+L*Math.cos(a)/2}" font-weight="700">${o.L}</text>`;
   return SV(400,py+L+20,b);}
+function trackFig(o){ // curved ramp from height to floor; o:{h:'label', rough:'label' or null, spring:true, h2:'label' second hill}
+  let b=arrowDef+`<path d="M30,40 Q60,190 200,190 L460,190" fill="none" stroke="#475569" stroke-width="3"/><circle cx="34" cy="44" r="9" fill="#ef4444"/>`;
+  b+=`<line x1="16" y1="44" x2="16" y2="190" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="20" y="120" font-weight="700">${o.h}</text>`;
+  if(o.rough)b+=`<rect x="220" y="186" width="120" height="8" fill="#a16207" opacity=".6"/><text x="280" y="210" text-anchor="middle" font-size="12">${o.rough}</text>`;
+  if(o.spring){let p='M380,178';for(let i=1;i<=10;i++)p+=` L${380+70*(i-0.5)/10},${i%2?168:188}`;b+=`<path d="${p} L450,178" fill="none" stroke="#334155" stroke-width="2"/><rect x="450" y="150" width="12" height="40" fill="#94a3b8"/>`;}
+  if(o.h2)b+=`<path d="M300,190 Q400,190 440,110" fill="none" stroke="#475569" stroke-width="3"/><line x1="452" y1="110" x2="452" y2="190" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="400" y="150" font-weight="700">${o.h2}</text>`;
+  return SV(480,215,b).replace('viewBox="0 0 480 215"','viewBox="0 20 480 200"');}
+function vspringFig(o){ // vertical spring with ball on top / bungee
+  let b=`<line x1="120" y1="200" x2="280" y2="200" stroke="#555" stroke-width="2"/>`;let p='M200,200';for(let i=1;i<=10;i++)p+=` L${i%2?186:214},${200-80*(i-0.5)/10}`;b+=`<path d="${p} L200,120" fill="none" stroke="#334155" stroke-width="2"/><rect x="180" y="112" width="40" height="8" fill="#64748b"/><circle cx="200" cy="100" r="12" fill="#ef4444"/>`;
+  if(o.x)b+=`<text x="230" y="170">${o.x}</text>`;
+  return SV(400,210,b);}
