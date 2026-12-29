@@ -1,0 +1,57 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || data.child('host').val() === auth.uid)",
+        ".validate": "$code.matches(/^[0-9]{6}$/)",
+        "host": { ".read": "auth != null", ".validate": "newData.val() === auth.uid" },
+        "meta": { ".read": "auth != null" },
+        "state": { ".read": "auth != null" },
+        "qs": {
+          ".read": "auth != null",
+          "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.child('q').isString() && newData.child('q').val().length <= 4000" }
+        },
+        "reveal": { ".read": "auth != null" },
+        "scores": { ".read": "auth != null" },
+        "banned": { ".read": "auth != null" },
+        "key": { ".read": "data.parent().child('host').val() === auth.uid" },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('host').exists() && !data.parent().parent().child('banned').child($uid).exists()",
+            ".validate": "newData.hasChildren(['name', 'at']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 24 && newData.child('at').isNumber()",
+            "name": {},
+            "at": {},
+            "$other": { ".validate": false }
+          }
+        },
+        "answers": {
+          ".read": "data.parent().child('host').val() === auth.uid",
+          "$q": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games').child($code).child('players').child($uid).exists() && ((root.child('games').child($code).child('state/status').val() === 'question' && root.child('games').child($code).child('state/qi').val() + '' === $q) || root.child('games').child($code).child('state/status').val() === 'running')",
+              ".validate": "newData.hasChildren(['c', 'at']) && newData.child('c').isNumber() && newData.child('c').val() >= -1 && newData.child('c').val() <= 3 && newData.child('at').val() === now",
+              "c": {},
+              "at": {},
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "starts": {
+          ".read": "data.parent().child('host').val() === auth.uid",
+          "$uid": {
+            "$q": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games').child($code).child('players').child($uid).exists() && root.child('games').child($code).child('state/status').val() === 'running'",
+              ".validate": "newData.val() === now"
+            }
+          }
+        },
+        "fb": {
+          "$uid": { ".read": "auth != null && (auth.uid === $uid || data.parent().parent().child('host').val() === auth.uid)" }
+        }
+      }
+    }
+  }
+}

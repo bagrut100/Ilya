@@ -1,0 +1,86 @@
+// מאגרי שאלות לקוויז החי. Источники вопросов:
+//  1) тренажёры «מושגים» из учебных единиц (trainer_bank.js, первый вариант всегда правильный);
+//  2) «מאמין / לא מאמין» (believe/topics/*.js) как вопросы «נכון / לא נכון»;
+//  3) свои наборы в quiz/banks/my_questions.js (формат описан там).
+(function () {
+  const G = { gen: 'כללי', mech: 'מכניקה', elec: 'חשמל ומגנטיות', opt: 'אופטיקה וגלים', lab: 'מעבדה', mod: 'אטום וגרעין', mid: 'חטיבת ביניים' };
+  const UNITS = [
+    ['00_General/00_1_graphs', 'גרפים בפיזיקה', G.gen],
+    ['01_Mechanics/01_1_kinematics', 'קינמטיקה', G.mech],
+    ['01_Mechanics/01_3_forces', 'כוחות וחוקי ניוטון', G.mech],
+    ['01_Mechanics/01_4_circular_motion', 'תנועה מעגלית קצובה', G.mech],
+    ['01_Mechanics/01_5_energy', 'עבודה ואנרגיה', G.mech],
+    ['01_Mechanics/01_6_momentum', 'מתקף ותנע', G.mech],
+    ['01_Mechanics/01_7_gravitation', 'כבידה ולוויינים', G.mech],
+    ['01_Mechanics/01_8_harmonic_motion', 'תנועה הרמונית פשוטה', G.mech],
+    ['02_Electricity/02_1_electrostatics', 'אלקטרוסטטיקה', G.elec],
+    ['02_Electricity/02_2_current', 'זרם חשמלי', G.elec],
+    ['02_Electricity/02_3_magnetism', 'מגנטיות', G.elec],
+    ['02_Electricity/02_4_induction', 'השראה אלקטרומגנטית', G.elec],
+    ['02_Electricity/02_5_capacitors', 'קיבול וקבלים', G.elec],
+    ['02_Electricity/02_6_rc_circuits', 'טעינה ופריקה של קבל', G.elec],
+    ['03_Optic/03_1_light', 'אור, התפשטות וצללים', G.opt],
+    ['03_Optic/03_2_mirrors', 'החזרה ומראות', G.opt],
+    ['03_Optic/03_3_refraction', 'שבירת האור וחוק סנל', G.opt],
+    ['03_Optic/03_4_lenses', 'עדשות', G.opt],
+    ['03_Optic/03_5_dispersion', 'נפיצת אור וצבעים', G.opt],
+    ['03_Optic/03_6_waves', 'גלים', G.opt],
+    ['03_Optic/03_7_interference', 'התאבכות', G.opt],
+    ['03_Optic/03_8_diffraction', 'עקיפה וסריג', G.opt],
+    ['04_Lab/04_1_experiments', 'ניסויי מעבדה', G.lab],
+    ['06_Modern/06_1_atom', 'מבנה האטום ומודל בוהר', G.mod],
+    ['06_Modern/06_2_nucleus', 'הגרעין ורדיואקטיביות', G.mod],
+  ];
+  const BELIEVE = [
+    ['graphs', 'גרפים בפיזיקה', G.gen], ['kin', 'קינמטיקה', G.mech], ['proj', 'זריקות', G.mech],
+    ['newton', 'כוחות וחוקי ניוטון', G.mech], ['circ', 'תנועה מעגלית', G.mech], ['en', 'עבודה ואנרגיה', G.mech],
+    ['mom', 'מתקף ותנע', G.mech], ['grav', 'כבידה ולוויינים', G.mech], ['shm', 'תנועה הרמונית', G.mech],
+    ['es', 'אלקטרוסטטיקה', G.elec], ['cur', 'זרם חשמלי', G.elec], ['mag', 'מגנטיות', G.elec],
+    ['ind', 'השראה אלקטרומגנטית', G.elec], ['cap', 'קיבול וקבלים', G.elec], ['rc', 'טעינה ופריקה של קבל', G.elec],
+    ['light', 'אור, התפשטות וצללים', G.opt], ['mirrors', 'החזרה ומראות', G.opt], ['refr', 'שבירת האור וחוק סנל', G.opt],
+    ['lenses', 'עדשות', G.opt], ['disp', 'נפיצת אור וצבעים', G.opt], ['waves', 'גלים', G.opt],
+    ['interf', 'התאבכות', G.opt], ['diffr', 'עקיפה וסריג', G.opt], ['lab', 'ניסויי מעבדה', G.lab],
+    ['atom', 'מבנה האטום ומודל בוהר', G.mod], ['nucleus', 'הגרעין ורדיואקטיביות', G.mod],
+    ['mid_mass', 'מסה ומשקל', G.mid], ['mid_basics', 'מושגים בסיסיים', G.mid], ['mid_mech', 'אנרגיה מכנית', G.mid],
+    ['mid_thermal', 'אנרגיה תרמית', G.mid], ['mid_elec', 'אנרגיה חשמלית', G.mid], ['mid_nuclear', 'אנרגיה גרעינית', G.mid],
+    ['mid_kin', 'קינמטיקה (ט)', G.mid],
+  ];
+  const loadScript = src => new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('לא נטען: ' + src)); document.head.appendChild(s);
+  });
+  let chain = Promise.resolve(); // trainer banks share one global, so load them one at a time
+  const cache = {};
+  function loadUnit(path) {
+    return chain = chain.then(async () => {
+      window.TRAINER_BANK = undefined;
+      await loadScript('../' + path + '/trainer_bank.js');
+      const B = window.TRAINER_BANK;
+      return B.q.map(x => ({ type: 'mc', q: x.q, a: x.o.slice(), c: 0, e: x.e || '', part: B.parts && B.parts[x.p] || '' }));
+    });
+  }
+  async function loadBelieve(id) {
+    window.BELIEVE = window.BELIEVE || [];
+    if (!window.BELIEVE.find(t => t.id === id)) await loadScript('../believe/topics/' + id + '.js');
+    const T = window.BELIEVE.find(t => t.id === id);
+    return T.q.map(x => ({ type: 'tf', q: x.s, a: ['נכון', 'לא נכון'], c: x.t ? 0 : 1, e: x.e || '' }));
+  }
+  window.QUIZ_BANKS = window.QUIZ_BANKS || [];
+  const sources = () => [
+    ...window.QUIZ_BANKS.map((b, i) => ({ id: 'my:' + i, kind: 'my', name: b.name, group: b.group || 'השאלות שלי' })),
+    ...UNITS.map(([p, n, g]) => ({ id: 'u:' + p, kind: 'unit', name: n, group: g })),
+    ...BELIEVE.map(([id, n, g]) => ({ id: 'b:' + id, kind: 'believe', name: n, group: g })),
+  ];
+  async function load(id) {
+    if (cache[id]) return cache[id];
+    const [k, rest] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
+    let qs;
+    if (k === 'u') qs = await loadUnit(rest);
+    else if (k === 'b') qs = await loadBelieve(rest);
+    else qs = (window.QUIZ_BANKS[+rest].questions || []).map(x => ({
+      type: x.a.length === 2 && /^נכון$/.test(x.a[0]) ? 'tf' : 'mc', q: x.q, a: x.a.slice(), c: x.c || 0,
+      e: x.e || '', img: x.img || '', t: x.t || 0 }));
+    return cache[id] = qs.filter(x => x.q && x.a && x.a.length >= 2 && x.c >= 0 && x.c < x.a.length);
+  }
+  window.QuizBanks = { sources, load };
+})();
