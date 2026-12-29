@@ -65,5 +65,18 @@
     });
     return '\ufeff' + lines.join('\r\n');
   }
-  root.QuizCore = { list, questions, points, grade, totals, rank, shuffle, seeded, order, build, code, csv, GRACE };
+  // per-question results for the review after a game: rows = players with .res, nOpts[i] = number of answers of question i
+  function stats(rows, nOpts, correct) {
+    return nOpts.map((na, qi) => {
+      const counts = Array(na).fill(0); let ok = 0, ans = 0, ms = 0;
+      rows.forEach(r => {
+        const x = r.res && r.res[qi]; if (!x || !(x.c >= 0)) return;
+        ans++; ms += x.ms || 0; if (x.c < na) counts[x.c]++; if (x.ok) ok++;
+      });
+      const n = rows.length, k = correct[qi];
+      let wrong = -1; counts.forEach((c, i) => { if (i !== k && c > 0 && (wrong < 0 || c > counts[wrong])) wrong = i; });
+      return { qi, n, ans, ok, counts, pct: n ? Math.round(100 * ok / n) : 0, avgMs: ans ? Math.round(ms / ans) : 0, wrong, none: n - ans };
+    });
+  }
+  root.QuizCore = { stats, list, questions, points, grade, totals, rank, shuffle, seeded, order, build, code, csv, GRACE };
 })(typeof window !== 'undefined' ? window : globalThis);

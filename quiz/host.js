@@ -473,8 +473,127 @@
     const del = el('button', 'btn red', '🗑 מחק מהשרת');
     del.onclick = async () => { if (!confirm('למחוק את המשחק ואת התוצאות מהשרת? כדאי להוריד CSV קודם.')) return; await net.remove(P()); localStorage.removeItem(LS.game); newGame(); };
     const nw = el('button', 'btn green', 'משחק חדש'); nw.onclick = newGame;
-    b.append(csv, del, nw); app.append(b);
+    const an = el('button', 'btn yellow', '📊 ניתוח התוצאות'); an.onclick = () => summary();
+    b.append(an, csv, del, nw); app.append(b);
   }
+
+  // ---------- review after the game: summary table, hardest questions, going through the questions ----------
+  const pctClass = p => p >= 75 ? 'good' : p >= 45 ? 'mid' : 'bad';
+  const secs = ms => (ms / 1000).toFixed(1).replace(/\.0$/, '') + ' s';
+  function reviewData() {
+    const rs = rows();
+    return { rs, st: C.stats(rs, G.qs.map(q => q.a.length), key.k) };
+  }
+  function shortQ(q) { const d = document.createElement('div'); d.innerHTML = safe(q.q); const t = d.textContent.replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 88) + '…' : t; }
+  function summary() {
+    endDrawn = true; lastView = 'end';
+    const { rs, st } = reviewData();
+    app.textContent = '';
+    app.append(header(), el('h1', '', '📊 ניתוח התוצאות'));
+    const avg = st.length ? Math.round(st.reduce((s, x) => s + x.pct, 0) / st.length) : 0;
+    const hard = st.filter(x => x.pct < 50).length;
+    const cards = el('div', 'rvcards');
+    [['ממוצע הכיתה', avg + '%', pctClass(avg)], ['תלמידים', rs.length, ''], ['שאלות', st.length, ''], ['שאלות שפחות מחצי צדקו בהן', hard, hard ? 'bad' : 'good']]
+      .forEach(([l, v, c]) => cards.append(el('div', 'rvcard ' + c, '<div class="v">' + v + '</div><div class="l">' + l + '</div>')));
+    app.append(cards);
+    // go through the questions
+    const go = el('div', 'row'); go.style.justifyContent = 'center'; go.style.margin = '12px 0';
+    const byHard = st.slice().sort((a, b) => a.pct - b.pct || a.qi - b.qi).map(x => x.qi);
+    const b1 = el('button', 'btn red big', '🔥 לעבור על השאלות מהקשה לקלה'); b1.onclick = () => discuss(byHard, 0);
+    const b2 = el('button', 'btn blue big', '🔎 לעבור על השאלות לפי הסדר'); b2.onclick = () => discuss(st.map(x => x.qi), 0);
+    go.append(b1, b2); app.append(go);
+    // hardest questions first
+    app.append(el('h2', '', '🔥 השאלות מהקשה לקלה'), txt('p', 'muted', 'לחיצה על שאלה פותחת אותה לדיון.'));
+    const ht = el('table', 'board white rvq');
+    ht.append(el('tr', '', '<th>#</th><th>שאלה</th><th>צדקו</th><th>הטעות הנפוצה</th><th>זמן ממוצע</th>'));
+    byHard.forEach((qi, k) => {
+      const x = st[qi], q = G.qs[qi];
+      const tr = el('tr', 'click', '<td class="pl">' + (qi + 1) + '</td><td class="qq"></td>' +
+        '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% (' + x.ok + '/' + x.n + ')</span></div></td>' +
+        '<td class="wr"></td><td>' + (x.ans ? secs(x.avgMs) : '–') + '</td>');
+      tr.querySelector('.qq').textContent = shortQ(q);
+      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.bidi(el('span', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
+      tr.onclick = () => discuss(byHard, k);
+      ht.append(tr);
+    });
+    app.append(ht);
+    // students × questions
+    app.append(el('h2', '', '📋 טבלת סיכום: תלמיד × שאלה'), txt('p', 'muted', '✓ נכון · ✗ טעות (עם התשובה שנבחרה) · – לא ענה'));
+    const wrap = el('div', 'rvwrap'), mt = el('table', 'rvm');
+    let h = '<tr><th class="nm">שם</th><th>%</th>';
+    st.forEach(x => { h += '<th class="qh ' + pctClass(x.pct) + '" title="' + x.pct + '%">' + (x.qi + 1) + '</th>'; });
+    mt.append(el('tr', '', h + '</tr>'));
+    rs.forEach(r => {
+      const p = st.length ? Math.round(100 * (r.correct || 0) / st.length) : 0;
+      const tr = el('tr'); tr.append(txt('td', 'nm', r.name), el('td', 'pc ' + pctClass(p), p + '%'));
+      st.forEach(x => {
+        const a = r.res && r.res[x.qi], q = G.qs[x.qi];
+        const sym = !a || !(a.c >= 0) ? '–' : a.ok ? '✓' : (q.type === 'tf' ? (a.c ? '✗' : '✓') : LETTERS[a.c] || '✗');
+        const td = txt('td', !a || !(a.c >= 0) ? 'na' : a.ok ? 'ok' : 'no', sym);
+        td.title = r.name + ' · שאלה ' + (x.qi + 1) + (a && a.ms ? ' · ' + secs(a.ms) : '');
+        td.onclick = () => discuss(st.map(y => y.qi), x.qi);
+        tr.append(td);
+      });
+      mt.append(tr);
+    });
+    let f = '<tr class="ft"><td class="nm">צדקו</td><td></td>';
+    st.forEach(x => { f += '<td class="' + pctClass(x.pct) + '">' + x.pct + '%</td>'; });
+    mt.append(el('tr', 'ft', f.replace(/^<tr class="ft">/, '')));
+    wrap.append(mt); app.append(wrap);
+    const b = el('div', 'row'); b.style.justifyContent = 'center'; b.style.marginTop = '14px';
+    const back = el('button', 'btn gray', '🏁 חזרה לסוף המשחק'); back.onclick = () => { endDrawn = false; finish(); };
+    const csv = el('button', 'btn blue', '⬇ הורד תוצאות (CSV)');
+    csv.onclick = () => download('quiz_' + code + '_' + new Date().toISOString().slice(0, 10) + '.csv', C.csv(rows(), G.qs.length));
+    b.append(back, csv); app.append(b);
+    window.scrollTo(0, 0);
+  }
+  // one question at a time, for a class discussion: first only how the class answered, then the right answer
+  function discuss(order, k, shown) {
+    endDrawn = true; lastView = 'end';
+    const { rs, st } = reviewData();
+    const qi = order[k], q = G.qs[qi], x = st[qi];
+    app.textContent = '';
+    app.append(header());
+    const top = el('div', 'row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '10px';
+    top.append(txt('b', '', 'שאלה ' + (qi + 1) + ' · ' + (k + 1) + ' מתוך ' + order.length + ' בדיון'),
+      el('span', 'pbar big ' + pctClass(x.pct), '<i style="width:' + x.pct + '%"></i><span>' + x.pct + '% צדקו (' + x.ok + '/' + x.n + ')' + (x.none ? ' · ' + x.none + ' לא ענו' : '') + '</span>'));
+    app.append(top);
+    const qt = el('div', 'qtext', q.q); if (q.img) qt.append(img(q.img)); app.append(qt);
+    app.append(tiles(q, x.counts, shown ? key.k[qi] : null));
+    // share of the class on each answer
+    app.querySelectorAll('.tiles .tile').forEach((t, i) => {
+      const p = x.n ? Math.round(100 * (x.counts[i] || 0) / x.n) : 0;
+      const bar = el('i', 'share'); bar.style.width = p + '%'; t.append(bar);
+      const c = t.querySelector('.cnt'); if (c) c.textContent = (x.counts[i] || 0) + ' · ' + p + '%';
+    });
+    if (shown && key.e[qi]) app.append(el('div', 'why', '<b>💡 הסבר: </b>' + key.e[qi]));
+    // who answered what (off by default, the board is seen by the whole class)
+    const who = el('div', 'who hidden');
+    const groups = q.a.map(() => []), none = [];
+    rs.forEach(r => { const a = r.res && r.res[qi]; if (a && a.c >= 0 && groups[a.c]) groups[a.c].push(r.name); else none.push(r.name); });
+    groups.forEach((g, i) => { if (!g.length) return; const d = el('div', 'wg c' + (q.type === 'tf' ? (i ? 0 : 3) : i)); d.append(txt('b', '', (q.type === 'tf' ? (i ? '✗' : '✓') : LETTERS[i]) + ': '), txt('span', '', g.join(', '))); who.append(d); });
+    if (none.length) { const d = el('div', 'wg'); d.append(txt('b', '', 'לא ענו: '), txt('span', '', none.join(', '))); who.append(d); }
+    app.append(who);
+    const r = el('div', 'row'); r.style.justifyContent = 'center'; r.style.marginTop = '14px';
+    const prev = el('button', 'btn gray', '→ הקודמת'); prev.disabled = k === 0; prev.onclick = () => discuss(order, k - 1);
+    const show = el('button', 'btn green big', shown ? '✔ התשובה מוצגת' : '✔ הצג תשובה נכונה'); show.disabled = !!shown;
+    show.onclick = () => { sfx('reveal'); discuss(order, k, true); };
+    const next = el('button', 'btn blue', k < order.length - 1 ? 'הבאה ←' : '📊 לסיכום');
+    next.onclick = () => k < order.length - 1 ? discuss(order, k + 1) : summary();
+    const nm = el('button', 'btn gray', '👀 מי ענה מה'); nm.onclick = () => { who.classList.toggle('hidden'); nm.classList.toggle('on'); };
+    const sm = el('button', 'btn gray', '📊 סיכום'); sm.onclick = () => summary();
+    r.append(prev, show, next, nm, sm); app.append(r);
+    app.querySelectorAll('.qtext,.why,.tile .tx').forEach(QuizUI.bidi);
+    keyNav = e => {
+      if (e.target.closest('input,textarea,select')) return;
+      if (e.key === 'ArrowLeft' && k < order.length - 1) discuss(order, k + 1);
+      else if (e.key === 'ArrowRight' && k > 0) discuss(order, k - 1);
+      else if ((e.key === ' ' || e.key === 'Enter') && !shown) { e.preventDefault(); discuss(order, k, true); }
+    };
+    window.scrollTo(0, 0);
+  }
+  let keyNav = null;
+  document.addEventListener('keydown', e => { if (keyNav && lastView === 'end' && document.querySelector('.who')) keyNav(e); });
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function newGame() {
     subs.forEach(f => f()); subs = []; if (ansSub) ansSub(); ansSub = null;
