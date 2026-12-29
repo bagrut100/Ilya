@@ -518,7 +518,7 @@
         '<td><div class="pbar ' + pctClass(x.pct) + '"><i style="width:' + x.pct + '%"></i><span>' + x.pct + '% <bdi>(' + x.ok + '/' + x.n + ')</bdi></span></div></td>' +
         '<td class="wr"></td><td><bdi>' + (x.ans ? secs(x.avgMs) : '–') + '</bdi></td>');
       tr.querySelector('.qq').textContent = shortQ(q); QuizUI.bidi(tr.querySelector('.qq'));
-      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.bidi(el('span', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
+      if (x.wrong >= 0) { const w = tr.querySelector('.wr'); w.append(txt('b', '', (q.type === 'tf' ? (x.wrong ? '✗' : '✓') : LETTERS[x.wrong]) + ' ')); w.append(QuizUI.bidi(el('bdi', '', q.a[x.wrong]))); w.append(txt('span', 'muted', ' · ' + x.counts[x.wrong])); }
       tr.onclick = () => discuss(byHard, k);
       ht.append(tr);
     });
