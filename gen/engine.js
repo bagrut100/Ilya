@@ -160,3 +160,32 @@ function circleFig(o){ // horizontal circle top view: o:{r:'label', v:'label', c
   let b=arrowDef+`<circle cx="200" cy="110" r="80" fill="none" stroke="#94a3b8" stroke-dasharray="5 4"/><circle cx="200" cy="110" r="4" fill="#333"/><line x1="200" y1="110" x2="280" y2="110" stroke="#333" stroke-width="1.6"/><text x="235" y="104">${o.r||'r'}</text><circle cx="280" cy="110" r="10" fill="#ef4444"/>`;
   b+=arrow(280,104,280,40,false,o.v||'v',302,60);
   return SV(400,210,b);}
+function conicalFig(o){ // o:{ang, L:'label'}
+  const a=o.ang*Math.PI/180,L=150,px=200,py=20,bx=px+L*Math.sin(a),by=py+L*Math.cos(a);
+  let b=arrowDef+`<line x1="150" y1="${py}" x2="250" y2="${py}" stroke="#555" stroke-width="3"/><line x1="${px}" y1="${py}" x2="${px}" y2="${by+20}" stroke="#999" stroke-dasharray="4 3"/><ellipse cx="${px}" cy="${by}" rx="${L*Math.sin(a)}" ry="18" fill="none" stroke="#94a3b8" stroke-dasharray="5 4"/>`;
+  b+=`<line x1="${px}" y1="${py}" x2="${bx}" y2="${by}" stroke="#333" stroke-width="2"/><circle cx="${bx}" cy="${by}" r="10" fill="#ef4444"/><text x="${px+8}" y="${py+40}" fill="#c2402f" font-size="12">${o.ang}°</text>`;
+  if(o.L)b+=`<text x="${(px+bx)/2+8}" y="${(py+by)/2}" font-weight="700">${o.L}</text>`;
+  return SV(400,by+40,b);}
+function loopFig(o){ // vertical circle; o:{r:'label', top:true/false mark, h:'label' ramp height}
+  let b=arrowDef+`<line x1="10" y1="200" x2="470" y2="200" stroke="#555" stroke-width="2"/><circle cx="330" cy="130" r="70" fill="none" stroke="#475569" stroke-width="3"/><line x1="330" y1="130" x2="330" y2="60" stroke="#999" stroke-dasharray="3 3"/><text x="336" y="100">${o.r||'R'}</text>`;
+  if(o.h){b+=`<path d="M30,40 Q60,200 330,200" fill="none" stroke="#475569" stroke-width="3"/><circle cx="34" cy="46" r="9" fill="#ef4444"/><line x1="20" y1="46" x2="20" y2="200" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="24" y="130" font-weight="700">${o.h}</text>`;}
+  if(o.ball==='top')b+=`<circle cx="330" cy="60" r="9" fill="#ef4444"/>`;
+  if(o.ball==='bottom')b+=`<circle cx="330" cy="200" r="9" fill="#ef4444"/>`;
+  return SV(480,215,b).replace('viewBox="0 0 480 215"','viewBox="0 20 480 195"');}
+function hillFig(o){ // car on convex (hill) or concave (dip) road
+  let b=arrowDef;const path=o.dip?'M20,60 Q240,260 460,60':'M20,190 Q240,-10 460,190';
+  b+=`<path d="${path}" fill="none" stroke="#475569" stroke-width="3"/>`;
+  const y=o.dip?160:90;b+=car(240,y-1,'#2563eb')+arrow(220,y-40,280,y-40,false,o.v||'v');
+  return SV(480,200,b);}
+function bankFig(o){ // banked road cross-section, angle
+  const a=o.ang*Math.PI/180,x0=60,y0=180,L=300,x1=x0+L*Math.cos(a),y1=y0-L*Math.sin(a);
+  let b=`<polygon points="${x0},${y0} ${x1},${y0} ${x1},${y1}" fill="#e2e8f0" stroke="#475569"/><path d="M${x0+46},${y0} A46,46 0 0 0 ${x0+46*Math.cos(a)},${y0-46*Math.sin(a)}" fill="none" stroke="#c2402f"/><text x="${x0+54}" y="${y0-8}" fill="#c2402f">${o.ang}°</text>`;
+  const cx=x0+L*0.55*Math.cos(a),cy=y0-L*0.55*Math.sin(a);b+=`<g transform="translate(${cx},${cy}) rotate(${-o.ang})"><rect x="-30" y="-26" width="60" height="22" rx="5" fill="#2563eb"/><circle cx="-16" cy="-3" r="6" fill="#333"/><circle cx="16" cy="-3" r="6" fill="#333"/></g>`;
+  b+=`<text x="${x0-40}" y="${y0-30}" font-size="12">מרכז הסיבוב ←</text>`;
+  return SV(420,200,b).replace('viewBox="0 0 420 200"','viewBox="0 -10 420 210"');}
+function pendFig(o){ // pendulum released from angle o.ang (or 90)
+  const a=o.ang*Math.PI/180,L=140,px=200,py=20;
+  let b=`<line x1="150" y1="${py}" x2="250" y2="${py}" stroke="#555" stroke-width="3"/><line x1="${px}" y1="${py}" x2="${px}" y2="${py+L}" stroke="#999" stroke-dasharray="4 3"/><circle cx="${px}" cy="${py+L}" r="8" fill="#fca5a5"/>`;
+  b+=`<line x1="${px}" y1="${py}" x2="${px+L*Math.sin(a)}" y2="${py+L*Math.cos(a)}" stroke="#333" stroke-width="2"/><circle cx="${px+L*Math.sin(a)}" cy="${py+L*Math.cos(a)}" r="10" fill="#ef4444"/><text x="${px+12}" y="${py+40}" fill="#c2402f" font-size="12">${o.ang}°</text>`;
+  if(o.L)b+=`<text x="${px+L*Math.sin(a)/2+10}" y="${py+L*Math.cos(a)/2}" font-weight="700">${o.L}</text>`;
+  return SV(400,py+L+20,b);}
