@@ -212,7 +212,7 @@
   }
 
   // ---------- rendering ----------
-  let lastView = '';
+  let lastView = '', lastSig = '';
   function render() {
     if (!G.meta || !G.state) return;
     const s = G.state.status, view = s + ':' + G.state.qi;
@@ -220,7 +220,11 @@
     endDrawn = false;
     if (s === 'lobby') return lobby();
     if (s === 'question') return question(view !== lastView);
-    lastView = view;
+    // reveal and board are drawn from scores, so redraw only when they or the players change
+    // (late answers after the reveal must not redraw the screen and restart the animation)
+    const sig = view + '|' + JSON.stringify(G.scores || {}) + '|' + nPlayers();
+    if ((s === 'reveal' || s === 'board') && sig === lastSig) return;
+    lastView = view; lastSig = sig;
     if (s === 'reveal') return reveal();
     if (s === 'board') return board();
     if (s === 'running') return selfBoard();
