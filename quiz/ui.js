@@ -4,7 +4,7 @@
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function txt(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }
   // question text comes from the database: keep only harmless formatting tags
-  const OK_TAGS = new Set(['B', 'I', 'U', 'SUB', 'SUP', 'BR', 'SPAN', 'BDI', 'SMALL', 'STRONG', 'EM', 'P', 'DIV', 'IMG']);
+  const OK_TAGS = new Set(['B', 'I', 'U', 'SUB', 'SUP', 'BR', 'SPAN', 'BDI', 'SMALL', 'STRONG', 'EM', 'P', 'DIV', 'IMG', 'TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH']);
   function safe(html) {
     const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
     const walk = node => {
@@ -12,7 +12,7 @@
         if (n.nodeType === 3) return;
         if (n.nodeType !== 1 || !OK_TAGS.has(n.tagName)) { n.replaceWith(document.createTextNode(n.textContent || '')); return; }
         [...n.attributes].forEach(a => {
-          const keep = a.name === 'class' || (n.tagName === 'IMG' && a.name === 'src' && (/^https:\/\//.test(a.value) || !/[:\\]/.test(a.value))) || (n.tagName === 'IMG' && a.name === 'alt');
+          const keep = a.name === 'class' || (n.tagName === 'IMG' && a.name === 'src' && (/^https:\/\//.test(a.value) || /^data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]+$/.test(a.value) || !/[:\\]/.test(a.value))) || (n.tagName === 'IMG' && a.name === 'alt');
           if (!keep) n.removeAttribute(a.name);
         });
         walk(n);

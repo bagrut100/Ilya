@@ -66,34 +66,67 @@
     const r = el('div', 'row');
     const tsel = field('זמן לשאלה', 'select', [10, 15, 20, 30, 45, 60, 90, 120].map(v => [v, v + ' שניות']));
     tsel.input.value = opts.t; tsel.input.onchange = () => { opts.t = +tsel.input.value; save(); };
-    const nsel = field('מספר שאלות', 'select', [5, 8, 10, 12, 15, 20, 25, 30, 40, 50].map(v => [v, v]));
+    const nsel = field('מספר שאלות', 'select', [5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100].map(v => [v, v]));
     nsel.input.value = opts.n; nsel.input.onchange = () => { opts.n = +nsel.input.value; save(); pick(); };
     r.append(tsel.box, nsel.box); pnl.append(r);
     pnl.append(check('ערבב את סדר התשובות', 'shuffleAnswers'), check('שאלות בסדר אקראי', 'randomOrder', pick));
     title.input.oninput = () => { opts.title = title.input.value; save(); };
     app.append(pnl);
 
-    // sources
+    // sources: subject -> topic -> up to three kinds of questions
     const sp = el('div', 'panel');
     sp.append(el('h2', '', 'מאיפה השאלות?'));
-    sp.append(el('p', 'muted small', 'שאלות בחירה מתוך "תרגול מושגים" ביחידות, טענות "מאמין / לא מאמין" (נכון / לא נכון), והשאלות שלכם בקובץ <bdi>quiz/banks/my_questions.js</bdi>.'));
-    const srcs = QuizBanks.sources();
-    const kinds = [['my', '✍️ השאלות שלי'], ['unit', '📘 שאלות בחירה מהיחידות'], ['believe', '🤔 מאמין / לא מאמין']];
-    kinds.forEach(([k, name]) => {
-      const list = srcs.filter(s => s.kind === k); if (!list.length) return;
-      const d = el('details', 'grp'); d.open = list.some(s => opts.src.includes(s.id));
-      d.append(txt('summary', '', name + ' (' + list.length + ')'));
-      let lastG = '';
-      list.forEach(s => {
-        if (s.group !== lastG) { d.append(txt('div', 'muted small', s.group)); lastG = s.group; }
-        const lab = el('label', 'src'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = opts.src.includes(s.id);
-        const n = txt('span', 'n', '');
-        cb.onchange = async () => {
-          opts.src = opts.src.filter(x => x !== s.id); if (cb.checked) opts.src.push(s.id); save();
-          if (cb.checked) await count(s.id, n); pick();
-        };
-        if (cb.checked) count(s.id, n);
-        lab.append(cb, txt('span', '', s.name), n); d.append(lab);
+    const srcs = QuizBanks.sources(), byId = {}; srcs.forEach(s => { byId[s.id] = s; });
+    opts.src = opts.src.filter(id => byId[id]);
+    const n = id => (byId[id] && byId[id].n) || 0;
+    const allTotal = srcs.reduce((a, s) => a + (s.n || 0), 0);
+    sp.append(el('p', 'muted small', 'לכל נושא יש עד שלושה סוגי שאלות: <b>📘 מושגים</b> (שאלות קצרות מתרגול המושגים), ' +
+      '<b>📝 מבחן</b> (שאלות המבחן של היחידה, חלקן עם גרף) ו-<b>🤔 נכון / לא נכון</b>. המספר הוא כמות השאלות. ' +
+      'סה״כ באתר: <b>' + allTotal + '</b> שאלות.'));
+    const sel = txt('p', 'selinfo', '');
+    sp.append(sel);
+    const boxes = []; // {ids, cb}
+    const isOn = ids => ids.length && ids.every(id => opts.src.includes(id));
+    function setIds(ids, on) { opts.src = opts.src.filter(x => !ids.includes(x)); if (on) opts.src.push(...ids); }
+    function refresh() {
+      boxes.forEach(b => { b.cb.checked = isOn(b.ids); if (b.part) { const k = b.ids.filter(id => opts.src.includes(id)).length; b.cb.indeterminate = k > 0 && k < b.ids.length; } });
+      const picked = opts.src.reduce((a, id) => a + n(id), 0);
+      sel.textContent = opts.src.length ? 'סימנתם ' + picked + ' שאלות. מהן ייבחרו ' + Math.min(opts.n, picked) + ' למשחק.' : 'סמנו נושא אחד או יותר.';
+    }
+    function chip(ids, label, cls, part) {
+      const lab = el('label', 'pk ' + (cls || '')); const cb = el('input'); cb.type = 'checkbox';
+      cb.onchange = () => { setIds(ids, cb.checked); save(); refresh(); pick(); };
+      lab.append(cb, el('span', '', label)); boxes.push({ ids, cb, part }); return lab;
+    }
+    const groups = [];
+    const my = srcs.filter(s => s.kind === 'my');
+    if (my.length) groups.push({ name: '✍️ השאלות שלי', rows: my.map(s => ({ name: s.name, u: null, t: null, b: [], my: s.id })) });
+    QuizBanks.topics().forEach(tp => {
+      let g = groups.find(x => x.name === tp.group); if (!g) groups.push(g = { name: tp.group, rows: [] });
+      g.rows.push(tp);
+    });
+    groups.forEach(g => {
+      const ids = { u: [], t: [], b: [], my: [] };
+      g.rows.forEach(r => { if (r.u) ids.u.push(r.u); if (r.t) ids.t.push(r.t); ids.b.push(...r.b); if (r.my) ids.my.push(r.my); });
+      const all = [...ids.u, ...ids.t, ...ids.b, ...ids.my];
+      const total = all.reduce((a, id) => a + n(id), 0);
+      const d = el('details', 'grp'); d.open = all.some(id => opts.src.includes(id));
+      d.append(el('summary', '', '<b>' + g.name + '</b> <span class="muted small">· ' + g.rows.length + ' נושאים · ' + total + ' שאלות</span>'));
+      const head = el('div', 'trow thead');
+      head.append(chip(all, 'הכל בתחום', 'allg', true));
+      [['u', '📘 כל המושגים'], ['t', '📝 כל המבחנים'], ['b', '🤔 כל נכון/לא נכון']].forEach(([k, l]) => {
+        if (ids[k].length) head.append(chip(ids[k], l + ' (' + ids[k].reduce((a, id) => a + n(id), 0) + ')', 'col', true));
+      });
+      d.append(head);
+      g.rows.forEach(r => {
+        const row = el('div', 'trow');
+        row.append(txt('span', 'tname', r.name));
+        const cells = el('span', 'tcells');
+        if (r.my) cells.append(chip([r.my], '✍️ ' + n(r.my)));
+        cells.append(r.u ? chip([r.u], '📘 ' + n(r.u)) : el('span', 'pk empty', ''));
+        cells.append(r.t ? chip([r.t], '📝 ' + n(r.t)) : el('span', 'pk empty', ''));
+        cells.append(r.b.length ? chip(r.b, '🤔 ' + r.b.reduce((a, id) => a + n(id), 0)) : el('span', 'pk empty', ''));
+        row.append(cells); d.append(row);
       });
       sp.append(d);
     });
@@ -109,14 +142,13 @@
     btns.append(again, go); pv.append(info, list, btns); app.append(pv);
     app.append(el('p', 'center', '<a href="../games/index.html">← למשחקים</a>'));
 
-    async function count(id, span) { try { const q = await QuizBanks.load(id); span.textContent = '(' + q.length + ')'; } catch (e) { span.textContent = '(שגיאה)'; } }
     async function pick() {
       const pool = [];
       for (const id of opts.src) {
-        try { (await QuizBanks.load(id)).forEach(q => pool.push(Object.assign({ src: (srcs.find(s => s.id === id) || {}).name || '' }, q))); } catch (e) { }
+        try { (await QuizBanks.load(id)).forEach(q => pool.push(Object.assign({ src: (byId[id] || {}).name || '' }, q))); } catch (e) { }
       }
       preview = (opts.randomOrder ? C.shuffle(pool) : pool).slice(0, Math.min(opts.n, 100));
-      draw();
+      draw(); refresh();
     }
     function draw() {
       list.textContent = '';
@@ -125,7 +157,7 @@
       preview.forEach((q, i) => {
         const it = el('div', 'it');
         const x = el('button', '', '✕'); x.title = 'הסר'; x.onclick = () => { preview.splice(i, 1); draw(); };
-        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), el('span', '', (i + 1) + '. ' + q.q));
+        it.append(x, txt('span', 'tg', q.type === 'tf' ? 'נ/ל' : 'בחירה'), el('span', '', (i + 1) + '. ' + q.q + (q.img ? ' 📈' : '')), txt('span', 'muted small', ' · ' + (q.src || '')));
         list.append(it);
       });
     }
