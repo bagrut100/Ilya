@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: מגנטיות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: מגנטיות</h1><a href="index.html">← חזרה למגנטיות</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. מספרים גדולים או קטנים מקלידים כך: 2e5 במקום 2·10⁵, ו-1.6e-19 במקום 1.6·10⁻¹⁹.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+const MU=4*Math.PI*1e-7,EE=1.6e-19,MEL=9.1e-31,MP=1.67e-27,PI=Math.PI;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(x){if(x===0)return '0';const a=Math.abs(x);if(a>=0.01&&a<10000)return fmt(x);const e=Math.floor(Math.log10(a));let mn=Math.round(x/10**e*100)/100,ee=e;if(Math.abs(mn)>=10){mn=Math.round(mn/10*100)/100;ee++;}return (mn+'').replace('-','−')+'·10'+String(ee).split('').map(c=>SUP[c]).join('');}
+const MUT=m('μ₀ = 4π·10⁻⁷ T·m/A'),ET=m('e = 1.6·10⁻¹⁹ C'),MET=m('m_e = 9.1·10⁻³¹ kg'),MPT=m('m_p = 1.67·10⁻²⁷ kg');
+function fieldFig(o){ // o:{out:true (dots)|false (crosses), p:'label', v:true}
+  let b=arrowDef+`<rect x="150" y="15" width="300" height="160" fill="#f1f5f9" stroke="#cbd5e1"/>`;
+  for(let x=175;x<450;x+=40)for(let y=35;y<175;y+=35)b+=o.out?`<circle cx="${x}" cy="${y}" r="3" fill="#334155"/>`:`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#334155">×</text>`;
+  b+=`<text x="440" y="12" text-anchor="end">B</text>`;
+  if(o.p)b+=`<circle cx="80" cy="100" r="7" fill="${o.neg?'#60a5fa':'#f87171'}"/><text x="80" y="85" text-anchor="middle">${o.p}</text>`+arrow(90,100,145,100,false,'v');
+  return SV(470,190,b);}
+function wiresFig(o){ // o:{I1,I2,same:true,d, pts:[{x,lab}]} parallel vertical wires
+  let b=arrowDef;const X=x=>60+x*360;
+  b+=`<line x1="${X(0.2)}" y1="20" x2="${X(0.2)}" y2="170" stroke="#334155" stroke-width="3"/>`+arrow(X(0.2)-14,140,X(0.2)-14,60,false,o.I1,X(0.2)-34,100);
+  b+=`<line x1="${X(0.6)}" y1="20" x2="${X(0.6)}" y2="170" stroke="#334155" stroke-width="3"/>`+(o.same?arrow(X(0.6)+14,140,X(0.6)+14,60,false,o.I2,X(0.6)+36,100):arrow(X(0.6)+14,60,X(0.6)+14,140,false,o.I2,X(0.6)+36,100));
+  if(o.d)b+=`<line x1="${X(0.2)}" y1="180" x2="${X(0.6)}" y2="180" stroke="#333"/><text x="${X(0.4)}" y="196" text-anchor="middle">${o.d}</text>`;
+  for(const p of (o.pts||[]))b+=`<circle cx="${X(p.x)}" cy="95" r="4" fill="#c2402f"/><text x="${X(p.x)}" y="88" text-anchor="middle">${p.lab}</text>`;
+  return SV(480,205,b);}
+function railFig(o){ // rod on rails in field
+  let b=arrowDef+`<line x1="40" y1="40" x2="440" y2="40" stroke="#334155" stroke-width="3"/><line x1="40" y1="150" x2="440" y2="150" stroke="#334155" stroke-width="3"/>`;
+  for(let x=80;x<440;x+=50)for(let y=70;y<140;y+=30)b+=`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#94a3b8">×</text>`;
+  b+=`<rect x="240" y="34" width="10" height="122" fill="#b45309"/><text x="262" y="100">${o.L||''}</text>`;
+  b+=`<circle cx="40" cy="95" r="14" fill="none" stroke="#333"/><text x="40" y="100" text-anchor="middle">${o.src||'I'}</text><line x1="40" y1="40" x2="40" y2="81" stroke="#334155" stroke-width="3"/><line x1="40" y1="109" x2="40" y2="150" stroke="#334155" stroke-width="3"/>`;
+  return SV(470,180,b);}
+
+/* ===== Level 1: fields of currents ===== */
+add(1,'שדה של תיל ארוך',10,()=>{const I=R.pick([2,5,10,20]),r=R.pick([0.02,0.05,0.1,0.2]),B=2e-7*I/r;
+ return{text:`בתיל ישר וארוך זורם זרם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:`מה עוצמת השדה המגנטי במרחק ${m(r+' m')} מהתיל (ב-μT)?`,f:[fld('B','μT',B*1e6)],sol:`${m('B = μ₀I/(2πr) = 2·10⁻⁷·'+I+'/'+r+' = '+sci(B)+' T = '+fmt(B*1e6)+' μT')}.`}]};});
+add(1,'מרחק לשדה נתון',10,()=>{const I=R.pick([5,10,20,40]),Bu=R.pick([20,40,50,100]),r=2e-7*I/(Bu*1e-6);
+ return{text:`בתיל ארוך זורם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:`באיזה מרחק מהתיל השדה ${m(Bu+' μT')}?`,f:[fld('r','m',r)],sol:`${m('r = μ₀I/(2πB) = 2·10⁻⁷·'+I+'/'+Bu+'·10⁻⁶ = '+fmt(r)+' m')}.`}]};});
+add(1,'שינוי מרחק וזרם',10,()=>{const B=R.pick([12,20,36,60]),a=R.pick([2,3]),b=R.pick([2,3,0.5]);
+ return{text:`השדה במרחק מסוים מתיל ארוך הוא ${m(B+' μT')}. מגדילים את הזרם פי ${m(a)} ומשנים את המרחק פי ${m(b)}.`,
+ parts:[{q:'מה השדה החדש?',f:[fld('B\'','μT',B*a/b)],sol:`${m('B ∝ I/r')}: ${m(B+'·'+a+'/'+b+' = '+fmt(B*a/b)+' μT')}.`}]};});
+add(1,'שני תילים: שדה באמצע',10,()=>{const I1=R.pick([4,6,10]),I2=R.pick([2,4,8]),same=R.pick([true,false]),d=R.pick([0.04,0.1,0.2]),B1=2e-7*I1/(d/2),B2=2e-7*I2/(d/2),Bn=same?Math.abs(B1-B2):B1+B2;
+ return{text:`שני תילים מקבילים ארוכים במרחק ${m(d+' m')}, עם זרמים ${m(I1+' A')} ו-${m(I2+' A')} ${same?'באותו כיוון':'בכיוונים מנוגדים'}. ${MUT}.`,fig:wiresFig({I1:I1+' A',I2:I2+' A',same,d:d+' m',pts:[{x:0.4,lab:'M'}]}),
+ parts:[{q:'מה עוצמת השדה בנקודה M שבאמצע (ב-μT)?',f:[fld('B','μT',Bn*1e6)],sol:`${m('B₁ = '+fmt(B1*1e6)+' μT')}, ${m('B₂ = '+fmt(B2*1e6)+' μT')}. ${same?'בזרמים באותו כיוון השדות באמצע מנוגדים':'בזרמים מנוגדים השדות באמצע באותו כיוון'}: ${m('B = '+fmt(Bn*1e6)+' μT')}.`}]};});
+add(1,'שדה במרכז כריכה',10,()=>{const N=R.pick([1,10,50,100]),I=R.pick([1,2,5]),Rr=R.pick([0.05,0.1,0.2]),B=MU*N*I/(2*Rr);
+ return{text:`סליל עגול שטוח עם ${m(N)} כריכות ברדיוס ${m(Rr+' m')}, וזרם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:'מה השדה במרכז (ב-μT)?',f:[fld('B','μT',B*1e6)],sol:`${m('B = μ₀NI/(2R) = '+sci(B)+' T = '+fmt(B*1e6)+' μT')}.`}]};});
+add(1,'שדה בתוך סולנואיד',10,()=>{const N=R.pick([200,500,1000]),L=R.pick([0.2,0.25,0.5]),I=R.pick([1,2,4]),B=MU*N*I/L;
+ return{text:`סולנואיד באורך ${m(L+' m')} עם ${m(N)} כריכות וזרם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:'מה השדה בתוכו (ב-mT)?',f:[fld('B','mT',B*1e3)],sol:`${m('B = μ₀NI/L = '+sci(B)+' T = '+fmt(B*1e3)+' mT')}.`}]};});
+add(1,'זרם בסולנואיד',10,()=>{const n=R.pick([1000,2000,4000]),Bm=R.pick([2,5,10]),I=Bm*1e-3/(MU*n);
+ return{text:`בסולנואיד ${m(n)} כריכות למטר. ${MUT}.`,
+ parts:[{q:`איזה זרם צריך כדי ליצור בתוכו שדה ${m(Bm+' mT')}?`,f:[fld('I','A',I)],sol:`${m('I = B/(μ₀n) = '+fmt(I)+' A')}.`}]};});
+add(1,'שדה מחוץ לזוג תילים',10,()=>{const I1=R.pick([4,10]),I2=R.pick([2,6]),same=R.pick([true,false]),d=R.pick([0.05,0.1]),a=d,B1=2e-7*I1/(2*d),B2=2e-7*I2/a,Bn=same?B1+B2:Math.abs(B1-B2);
+ return{text:`תיל 1 (${m(I1+' A')}) ותיל 2 (${m(I2+' A')}) מקבילים, במרחק ${m(d+' m')}, זרמים ${same?'באותו כיוון':'מנוגדים'}. נקודה P נמצאת מעבר לתיל 2, במרחק ${m(a+' m')} ממנו. ${MUT}.`,fig:wiresFig({I1:I1+' A',I2:I2+' A',same,d:d+' m',pts:[{x:1,lab:'P'}]}),
+ parts:[{q:'מה עוצמת השדה ב-P (ב-μT)?',f:[fld('B','μT',Bn*1e6)],sol:`${m('B₁ = μ₀I₁/(2π·2d) = '+fmt(B1*1e6)+' μT')}, ${m('B₂ = '+fmt(B2*1e6)+' μT')}. מחוץ לזוג ${same?'השדות מתחברים':'השדות מנוגדים'}: ${m(fmt(Bn*1e6)+' μT')}.`}]};});
+add(1,'מצפן ליד תיל',10,()=>{const Be=R.pick([20,25,40]),I=R.pick([5,10,20]),r=R.pick([0.05,0.1,0.2]),Bw=2e-7*I/r*1e6;
+ return{text:`מצפן מונח ${m(r+' m')} מתחת לתיל אופקי שכיוונו צפון-דרום. הרכיב האופקי של שדה כדור הארץ ${m(Be+' μT')}. בתיל זורם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:'מה השדה של התיל במקום המצפן (ב-μT)?',f:[fld('B_w','μT',Bw)],sol:`${m('B = 2·10⁻⁷·'+I+'/'+r+' = '+fmt(Bw)+' μT')}, מזרח-מערב.`},
+        {q:'מה tan של זווית הסטייה של המחט?',f:[fld('tanθ','',Bw/Be)],sol:`השדות ניצבים: ${m('tanθ = B_w/B_E = '+fmt(Bw/Be))}.`}]};});
+add(1,'זרם בכריכה לשדה רצוי',10,()=>{const Rr=R.pick([0.1,0.2]),N=R.pick([10,20,50]),Bu=R.pick([100,200,500]),I=Bu*1e-6*2*Rr/(MU*N);
+ return{text:`סליל שטוח ברדיוס ${m(Rr+' m')} עם ${m(N)} כריכות. ${MUT}.`,
+ parts:[{q:`איזה זרם ייצור במרכזו שדה ${m(Bu+' μT')}?`,f:[fld('I','A',I)],sol:`${m('I = 2RB/(μ₀N) = '+fmt(I)+' A')}.`}]};});
+
+/* ===== Level 2: force on a wire ===== */
+add(2,'כוח על תיל ניצב',10,()=>{const B=R.pick([0.1,0.2,0.5]),I=R.pick([2,4,5,10]),L=R.pick([0.1,0.2,0.5]);
+ return{text:`תיל באורך ${m(L+' m')} עם זרם ${m(I+' A')} נמצא בניצב לשדה ${m(B+' T')}.`,
+ parts:[{q:'מה הכוח המגנטי עליו?',f:[fld('F','N',B*I*L)],sol:`${m('F = BIL = '+B+'·'+I+'·'+L+' = '+fmt(B*I*L)+' N')}.`}]};});
+add(2,'כוח על תיל בזווית',10,()=>{const B=R.pick([0.2,0.5]),I=R.pick([2,5,10]),L=R.pick([0.2,0.5]),ang=R.pick([30,37,53,90]),s=ang===90?1:TRIG[ang][0];
+ return{text:`תיל באורך ${m(L+' m')} עם זרם ${m(I+' A')} יוצר זווית ${m(ang+'°')} עם שדה ${m(B+' T')}. ${ang===90?'':trigTxt(ang)+'.'}`,
+ parts:[{q:'מה הכוח עליו?',f:[fld('F','N',B*I*L*s)],sol:`${m('F = BIL sinα = '+fmt(B*I*L*s)+' N')}.`}]};});
+add(2,'כוח בין שני תילים',10,()=>{const I1=R.pick([5,10,20]),I2=R.pick([5,10,20]),d=R.pick([0.01,0.02,0.05]),same=R.pick([true,false]),f=2e-7*I1*I2/d;
+ return{text:`שני תילים מקבילים ארוכים במרחק ${m(d+' m')} עם זרמים ${m(I1+' A')} ו-${m(I2+' A')} ${same?'באותו כיוון':'בכיוונים מנוגדים'}. ${MUT}.`,fig:wiresFig({I1:I1+' A',I2:I2+' A',same,d:d+' m'}),
+ parts:[{q:'מה הכוח על כל מטר של תיל (ב-mN), והאם הם נמשכים או נדחים?',f:[fld('F/L','mN/m',f*1e3)],sol:`${m('F/L = μ₀I₁I₂/(2πd) = '+sci(f)+' N/m = '+fmt(f*1e3)+' mN/m')}. ${same?'זרמים באותו כיוון נמשכים':'זרמים מנוגדים נדחים'}.`}]};});
+add(2,'תיל מרחף',10,()=>{const ml=R.pick([0.01,0.02,0.05]),I=R.pick([2,5,10]),B=ml*10/I;
+ return{text:`תיל אופקי שמסתו ליחידת אורך ${m(ml+' kg/m')} נושא זרם ${m(I+' A')}. ${m('g = 10 m/s²')}.`,
+ parts:[{q:'איזה שדה אופקי וניצב לתיל יחזיק אותו באוויר?',f:[fld('B','T',B)],sol:`${m('BIL = mg')} ⇒ ${m('B = (m/L)g/I = '+fmt(B)+' T')}.`}]};});
+add(2,'מוט על מסילות',10,()=>{const B=R.pick([0.2,0.5,1]),I=R.pick([2,4,5]),L=R.pick([0.2,0.4,0.5]),mm=R.pick([0.05,0.1,0.2]);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} מונח על מסילות אופקיות חלקות בשדה אנכי ${m(B+' T')}. זורם בו ${m(I+' A')}.`,fig:railFig({L:L+' m'}),
+ parts:[{q:'מה הכוח ומה התאוצה של המוט?',f:[fld('F','N',B*I*L),fld('a','m/s²',B*I*L/mm)],sol:`${m('F = BIL = '+fmt(B*I*L)+' N')}, ${m('a = F/m = '+fmt(B*I*L/mm)+' m/s²')}.`}]};});
+add(2,'זרם מזערי עם חיכוך',10,()=>{const B=R.pick([0.2,0.5]),L=R.pick([0.2,0.5]),mm=R.pick([0.05,0.1,0.2]),mu=R.pick([0.1,0.2,0.3]),I=mu*mm*10/(B*L);
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} על מסילות אופקיות בשדה אנכי ${m(B+' T')}. מקדם החיכוך הסטטי ${m(mu)}. ${m('g = 10 m/s²')}.`,fig:railFig({L:L+' m'}),
+ parts:[{q:'מה הזרם המזערי שיזיז את המוט?',f:[fld('I','A',I)],sol:`${m('BIL = μmg')} ⇒ ${m('I = μmg/(BL) = '+fmt(I)+' A')}.`}]};});
+add(2,'תיל מקביל לשדה',10,()=>{const B=R.pick([0.2,0.5]),I=R.pick([2,5]),L=R.pick([0.3,0.5]);
+ return{text:`תיל באורך ${m(L+' m')} עם זרם ${m(I+' A')} מונח בתוך סולנואיד, לאורך הציר שלו. השדה בסולנואיד ${m(B+' T')}.`,
+ parts:[{q:'מה הכוח על התיל?',f:[fld('F','N',0)],sol:`התיל מקביל לשדה: ${m('sin0° = 0')}, ולכן ${m('F = 0')}.`},
+        {q:'מסובבים את התיל כך שיהיה ניצב לציר. מה הכוח עכשיו?',f:[fld('F\'','N',B*I*L)],sol:`${m('F = BIL = '+fmt(B*I*L)+' N')}.`}]};});
+add(2,'חלק מהתיל בשדה',10,()=>{const B=R.pick([0.3,0.5,0.8]),I=R.pick([2,5]),L=R.pick([0.5,1]),Lin=R.pick([0.1,0.2,0.25]);
+ return{text:`תיל באורך ${m(L+' m')} עם זרם ${m(I+' A')}, אבל רק ${m(Lin+' m')} ממנו נמצאים בשדה ${m(B+' T')} הניצב לו.`,
+ parts:[{q:'מה הכוח על התיל?',f:[fld('F','N',B*I*Lin)],sol:`רק החלק שבשדה: ${m('F = BIL_in = '+fmt(B*I*Lin)+' N')}.`}]};});
+add(2,'תיל אמצעי בין שניים',10,()=>{const I=R.pick([5,10]),I1=R.pick([10,20]),I2=R.pick([5,10,30]),d=R.pick([0.02,0.05]),f1=2e-7*I*I1/d,f2=2e-7*I*I2/d,fn=Math.abs(f1-f2);
+ return{text:`תיל עם ${m(I+' A')} נמצא באמצע בין שני תילים מקבילים, ${m(d+' m')} מכל אחד. בשמאלי ${m(I1+' A')} ובימני ${m(I2+' A')}, כולם באותו כיוון. ${MUT}.`,
+ parts:[{q:'מה הכוח השקול על כל מטר של התיל האמצעי (ב-mN/m)?',f:[fld('F/L','mN/m',fn*1e3)],sol:`השמאלי מושך שמאלה ${m(fmt(f1*1e3)+' mN/m')}, הימני מושך ימינה ${m(fmt(f2*1e3)+' mN/m')}. השקול ${m(fmt(fn*1e3)+' mN/m')}${fn>0?(f1>f2?' שמאלה':' ימינה'):''}.`}]};});
+add(2,'מרחק מהכוח בין תילים',10,()=>{const I1=R.pick([10,20]),I2=R.pick([10,15,20]),d=R.pick([0.01,0.02,0.04]),f=2e-7*I1*I2/d;
+ return{text:`הכוח בין שני תילים מקבילים עם ${m(I1+' A')} ו-${m(I2+' A')} הוא ${m(fmt(f*1e3)+' mN')} לכל מטר. ${MUT}.`,
+ parts:[{q:'מה המרחק ביניהם?',f:[fld('d','m',d)],sol:`${m('d = μ₀I₁I₂/(2π·F/L) = '+d+' m')}.`}]};});
+
+/* ===== Level 3: force on a moving charge ===== */
+add(3,'כוח לורנץ על פרוטון',10,()=>{const v=R.pick([1e5,2e5,5e5,1e6]),B=R.pick([0.1,0.2,0.5]),F=EE*v*B;
+ return{text:`פרוטון נע במהירות ${m(sci(v)+' m/s')} בניצב לשדה ${m(B+' T')}. ${ET}.`,fig:fieldFig({out:false,p:'p'}),
+ parts:[{q:'מה הכוח המגנטי עליו?',f:[fld('F','N',F)],sol:`${m('F = qvB = '+sci(F)+' N')}, ניצב למהירות.`}]};});
+add(3,'כוח על אלקטרון בזווית',10,()=>{const v=R.pick([2e6,5e6]),B=R.pick([0.01,0.05]),ang=R.pick([30,37,53]),s=TRIG[ang][0],F=EE*v*B*s;
+ return{text:`אלקטרון נע במהירות ${m(sci(v)+' m/s')} בזווית ${m(ang+'°')} לשדה ${m(B+' T')}. ${ET}. ${trigTxt(ang)}.`,
+ parts:[{q:'מה גודל הכוח עליו?',f:[fld('F','N',F)],sol:`${m('F = evB sinα = '+sci(F)+' N')}.`}]};});
+add(3,'בורר מהירויות',10,()=>{const E=R.pick([1e4,2e4,5e4]),B=R.pick([0.1,0.2,0.5]);
+ return{text:`בבורר מהירויות שדה חשמלי ${m(sci(E)+' V/m')} ושדה מגנטי ${m(B+' T')} ניצבים זה לזה.`,
+ parts:[{q:'באיזו מהירות חלקיק עובר בלי לסטות?',f:[fld('v','m/s',E/B)],sol:`${m('qE = qvB')} ⇒ ${m('v = E/B = '+sci(E/B)+' m/s')}, בלי תלות במטען ובמסה.`}]};});
+add(3,'שדה מגנטי לבורר',10,()=>{const E=R.pick([2e3,5e3,1e4]),v=R.pick([1e5,2e5,5e5]);
+ return{text:`רוצים שחלקיקים במהירות ${m(sci(v)+' m/s')} יעברו בלי לסטות בשדה חשמלי ${m(sci(E)+' V/m')}.`,
+ parts:[{q:'איזה שדה מגנטי צריך (ב-mT)?',f:[fld('B','mT',E/v*1e3)],sol:`${m('B = E/v = '+sci(E/v)+' T = '+fmt(E/v*1e3)+' mT')}.`}]};});
+add(3,'מתח בין לוחות הבורר',10,()=>{const v=R.pick([1e5,2e5,4e5]),B=R.pick([0.05,0.1,0.2]),d=R.pick([0.01,0.02]),E=v*B;
+ return{text:`חלקיק במהירות ${m(sci(v)+' m/s')} עובר ישר בין לוחות במרחק ${m(d+' m')}, בשדה מגנטי ${m(B+' T')}.`,
+ parts:[{q:'מה המתח בין הלוחות?',f:[fld('V','V',E*d)],sol:`${m('E = vB = '+sci(E)+' V/m')}, ${m('V = Ed = '+fmt(E*d)+' V')}.`}]};});
+add(3,'תאוצה של פרוטון בשדה',10,()=>{const v=R.pick([1e5,1e6]),B=R.pick([0.1,0.5,1]),a=EE*v*B/MP;
+ return{text:`פרוטון נע ב-${m(sci(v)+' m/s')} בניצב לשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה גודל תאוצתו?',f:[fld('a','m/s²',a)],sol:`${m('a = qvB/m = '+sci(a)+' m/s²')}, צנטריפטלית.`}]};});
+add(3,'שינוי מהירות ושדה',10,()=>{const F=R.pick([2,4,6,8]),a=R.pick([2,3]),b=R.pick([2,0.5,3]);
+ return{text:`הכוח המגנטי על חלקיק הוא ${m(F+'·10⁻¹⁴ N')}. מגדילים את מהירותו פי ${m(a)} ומשנים את השדה פי ${m(b)}.`,
+ parts:[{q:'מה הכוח החדש (ביחידות של 10⁻¹⁴ N)?',f:[fld('F\'','·10⁻¹⁴ N',F*a*b)],sol:`${m('F ∝ vB')}: ${m(F+'·'+a+'·'+b+' = '+fmt(F*a*b))}.`}]};});
+add(3,'חלקיק אלפא בשדה',10,()=>{const v=R.pick([1e6,2e6,5e6]),B=R.pick([0.2,0.5,1]),F=2*EE*v*B;
+ return{text:`חלקיק אלפא (מטען ${m('2e')}) נע ב-${m(sci(v)+' m/s')} בניצב לשדה ${m(B+' T')}. ${ET}.`,
+ parts:[{q:'מה הכוח עליו?',f:[fld('F','N',F)],sol:`${m('F = 2evB = '+sci(F)+' N')}.`}]};});
+add(3,'הכוח המגנטי לא עושה עבודה',10,()=>{const mm=R.pick([2,4]),v=R.pick([1e5,3e5]),K=0.5*mm*MP*v*v;
+ return{text:`חלקיק שמסתו ${m(mm+'m_p')} נע ב-${m(sci(v)+' m/s')} בשדה מגנטי אחיד וניצב. ${MPT}.`,
+ parts:[{q:'מה מהירותו אחרי חצי סיבוב?',f:[fld('v','m/s',v)],sol:`הכוח ניצב למהירות ולא עושה עבודה: ${m('v = '+sci(v)+' m/s')}.`},
+        {q:'מה האנרגיה הקינטית שלו?',f:[fld('E_k','J',K)],sol:`${m('E_k = ½mv² = '+sci(K)+' J')}, קבועה.`}]};});
+add(3,'מטען נע במקביל לשדה',10,()=>{const v=R.pick([1e5,1e6]),B=R.pick([0.1,0.3]);
+ return{text:`אלקטרון נע ב-${m(sci(v)+' m/s')} לאורך קווי שדה מגנטי ${m(B+' T')}.`,
+ parts:[{q:'מה הכוח עליו ומה תאוצתו?',f:[fld('F','N',0),fld('a','m/s²',0)],sol:`${m('sin0° = 0')}: אין כוח, והאלקטרון ממשיך בקו ישר.`}]};});
+
+/* ===== Level 4: circular motion ===== */
+add(4,'רדיוס מסלול של פרוטון',10,()=>{const v=R.pick([1e5,2e5,5e5]),B=R.pick([0.1,0.2,0.5]),r=MP*v/(EE*B);
+ return{text:`פרוטון נכנס במהירות ${m(sci(v)+' m/s')} בניצב לשדה ${m(B+' T')}. ${ET}, ${MPT}.`,fig:fieldFig({out:true,p:'p'}),
+ parts:[{q:'מה רדיוס המסלול (ב-cm)?',f:[fld('r','cm',r*100)],sol:`${m('qvB = mv²/r')} ⇒ ${m('r = mv/(qB) = '+sci(r)+' m = '+fmt(r*100)+' cm')}.`}]};});
+add(4,'זמן מחזור בשדה',10,()=>{const B=R.pick([0.1,0.2,0.5,1]),T=2*PI*MP/(EE*B);
+ return{text:`פרוטון נע במעגל בשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה זמן המחזור?',f:[fld('T','s',T)],sol:`${m('T = 2πm/(qB) = '+sci(T)+' s')}, בלי תלות במהירות.`}]};});
+add(4,'אלקטרון במעגל',10,()=>{const v=R.pick([1e6,2e6,5e6]),Bm=R.pick([1,2,5]),r=MEL*v/(EE*Bm*1e-3);
+ return{text:`אלקטרון נע ב-${m(sci(v)+' m/s')} בניצב לשדה ${m(Bm+' mT')}. ${ET}, ${MET}.`,fig:fieldFig({out:false,p:'e',neg:true}),
+ parts:[{q:'מה רדיוס המסלול (ב-mm)?',f:[fld('r','mm',r*1000)],sol:`${m('r = mv/(eB) = '+sci(r)+' m = '+fmt(r*1000)+' mm')}.`}]};});
+add(4,'שדה לרדיוס רצוי',10,()=>{const v=R.pick([2e5,5e5,1e6]),r=R.pick([0.05,0.1,0.2]),B=MP*v/(EE*r);
+ return{text:`פרוטון במהירות ${m(sci(v)+' m/s')}. ${ET}, ${MPT}.`,
+ parts:[{q:`איזה שדה יגרום לו לנוע במעגל ברדיוס ${m(r+' m')}?`,f:[fld('B','T',B)],sol:`${m('B = mv/(qr) = '+fmt(B)+' T')}.`}]};});
+add(4,'האצה ואז שדה',10,()=>{const V=R.pick([100,500,1000,2000]),B=R.pick([0.1,0.2]),v=Math.sqrt(2*EE*V/MP),r=MP*v/(EE*B);
+ return{text:`פרוטון מואץ ממנוחה במתח ${m(V+' V')} ונכנס לשדה ${m(B+' T')} בניצב. ${ET}, ${MPT}.`,fig:fieldFig({out:true,p:'p'}),
+ parts:[{q:'מה מהירותו?',f:[fld('v','m/s',v)],sol:`${m('v = √(2eV/m) = '+sci(v)+' m/s')}.`},
+        {q:'מה רדיוס המסלול (ב-cm)?',f:[fld('r','cm',r*100)],sol:`${m('r = mv/(eB) = '+fmt(r*100)+' cm')}.`}]};});
+add(4,'ספקטרומטר מסות',10,()=>{const n=R.pick([[4,9],[1,4],[9,16]]),V=1000,B=0.2,r1=Math.sqrt(2*n[0]*MP*V/EE)/B,r2=Math.sqrt(2*n[1]*MP*V/EE)/B;
+ return{text:`שני יונים, עם מטען ${m('e')} ומסות ${m(n[0]+'m_p')} ו-${m(n[1]+'m_p')}, מואצים ממנוחה ב-${m(V+' V')} ונכנסים לשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה היחס בין רדיוסי המסלולים r₂/r₁?',f:[fld('r₂/r₁','',Math.sqrt(n[1]/n[0]))],sol:`${m('r = √(2mV/e)/B ∝ √m')}: ${m('√('+n[1]+'/'+n[0]+') = '+fmt(Math.sqrt(n[1]/n[0])))}.`},
+        {q:'מה המרחק בין נקודות הפגיעה אחרי חצי סיבוב (ב-cm)?',f:[fld('Δ','cm',2*(r2-r1)*100)],sol:`${m('r₁ = '+fmt(r1*100)+' cm')}, ${m('r₂ = '+fmt(r2*100)+' cm')}, ${m('Δ = 2(r₂ − r₁) = '+fmt(2*(r2-r1)*100)+' cm')}.`}]};});
+add(4,'מהירות מרדיוס',10,()=>{const B=R.pick([0.1,0.2,0.5]),r=R.pick([0.02,0.05,0.1]),v=EE*B*r/MP;
+ return{text:`פרוטון נע במעגל ברדיוס ${m(r+' m')} בשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה מהירותו?',f:[fld('v','m/s',v)],sol:`${m('v = qBr/m = '+sci(v)+' m/s')}.`}]};});
+add(4,'תדירות ציקלוטרון',10,()=>{const B=R.pick([0.5,1,1.5]),f=EE*B/(2*PI*MP);
+ return{text:`פרוטון בציקלוטרון עם שדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה תדירות הסיבוב (ב-MHz)?',f:[fld('f','MHz',f/1e6)],sol:`${m('f = qB/(2πm) = '+sci(f)+' Hz = '+fmt(f/1e6)+' MHz')}.`}]};});
+add(4,'אנרגיה מרדיוס',10,()=>{const B=R.pick([0.5,1]),r=R.pick([0.1,0.2,0.5]),K=(EE*B*r)**2/(2*MP);
+ return{text:`פרוטון יוצא מציקלוטרון ברדיוס ${m(r+' m')}, והשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה האנרגיה הקינטית שלו (ב-MeV)?',f:[fld('E_k','MeV',K/EE/1e6)],sol:`${m('v = qBr/m')}, ${m('E_k = (qBr)²/(2m) = '+sci(K)+' J = '+fmt(K/EE/1e6)+' MeV')}.`}]};});
+add(4,'זמן בחצי מעגל',10,()=>{const B=R.pick([0.1,0.2,0.5]),T=2*PI*MP/(EE*B);
+ return{text:`פרוטון נכנס לאזור של שדה מגנטי ${m(B+' T')} ויוצא אחרי חצי סיבוב. ${ET}, ${MPT}.`,fig:fieldFig({out:true,p:'p'}),
+ parts:[{q:'כמה זמן הוא בשדה?',f:[fld('t','s',T/2)],sol:`${m('t = T/2 = πm/(qB) = '+sci(T/2)+' s')}.`}]};});
+
+/* ===== Level 5: bagrut ===== */
+add(5,'פרוטון מואץ בשדה מגנטי',15,()=>{const V=R.pick([200,500,1000]),B=R.pick([0.05,0.1,0.2]),v=Math.sqrt(2*EE*V/MP),r=MP*v/(EE*B),T=2*PI*MP/(EE*B);
+ return{text:`פרוטון מואץ ממנוחה במתח ${m(V+' V')} ונכנס בניצב לשדה ${m(B+' T')}. ${ET}, ${MPT}.`,fig:fieldFig({out:false,p:'p'}),
+ parts:[{q:'מה מהירות הכניסה?',f:[fld('v','m/s',v)],sol:`${m('v = √(2eV/m) = '+sci(v)+' m/s')}.`},
+        {q:'מה רדיוס המסלול (ב-cm)?',f:[fld('r','cm',r*100)],sol:`${m('r = mv/(eB) = '+fmt(r*100)+' cm')}.`},
+        {q:'כמה זמן עד שהוא יוצא מהשדה אחרי חצי סיבוב?',f:[fld('t','s',T/2)],sol:`${m('t = πm/(eB) = '+sci(T/2)+' s')}.`}]};});
+add(5,'בורר ואחריו שדה',15,()=>{const E=R.pick([1e4,2e4]),B1=R.pick([0.1,0.2]),B2=R.pick([0.2,0.5]),k=R.pick([1,2,4]),v=E/B1,r=k*MP*v/(EE*B2);
+ return{text:`יונים עם מטען ${m('e')} עוברים בורר מהירויות (${m(sci(E)+' V/m')}, ${m(B1+' T')}) ונכנסים לשדה ${m(B2+' T')}. מסת יון ${m(k+'m_p')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה מהירות היונים?',f:[fld('v','m/s',v)],sol:`${m('v = E/B₁ = '+sci(v)+' m/s')}.`},
+        {q:'מה רדיוס המסלול בשדה השני (ב-cm)?',f:[fld('r','cm',r*100)],sol:`${m('r = mv/(eB₂) = '+fmt(r*100)+' cm')}.`}]};});
+add(5,'זוג תילים: שדה, כוח ונקודת אפס',15,()=>{const I1=R.pick([2,4,6]),I2=R.pick([3,6,9]),d=R.pick([0.1,0.2,0.3]),B1=2e-7*I1/(d/2),B2=2e-7*I2/(d/2),f=2e-7*I1*I2/d,x=d*I1/(I1+I2);
+ return{text:`שני תילים מקבילים במרחק ${m(d+' m')}, זרמים ${m(I1+' A')} ו-${m(I2+' A')} באותו כיוון. ${MUT}.`,fig:wiresFig({I1:I1+' A',I2:I2+' A',same:true,d:d+' m',pts:[{x:0.4,lab:'M'}]}),
+ parts:[{q:'מה השדה בנקודת האמצע M (ב-μT)?',f:[fld('B','μT',Math.abs(B1-B2)*1e6)],sol:`השדות מנוגדים: ${m('|'+fmt(B1*1e6)+' − '+fmt(B2*1e6)+'| = '+fmt(Math.abs(B1-B2)*1e6)+' μT')}.`},
+        {q:'מה הכוח לכל מטר (ב-μN/m)?',f:[fld('F/L','μN/m',f*1e6)],sol:`${m('F/L = 2·10⁻⁷I₁I₂/d = '+fmt(f*1e6)+' μN/m')}, משיכה.`},
+        {q:'באיזה מרחק מהתיל הראשון השדה אפס?',f:[fld('x','m',x)],sol:`${m('I₁/x = I₂/(d − x)')} ⇒ ${m('x = dI₁/(I₁ + I₂) = '+fmt(x)+' m')}.`}]};});
+add(5,'מוט מואץ על מסילות',15,()=>{const B=R.pick([0.2,0.5]),I=R.pick([2,5]),L=R.pick([0.2,0.5]),mm=R.pick([0.1,0.2]),t=R.pick([2,3,4]),a=B*I*L/mm;
+ return{text:`מוט שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} על מסילות אופקיות חלקות בשדה אנכי ${m(B+' T')}, זרם קבוע ${m(I+' A')}. הוא מתחיל ממנוחה.`,fig:railFig({L:L+' m'}),
+ parts:[{q:'מה הכוח?',f:[fld('F','N',B*I*L)],sol:`${m('F = BIL = '+fmt(B*I*L)+' N')}.`},
+        {q:'מה התאוצה?',f:[fld('a','m/s²',a)],sol:`${m('a = F/m = '+fmt(a)+' m/s²')}.`},
+        {q:`מה מהירותו אחרי ${m(t+' s')}?`,f:[fld('v','m/s',a*t)],sol:`${m('v = at = '+fmt(a*t)+' m/s')} (בהנחה שהזרם נשאר קבוע).`}]};});
+add(5,'אלקטרון בסולנואיד',15,()=>{const N=R.pick([500,1000]),L=0.5,I=R.pick([1,2]),B=MU*N*I/L,v=R.pick([1e6,2e6]),r=MEL*v/(EE*B);
+ return{text:`סולנואיד באורך ${m(L+' m')} עם ${m(N)} כריכות וזרם ${m(I+' A')}. ${MUT}, ${ET}, ${MET}.`,
+ parts:[{q:'מה השדה בתוכו (ב-mT)?',f:[fld('B','mT',B*1e3)],sol:`${m('B = μ₀NI/L = '+fmt(B*1e3)+' mT')}.`},
+        {q:`אלקטרון נע לאורך הציר ב-${m(sci(v)+' m/s')}. מה הכוח עליו?`,f:[fld('F','N',0)],sol:`המהירות מקבילה לשדה: ${m('F = 0')}.`},
+        {q:'אם הוא נע בניצב לציר, מה רדיוס המסלול (ב-mm)?',f:[fld('r','mm',r*1000)],sol:`${m('r = mv/(eB) = '+fmt(r*1000)+' mm')}.`}]};});
+add(5,'מתיחות בחוטים',15,()=>{const mm=R.pick([0.02,0.05,0.1]),L=R.pick([0.2,0.5]),B=R.pick([0.2,0.5]),I=R.pick([1,2,4]),up=B*I*L<mm*10&&R.pick([true,false]),T=(mm*10+(up?-1:1)*B*I*L)/2;
+ return{text:`מוט אופקי שמסתו ${m(mm+' kg')} ואורכו ${m(L+' m')} תלוי על שני חוטים בשדה אופקי ${m(B+' T')} הניצב לו. זרם ${m(I+' A')} יוצר כוח מגנטי ${up?'כלפי מעלה':'כלפי מטה'}. ${m('g = 10 m/s²')}.`,
+ parts:[{q:'מה הכוח המגנטי?',f:[fld('F','N',B*I*L)],sol:`${m('F = BIL = '+fmt(B*I*L)+' N')}.`},
+        {q:'מה המתיחות בכל חוט?',f:[fld('T','N',T)],sol:`${m('2T = mg '+(up?'−':'+')+' F')} ⇒ ${m('T = '+fmt(T)+' N')}.`}]};});
+add(5,'אלפא ופרוטון באותו שדה',15,()=>{const v=R.pick([1e6,2e6]),B=R.pick([0.2,0.5]),rp=MP*v/(EE*B);
+ return{text:`פרוטון וחלקיק אלפא (מסה ${m('4m_p')}, מטען ${m('2e')}) נכנסים באותה מהירות ${m(sci(v)+' m/s')} לשדה ${m(B+' T')}. ${ET}, ${MPT}.`,
+ parts:[{q:'מה רדיוס הפרוטון (ב-cm)?',f:[fld('r_p','cm',rp*100)],sol:`${m('r = mv/(eB) = '+fmt(rp*100)+' cm')}.`},
+        {q:'מה היחס r_α/r_p?',f:[fld('r_α/r_p','',2)],sol:`${m('r ∝ m/q')}: ${m('(4/2)/1 = 2')}.`}]};});
+add(5,'אלקטרון במעגל: שדה וזמן',15,()=>{const v=R.pick([1e6,4e6]),r=R.pick([0.01,0.02,0.05]),B=MEL*v/(EE*r);
+ return{text:`אלקטרון נע במעגל ברדיוס ${m(r+' m')} במהירות ${m(sci(v)+' m/s')} בשדה מגנטי. ${ET}, ${MET}.`,fig:fieldFig({out:true,p:'e',neg:true}),
+ parts:[{q:'מה השדה (ב-mT)?',f:[fld('B','mT',B*1e3)],sol:`${m('B = mv/(er) = '+fmt(B*1e3)+' mT')}.`},
+        {q:'מה זמן המחזור?',f:[fld('T','s',2*PI*r/v)],sol:`${m('T = 2πr/v = '+sci(2*PI*r/v)+' s')}.`}]};});
+add(5,'אלקטרון ליד תיל',15,()=>{const I=R.pick([5,10,20]),r=R.pick([0.01,0.02,0.05]),v=R.pick([1e6,5e6]),B=2e-7*I/r;
+ return{text:`אלקטרון נע במקביל לתיל ארוך עם זרם ${m(I+' A')}, במרחק ${m(r+' m')} ממנו, במהירות ${m(sci(v)+' m/s')}. ${MUT}, ${ET}.`,
+ parts:[{q:'מה השדה במקום האלקטרון (ב-μT)?',f:[fld('B','μT',B*1e6)],sol:`${m('B = 2·10⁻⁷I/r = '+fmt(B*1e6)+' μT')}.`},
+        {q:'מה הכוח עליו?',f:[fld('F','N',EE*v*B)],sol:`המהירות ניצבת לשדה: ${m('F = evB = '+sci(EE*v*B)+' N')}.`}]};});
+add(5,'סליל שטוח: שדה ושינוי',15,()=>{const N=R.pick([10,20,50]),Rr=R.pick([0.05,0.1]),I=R.pick([1,2,4]),B=MU*N*I/(2*Rr);
+ return{text:`סליל שטוח עם ${m(N)} כריכות ברדיוס ${m(Rr+' m')} וזרם ${m(I+' A')}. ${MUT}.`,
+ parts:[{q:'מה השדה במרכז (ב-μT)?',f:[fld('B','μT',B*1e6)],sol:`${m('B = μ₀NI/(2R) = '+fmt(B*1e6)+' μT')}.`},
+        {q:'מכפילים את הרדיוס ומשאירים את אותו אורך חוט (כלומר חצי מהכריכות). מה השדה עכשיו (ב-μT)?',f:[fld('B\'','μT',B/4*1e6)],sol:`${m('N/2')} ו-${m('2R')}: ${m('B\' = B/4 = '+fmt(B/4*1e6)+' μT')}.`}]};});
+
+GEN_START(['שדה של זרם','כוח על תיל','כוח על מטען נע','תנועה מעגלית בשדה','בגרות']);
+</script>
+</body>
+</html>
