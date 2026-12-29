@@ -200,3 +200,15 @@ function vspringFig(o){ // vertical spring with ball on top / bungee
   let b=`<line x1="120" y1="200" x2="280" y2="200" stroke="#555" stroke-width="2"/>`;let p='M200,200';for(let i=1;i<=10;i++)p+=` L${i%2?186:214},${200-80*(i-0.5)/10}`;b+=`<path d="${p} L200,120" fill="none" stroke="#334155" stroke-width="2"/><rect x="180" y="112" width="40" height="8" fill="#64748b"/><circle cx="200" cy="100" r="12" fill="#ef4444"/>`;
   if(o.x)b+=`<text x="230" y="170">${o.x}</text>`;
   return SV(400,210,b);}
+function ballisticFig(o){ // bullet toward a hanging block
+  let b=arrowDef+`<line x1="220" y1="10" x2="340" y2="10" stroke="#555" stroke-width="3"/><line x1="260" y1="10" x2="260" y2="120" stroke="#333" stroke-width="1.6"/><line x1="300" y1="10" x2="300" y2="120" stroke="#333" stroke-width="1.6"/>`+box(245,120,70,44,o.M||'M','#d6c7a1');
+  b+=`<rect x="80" y="138" width="18" height="6" rx="3" fill="#334155"/>`+arrow(104,130,170,130,false,o.v||'v');
+  if(o.h)b+=`<line x1="345" y1="120" x2="345" y2="164" stroke="#666" stroke-dasharray="3 3"/><text x="352" y="146">${o.h}</text>`;
+  return SV(400,175,b);}
+function wallFig(o){ // ball hitting a wall at an angle
+  let b=arrowDef+`<rect x="330" y="10" width="16" height="190" fill="#94a3b8"/><line x1="330" y1="105" x2="200" y2="105" stroke="#999" stroke-dasharray="4 3"/>`;
+  const a=(o.ang||0)*Math.PI/180;
+  if(!o.ang)b+=arrow(180,92,326,92,false,'v',250,84)+arrow(326,120,180,120,true,"v'",250,138);
+  else b+=arrow(330-150*Math.cos(a),105-150*Math.sin(a),326,105,false,'v',330-90*Math.cos(a),105-90*Math.sin(a)-8)+arrow(326,105,330-150*Math.cos(a),105+150*Math.sin(a),true,"v'",330-90*Math.cos(a),105+90*Math.sin(a)+18);
+  if(o.ang)b+=`<text x="290" y="96" fill="#c2402f" font-size="12">${o.ang}°</text>`;
+  return SV(400,210,b);}
