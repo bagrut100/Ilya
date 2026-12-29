@@ -75,7 +75,7 @@ let level=+(new URLSearchParams(location.search).get('level'))||1;if(level<0||le
 const state=new Map(); // template index -> {data, solved:Set}
 window.GEN_STATE=state;
 function num(s){s=String(s).trim().replace(',','.').replace(/[−–]/g,'-').replace(/\s/g,'').replace(/[*·×]10\^/,'e');if(s==='')return NaN;return Number(s);}
-function ok(x,v){return Math.abs(x-v)<=Math.max(0.02*Math.abs(v),0.011);}
+function ok(x,v){const a=Math.abs(v);return Math.abs(x-v)<=(a>0&&a<0.05?0.025*a:Math.max(0.02*a,0.011));}
 function build(i){const t=T[i];state.set(i,{d:t.gen(),solved:new Set()});}
 function cardHTML(i,qn){const t=T[i],st=state.get(i),d=st.d;
  return `<div class="q" data-i="${i}"><div class="qh"><h2>תרגיל ${i+1}: ${t.title}</h2><span class="pts">${t.pts} נק׳</span><button class="btn ghost sm" data-act="new">מספרים חדשים</button></div>
