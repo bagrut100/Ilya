@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: טעינה ופריקה של קבל</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: טעינה ופריקה של קבל</h1><a href="index.html">← חזרה לטעינה ופריקה</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. אפשר להקליד מספרים עשרוניים. שימו לב ליחידה שמבוקשת בכל שאלה. e ≈ 2.718, ln2 ≈ 0.693.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+const EX=Math.exp,LN=Math.log;
+const ET=m('e ≈ 2.718');
+function expGraph(kind,top,tau,yl,unit,tmax){ // kind 'up' (charging) | 'down'
+  const pts=[];tmax=tmax||5*tau;for(let i=0;i<=120;i++){const t=tmax*i/120;pts.push([t,kind==='up'?top*(1-EX(-t/tau)):top*EX(-t/tau)]);}
+  const xs=tmax/5;return graph({xmax:tmax,ymin:0,ymax:top,xstep:xs,ystep:top/4,xl:'t (s)',yl:yl+' ('+unit+')',series:[{pts,col:'#2563eb'}]});}
+function rcFig(o){ // battery, switch, resistor, capacitor in series loop
+  let b=`<line x1="60" y1="40" x2="420" y2="40" stroke="#333"/><line x1="60" y1="150" x2="420" y2="150" stroke="#333"/><line x1="60" y1="40" x2="60" y2="150" stroke="#333"/><line x1="420" y1="40" x2="420" y2="150" stroke="#333"/>`;
+  b+=`<rect x="170" y="30" width="60" height="20" fill="#fff" stroke="#333"/><text x="200" y="22" text-anchor="middle">${o.R||'R'}</text>`;
+  b+=`<rect x="405" y="85" width="30" height="20" fill="#fff"/><line x1="404" y1="90" x2="436" y2="90" stroke="#333" stroke-width="3"/><line x1="404" y1="100" x2="436" y2="100" stroke="#333" stroke-width="3"/><text x="444" y="100">${o.C||'C'}</text>`;
+  if(o.E)b+=`<rect x="45" y="85" width="30" height="20" fill="#fff"/><line x1="48" y1="90" x2="72" y2="90" stroke="#333" stroke-width="2"/><line x1="54" y1="100" x2="66" y2="100" stroke="#333" stroke-width="4"/><text x="38" y="100" text-anchor="end">${o.E}</text>`;
+  b+=`<rect x="290" y="144" width="40" height="12" fill="#fff"/><circle cx="292" cy="150" r="3" fill="#333"/><line x1="292" y1="150" x2="326" y2="136" stroke="#333" stroke-width="2"/><text x="310" y="172" text-anchor="middle">S</text>`;
+  return SV(510,180,b);}
+const kO=k=>k+' kΩ',uF=c=>c+' μF';
+
+/* ===== Level 1: time constant ===== */
+add(1,'קבוע זמן',10,()=>{const Rk=R.pick([1,2,4.7,10,22]),C=R.pick([100,220,470,1000]),tau=Rk*1e3*C*1e-6;
+ return{text:`במעגל RC: ${m('R = '+kO(Rk))}, ${m('C = '+uF(C))}.`,fig:rcFig({R:kO(Rk),C:uF(C)}),
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('τ = RC = '+Rk+'·10³·'+C+'·10⁻⁶ = '+fmt(tau)+' s')}.`}]};});
+add(1,'התנגדות מקבוע זמן',10,()=>{const C=R.pick([100,200,500,1000]),tau=R.pick([1,2,5,10]),Rk=tau/(C*1e-6)/1e3;
+ return{text:`קבל ${m(uF(C))} נטען דרך נגד, וקבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:'מה ההתנגדות (ב-kΩ)?',f:[fld('R','kΩ',Rk)],sol:`${m('R = τ/C = '+fmt(Rk)+' kΩ')}.`}]};});
+add(1,'קיבול מקבוע זמן',10,()=>{const Rk=R.pick([2,5,10]),tau=R.pick([1,2,5]),C=tau/(Rk*1e3)*1e6;
+ return{text:`במעגל RC עם ${m('R = '+kO(Rk))} קבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:'מה הקיבול (ב-μF)?',f:[fld('C','μF',C)],sol:`${m('C = τ/R = '+fmt(C)+' μF')}.`}]};});
+add(1,'זרם התחלתי',10,()=>{const E=R.pick([6,9,12,20]),Rk=R.pick([2,3,4,5]);
+ return{text:`מקור ${m(E+' V')} טוען קבל ריק דרך נגד ${m(kO(Rk))}.`,fig:rcFig({R:kO(Rk),E:E+' V'}),
+ parts:[{q:'מה הזרם ברגע סגירת המפסק (ב-mA)?',f:[fld('I₀','mA',E/Rk)],sol:`הקבל ריק, וכל המתח על הנגד: ${m('I₀ = ε/R = '+fmt(E/Rk)+' mA')}.`}]};});
+add(1,'מטען סופי',10,()=>{const E=R.pick([6,9,12]),C=R.pick([100,250,470]);
+ return{text:`מקור ${m(E+' V')} טוען קבל ${m(uF(C))} דרך נגד.`,
+ parts:[{q:'מה המטען בסוף הטעינה (ב-mC)?',f:[fld('Q','mC',C*E/1e3)],sol:`בסוף אין זרם, ${m('V_C = ε')}: ${m('Q = Cε = '+fmt(C*E/1e3)+' mC')}. לא תלוי ב-R.`}]};});
+add(1,'זמן מחצית',10,()=>{const tau=R.pick([1,2,4,10]);
+ return{text:`קבוע הזמן של מעגל פריקה ${m(tau+' s')}. ${m('ln2 ≈ 0.693')}.`,
+ parts:[{q:'אחרי כמה זמן המתח יורד לחצי?',f:[fld('t½','s',tau*LN(2))],sol:`${m('t½ = τ·ln2 = '+fmt(tau*LN(2))+' s')}.`}]};});
+add(1,'קבוע זמן מזמן מחצית',10,()=>{const th=R.pick([0.7,1.4,3.5,6.9]);
+ return{text:`בפריקת קבל המתח יורד לחצי כל ${m(th+' s')}.`,
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',th/LN(2))],sol:`${m('τ = t½/ln2 = '+fmt(th/LN(2))+' s')}.`}]};});
+add(1,'זרם באמצע טעינה',10,()=>{const E=R.pick([12,24]),Rk=R.pick([2,3,6]),Vc=R.pick([6,8,9]);
+ return{text:`באמצע טעינה ממקור ${m(E+' V')} דרך ${m(kO(Rk))}, המתח על הקבל ${m(Vc+' V')}.`,
+ parts:[{q:'מה הזרם (ב-mA)?',f:[fld('I','mA',(E-Vc)/Rk)],sol:`${m('I = (ε − V_C)/R = '+fmt((E-Vc)/Rk)+' mA')}.`}]};});
+add(1,'מתח על הקבל מהזרם',10,()=>{const E=R.pick([12,15,20]),Rk=R.pick([2,5]),I=R.pick([1,1.5,2]);
+ return{text:`במעגל טעינה ${m('ε = '+E+' V')}, ${m('R = '+kO(Rk))}, והזרם ברגע מסוים ${m(I+' mA')}.`,
+ parts:[{q:'מה המתח על הקבל באותו רגע?',f:[fld('V_C','V',E-I*Rk)],sol:`${m('V_C = ε − IR = '+E+' − '+fmt(I*Rk)+' = '+fmt(E-I*Rk)+' V')}.`}]};});
+add(1,'זמן טעינה מעשי',10,()=>{const Rk=R.pick([1,2,5]),C=R.pick([200,500,1000]),tau=Rk*C/1e3;
+ return{text:`${m('R = '+kO(Rk))}, ${m('C = '+uF(C))}.`,
+ parts:[{q:'אחרי כמה זמן הקבל כמעט טעון לגמרי (5τ)?',f:[fld('t','s',5*tau)],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('5τ = '+fmt(5*tau)+' s')}, אז הוא ב-99%.`}]};});
+
+/* ===== Level 2: charging ===== */
+add(2,'מתח בטעינה אחרי τ',10,()=>{const E=R.pick([6,10,12,20]),n=R.pick([1,2,3]);
+ return{text:`קבל ריק נטען ממקור ${m(E+' V')} דרך נגד. ${ET}.`,
+ parts:[{q:`מה המתח על הקבל אחרי ${m(n+'τ')}?`,f:[fld('V_C','V',E*(1-EX(-n)))],sol:`${m('V_C = ε(1 − e^(−'+n+')) = '+fmt(E*(1-EX(-n)))+' V')}.`}]};});
+add(2,'זרם בטעינה',10,()=>{const E=R.pick([10,12]),Rk=R.pick([2,4]),C=R.pick([500,1000]),t=R.pick([1,2,4]),tau=Rk*C/1e3,I=E/Rk*EX(-t/tau);
+ return{text:`מקור ${m(E+' V')}, ${m('R = '+kO(Rk))}, ${m('C = '+uF(C))}. הקבל ריק בהתחלה. ${ET}.`,fig:rcFig({R:kO(Rk),C:uF(C),E:E+' V'}),
+ parts:[{q:`מה הזרם אחרי ${m(t+' s')} (ב-mA)?`,f:[fld('I','mA',I)],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('I = (ε/R)e^(−t/τ) = '+fmt(E/Rk)+'·e^(−'+fmt(t/tau)+') = '+fmt(I)+' mA')}.`}]};});
+add(2,'מתח בזמן נתון',10,()=>{const E=R.pick([10,12]),Rk=R.pick([2,5]),C=R.pick([200,1000]),t=R.pick([1,2,4]),tau=Rk*C/1e3,V=E*(1-EX(-t/tau));
+ return{text:`מקור ${m(E+' V')} טוען קבל ריק ${m(uF(C))} דרך ${m(kO(Rk))}. ${ET}.`,
+ parts:[{q:`מה המתח על הקבל אחרי ${m(t+' s')}?`,f:[fld('V_C','V',V)],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('V_C = ε(1 − e^(−t/τ)) = '+fmt(V)+' V')}.`}]};});
+add(2,'זמן להגעה לאחוז',10,()=>{const tau=R.pick([1,2,5]),f=R.pick([0.5,0.75,0.9,0.95]);
+ return{text:`קבל נטען, וקבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:`אחרי כמה זמן הוא מגיע ל-${m(f*100+'%')} מהמטען הסופי?`,f:[fld('t','s',-tau*LN(1-f))],sol:`${m('1 − e^(−t/τ) = '+f)} ⇒ ${m('t = −τ ln('+fmt(1-f)+') = '+fmt(-tau*LN(1-f))+' s')}.`}]};});
+add(2,'מתח על הנגד',10,()=>{const E=R.pick([9,12,15]),n=R.pick([0.5,1,2]);
+ return{text:`קבל ריק נטען ממקור ${m(E+' V')}. ${ET}.`,
+ parts:[{q:`מה המתח על הנגד אחרי ${m(n+'τ')}?`,f:[fld('V_R','V',E*EX(-n))],sol:`${m('V_R = εe^(−t/τ) = '+fmt(E*EX(-n))+' V')}.`}]};});
+add(2,'מטען בזמן נתון',10,()=>{const E=R.pick([10,20]),C=R.pick([100,500]),n=R.pick([1,2]);
+ return{text:`קבל ${m(uF(C))} נטען ממקור ${m(E+' V')}. ${ET}.`,
+ parts:[{q:`מה המטען אחרי ${m(n+'τ')} (ב-mC)?`,f:[fld('Q','mC',C*E/1e3*(1-EX(-n)))],sol:`${m('Q = Cε(1 − e^(−'+n+')) = '+fmt(C*E/1e3*(1-EX(-n)))+' mC')}.`}]};});
+add(2,'קיבול ממדידה',10,()=>{const E=12,Rk=R.pick([2,3,5]),C=R.pick([200,500,1000]),t=R.pick([1,2,3]),tau=Rk*C/1e3,V=Math.round(E*(1-EX(-t/tau))*100)/100,Cm=-t/(Rk*1e3*LN(1-V/E))*1e6;
+ return{text:`קבל נטען ממקור ${m(E+' V')} דרך ${m(kO(Rk))}. אחרי ${m(t+' s')} המתח עליו ${m(V+' V')}.`,
+ parts:[{q:'מה הקיבול (ב-μF)?',f:[fld('C','μF',Cm)],sol:`${m('e^(−t/τ) = 1 − V/ε = '+fmt(1-V/E))}, ${m('τ = −t/ln('+fmt(1-V/E)+') = '+fmt(-t/LN(1-V/E))+' s')}, ${m('C = τ/R = '+fmt(Cm)+' μF')}.`}]};});
+add(2,'הכפלת R',10,()=>{const E=R.pick([9,12]),C=R.pick([100,200]),Rk=R.pick([2,5]);
+ return{text:`מעגל טעינה: ${m(E+' V')}, ${m(kO(Rk))}, ${m(uF(C))}. מכפילים את R.`,
+ parts:[{q:'מה המטען הסופי עכשיו (ב-mC)?',f:[fld('Q','mC',C*E/1e3)],sol:`${m('Q = Cε = '+fmt(C*E/1e3)+' mC')}, לא משתנה. רק הטעינה איטית יותר.`},
+        {q:'מה קבוע הזמן החדש?',f:[fld('τ','s',2*Rk*C/1e3)],sol:`${m('τ = 2RC = '+fmt(2*Rk*C/1e3)+' s')}.`}]};});
+add(2,'זרם יורד לחלק',10,()=>{const tau=R.pick([2,3,5]),f=R.pick([0.5,0.25,0.1]);
+ return{text:`במעגל טעינה קבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:`אחרי כמה זמן הזרם יורד ל-${m(f*100+'%')} מהזרם ההתחלתי?`,f:[fld('t','s',-tau*LN(f))],sol:`${m('e^(−t/τ) = '+f)} ⇒ ${m('t = τ·ln(1/'+f+') = '+fmt(-tau*LN(f))+' s')}.`}]};});
+add(2,'אנרגיה בסוף טעינה',10,()=>{const E=R.pick([10,12,20]),C=R.pick([100,470,1000]);
+ return{text:`קבל ${m(uF(C))} נטען לגמרי ממקור ${m(E+' V')}.`,
+ parts:[{q:'מה האנרגיה בקבל (ב-mJ)?',f:[fld('U','mJ',C*E*E/2/1e3)],sol:`${m('U = ½Cε² = '+fmt(C*E*E/2/1e3)+' mJ')}.`},
+        {q:'כמה אנרגיה נתן המקור (ב-mJ)?',f:[fld('W','mJ',C*E*E/1e3)],sol:`${m('W = Qε = Cε² = '+fmt(C*E*E/1e3)+' mJ')}. החצי השני הפך לחום בנגד.`}]};});
+
+/* ===== Level 3: discharging ===== */
+add(3,'זרם התחלתי בפריקה',10,()=>{const V=R.pick([10,20,50]),Rk=R.pick([2,4,5]);
+ return{text:`קבל טעון ל-${m(V+' V')} נפרק דרך ${m(kO(Rk))}.`,
+ parts:[{q:'מה הזרם ברגע הראשון (ב-mA)?',f:[fld('I₀','mA',V/Rk)],sol:`${m('I₀ = V₀/R = '+fmt(V/Rk)+' mA')}.`}]};});
+add(3,'מתח בפריקה',10,()=>{const V=R.pick([10,20,50]),Rk=R.pick([2,4]),C=R.pick([500,1000]),t=R.pick([1,2,3]),tau=Rk*C/1e3;
+ return{text:`קבל ${m(uF(C))} טעון ל-${m(V+' V')} נפרק דרך ${m(kO(Rk))}. ${ET}.`,
+ parts:[{q:`מה המתח אחרי ${m(t+' s')}?`,f:[fld('V','V',V*EX(-t/tau))],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('V = V₀e^(−t/τ) = '+fmt(V*EX(-t/tau))+' V')}.`}]};});
+add(3,'מטען שנשאר',10,()=>{const V=R.pick([10,20]),C=R.pick([200,500]),n=R.pick([1,2,3]);
+ return{text:`קבל ${m(uF(C))} טעון ל-${m(V+' V')} נפרק. ${ET}.`,
+ parts:[{q:`מה המטען אחרי ${m(n+'τ')} (ב-mC)?`,f:[fld('Q','mC',C*V/1e3*EX(-n))],sol:`${m('Q = Q₀e^(−'+n+') = '+fmt(C*V/1e3)+'·'+fmt(EX(-n))+' = '+fmt(C*V/1e3*EX(-n))+' mC')}.`}]};});
+add(3,'חום בפריקה',10,()=>{const C=R.pick([100,200,470]),V=R.pick([20,50,100]);
+ return{text:`קבל ${m(uF(C))} טעון ל-${m(V+' V')} נפרק לגמרי דרך נגד.`,
+ parts:[{q:'כמה חום מתפתח בנגד (ב-mJ)?',f:[fld('Q','mJ',C*V*V/2/1e3)],sol:`כל האנרגיה: ${m('½CV² = '+fmt(C*V*V/2/1e3)+' mJ')}, בלי תלות ב-R.`}]};});
+add(3,'חלק מהאנרגיה',10,()=>{const tau=R.pick([1,2,4]),f=R.pick([0.25,0.5,0.1]);
+ return{text:`בפריקת קבל קבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:`אחרי כמה זמן נשאר ${m(f*100+'%')} מהאנרגיה?`,f:[fld('t','s',-tau/2*LN(f))],sol:`${m('U ∝ V² ∝ e^(−2t/τ)')} ⇒ ${m('t = (τ/2)ln(1/'+f+') = '+fmt(-tau/2*LN(f))+' s')}.`}]};});
+add(3,'זמן לירידה לחלק מהמתח',10,()=>{const Rk=R.pick([2,5,10]),C=R.pick([100,200,1000]),f=R.pick([0.5,0.2,0.1]),tau=Rk*C/1e3;
+ return{text:`קבל ${m(uF(C))} נפרק דרך ${m(kO(Rk))}.`,
+ parts:[{q:`אחרי כמה זמן המתח יורד ל-${m(f*100+'%')}?`,f:[fld('t','s',-tau*LN(f))],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('t = τ·ln(1/'+f+') = '+fmt(-tau*LN(f))+' s')}.`}]};});
+add(3,'זרם בפריקה',10,()=>{const V=R.pick([12,20]),Rk=R.pick([2,4]),n=R.pick([0.5,1,2]);
+ return{text:`קבל טעון ל-${m(V+' V')} נפרק דרך ${m(kO(Rk))}. ${ET}.`,
+ parts:[{q:`מה הזרם אחרי ${m(n+'τ')} (ב-mA)?`,f:[fld('I','mA',V/Rk*EX(-n))],sol:`${m('I = (V₀/R)e^(−'+n+') = '+fmt(V/Rk*EX(-n))+' mA')}.`}]};});
+add(3,'התנגדות לפריקה מהירה',10,()=>{const C=R.pick([100,470,1000]),t=R.pick([0.5,1,2]);
+ return{text:`רוצים שקבל ${m(uF(C))} יאבד חצי מהמתח שלו ב-${m(t+' s')}. ${m('ln2 ≈ 0.693')}.`,
+ parts:[{q:'איזו התנגדות צריך (ב-kΩ)?',f:[fld('R','kΩ',t/LN(2)/(C*1e-6)/1e3)],sol:`${m('τ = t/ln2 = '+fmt(t/LN(2))+' s')}, ${m('R = τ/C = '+fmt(t/LN(2)/(C*1e-6)/1e3)+' kΩ')}.`}]};});
+add(3,'יחס מתחים',10,()=>{const V=R.pick([20,40]),t1=R.pick([1,2]),tau=R.pick([2,4]),V1=V*EX(-t1/tau);
+ return{text:`קבל טעון ל-${m(V+' V')} נפרק. אחרי ${m(t1+' s')} המתח ${m(fmt(V1)+' V')}.`,
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('τ = t/ln(V₀/V) = '+t1+'/ln('+V+'/'+fmt(V1)+') = '+fmt(tau)+' s')}.`}]};});
+add(3,'הספק בתחילת פריקה',10,()=>{const V=R.pick([10,20,50]),Rk=R.pick([1,2,5]);
+ return{text:`קבל טעון ל-${m(V+' V')} נפרק דרך ${m(kO(Rk))}.`,
+ parts:[{q:'מה ההספק בנגד ברגע הראשון (ב-mW)?',f:[fld('P','mW',V*V/Rk)],sol:`${m('P = V²/R = '+fmt(V*V/Rk)+' mW')}.`}]};});
+
+/* ===== Level 4: graphs ===== */
+add(4,'גרף פריקה: קבוע זמן',10,()=>{const V=R.pick([8,10,12]),tau=R.pick([1,2,4]);
+ return{text:`הגרף מתאר את המתח על קבל בזמן פריקה. ${ET}.`,fig:expGraph('down',V,tau,'V','V'),
+ parts:[{q:'מה המתח ההתחלתי?',f:[fld('V₀','V',V)],sol:`${m('V₀ = '+V+' V')}.`},
+        {q:'מה קבוע הזמן? (מתי המתח 37% מ-V₀)',f:[fld('τ','s',tau)],sol:`${m('0.37·'+V+' = '+fmt(0.37*V)+' V')} ב-${m('t = '+tau+' s')}.`}]};});
+add(4,'גרף זרם בטעינה',10,()=>{const I0=R.pick([2,4,5]),E=R.pick([10,12,20]),tau=R.pick([1,2]);
+ return{text:`הגרף מתאר את הזרם בטעינת קבל ממקור ${m(E+' V')}.`,fig:expGraph('down',I0,tau,'I','mA'),
+ parts:[{q:'מה ההתנגדות (ב-kΩ)?',f:[fld('R','kΩ',E/I0)],sol:`${m('I₀ = '+I0+' mA')}, ${m('R = ε/I₀ = '+fmt(E/I0)+' kΩ')}.`},
+        {q:'מה הקיבול (ב-μF)?',f:[fld('C','μF',tau/(E/I0*1e3)*1e6)],sol:`מהגרף ${m('τ = '+tau+' s')}, ${m('C = τ/R = '+fmt(tau/(E/I0*1e3)*1e6)+' μF')}.`}]};});
+add(4,'גרף טעינה',10,()=>{const E=R.pick([6,10,12]),tau=R.pick([1,2,3]),Rk=R.pick([2,5]);
+ return{text:`הגרף מתאר את המתח על קבל בזמן טעינה דרך נגד ${m(kO(Rk))}.`,fig:expGraph('up',E,tau,'V_C','V'),
+ parts:[{q:'מה מתח המקור?',f:[fld('ε','V',E)],sol:`הגרף שואף ל-${m(E+' V')}.`},
+        {q:'מה קבוע הזמן ומה הקיבול (ב-μF)?',f:[fld('τ','s',tau),fld('C','μF',tau/(Rk*1e3)*1e6)],sol:`${m('V_C = 0.63ε = '+fmt(0.63*E)+' V')} ב-${m('t = '+tau+' s')}, ${m('C = τ/R = '+fmt(tau/(Rk*1e3)*1e6)+' μF')}.`}]};});
+add(4,'גרף ln',10,()=>{const tau=R.pick([2,4,5,10]),V0=R.pick([10,20]),t=2*tau,y0=LN(V0);
+ return{text:`בפריקת קבל שרטטו ${m('ln V')} כפונקציה של ${m('t')}, וקיבלו קו ישר. ב-${m('t = 0')} הערך ${m(y0.toFixed(3))}, וב-${m('t = '+t+' s')} הערך ${m((y0-2).toFixed(3))}.`,
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('ln V = ln V₀ − t/τ')}: השיפוע ${m('−2/'+t+' = −1/τ')}, ${m('τ = '+tau+' s')}.`},
+        {q:'מה המתח ההתחלתי?',f:[fld('V₀','V',V0)],sol:`${m('V₀ = e^('+fmt(y0)+') = '+V0+' V')}.`}]};});
+add(4,'משיק בראשית',10,()=>{const I0=R.pick([3,6]),tau=R.pick([2,4]);
+ return{text:`בגרף הזרם בפריקה, המשיק לגרף ב-${m('t = 0')} חותך את ציר הזמן ב-${m('t = '+tau+' s')}. ${m('I₀ = '+I0+' mA')}.`,
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`המשיק בראשית חותך את הציר ב-${m('τ')}: ${m(tau+' s')}.`},
+        {q:`מה הזרם ב-${m('t = '+tau+' s')} (ב-mA)?`,f:[fld('I','mA',I0*EX(-1))],sol:`${m('I = I₀/e = '+fmt(I0*EX(-1))+' mA')}.`}]};});
+add(4,'שטח מתחת לגרף זרם',10,()=>{const I0=R.pick([2,5,10]),tau=R.pick([1,2]);
+ return{text:`בטעינת קבל הזרם יורד מ-${m(I0+' mA')} לפי ${m('I = I₀e^(−t/τ)')}, עם ${m('τ = '+tau+' s')}.`,fig:expGraph('down',I0,tau,'I','mA'),
+ parts:[{q:'כמה מטען עבר עד סוף הטעינה (ב-mC)?',f:[fld('Q','mC',I0*tau)],sol:`השטח מתחת לגרף: ${m('Q = I₀τ = '+fmt(I0*tau)+' mC')}.`}]};});
+add(4,'R מגרף V מול I',10,()=>{const Rk=R.pick([1,2,4,5]),I=R.pick([1,1.5,2]);
+ return{text:`בפריקה שרטטו את המתח על הקבל כפונקציה של הזרם, וקיבלו קו ישר דרך הראשית. ב-${m('I = '+I+' mA')} המתח ${m(fmt(I*Rk)+' V')}.`,
+ parts:[{q:'מה ההתנגדות (ב-kΩ)?',f:[fld('R','kΩ',Rk)],sol:`${m('V = IR')}: ${m('R = '+fmt(I*Rk)+'/'+I+' = '+Rk+' kΩ')}.`}]};});
+add(4,'שני גרפי פריקה',10,()=>{const tau=R.pick([1,2]),n=R.pick([2,3]);
+ return{text:`שני קבלים זהים טעונים לאותו מתח נפרקים, אחד דרך R ואחד דרך ${m(n+'R')}. לראשון ${m('τ = '+tau+' s')}.`,
+ parts:[{q:'מה קבוע הזמן של השני?',f:[fld('τ₂','s',n*tau)],sol:`${m('τ₂ = '+n+'τ = '+n*tau+' s')}.`},
+        {q:'מה היחס בין הזרמים ההתחלתיים I₁/I₂?',f:[fld('I₁/I₂','',n)],sol:`${m('I₀ = V₀/R')}: ${m(n)}.`}]};});
+add(4,'קריאת זמן מחצית מגרף',10,()=>{const V=R.pick([8,12,16]),tau=R.pick([1.443,2.885]),th=tau*LN(2);
+ return{text:'הגרף מתאר פריקה של קבל.',fig:expGraph('down',V,tau,'V','V',th*5),
+ parts:[{q:`אחרי כמה זמן המתח ${m(V/2+' V')}?`,f:[fld('t½','s',th)],sol:`מהגרף ${m('t½ ≈ '+fmt(th)+' s')}.`},
+        {q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('τ = t½/ln2 = '+fmt(tau)+' s')}.`}]};});
+add(4,'גרף זרם: מטען וקיבול',10,()=>{const I0=R.pick([2,4]),tau=R.pick([2,5]),E=R.pick([10,20]);
+ return{text:`בטעינה ממקור ${m(E+' V')} הזרם ההתחלתי ${m(I0+' mA')} וקבוע הזמן ${m(tau+' s')}.`,
+ parts:[{q:'מה המטען הסופי (ב-mC)?',f:[fld('Q','mC',I0*tau)],sol:`${m('Q = I₀τ = '+I0*tau+' mC')}.`},
+        {q:'מה הקיבול (ב-μF)?',f:[fld('C','μF',I0*tau/E*1e3)],sol:`${m('C = Q/ε = '+fmt(I0*tau/E*1e3)+' μF')}.`}]};});
+
+/* ===== Level 5: bagrut ===== */
+add(5,'טעינה: ניתוח מלא',15,()=>{const E=R.pick([10,12,20]),Rk=R.pick([2,5,10]),C=R.pick([100,200,500]),tau=Rk*C/1e3;
+ return{text:`מקור ${m(E+' V')} טוען קבל ריק ${m(uF(C))} דרך ${m(kO(Rk))}. ${ET}.`,fig:rcFig({R:kO(Rk),C:uF(C),E:E+' V'}),
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('τ = '+fmt(tau)+' s')}.`},
+        {q:'מה הזרם ההתחלתי (ב-mA)?',f:[fld('I₀','mA',E/Rk)],sol:`${m('I₀ = '+fmt(E/Rk)+' mA')}.`},
+        {q:`מה המתח על הקבל אחרי ${m(fmt(tau)+' s')}?`,f:[fld('V_C','V',E*(1-EX(-1)))],sol:`${m('V_C = ε(1 − e⁻¹) = '+fmt(E*(1-EX(-1)))+' V')}.`}]};});
+add(5,'פריקה: ניתוח מלא',15,()=>{const V=R.pick([20,50]),Rk=R.pick([4,5,10]),C=R.pick([100,500]),tau=Rk*C/1e3;
+ return{text:`קבל ${m(uF(C))} טעון ל-${m(V+' V')} נפרק דרך ${m(kO(Rk))}. ${ET}.`,
+ parts:[{q:'מה הזרם ההתחלתי (ב-mA)?',f:[fld('I₀','mA',V/Rk)],sol:`${m('I₀ = '+fmt(V/Rk)+' mA')}.`},
+        {q:`מה המטען אחרי ${m(fmt(2*tau)+' s')} (ב-mC)?`,f:[fld('Q','mC',C*V/1e3*EX(-2))],sol:`${m('t = 2τ')}: ${m('Q = Q₀e^(−2) = '+fmt(C*V/1e3*EX(-2))+' mC')}.`},
+        {q:'כמה חום יתפתח עד הסוף (ב-mJ)?',f:[fld('W','mJ',C*V*V/2/1e3)],sol:`${m('½CV² = '+fmt(C*V*V/2/1e3)+' mJ')}.`}]};});
+add(5,'גרף פריקה: R ו-C',15,()=>{const V=R.pick([10,12]),tau=R.pick([2,4]),Rk=R.pick([2,4,5]);
+ return{text:`הגרף מתאר פריקה של קבל דרך ${m(kO(Rk))}.`,fig:expGraph('down',V,tau,'V','V'),
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('V = 0.37V₀ = '+fmt(0.37*V)+' V')} ב-${m(tau+' s')}.`},
+        {q:'מה הקיבול (ב-μF)?',f:[fld('C','μF',tau/(Rk*1e3)*1e6)],sol:`${m('C = τ/R = '+fmt(tau/(Rk*1e3)*1e6)+' μF')}.`},
+        {q:'מה הזרם ההתחלתי (ב-mA)?',f:[fld('I₀','mA',V/Rk)],sol:`${m('I₀ = V₀/R = '+fmt(V/Rk)+' mA')}.`}]};});
+add(5,'טעינה ופריקה דרך נגדים שונים',15,()=>{const E=R.pick([12,20]),R1=R.pick([2,4]),R2=R.pick([6,8]),C=R.pick([250,500]);
+ return{text:`קבל ${m(uF(C))} נטען ממקור ${m(E+' V')} דרך ${m(kO(R1))}, ואחר כך נפרק דרך ${m(kO(R2))}.`,
+ parts:[{q:'מה קבוע הזמן בטעינה ובפריקה?',f:[fld('τ₁','s',R1*C/1e3),fld('τ₂','s',R2*C/1e3)],sol:`${m('τ₁ = '+fmt(R1*C/1e3)+' s')}, ${m('τ₂ = '+fmt(R2*C/1e3)+' s')}.`},
+        {q:'מה הזרם ההתחלתי בפריקה (ב-mA)?',f:[fld('I','mA',E/R2)],sol:`${m('I = ε/R₂ = '+fmt(E/R2)+' mA')}, בכיוון הפוך לזרם הטעינה.`}]};});
+add(5,'מתח וזמן מחצית',15,()=>{const V=R.pick([16,24]),th=R.pick([1,2,3]),tau=th/LN(2);
+ return{text:`קבל טעון ל-${m(V+' V')} נפרק, והמתח יורד לחצי כל ${m(th+' s')}.`,
+ parts:[{q:`מה המתח אחרי ${m(3*th+' s')}?`,f:[fld('V','V',V/8)],sol:`שלוש מחציות: ${m(V+'/8 = '+fmt(V/8)+' V')}.`},
+        {q:'מה קבוע הזמן?',f:[fld('τ','s',tau)],sol:`${m('τ = t½/ln2 = '+fmt(tau)+' s')}.`},
+        {q:`איזה חלק מהאנרגיה נשאר אחרי ${m(th+' s')}?`,f:[fld('U/U₀','',0.25)],sol:`${m('U ∝ V²')}: ${m('(½)² = 0.25')}.`}]};});
+add(5,'נגד לא ידוע',15,()=>{const E=R.pick([9,12]),C=R.pick([100,470]),Rk=R.pick([2,5,10]),t=R.pick([0.5,1]),tau=Rk*C/1e3,I=E/Rk*EX(-t/tau);
+ return{text:`מקור ${m(E+' V')} טוען קבל ריק ${m(uF(C))}. הזרם ההתחלתי ${m(fmt(E/Rk)+' mA')}. ${ET}.`,
+ parts:[{q:'מה ההתנגדות (ב-kΩ)?',f:[fld('R','kΩ',Rk)],sol:`${m('R = ε/I₀ = '+Rk+' kΩ')}.`},
+        {q:`מה הזרם אחרי ${m(t+' s')} (ב-mA)?`,f:[fld('I','mA',I)],sol:`${m('τ = '+fmt(tau)+' s')}, ${m('I = '+fmt(I)+' mA')}.`},
+        {q:'מה המתח על הקבל באותו רגע?',f:[fld('V_C','V',E-I*Rk)],sol:`${m('V_C = ε − IR = '+fmt(E-I*Rk)+' V')}.`}]};});
+add(5,'פלאש של מצלמה',15,()=>{const C=R.pick([100,200,500]),V=R.pick([200,300]),Rr=R.pick([2,5,10]),tau=Rr*C*1e-6;
+ return{text:`בפלאש קבל ${m(uF(C))} טעון ל-${m(V+' V')} נפרק דרך נורה של ${m(Rr+' Ω')}.`,
+ parts:[{q:'מה האנרגיה (ב-J)?',f:[fld('U','J',C*1e-6*V*V/2)],sol:`${m('U = '+fmt(C*1e-6*V*V/2)+' J')}.`},
+        {q:'מה קבוע הזמן (ב-ms)?',f:[fld('τ','ms',tau*1e3)],sol:`${m('τ = RC = '+fmt(tau*1e3)+' ms')}.`},
+        {q:'מה הזרם ההתחלתי?',f:[fld('I₀','A',V/Rr)],sol:`${m('I₀ = '+fmt(V/Rr)+' A')}.`}]};});
+add(5,'שני קבלים במקביל בפריקה',15,()=>{const C=R.pick([100,200]),Rk=R.pick([5,10]),V=R.pick([10,20]);
+ return{text:`שני קבלים של ${m(uF(C))} במקביל, טעונים ל-${m(V+' V')}, נפרקים דרך ${m(kO(Rk))}.`,
+ parts:[{q:'מה קבוע הזמן?',f:[fld('τ','s',Rk*2*C/1e3)],sol:`${m('C = '+2*C+' μF')}, ${m('τ = '+fmt(Rk*2*C/1e3)+' s')}.`},
+        {q:'מה המטען הכולל בהתחלה (ב-mC)?',f:[fld('Q','mC',2*C*V/1e3)],sol:`${m('Q = '+fmt(2*C*V/1e3)+' mC')}.`}]};});
+add(5,'מתי המתחים שווים',15,()=>{const E=R.pick([10,12]),tau=R.pick([1,2,4]),t=tau*LN(2);
+ return{text:`קבל ריק נטען ממקור ${m(E+' V')} דרך נגד, עם ${m('τ = '+tau+' s')}.`,
+ parts:[{q:'מתי המתח על הקבל שווה למתח על הנגד?',f:[fld('t','s',t)],sol:`${m('V_C = V_R = ε/2')} ⇒ ${m('e^(−t/τ) = ½')}, ${m('t = τ ln2 = '+fmt(t)+' s')}.`},
+        {q:'מה המתח על כל אחד אז?',f:[fld('V','V',E/2)],sol:`${m(E/2+' V')}.`}]};});
+add(5,'תכנון טיימר',15,()=>{const C=R.pick([100,220,470]),t=R.pick([5,10]),f=0.5,tau=t/LN(2),Rk=tau/(C*1e-6)/1e3;
+ return{text:`טיימר מפעיל נורה כשמתח קבל בטעינה מגיע לחצי מתח המקור. רוצים השהיה של ${m(t+' s')} עם קבל ${m(uF(C))}.`,
+ parts:[{q:'מה קבוע הזמן הדרוש?',f:[fld('τ','s',tau)],sol:`${m('t = τ ln2')} ⇒ ${m('τ = '+fmt(tau)+' s')}.`},
+        {q:'מה ההתנגדות (ב-kΩ)?',f:[fld('R','kΩ',Rk)],sol:`${m('R = τ/C = '+fmt(Rk)+' kΩ')}.`}]};});
+
+GEN_START(['קבוע זמן','טעינה','פריקה','גרפים','בגרות']);
+</script>
+</body>
+</html>
