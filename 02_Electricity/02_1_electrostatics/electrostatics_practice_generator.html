@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מחולל תרגול: אלקטרוסטטיקה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../gen/engine.css">
+</head>
+<body>
+<header><h1>מחולל תרגול: אלקטרוסטטיקה</h1><a href="index.html">← חזרה לאלקטרוסטטיקה</a></header>
+<div class="wrap">
+  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. מספרים גדולים או קטנים מקלידים כך: 9e5 במקום 9·10⁵, ו-1.6e-19 במקום 1.6·10⁻¹⁹.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
+    <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+</div>
+<script src="../../gen/engine.js"></script>
+<script>
+'use strict';
+const KC=9e9,EE=1.6e-19,MEL=9.1e-31,MP=1.67e-27,uC=1e-6;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(x){if(x===0)return '0';const a=Math.abs(x);if(a>=0.01&&a<10000)return fmt(x);const e=Math.floor(Math.log10(a));let mn=Math.round(x/10**e*100)/100,ee=e;if(Math.abs(mn)>=10){mn=Math.round(mn/10*100)/100;ee++;}return (mn+'').replace('-','−')+'·10'+String(ee).split('').map(c=>SUP[c]).join('');}
+const KT=m('k = 9·10⁹ N·m²/C²'),ET=m('e = 1.6·10⁻¹⁹ C'),MET=m('m_e = 9.1·10⁻³¹ kg'),MPT=m('m_p = 1.67·10⁻²⁷ kg');
+const qs=q=>(q<0?'−':'')+fmt(Math.abs(q))+' μC';
+const sg=q=>q<0?'−':'+';
+function chargesFig(items,pts){ // items:[{x (0..1),lab,q}], pts:[{x,lab}]
+  let b=`<line x1="30" y1="70" x2="450" y2="70" stroke="#cbd5e1" stroke-width="1.5"/>`;const X=x=>40+x*400;
+  for(const p of (pts||[]))b+=`<circle cx="${X(p.x)}" cy="70" r="4" fill="#333"/><text x="${X(p.x)}" y="100" text-anchor="middle">${p.lab}</text>`;
+  for(const it of items){const c=it.q<0?'#60a5fa':'#f87171';b+=`<circle cx="${X(it.x)}" cy="70" r="15" fill="${c}"/><text x="${X(it.x)}" y="75" text-anchor="middle" font-weight="700" fill="#fff">${it.q<0?'−':'+'}</text><text x="${X(it.x)}" y="40" text-anchor="middle">${it.lab}</text>`;}
+  return SV(480,115,b);}
+function platesFig(o){ // o:{V,d,top:'+'|'-', p:'label of particle', v:true (horizontal entry)}
+  let b=arrowDef+`<rect x="80" y="30" width="300" height="8" fill="${o.top==='-'?'#60a5fa':'#f87171'}"/><rect x="80" y="152" width="300" height="8" fill="${o.top==='-'?'#f87171':'#60a5fa'}"/>`;
+  b+=`<text x="390" y="40">${o.top==='-'?'−':'+'}</text><text x="390" y="162">${o.top==='-'?'+':'−'}</text>`;
+  if(o.d)b+=`<line x1="60" y1="38" x2="60" y2="152" stroke="#333"/><text x="54" y="100" text-anchor="end">${o.d}</text>`;
+  if(o.V)b+=`<text x="230" y="20" text-anchor="middle">${o.V}</text>`;
+  if(o.p&&o.v)b+=`<circle cx="60" cy="95" r="6" fill="#333"/>`+arrow(68,95,120,95,false,o.p);
+  else if(o.p)b+=`<circle cx="230" cy="95" r="7" fill="#333"/><text x="245" y="99">${o.p}</text>`;
+  return SV(440,175,b);}
+
+/* ===== Level 1: Coulomb ===== */
+add(1,'כוח קולון',10,()=>{const q1=R.pick([1,2,3,4,5]),q2=R.pick([-2,-1,1,2,6]),r=R.pick([0.1,0.2,0.3,0.5]),F=KC*q1*Math.abs(q2)*uC*uC/r/r;
+ return{text:`שני מטענים נקודתיים, ${m(qs(q1))} ו-${m(qs(q2))}, נמצאים במרחק ${m(r+' m')} זה מזה. ${KT}.`,fig:chargesFig([{x:0.2,lab:'q₁',q:q1},{x:0.8,lab:'q₂',q:q2}]),
+ parts:[{q:'מה גודל הכוח ביניהם, והאם הוא דוחה או מושך?',f:[fld('F','N',F)],sol:`${m('F = k|q₁q₂|/r² = 9·10⁹·'+q1+'·10⁻⁶·'+Math.abs(q2)+'·10⁻⁶/'+r+'² = '+fmt(F)+' N')}. ${q2<0?'מטענים מנוגדים, ולכן הכוח מושך':'מטענים באותו סימן, ולכן הכוח דוחה'}.`}]};});
+add(1,'שינוי המרחק',10,()=>{const F=R.pick([0.9,1.8,3.6,7.2]),n=R.pick([2,3,0.5]);
+ return{text:`הכוח בין שני מטענים הוא ${m(F+' N')}. משנים את המרחק ביניהם פי ${m(n)}.`,
+ parts:[{q:'מה הכוח החדש?',f:[fld('F\'','N',F/n/n)],sol:`${m('F ∝ 1/r²')}: ${m('F\' = '+F+'/'+n+'² = '+fmt(F/n/n)+' N')}.`}]};});
+add(1,'שינוי המטענים',10,()=>{const F=R.pick([2,4,6,9]),a=R.pick([2,3]),b=R.pick([2,3,0.5]),n=R.pick([2,0.5]);
+ return{text:`הכוח בין שני מטענים הוא ${m(F+' N')}. מגדילים את המטען הראשון פי ${m(a)}, משנים את השני פי ${m(b)}, ואת המרחק פי ${m(n)}.`,
+ parts:[{q:'מה הכוח החדש?',f:[fld('F\'','N',F*a*b/n/n)],sol:`${m('F\' = F·'+a+'·'+b+'/'+n+'² = '+fmt(F*a*b/n/n)+' N')}.`}]};});
+add(1,'מטען מהכוח',10,()=>{const q=R.pick([1,2,3,4,5]),r=R.pick([0.1,0.3,0.6]),F=KC*q*q*uC*uC/r/r;
+ return{text:`שני כדורים קטנים עם מטענים שווים נמצאים במרחק ${m(r+' m')} ונדחים בכוח ${m(fmt(F)+' N')}. ${KT}.`,
+ parts:[{q:'מה המטען של כל כדור (ב-μC)?',f:[fld('q','μC',q)],sol:`${m('q = r√(F/k) = '+r+'·√('+fmt(F)+'/9·10⁹) = '+q+'·10⁻⁶ C = '+q+' μC')}.`}]};});
+add(1,'מרחק מהכוח',10,()=>{const q1=R.pick([1,2,4]),q2=R.pick([2,3,5]),r=R.pick([0.1,0.2,0.3,0.6]),F=KC*q1*q2*uC*uC/r/r;
+ return{text:`הכוח בין ${m(qs(q1))} ל-${m(qs(q2))} הוא ${m(fmt(F)+' N')}. ${KT}.`,
+ parts:[{q:'מה המרחק ביניהם?',f:[fld('r','m',r)],sol:`${m('r = √(kq₁q₂/F) = '+r+' m')}.`}]};});
+add(1,'כוח שקול על מטען אמצעי',10,()=>{const qa=R.pick([2,4,6]),qb=R.pick([-4,-2,1,3,8]),q=R.pick([1,2]),d=R.pick([0.1,0.2,0.3]),Fa=KC*qa*q*uC*uC/d/d,Fb=KC*Math.abs(qb)*q*uC*uC/d/d,Fn=Fa+(qb<0?Fb:-Fb);
+ return{text:`מטען ${m(qs(q))} נמצא באמצע בין מטען ${m(qs(qa))} משמאלו למטען ${m(qs(qb))} מימינו. המרחק מכל אחד ${m(d+' m')}. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(qa),q:qa},{x:0.5,lab:qs(q),q},{x:0.9,lab:qs(qb),q:qb}]),
+ parts:[{q:'מה גודל הכוח השקול על המטען האמצעי?',f:[fld('F','N',Math.abs(Fn))],sol:`המטען השמאלי דוחה ימינה ${m(fmt(Fa)+' N')}. הימני ${qb<0?'מושך ימינה':'דוחה שמאלה'} ${m(fmt(Fb)+' N')}. השקול ${m(fmt(Math.abs(Fn))+' N')} ${Fn>=0?'ימינה':'שמאלה'}.`}]};});
+add(1,'נקודת שיווי משקל בין מטענים',10,()=>{const q1=R.pick([1,2]),n=R.pick([4,9,16]),q2=q1*n,d=R.pick([0.3,0.6,1.2]),x=d/(1+Math.sqrt(n));
+ return{text:`מטען ${m(qs(q1))} ומטען ${m(qs(q2))} מקובעים במרחק ${m(d+' m')} זה מזה.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.9,lab:qs(q2),q:q2}]),
+ parts:[{q:'באיזה מרחק מהמטען הקטן מטען שלישי יהיה בשיווי משקל?',f:[fld('x','m',x)],sol:`${m('q₁/x² = q₂/(d − x)²')} ⇒ ${m('(d − x)/x = √'+n+' = '+Math.sqrt(n))} ⇒ ${m('x = d/'+(1+Math.sqrt(n))+' = '+fmt(x)+' m')}.`}]};});
+add(1,'אלקטרון ופרוטון באטום',10,()=>{const r=R.pick([5.3e-11,2.12e-10]),F=KC*EE*EE/r/r;
+ return{text:`באטום מימן המרחק בין האלקטרון לפרוטון ${m(sci(r)+' m')}. ${KT}, ${ET}.`,
+ parts:[{q:'מה כוח המשיכה ביניהם?',f:[fld('F','N',F)],sol:`${m('F = ke²/r² = '+sci(F)+' N')}.`}]};});
+add(1,'כדורים שנוגעים זה בזה',10,()=>{const q1=R.pick([6,8,10]),q2=R.pick([-2,-4,2]),r=R.pick([0.2,0.3]),qf=(q1+q2)/2,F1=KC*q1*Math.abs(q2)*uC*uC/r/r,F2=KC*qf*qf*uC*uC/r/r;
+ return{text:`שני כדורי מתכת זהים טעונים ב-${m(qs(q1))} וב-${m(qs(q2))}, במרחק ${m(r+' m')}. מקרבים אותם עד מגע ומחזירים לאותו מרחק. ${KT}.`,
+ parts:[{q:'מה המטען של כל כדור אחרי המגע?',f:[fld('q','μC',qf)],sol:`המטען מתחלק שווה: ${m('('+q1+(q2<0?' − '+(-q2):' + '+q2)+')/2 = '+qf+' μC')}.`},
+        {q:'מה הכוח לפני ואחרי?',f:[fld('F₁','N',F1),fld('F₂','N',F2)],sol:`${m('F₁ = '+fmt(F1)+' N')} (${q2<0?'מושך':'דוחה'}), ${m('F₂ = '+fmt(F2)+' N')} (דוחה).`}]};});
+add(1,'מספר אלקטרונים',10,()=>{const q=R.pick([0.8,1.6,3.2,4.8]),n=q*1e-9/EE;
+ return{text:`מטען כדור הוא ${m('−'+q+' nC')}. ${ET}.`,
+ parts:[{q:'כמה אלקטרונים עודפים יש בו?',f:[fld('n','',n)],sol:`${m('n = q/e = '+q+'·10⁻⁹/1.6·10⁻¹⁹ = '+sci(n))}.`}]};});
+
+/* ===== Level 2: electric field ===== */
+add(2,'שדה של מטען נקודתי',10,()=>{const Q=R.pick([1,2,4,5,8]),r=R.pick([0.1,0.2,0.3,0.5]),E=KC*Q*uC/r/r;
+ return{text:`מטען נקודתי ${m(qs(Q))}. ${KT}.`,fig:chargesFig([{x:0.2,lab:'Q',q:Q}],[{x:0.7,lab:'P'}]),
+ parts:[{q:`מה עוצמת השדה בנקודה P במרחק ${m(r+' m')} ממנו?`,f:[fld('E','N/C',E)],sol:`${m('E = kQ/r² = '+sci(E)+' N/C')}, מכוון הרחק מהמטען.`}]};});
+add(2,'כוח על מטען בשדה',10,()=>{const E=R.pick([2000,5000,1e4,4e4]),q=R.pick([2,3,5]),F=q*uC*E;
+ return{text:`מטען ${m(qs(q))} נמצא בשדה חשמלי שעוצמתו ${m(sci(E)+' N/C')}.`,
+ parts:[{q:'מה הכוח עליו?',f:[fld('F','N',F)],sol:`${m('F = qE = '+q+'·10⁻⁶·'+sci(E)+' = '+fmt(F)+' N')}, בכיוון השדה.`},
+        {q:'מה הכוח על אלקטרון באותו שדה?',f:[fld('F_e','N',EE*E)],sol:`${m('F = eE = '+sci(EE*E)+' N')}, נגד כיוון השדה.`}]};});
+add(2,'שדה באמצע בין שני מטענים',10,()=>{const q1=R.pick([2,4,6]),q2=R.pick([-4,-2,1,3]),d=R.pick([0.2,0.4,0.6]),r=d/2,E1=KC*q1*uC/r/r,E2=KC*Math.abs(q2)*uC/r/r,En=q2<0?E1+E2:E1-E2;
+ return{text:`מטען ${m(qs(q1))} משמאל ומטען ${m(qs(q2))} מימין, במרחק ${m(d+' m')} זה מזה. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.9,lab:qs(q2),q:q2}],[{x:0.5,lab:'M'}]),
+ parts:[{q:'מה עוצמת השדה בנקודה M שבאמצע?',f:[fld('E','N/C',Math.abs(En))],sol:`${m('E₁ = '+sci(E1)+' N/C')} ימינה. ${m('E₂ = '+sci(E2)+' N/C')} ${q2<0?'ימינה (לכיוון מטען שלילי)':'שמאלה'}. ${m('E = '+sci(Math.abs(En))+' N/C')} ${En>=0?'ימינה':'שמאלה'}.`}]};});
+add(2,'שדה מחוץ לזוג מטענים',10,()=>{const q1=R.pick([2,4]),q2=R.pick([-1,1,2]),d=R.pick([0.1,0.2]),a=d,E1=KC*q1*uC/(d+a)**2,E2=KC*Math.abs(q2)*uC/a/a,En=E1+(q2<0?-E2:E2);
+ return{text:`מטען ${m(qs(q1))} נמצא ב-${m('x = 0')} ומטען ${m(qs(q2))} ב-${m('x = '+d+' m')}. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.45,lab:qs(q2),q:q2}],[{x:0.8,lab:'P'}]),
+ parts:[{q:`מה עוצמת השדה בנקודה P שב-${m('x = '+fmt(2*d)+' m')}?`,f:[fld('E','N/C',Math.abs(En))],sol:`${m('E₁ = kq₁/(2d)² = '+sci(E1)+' N/C')} ימינה, ${m('E₂ = kq₂/d² = '+sci(E2)+' N/C')} ${q2<0?'שמאלה':'ימינה'}. ${m('E = '+sci(Math.abs(En))+' N/C')} ${En>=0?'ימינה':'שמאלה'}.`}]};});
+add(2,'שדה במרחק אחר',10,()=>{const E=R.pick([900,3600,8000]),n=R.pick([2,3,4]);
+ return{text:`במרחק r ממטען נקודתי עוצמת השדה ${m(E+' N/C')}.`,
+ parts:[{q:`מה עוצמת השדה במרחק ${m(n+'r')}?`,f:[fld('E\'','N/C',E/n/n)],sol:`${m('E ∝ 1/r²')}: ${m(E+'/'+n*n+' = '+fmt(E/n/n)+' N/C')}.`}]};});
+add(2,'מטען מהשדה',10,()=>{const Q=R.pick([1,2,3,5]),r=R.pick([0.3,0.5,1]),E=KC*Q*uC/r/r;
+ return{text:`במרחק ${m(r+' m')} ממטען נקודתי נמדד שדה ${m(sci(E)+' N/C')}. ${KT}.`,
+ parts:[{q:'מה גודל המטען (ב-μC)?',f:[fld('Q','μC',Q)],sol:`${m('Q = Er²/k = '+Q+'·10⁻⁶ C = '+Q+' μC')}.`}]};});
+add(2,'שדה מניצב',10,()=>{const q=R.pick([2,4]),a=R.pick([0.3,0.4]),b=R.pick([0.3,0.4,0.6]),E1=KC*q*uC/a/a,E2=KC*q*uC/b/b,E=Math.hypot(E1,E2);
+ return{text:`שני מטענים חיוביים ${m(qs(q))} כל אחד. נקודה P נמצאת במרחק ${m(a+' m')} מהראשון ו-${m(b+' m')} מהשני, והקווים מ-P אליהם ניצבים. ${KT}.`,
+ parts:[{q:'מה עוצמת השדה השקול ב-P?',f:[fld('E','N/C',E)],sol:`${m('E₁ = '+sci(E1)+' N/C')}, ${m('E₂ = '+sci(E2)+' N/C')}, ניצבים: ${m('E = √(E₁² + E₂²) = '+sci(E)+' N/C')}.`}]};});
+add(2,'כדור תלוי בשדה אופקי',10,()=>{const mm=R.pick([1,2,4]),q=R.pick([1,2,5]),ang=R.pick([37,45,53]),tn=ang===45?1:ang===37?0.75:4/3,E=mm*1e-3*10*tn/(q*uC);
+ return{text:`כדור שמסתו ${m(mm+' g')} ומטענו ${m(qs(q))} תלוי על חוט בשדה חשמלי אופקי. ${m('g = 10 m/s²')}. ${ang===45?'':trigTxt(ang)+'.'}`,
+ parts:[{q:`מה עוצמת השדה אם החוט נוטה ב-${m(ang+'°')} מהאנך?`,f:[fld('E','N/C',E)],sol:`${m('tanα = qE/mg')} ⇒ ${m('E = mg·tanα/q = '+sci(E)+' N/C')}.`}]};});
+add(2,'תאוצת אלקטרון בשדה',10,()=>{const E=R.pick([100,500,1000,5000]),a=EE*E/MEL;
+ return{text:`אלקטרון נמצא בשדה אחיד ${m(E+' N/C')}. ${ET}, ${MET}.`,
+ parts:[{q:'מה תאוצתו?',f:[fld('a','m/s²',a)],sol:`${m('a = eE/m = '+sci(a)+' m/s²')}, נגד כיוון השדה.`}]};});
+add(2,'שדה של כדור טעון',10,()=>{const Q=R.pick([2,4,8]),R0=R.pick([0.05,0.1]),r=R.pick([0.2,0.3,0.4]);
+ return{text:`כדור מתכת ברדיוס ${m(R0+' m')} טעון במטען ${m(qs(Q))}. ${KT}.`,
+ parts:[{q:`מה עוצמת השדה במרחק ${m(r+' m')} ממרכזו ומה במרכזו?`,f:[fld('E','N/C',KC*Q*uC/r/r),fld('E₀','N/C',0)],sol:`מחוץ לכדור ${m('E = kQ/r² = '+sci(KC*Q*uC/r/r)+' N/C')}. בתוך מוליך ${m('E = 0')}.`}]};});
+
+/* ===== Level 3: potential and energy ===== */
+add(3,'פוטנציאל של מטען נקודתי',10,()=>{const Q=R.pick([-4,-2,1,2,5]),r=R.pick([0.1,0.2,0.5,1]),V=KC*Q*uC/r;
+ return{text:`מטען נקודתי ${m(qs(Q))}. ${KT}.`,
+ parts:[{q:`מה הפוטנציאל במרחק ${m(r+' m')} ממנו (עם סימן)?`,f:[fld('V','V',V)],sol:`${m('V = kQ/r = '+sci(V)+' V')}.`}]};});
+add(3,'פוטנציאל באמצע',10,()=>{const q1=R.pick([2,4,6]),q2=R.pick([-6,-2,1,3]),d=R.pick([0.2,0.4]),V=KC*(q1+q2)*uC/(d/2);
+ return{text:`מטענים ${m(qs(q1))} ו-${m(qs(q2))} במרחק ${m(d+' m')} זה מזה. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.9,lab:qs(q2),q:q2}],[{x:0.5,lab:'M'}]),
+ parts:[{q:'מה הפוטנציאל בנקודת האמצע M (עם סימן)?',f:[fld('V','V',V)],sol:`פוטנציאל הוא סקלר: ${m('V = k(q₁ + q₂)/(d/2) = '+sci(V)+' V')}.`}]};});
+add(3,'אנרגיה פוטנציאלית של זוג',10,()=>{const q1=R.pick([2,3,5]),q2=R.pick([-4,-2,1,4]),r=R.pick([0.1,0.3,0.6]),U=KC*q1*q2*uC*uC/r;
+ return{text:`מטענים ${m(qs(q1))} ו-${m(qs(q2))} במרחק ${m(r+' m')}. ${KT}.`,
+ parts:[{q:'מה האנרגיה הפוטנציאלית החשמלית של המערכת (עם סימן)?',f:[fld('U','J',U)],sol:`${m('U = kq₁q₂/r = '+fmt(U)+' J')}.`}]};});
+add(3,'הבאה מאינסוף',10,()=>{const Q=R.pick([2,4,5]),q=R.pick([1,2,3]),r=R.pick([0.1,0.2,0.3]),W=KC*Q*q*uC*uC/r;
+ return{text:`מביאים מטען ${m(qs(q))} מאינסוף לאט עד מרחק ${m(r+' m')} ממטען קבוע ${m(qs(Q))}. ${KT}.`,
+ parts:[{q:'כמה עבודה עשה הכוח החיצוני?',f:[fld('W','J',W)],sol:`${m('W = qV = kQq/r = '+fmt(W)+' J')}.`}]};});
+add(3,'עבודה בין שתי נקודות',10,()=>{const Q=R.pick([2,4,6]),q=R.pick([1,2]),r1=R.pick([0.3,0.6]),r2=R.pick([0.1,0.2]),W=KC*Q*q*uC*uC*(1/r2-1/r1);
+ return{text:`מטען ${m(qs(q))} מועבר לאט ממרחק ${m(r1+' m')} למרחק ${m(r2+' m')} ממטען קבוע ${m(qs(Q))}. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(Q),q:Q}],[{x:0.1+r2*1.2,lab:'B'},{x:0.1+r1*1.2,lab:'A'}]),
+ parts:[{q:'כמה עבודה עשה הכוח החיצוני?',f:[fld('W','J',W)],sol:`${m('W = q(V_B − V_A) = kQq(1/r_B − 1/r_A) = '+fmt(W)+' J')}.`}]};});
+add(3,'אלקטרון מואץ במתח',10,()=>{const V=R.pick([100,500,1000,2000]),v=Math.sqrt(2*EE*V/MEL);
+ return{text:`אלקטרון מואץ ממנוחה דרך הפרש פוטנציאלים ${m(V+' V')}. ${ET}, ${MET}.`,
+ parts:[{q:'מה האנרגיה הקינטית שלו (בג׳אול) ומה מהירותו?',f:[fld('E_k','J',EE*V),fld('v','m/s',v)],sol:`${m('E_k = eV = '+sci(EE*V)+' J')}, ${m('v = √(2eV/m) = '+sci(v)+' m/s')}.`}]};});
+add(3,'פרוטון נדחה לאינסוף',10,()=>{const Q=R.pick([1,2,4]),r=R.pick([0.01,0.02,0.05]),U=KC*Q*uC*EE/r,v=Math.sqrt(2*U/MP);
+ return{text:`פרוטון משוחרר ממנוחה במרחק ${m(r+' m')} ממטען קבוע ${m(qs(Q))}. ${KT}, ${ET}, ${MPT}.`,
+ parts:[{q:'מה מהירותו הרחק מאוד מהמטען?',f:[fld('v','m/s',v)],sol:`${m('½mv² = kQe/r = '+sci(U)+' J')}, ${m('v = '+sci(v)+' m/s')}.`}]};});
+add(3,'אנרגיה של משולש מטענים',10,()=>{const q=R.pick([1,2,3]),s=R.pick([1,-1]),a=R.pick([0.1,0.2,0.3]),U=KC*q*q*uC*uC/a*(s>0?3:-1);
+ return{text:`שלושה מטענים בקודקודי משולש שווה צלעות שצלעו ${m(a+' m')}: ${m(qs(q))}, ${m(qs(q))} ו-${m(qs(s*q))}. ${KT}.`,
+ parts:[{q:'מה האנרגיה הפוטנציאלית הכוללת (עם סימן)?',f:[fld('U','J',U)],sol:`סכום שלושת הזוגות: ${m('U = kq²/a·('+(s>0?'1 + 1 + 1':'1 − 1 − 1')+') = '+fmt(U)+' J')}.`}]};});
+add(3,'פוטנציאל של כדור טעון',10,()=>{const Q=R.pick([1,2,5]),R0=R.pick([0.05,0.1,0.2]),V=KC*Q*uC/R0;
+ return{text:`כדור מתכת ברדיוס ${m(R0+' m')} טעון ב-${m(qs(Q))}. ${KT}.`,
+ parts:[{q:'מה הפוטנציאל על פני הכדור ומה במרכזו?',f:[fld('V_s','V',V),fld('V₀','V',V)],sol:`${m('V = kQ/R = '+sci(V)+' V')}. בתוך מוליך הפוטנציאל קבוע, ולכן גם במרכז ${m(sci(V)+' V')}.`}]};});
+add(3,'אלקטרון-וולט',10,()=>{const V=R.pick([50,200,1000,5000]),q=R.pick([1,2]);
+ return{text:`חלקיק שמטענו ${m(q===1?'e':'2e')} מואץ דרך הפרש פוטנציאלים ${m(V+' V')}. ${ET}.`,
+ parts:[{q:'מה האנרגיה שקיבל ב-eV ובג׳אול?',f:[fld('E','eV',q*V),fld('E_J','J',q*V*EE)],sol:`${m('E = qV = '+q*V+' eV = '+sci(q*V*EE)+' J')}.`}]};});
+
+/* ===== Level 4: plates and motion ===== */
+add(4,'שדה בין לוחות',10,()=>{const V=R.pick([12,50,100,200,500]),d=R.pick([0.005,0.01,0.02,0.05]);
+ return{text:`בין שני לוחות מקבילים במרחק ${m(d+' m')} יש מתח ${m(V+' V')}.`,fig:platesFig({V:V+' V',d:d+' m'}),
+ parts:[{q:'מה עוצמת השדה ביניהם?',f:[fld('E','V/m',V/d)],sol:`${m('E = V/d = '+V+'/'+d+' = '+fmt(V/d)+' V/m')}, מהלוח החיובי לשלילי.`}]};});
+add(4,'אלקטרון בין לוחות',10,()=>{const V=R.pick([50,100,200]),d=R.pick([0.01,0.02,0.05]),E=V/d,F=EE*E;
+ return{text:`אלקטרון נמצא בין לוחות מקבילים במרחק ${m(d+' m')} שביניהם מתח ${m(V+' V')}. ${ET}, ${MET}.`,fig:platesFig({V:V+' V',d:d+' m',p:'e'}),
+ parts:[{q:'מה הכוח עליו ומה תאוצתו?',f:[fld('F','N',F),fld('a','m/s²',F/MEL)],sol:`${m('E = '+fmt(E)+' V/m')}, ${m('F = eE = '+sci(F)+' N')}, ${m('a = F/m = '+sci(F/MEL)+' m/s²')}, לכיוון הלוח החיובי.`}]};});
+add(4,'אלקטרון מלוח ללוח',10,()=>{const V=R.pick([20,45,100,180]),v=Math.sqrt(2*EE*V/MEL);
+ return{text:`אלקטרון יוצא ממנוחה מהלוח השלילי ונע ללוח החיובי. המתח בין הלוחות ${m(V+' V')}. ${ET}, ${MET}.`,fig:platesFig({V:V+' V',top:'-',p:'e'}),
+ parts:[{q:'מה מהירותו כשהוא מגיע ללוח החיובי?',f:[fld('v','m/s',v)],sol:`${m('eV = ½mv²')} ⇒ ${m('v = √(2eV/m) = '+sci(v)+' m/s')}. המרחק בין הלוחות לא משנה.`}]};});
+add(4,'פוטנציאל בתוך הלוחות',10,()=>{const V=R.pick([60,100,120,200]),d=R.pick([0.02,0.04,0.05]),x=d*R.pick([0.25,0.5,0.75]);
+ return{text:`הלוח השלילי מוארק (${m('V = 0')}) והחיובי ב-${m(V+' V')}. המרחק ביניהם ${m(d+' m')}.`,fig:platesFig({V:V+' V',d:d+' m'}),
+ parts:[{q:`מה הפוטנציאל בנקודה במרחק ${m(fmt(x)+' m')} מהלוח השלילי?`,f:[fld('V_x','V',V*x/d)],sol:`${m('E = V/d = '+fmt(V/d)+' V/m')}, ${m('V_x = E·x = '+fmt(V*x/d)+' V')}.`}]};});
+add(4,'טיפה מרחפת',10,()=>{const n=R.pick([2,3,4,5]),d=R.pick([0.01,0.02]),V=R.pick([200,400,500]),q=n*EE,mm=q*V/d/10;
+ return{text:`טיפת שמן שמסתה ${m(sci(mm)+' kg')} מרחפת בין לוחות אופקיים במרחק ${m(d+' m')}, כשהמתח ${m(V+' V')}. ${m('g = 10 m/s²')}, ${ET}.`,fig:platesFig({V:V+' V',d:d+' m',top:'+',p:'q'}),
+ parts:[{q:'מה מטען הטיפה וכמה אלקטרונים עודפים יש בה?',f:[fld('q','C',q),fld('n','',n)],sol:`${m('qE = mg')}, ${m('q = mgd/V = '+sci(q)+' C')}, ${m('n = q/e = '+n)}. הלוח העליון חיובי, והטיפה שלילית.`}]};});
+add(4,'סטיית אלקטרון בין לוחות',10,()=>{const v0=R.pick([2e7,3e7]),L=R.pick([0.04,0.05,0.06]),E=R.pick([1e4,2e4]),a=EE*E/MEL,t=L/v0,y=a*t*t/2;
+ return{text:`אלקטרון נכנס אופקית במהירות ${m(sci(v0)+' m/s')} בין לוחות באורך ${m(L+' m')}, ושדה אנכי ${m(sci(E)+' N/C')}. ${ET}, ${MET}.`,fig:platesFig({p:'v₀',v:true}),
+ parts:[{q:'כמה זמן הוא בין הלוחות?',f:[fld('t','s',t)],sol:`${m('t = L/v₀ = '+sci(t)+' s')}.`},
+        {q:'מה הסטייה האנכית (ב-mm)?',f:[fld('y','mm',y*1000)],sol:`${m('a = eE/m = '+sci(a)+' m/s²')}, ${m('y = ½at² = '+fmt(y*1000)+' mm')}.`}]};});
+add(4,'עצירת פרוטון',10,()=>{const v=R.pick([1e5,2e5,4e5]),U=MP*v*v/2/EE;
+ return{text:`פרוטון נע במהירות ${m(sci(v)+' m/s')} לכיוון לוח שהפוטנציאל שלו גבוה יותר. ${ET}, ${MPT}.`,
+ parts:[{q:'מה הפרש הפוטנציאלים המזערי שיעצור אותו?',f:[fld('ΔV','V',U)],sol:`${m('eΔV = ½mv²')} ⇒ ${m('ΔV = mv²/2e = '+fmt(U)+' V')}.`}]};});
+add(4,'עבודת השדה',10,()=>{const E=R.pick([500,1000,2000]),q=R.pick([2,4,5]),d=R.pick([0.1,0.2,0.5]),W=q*uC*E*d;
+ return{text:`מטען ${m(qs(q))} זז ${m(d+' m')} בכיוון שדה אחיד ${m(E+' N/C')}.`,
+ parts:[{q:'מה עבודת השדה ומה שינוי האנרגיה הפוטנציאלית?',f:[fld('W','J',W),fld('ΔU','J',-W)],sol:`${m('W = qEd = '+sci(W)+' J')}, ${m('ΔU = −W = '+sci(-W)+' J')}.`}]};});
+add(4,'הפרש פוטנציאלים בשדה אחיד',10,()=>{const E=R.pick([200,500,1000]),dx=R.pick([0.02,0.05,0.1]),dy=R.pick([0.03,0.04]);
+ return{text:`בשדה אחיד ${m(E+' V/m')} בכיוון x, נקודה B נמצאת ${m(dx+' m')} אחרי A בכיוון השדה ו-${m(dy+' m')} בניצב לו.`,
+ parts:[{q:'מה ההפרש V_A − V_B?',f:[fld('ΔV','V',E*dx)],sol:`רק התזוזה בכיוון השדה משנה פוטנציאל: ${m('V_A − V_B = E·Δx = '+fmt(E*dx)+' V')}.`}]};});
+add(4,'כדור תלוי בין לוחות',10,()=>{const V=R.pick([1000,2000,3000]),d=R.pick([0.1,0.2]),q=R.pick([0.1,0.2,0.5]),mm=R.pick([1,2,4]),tn=q*uC*V/d/(mm*1e-3*10);
+ return{text:`כדור שמסתו ${m(mm+' g')} ומטענו ${m(q+' μC')} תלוי על חוט בין לוחות אנכיים במרחק ${m(d+' m')}, ביניהם ${m(V+' V')}. ${m('g = 10 m/s²')}.`,
+ parts:[{q:'מה tan של זווית החוט עם האנך?',f:[fld('tanα','',tn)],sol:`${m('E = '+fmt(V/d)+' V/m')}, ${m('tanα = qE/mg = '+fmt(tn))}.`}]};});
+
+/* ===== Level 5: bagrut ===== */
+add(5,'שני מטענים: כוח, שדה ופוטנציאל',15,()=>{const q1=R.pick([2,4]),q2=R.pick([-4,-2,2,6]),d=R.pick([0.2,0.4]),r=d/2;
+ const F=KC*q1*Math.abs(q2)*uC*uC/d/d,E1=KC*q1*uC/r/r,E2=KC*Math.abs(q2)*uC/r/r,En=q2<0?E1+E2:E1-E2,V=KC*(q1+q2)*uC/r;
+ return{text:`מטען ${m(qs(q1))} משמאל ומטען ${m(qs(q2))} מימין, במרחק ${m(d+' m')}. M היא נקודת האמצע. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.9,lab:qs(q2),q:q2}],[{x:0.5,lab:'M'}]),
+ parts:[{q:'מה גודל הכוח בין המטענים?',f:[fld('F','N',F)],sol:`${m('F = '+fmt(F)+' N')}.`},
+        {q:'מה עוצמת השדה ב-M?',f:[fld('E','N/C',Math.abs(En))],sol:`${m('E = '+sci(Math.abs(En))+' N/C')} ${En>=0?'ימינה':'שמאלה'}.`},
+        {q:'מה הפוטנציאל ב-M?',f:[fld('V','V',V)],sol:`${m('V = '+sci(V)+' V')}.`}]};});
+add(5,'כדור נדחה ממטען קבוע',15,()=>{const Q=R.pick([2,4]),q=R.pick([1,2]),mm=R.pick([1,2,5]),r1=R.pick([0.1,0.2]),r2=r1*R.pick([2,3]),U=KC*Q*q*uC*uC*(1/r1-1/r2),a=KC*Q*q*uC*uC/r1/r1/(mm*1e-3);
+ return{text:`כדור קטן שמסתו ${m(mm+' g')} ומטענו ${m(qs(q))} משוחרר ממנוחה במרחק ${m(r1+' m')} ממטען קבוע ${m(qs(Q))} (בלי כובד ובלי חיכוך). ${KT}.`,
+ parts:[{q:'מה תאוצתו ברגע השחרור?',f:[fld('a','m/s²',a)],sol:`${m('a = kQq/(mr²) = '+fmt(a)+' m/s²')}.`},
+        {q:`מה מהירותו במרחק ${m(fmt(r2)+' m')}?`,f:[fld('v','m/s',Math.sqrt(2*U/(mm*1e-3)))],sol:`${m('½mv² = kQq(1/r₁ − 1/r₂) = '+fmt(U)+' J')}, ${m('v = '+fmt(Math.sqrt(2*U/(mm*1e-3)))+' m/s')}.`}]};});
+add(5,'תותח אלקטרונים',15,()=>{const V1=R.pick([500,1000,2000]),v0=Math.sqrt(2*EE*V1/MEL),L=0.05,E=R.pick([2e4,4e4]),t=L/v0,y=EE*E/MEL*t*t/2;
+ return{text:`אלקטרון מואץ ממנוחה במתח ${m(V1+' V')} ונכנס אופקית לשדה אנכי ${m(sci(E)+' N/C')} בין לוחות באורך ${m(L+' m')}. ${ET}, ${MET}.`,fig:platesFig({p:'v₀',v:true}),
+ parts:[{q:'מה מהירות הכניסה?',f:[fld('v₀','m/s',v0)],sol:`${m('v₀ = √(2eV/m) = '+sci(v0)+' m/s')}.`},
+        {q:'כמה זמן הוא בין הלוחות?',f:[fld('t','s',t)],sol:`${m('t = L/v₀ = '+sci(t)+' s')}.`},
+        {q:'מה הסטייה האנכית (ב-mm)?',f:[fld('y','mm',y*1000)],sol:`${m('y = ½(eE/m)t² = '+fmt(y*1000)+' mm')}. שימו לב: ${m('y = EL²/4V')}, בלי תלות במטען ובמסה.`}]};});
+add(5,'כדור מוליך טעון',15,()=>{const Q=R.pick([2,4,5]),R0=R.pick([0.1,0.2]),r=R0*R.pick([2,3]),q=R.pick([1,2]);
+ return{text:`כדור מתכת ברדיוס ${m(R0+' m')} טעון ב-${m(qs(Q))}. ${KT}.`,
+ parts:[{q:`מה השדה והפוטנציאל במרחק ${m(fmt(r)+' m')} מהמרכז?`,f:[fld('E','N/C',KC*Q*uC/r/r),fld('V','V',KC*Q*uC/r)],sol:`${m('E = kQ/r² = '+sci(KC*Q*uC/r/r)+' N/C')}, ${m('V = kQ/r = '+sci(KC*Q*uC/r)+' V')}.`},
+        {q:'מה הפוטנציאל במרכז הכדור?',f:[fld('V₀','V',KC*Q*uC/R0)],sol:`כמו על פני הכדור: ${m('kQ/R = '+sci(KC*Q*uC/R0)+' V')}.`},
+        {q:`כמה עבודה צריך כדי להביא מטען ${m(qs(q))} מאינסוף לפני הכדור?`,f:[fld('W','J',q*uC*KC*Q*uC/R0)],sol:`${m('W = qV = '+fmt(q*uC*KC*Q*uC/R0)+' J')}.`}]};});
+add(5,'מודל בוהר למימן',15,()=>{const r=5.3e-11,F=KC*EE*EE/r/r,v=Math.sqrt(KC*EE*EE/(MEL*r)),Ek=MEL*v*v/2;
+ return{text:`במודל של בוהר האלקטרון במימן נע במעגל ברדיוס ${m('5.3·10⁻¹¹ m')} סביב הפרוטון. ${KT}, ${ET}, ${MET}.`,
+ parts:[{q:'מה הכוח החשמלי על האלקטרון?',f:[fld('F','N',F)],sol:`${m('F = ke²/r² = '+sci(F)+' N')}.`},
+        {q:'מה מהירותו?',f:[fld('v','m/s',v)],sol:`${m('ke²/r² = mv²/r')} ⇒ ${m('v = √(ke²/mr) = '+sci(v)+' m/s')}.`},
+        {q:'מה האנרגיה הקינטית ב-eV?',f:[fld('E_k','eV',Ek/EE)],sol:`${m('E_k = '+sci(Ek)+' J = '+fmt(Ek/EE)+' eV')}.`}]};});
+add(5,'טיפה בשדה',15,()=>{const mm=R.pick([1,2,4])*1e-14,d=0.01,n=R.pick([2,4,5]),q=n*EE,V=mm*10*d/q;
+ return{text:`טיפה שמסתה ${m(sci(mm)+' kg')} ומטענה ${m('−'+n+'e')} נמצאת בין לוחות אופקיים במרחק ${m(d+' m')}. ${m('g = 10 m/s²')}, ${ET}.`,fig:platesFig({d:d+' m',top:'+',p:'q'}),
+ parts:[{q:'איזה מתח צריך כדי שהטיפה תרחף?',f:[fld('V','V',V)],sol:`${m('qV/d = mg')} ⇒ ${m('V = mgd/q = '+fmt(V)+' V')}, והלוח העליון חיובי.`},
+        {q:'מכפילים את המתח. מה תאוצת הטיפה ולאן?',f:[fld('a','m/s²',10)],sol:`הכוח החשמלי ${m('2mg')}, השקול ${m('mg')} למעלה: ${m('a = 10 m/s²')} כלפי מעלה.`}]};});
+add(5,'פרוטון בין לוחות',15,()=>{const V=R.pick([100,200,500]),d=R.pick([0.01,0.02]),a=EE*V/d/MP,v=Math.sqrt(2*EE*V/MP);
+ return{text:`פרוטון יוצא ממנוחה מהלוח החיובי. המתח ${m(V+' V')} והמרחק בין הלוחות ${m(d+' m')}. ${ET}, ${MPT}.`,fig:platesFig({V:V+' V',d:d+' m',top:'+',p:'p'}),
+ parts:[{q:'מה תאוצתו?',f:[fld('a','m/s²',a)],sol:`${m('a = eV/(md) = '+sci(a)+' m/s²')}.`},
+        {q:'מה מהירותו בלוח השלילי?',f:[fld('v','m/s',v)],sol:`${m('v = √(2eV/m) = '+sci(v)+' m/s')}.`},
+        {q:'כמה זמן נמשכה התנועה?',f:[fld('t','s',v/a)],sol:`${m('t = v/a = '+sci(v/a)+' s')}.`}]};});
+add(5,'משולש שווה צלעות',15,()=>{const q=R.pick([1,2,4]),a=R.pick([0.1,0.2,0.3]),E1=KC*q*uC/a/a,E=2*E1*Math.sqrt(3)/2,V=2*KC*q*uC/a;
+ return{text:`שני מטענים ${m(qs(q))} נמצאים בשני קודקודים של משולש שווה צלעות שצלעו ${m(a+' m')}. ${KT}.`,
+ parts:[{q:'מה עוצמת השדה בקודקוד השלישי?',f:[fld('E','N/C',E)],sol:`כל מטען יוצר ${m(sci(E1)+' N/C')}. הרכיבים האופקיים מתבטלים: ${m('E = 2E₁cos30° = '+sci(E)+' N/C')}, בניצב לבסיס.`},
+        {q:'מה הפוטנציאל שם?',f:[fld('V','V',V)],sol:`${m('V = 2kq/a = '+sci(V)+' V')}.`}]};});
+add(5,'נקודת פוטנציאל אפס',15,()=>{const q1=R.pick([2,4,6]),q2=R.pick([2,3,6]),d=R.pick([0.3,0.6,0.9]),x=d*q1/(q1+q2),E=KC*q1*uC/x/x+KC*q2*uC/(d-x)**2;
+ return{text:`מטען ${m(qs(q1))} ומטען ${m(qs(-q2))} במרחק ${m(d+' m')}. ${KT}.`,fig:chargesFig([{x:0.1,lab:qs(q1),q:q1},{x:0.9,lab:qs(-q2),q:-q2}]),
+ parts:[{q:'באיזה מרחק מהמטען החיובי, בין המטענים, הפוטנציאל אפס?',f:[fld('x','m',x)],sol:`${m('q₁/x = q₂/(d − x)')} ⇒ ${m('x = dq₁/(q₁ + q₂) = '+fmt(x)+' m')}.`},
+        {q:'מה עוצמת השדה שם?',f:[fld('E','N/C',E)],sol:`שני השדות לכיוון המטען השלילי ומתחברים: ${m('E = '+sci(E)+' N/C')}. פוטנציאל אפס לא אומר שדה אפס.`}]};});
+add(5,'חלקיק אלפא מול גרעין זהב',15,()=>{const K=R.pick([4,5,7.7]),Kj=K*1e6*EE,r=KC*2*EE*79*EE/Kj;
+ return{text:`חלקיק אלפא (מטען ${m('2e')}) עם אנרגיה קינטית ${m(K+' MeV')} נע ישר לעבר גרעין זהב (מטען ${m('79e')}). ${KT}, ${ET}.`,
+ parts:[{q:'מה האנרגיה בג׳אול?',f:[fld('E_k','J',Kj)],sol:`${m(K+' MeV = '+K+'·10⁶·1.6·10⁻¹⁹ = '+sci(Kj)+' J')}.`},
+        {q:'מה מרחק ההתקרבות המזערי?',f:[fld('r','m',r)],sol:`כל האנרגיה הופכת לפוטנציאלית: ${m('r = k(2e)(79e)/E_k = '+sci(r)+' m')}.`}]};});
+
+GEN_START(['חוק קולון','שדה חשמלי','פוטנציאל ואנרגיה','לוחות ותנועת מטען','בגרות']);
+</script>
+</body>
+</html>
