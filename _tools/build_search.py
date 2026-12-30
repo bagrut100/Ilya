@@ -28,7 +28,7 @@ SKIP_FILES = re.compile(r'_v2\.html$')
 # Pages that get no search button: full-screen simulations, labs, timed tests and apps.
 NO_BUTTON = re.compile(r'(_lab\.html|virtual_lab|simulation|_3d\.html|_test\.html|graphs_lab|circular_motion_dynamics|momentum-conservation)')
 
-PAGE_TEXT = 900     # characters of page text kept for matching and snippets
+PAGE_TEXT = 600     # characters of page text kept for snippets (every word of the page goes into the word list)
 PART_TEXT = 260     # characters kept under each heading
 MAX_PARTS = 80
 
@@ -156,6 +156,48 @@ def pages():
                     yield os.path.join(dp, f).replace(os.sep, '/')
 
 
+FINALS = str.maketrans('ךםןףץ', 'כמנפצ')
+
+
+def words(text):
+    """The page's words, written the way search.js compares them (no niqqud, no final letters, no quotes)."""
+    t = re.sub(r'[\u0591-\u05C7]', '', text.lower()).translate(FINALS).replace('ё', 'е')
+    t = re.sub('[\u05F4"\u05F3\'`]', '', t)
+    return set(re.findall(r'[\u05D0-\u05EAa-zа-я0-9]{2,}', t))
+
+
+LIT = re.compile(r"'((?:[^'\\\n]|\\.)*)'|`([^`]*)`|\"((?:[^\"\\\n]|\\.)*)\"")
+
+
+def js_text(js):
+    """Hebrew text written inside a page's script (topics, questions, cards that the page draws itself)."""
+    out = []
+    for m in LIT.finditer(js):
+        t = m.group(1) or m.group(2) or m.group(3) or ''
+        if not re.search(r'[\u05D0-\u05EA]', t):
+            continue
+        t = re.sub(r'\$\{[^}]*\}', ' ', t)
+        t = re.sub(r'<[^>]+>', ' ', t)
+        out.append(html.unescape(t.replace('\\n', ' ')))
+    return clean(' '.join(out))
+
+
+def inline_scripts(src):
+    return re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', src, re.S)
+
+
+def topic_parts(src):
+    """Topic viewers (linear_motion, newton_laws, current_circuits...): each topic {id:'x',title:'...'} opens at page.html#x."""
+    out = []
+    ms = list(re.finditer(r"\{id:'([A-Za-z0-9_-]+)',title:'([^']+)'(?:,sub:'([^']*)')?", src))
+    for i, m in enumerate(ms):
+        end = ms[i + 1].start() if i + 1 < len(ms) else min(len(src), m.end() + 20000)
+        body = js_text(src[m.end():end])
+        head = html.unescape(m.group(2)) + (' · ' + html.unescape(m.group(3)) if m.group(3) else '')
+        out.append([clean(head), m.group(1), short(body, PART_TEXT)])
+    return out
+
+
 def site_title(t):
     t = clean(html.unescape(t))
     t = re.sub(r'^בונה הפתרון\s*[-—]\s*', 'בונה פתרון: ', t)
@@ -187,13 +229,19 @@ def index_page(rel, name=None, desc=None, section=None):
         labels = re.findall(r"\{l:'([^']+)',src:", src)
         body = clean(' · '.join(re.sub(r'^🎲\s*', '', l) for l in labels) + ' ' + body)
     doc['x'] = short(body, PAGE_TEXT)
+    scripts = ' '.join(js_text(js) for js in inline_scripts(src))
+    doc['_w'] = words(' '.join([doc['t'], doc.get('a', ''), doc.get('d', ''), doc['s'], ''.join(p.body),
+                                ' '.join(h for h, a, t in p.parts), scripts]))
+    if len(body) < 80 and scripts:          # a page drawn by its script: take the snippet from there
+        doc['x'] = short(scripts, PAGE_TEXT)
     seen, parts = set(), []
+    p.parts += [[h, a, t] for h, a, t in topic_parts(src)]
     for h, anc, txt in p.parts:
         key = (h, anc)
         if key in seen or len(h) > 160:
             continue
         seen.add(key)
-        parts.append([h, anc, short(''.join(txt), PART_TEXT)])
+        parts.append([h, anc, short(''.join(txt) if isinstance(txt, list) else txt, PART_TEXT)])
     if len(parts) >= 2:
         doc['p'] = parts[:MAX_PARTS]
     return doc, f
@@ -210,6 +258,15 @@ def step_entries(rel, unit_name):
         out.append({'u': folder + '/' + s, 't': label + ' · ' + unit_name, 'k': 'מחולל תרגילים',
                     's': section_of(rel)[0], 'x': ''})
     return out
+
+
+def b36(n):
+    s = ''
+    while True:
+        n, r = divmod(n, 36)
+        s = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + s
+        if not n:
+            return s
 
 
 def add_button(rel):
@@ -241,7 +298,19 @@ def main():
             docs.append(doc)
     for u in ('index.html', 'catalog.html'):
         added += add_button(u)
-    data = {'v': 1, 'docs': docs}
+    # word list: word -> the entries that hold it, as gaps between entry numbers in base 36 ("0.3.a")
+    post = {}
+    for i, d in enumerate(docs):
+        for w in d.pop('_w', ()):
+            post.setdefault(w, []).append(i)
+    wl = {}
+    for w in sorted(post):
+        ids, prev, gaps = post[w], 0, []
+        for n in ids:
+            gaps.append(b36(n - prev))
+            prev = n
+        wl[w] = '.'.join(gaps)
+    data = {'v': 2, 'docs': docs, 'w': wl}
     open('search/index.json', 'w', encoding='utf-8').write(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     print('search index: %d entries, %d KB, button added to %d pages' % (
         len(docs), os.path.getsize('search/index.json') // 1024, added))

@@ -119,12 +119,15 @@
   }
 
   /* ---------- index ---------- */
-  var docs = null, loading = null;
+  var PHRASE = '', docs = null, loading = null, VOCAB = [], POST = {}, wcache = {};
   function load() {
     if (loading) return loading;
     loading = fetch(INDEX_URL).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (data) {
-      docs = data.docs.map(function (d) {
-        var o = { d: d };
+      POST = data.w || {};
+      VOCAB = Object.keys(POST);
+      wcache = {};
+      docs = data.docs.map(function (d, i) {
+        var o = { d: d, i: i };
         o.t = norm(d.t); o.a = norm(d.a || ''); o.ds = norm(d.d || ''); o.s = norm(d.s || ''); o.k = norm(d.k || '');
         o.x = norm(d.x || '');
         o.p = (d.p || []).map(function (p) { return { h: norm(p[0]), x: norm(p[2] || ''), raw: p }; });
@@ -151,6 +154,28 @@
     }
     return false;
   }
+  // Entries whose full text holds the word (from the word list: every word of every page, also deep in the page)
+  function decode(str) {
+    var out = [], n = 0;
+    str.split('.').forEach(function (g) { n += parseInt(g, 36); out.push(n); });
+    return out;
+  }
+  function wordDocs(alt) {
+    if (wcache[alt]) return wcache[alt];
+    var res = null;
+    alt.split(' ').forEach(function (piece) {
+      if (!piece) return;
+      var set = {};
+      VOCAB.forEach(function (w) {
+        var ok = piece.length > 3 ? w.indexOf(piece) >= 0 :
+          (w === piece || (w.length === piece.length + 1 && /[הובלמשכ]/.test(w[0]) && w.slice(1) === piece));
+        if (ok) decode(POST[w]).forEach(function (n) { set[n] = 1; });
+      });
+      if (res === null) res = set;
+      else { var both = {}; Object.keys(set).forEach(function (k) { if (res[k]) both[k] = 1; }); res = both; }
+    });
+    return (wcache[alt] = res || {});
+  }
   function hasWordStart(hay, n) {
     var i = hay.indexOf(n);
     while (i >= 0) {
@@ -176,6 +201,7 @@
     var toks = nq.split(' ').filter(function (t) { return t.length >= 2 || /\d/.test(t); });
     if (!toks.length) toks = [nq];
     var sets = toks.map(alternatives);
+    PHRASE = toks.length > 1 ? toks.join(' ') : '';
     var res = run(sets, false);
     if (!res.length) {   // try without a one-letter Hebrew prefix (ה, ו, ב, ל, מ, ש, כ)
       var changed = false;
@@ -200,13 +226,13 @@
       var hay = isLoose ? o.lall : o.all, score = 0;
       for (var i = 0; i < sets.length; i++) {
         var alts = sets[i], ok = false;
-        for (var j = 0; j < alts.length; j++) if (inside(hay, alts[j])) { ok = true; break; }
+        for (var j = 0; j < alts.length; j++) if (inside(hay, alts[j]) || (!isLoose && wordDocs(alts[j])[o.i])) { ok = true; break; }
         if (!ok) return;
       }
       var L = isLoose ? loose : function (s) { return s; };
       sets.forEach(function (alts) {
         score += Math.max(fieldScore(L(o.t), alts, 10), fieldScore(L(o.a), alts, 6),
-          fieldScore(L(o.s), alts, 4), fieldScore(L(o.ds), alts, 3), fieldScore(L(o.k), alts, 3), fieldScore(L(o.x), alts, 1));
+          fieldScore(L(o.s), alts, 4), fieldScore(L(o.ds), alts, 3), fieldScore(L(o.k), alts, 3), fieldScore(L(o.x), alts, 1)) || 0.8;
       });
       var subs = [], head = L(o.t + ' ' + o.a);
       o.p.forEach(function (p) {
@@ -227,6 +253,11 @@
       if (subs.length && subs[0].exact) subs = subs.filter(function (x) { return x.exact; });
       if (subs.length) score += subs[0].exact && sets.length > 1 ? 20 : Math.min(subs[0].s, 8);
       if (o.d.k === 'יחידה מלאה') score += 1.5;
+      if (PHRASE && !isLoose) {   // the words stand together, as typed
+        if (o.t.indexOf(PHRASE) >= 0 || o.a.indexOf(PHRASE) >= 0) score += 12;
+        else if (o.p.some(function (p) { return p.h.indexOf(PHRASE) >= 0; })) score += 8;
+        else if (o.ds.indexOf(PHRASE) >= 0 || o.x.indexOf(PHRASE) >= 0) score += 3;
+      }
       out.push({ o: o, score: score, subs: subs.slice(0, 3), sets: sets });
     });
     out.sort(function (a, b) { return b.score - a.score || a.o.d.t.length - b.o.d.t.length; });
