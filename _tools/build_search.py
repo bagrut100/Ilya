@@ -26,6 +26,7 @@ AREA = {'00_General': 'חומר עזר', '01_Mechanics': 'מכניקה', '02_Ele
 HW = {'tet': 'כיתה ט', 'yud': 'כיתה י', 'yud-alef': 'כיתה יא', 'yud-bet': 'כיתה יב'}
 SKIP_FILES = re.compile(r'_v2\.html$')
 # Pages that get no search button: full-screen simulations, labs, timed tests and apps.
+# They still get the small 🔗 "copy link" button (search.js with data-link-only).
 NO_BUTTON = re.compile(r'(_lab\.html|virtual_lab|simulation|_3d\.html|_test\.html|graphs_lab|circular_motion_dynamics|momentum-conservation)')
 
 PAGE_TEXT = 600     # characters of page text kept for snippets (every word of the page goes into the word list)
@@ -269,18 +270,24 @@ def b36(n):
             return s
 
 
-def add_button(rel):
+def add_button(rel, link_only=False):
+    """Adds search.js to a page: the search button and 🔗, or only 🔗 on pages with no search."""
     if NO_BUTTON.search(rel.split('/')[-1]):
-        return False
+        link_only = True
     s = open(rel, encoding='utf-8', newline='').read()   # newline='' keeps Windows line ends as they are
     if 'search/search.js' in s or '</body>' not in s:
         return False
     path = os.path.relpath('search/search.js', os.path.dirname(rel) or '.').replace(os.sep, '/')
     i = s.rfind('</body>')
     nl = '\r\n' if '\r\n' in s else '\n'
-    s = s[:i] + '<script src="%s" defer></script>' % path + nl + s[i:]
+    s = s[:i] + '<script src="%s"%s defer></script>' % (path, ' data-link-only' if link_only else '') + nl + s[i:]
     open(rel, 'w', encoding='utf-8', newline='').write(s)
     return True
+
+
+# Apps outside the topic folders: only the 🔗 button (they have their own full-screen layout).
+LINK_ONLY_PAGES = ['units.html', 'games/index.html', 'believe/index.html', 'mistake/index.html', 'race/units/index.html',
+                   'quiz/host.html', 'quiz/index.html', 'quiz/editor.html', 'ar/index.html']
 
 
 def main():
@@ -298,6 +305,9 @@ def main():
             docs.append(doc)
     for u in ('index.html', 'catalog.html'):
         added += add_button(u)
+    for u in LINK_ONLY_PAGES:
+        if os.path.exists(u):
+            added += add_button(u, link_only=True)
     # word list: word -> the entries that hold it, as gaps between entry numbers in base 36 ("0.3.a")
     post = {}
     for i, d in enumerate(docs):

@@ -2,7 +2,11 @@
      <script src="../../search/search.js" defer></script>
    _tools/build_search.py adds that line to the pages and rebuilds search/index.json.
    A page with <div id="site-search"></div> gets a search bar there; other pages get a round 🔍 button.
-   Shortcuts: Ctrl+K (or ⌘K) and "/" open the search, Esc closes it. */
+   Shortcuts: Ctrl+K (or ⌘K) and "/" open the search, Esc closes it.
+   Every page also gets a small 🔗 button that copies the page's link (handy in the installed web app,
+   which has no address bar). Pages with no search (simulations, labs, timed tests, apps) load
+     <script src="../../search/search.js" data-link-only defer></script>
+   and get only the 🔗 button. */
 (function () {
   // A step shown inside a learning unit (a frame of our own site): the unit page has the search.
   // A frame on another site (Moodle, Google Sites) still gets it.
@@ -11,6 +15,7 @@
   window.__siteSearch = true;
 
   var script = document.currentScript;
+  var LINK_ONLY = !!(script && script.hasAttribute('data-link-only'));
   var ROOT = script ? new URL('../', script.src) : new URL('/', location.href);
   var INDEX_URL = new URL('search/index.json', ROOT).href;
   var MAX = 30;
@@ -341,10 +346,90 @@
     '.ss-sub:hover,.ss-sub.act{background:#eff6ff}' +
     '.ss-sub .ss-snip{color:#4b5563}' +
     '.ss-box mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}' +
-    '@media print{.ss-fab,.ss-back,.ss-bar{display:none!important}}';
+    '.ss-link{position:fixed;bottom:66px;inset-inline-end:16px;z-index:60;width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;' +
+    'background:#334155;color:#fff;font-size:17px;line-height:38px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3);opacity:.85;padding:0}' +
+    '.ss-link:hover{opacity:1;transform:translateY(-2px)}' +
+    '.ss-link.low{bottom:12px}' +
+    '.ss-link.small{width:32px;height:32px;line-height:32px;font-size:14px;opacity:.55;bottom:10px;inset-inline-end:10px}' +
+    '.ss-link.small:hover{opacity:1}' +
+    '.ss-toast{position:fixed;z-index:1001;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;direction:rtl;' +
+    'font:600 .95rem Heebo,system-ui,sans-serif;padding:9px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92vw;' +
+    'opacity:0;transition:opacity .2s;pointer-events:none}' +
+    '.ss-toast.on{opacity:1}' +
+    '.ss-copybox{position:fixed;inset:0;z-index:1002;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
+    '.ss-copybox div{background:#fff;color:#111827;border-radius:14px;padding:16px;width:100%;max-width:520px;font:500 .95rem Heebo,system-ui,sans-serif;' +
+    'box-shadow:0 20px 60px rgba(0,0,0,.45)}' +
+    '.ss-copybox input{width:100%;box-sizing:border-box;direction:ltr;font:500 .9rem system-ui,sans-serif;padding:8px;margin:10px 0;border:1px solid #d1d5db;border-radius:8px}' +
+    '.ss-copybox button{border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:7px 14px;font:600 .9rem Heebo,system-ui,sans-serif;cursor:pointer}' +
+    '@media print{.ss-fab,.ss-back,.ss-bar,.ss-link,.ss-toast{display:none!important}}';
 
   var back, input, list, info, chips, active = -1, links = [], lastQ = '';
   var EXAMPLES = ['קירכהוף', 'חוק לנץ', 'זריקה אופקית', 'מחצית חיים', 'בגרות 2018', 'Кирхгоф'];
+
+  /* ---------- copy the page's link ---------- */
+  var toastEl, toastTimer;
+  function pageLink() {
+    var u = new URL(location.href);
+    // drop tracking tags added by social sites; keep everything else (?race=1, #section…)
+    ['fbclid', 'gclid', 'igshid', 'si'].concat(Array.from(u.searchParams.keys()).filter(function (k) { return /^utm_/.test(k); }))
+      .forEach(function (k) { u.searchParams.delete(k); });
+    return u.href;
+  }
+  function toast(text) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'ss-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
+    toastEl.textContent = text;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 1800);
+  }
+  function oldCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { }
+    ta.remove();
+    return ok;
+  }
+  function showBox(text) {   // last resort: the link in a box, selected, to copy by hand
+    var box = document.createElement('div');
+    box.className = 'ss-copybox';
+    box.innerHTML = '<div>קשה לי להעתיק אוטומטית. הקישור מסומן, אפשר להעתיק אותו:<input type="text" readonly><button type="button">סגירה</button></div>';
+    var inp = box.querySelector('input');
+    inp.value = text;
+    box.querySelector('button').addEventListener('click', function () { box.remove(); });
+    box.addEventListener('mousedown', function (e) { if (e.target === box) box.remove(); });
+    document.body.appendChild(box);
+    inp.focus();
+    inp.select();
+  }
+  function copyLink() {
+    var text = pageLink();
+    function done() { toast('הקישור הועתק ✓'); }
+    function fallback() { if (oldCopy(text)) done(); else showBox(text); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  function addLinkButton(cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ss-link' + (cls ? ' ' + cls : '');
+    b.title = 'העתקת הקישור לדף הזה';
+    b.setAttribute('aria-label', 'העתקת הקישור לדף הזה');
+    b.textContent = '🔗';
+    b.addEventListener('click', copyLink);
+    document.body.appendChild(b);
+  }
+  function buildLinkOnly() {
+    var st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    addLinkButton('small');
+  }
 
   function build() {
     var st = document.createElement('style');
@@ -387,6 +472,7 @@
       bar.innerHTML = '<span aria-hidden="true">🔍</span><span>חיפוש בכל האתר: נושא, חוק, בגרות…</span><kbd>Ctrl K</kbd>';
       bar.addEventListener('click', open);
       slot.appendChild(bar);
+      addLinkButton('low');
     } else {
       var fab = document.createElement('button');
       fab.type = 'button';
@@ -396,6 +482,7 @@
       fab.textContent = '🔍';
       fab.addEventListener('click', open);
       document.body.appendChild(fab);
+      addLinkButton('');
     }
 
     document.addEventListener('keydown', function (e) {
@@ -472,5 +559,6 @@
     list.scrollTop = 0;
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  var start = LINK_ONLY ? buildLinkOnly : build;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
