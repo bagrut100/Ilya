@@ -64,6 +64,8 @@ button.b:disabled{opacity:.35;cursor:default}
 .welcome li{margin:4px 0}
 .welcome .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 @media(max-width:700px){.st{min-width:auto}.st small{display:none}.top h1{font-size:1.05rem}}
+.vids:has(.vid.tt){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.vid.tt a.go{aspect-ratio:9/16}
 </style>
 </head>
 <body>
@@ -124,6 +126,16 @@ const VIDEOS = [
   {g:'פתרונות שאלות בגרות', title:'בגרות 2012 שאלה 2', url:'https://www.youtube.com/watch?v=ZeKVwMmlrbg', len:'17:49'},
   {g:'פתרונות שאלות בגרות', title:'בגרות 2022 שאלה 2', url:'https://www.youtube.com/watch?v=U8mcSfLlAUU', len:'25:37'},
   {g:'פתרונות שאלות בגרות', title:'בגרות 2025 שאלה 2', url:'https://www.youtube.com/watch?v=6sXPh_JsJqs', len:'13:38'},
+  {g:'סרטונים קצרים מטיקטוק', title:'חוק 3 ניוטון וחיכוך (מכינת בן גוריון)', url:'https://www.tiktok.com/@vinokur_ilya/video/7714820419076771124'},
+  {g:'סרטונים קצרים מטיקטוק', title:'חוקי ניוטון: שלבי פתרון', url:'https://www.tiktok.com/@vinokur_ilya/video/7715199103881202951'},
+  {g:'סרטונים קצרים מטיקטוק', title:'חוק 1: התמדה', url:'https://www.tiktok.com/@vinokur_ilya/video/7715454570004024583'},
+  {g:'סרטונים קצרים מטיקטוק', title:'כוח על כדור הנזרק מעלה', url:'https://www.tiktok.com/@vinokur_ilya/video/7715793558279703816'},
+  {g:'סרטונים קצרים מטיקטוק', title:'גוף על גוף: חוק 3 וסימון כוחות', url:'https://www.tiktok.com/@vinokur_ilya/video/7715783652528934164'},
+  {g:'סרטונים קצרים מטיקטוק', title:'חישוב תאוצה: ראייה מערכתית (זחל)', url:'https://www.tiktok.com/@vinokur_ilya/video/7716477590835399954'},
+  {g:'סרטונים קצרים מטיקטוק', title:'חוק הוק: כוח אלסטי', url:'https://www.tiktok.com/@vinokur_ilya/video/7721011264687836436'},
+  {g:'סרטונים קצרים מטיקטוק', title:'מכונת אטווד', url:'https://www.tiktok.com/@vinokur_ilya/video/7722980182293875988'},
+  {g:'סרטונים קצרים מטיקטוק', title:'הכל על הקפיץ', url:'https://www.tiktok.com/@vinokur_ilya/video/7723068551753452852'},
+  {g:'סרטונים קצרים מטיקטוק', title:'פתרון בעזרת חוקי ניוטון', url:'https://www.tiktok.com/@vinokur_ilya/video/7723856848125791508'},
 ];
 
 const STEPS = [
@@ -131,7 +143,8 @@ const STEPS = [
   desc:'לומדים את החומר. מתחילים ב"מושגי יסוד": כל ההגדרות והכללים של הסיכום, עם מלכודות ושאלות לבדיקה עצמית, ובסוף סדר הפתרון של תרגיל. אחר כך סרטונים, יחידת ההסבר, הסיכום להדפסה ודף הנוסחאות. לחזרה יש 55 כרטיסיות: הופכים, מסמנים "יודע" או "לא יודע", ומה שלא זוכרים חוזר יותר.',
   subs:[{l:'מושגי יסוד',src:'forces_concepts.html'},
         {l:'כרטיסיות לחזרה',src:'forces_flashcards.html'},
-        {l:'סרטונים',videos:1},
+        {l:'סרטוני YouTube',videos:'yt'},
+        {l:'סרטוני TikTok',videos:'tt'},
         {l:'חוקי ניוטון: הסבר',src:'newton_laws.html'},
         {l:'סיכום: כוחות וחוקי ניוטון',src:'summaries/sum_newton.html'},
         {l:'דף נוסחאות (מכניקה)',src:'../01_1_kinematics/summaries/sum_formulas.html'},
@@ -216,8 +229,8 @@ function go(i,sub){
   $('subs').innerHTML=s.subs.length>1?s.subs.map((x,j)=>`<button class="${j===sub?'on':''} ${i===5&&j===0?'first':''}" data-j="${j}">${x.l}</button>`).join(''):'';
   $('subs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(i,+b.dataset.j));
   const x=s.subs[sub];
-  if(x.videos){const gs=[...new Set(VIDEOS.map(v=>v.g||''))];
-    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+VIDEOS.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
+  if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
+    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
     $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
     $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">פתיחה בחלון נפרד ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ פתרון השאלה בסרטון</a>`:'');
@@ -233,6 +246,8 @@ function go(i,sub){
 function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null;}
 const CAN_EMBED=location.protocol==='https:'&&/github\.io$/.test(location.hostname);
 function videoCard(v){
+  const tt=(v.url||'').match(/tiktok\.com\/.*\/(?:video|photo)\/(\d+)/);
+  if(tt)return `<div class="vid tt"><a class="go" href="${v.url}" target="_blank" rel="noopener"><img src="../../thumbs/${tt[1]}.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="play">▶</span></a><div class="t">${v.title}${v.len?`<span class="len">${v.len}</span>`:''}</div></div>`;
   if(!v.url)return `<div class="vid"><div class="soon">🎬 סרטון בקרוב</div><div class="t">${v.title}</div></div>`;
   const id=ytId(v.url),len=v.len?`<span class="len">${v.len}</span>`:'';
   if(id&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}${len}</div></div>`;
