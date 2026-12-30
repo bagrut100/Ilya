@@ -77,6 +77,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const TAU=2*Math.PI;
@@ -189,6 +192,7 @@ let rows=[],res='';
 function rd(sec,lab,val){rows.push([sec,lab,val]);}
 function showRd(){$('res').innerHTML=res;$('rd').innerHTML=rows.map(r=>r[0]?`<tr class="sec"><td colspan="2">${r[1]}</td></tr>`:`<tr><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');}
 /* ---------- modes ---------- */
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function drawA(){
   const p=P.a,lam=p.v/p.f,Tp=1/p.f,sx=x=>X0+(X1-X0)*x/4,sy=y=>H/2-y*12;
   clr(cx,W,H);
@@ -209,7 +213,7 @@ function drawA(){
   const GW=640,GH=200,L=46,R=14,Wn=Math.min(8,Math.max(2,3*Tp));
   clr(gx,GW,GH);
   if(gx){const gy=y=>GH/2-y*(GH/2-18)/10,gt=t=>L+(GW-L-R)*(t-(T-Wn))/Wn;
-    pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);
+    pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);axHeadC(gx,GW-R+2,GH/2,'r','#1d2433');axHeadC(gx,L,6,'u','#1d2433');
     txt(gx,'y (cm)',L+6,16,'#1d2433','left');txt(gx,'t (s)',GW-R,GH/2-6,'#1d2433','right');
     [-10,-5,5,10].forEach(v=>{txt(gx,String(v),L-6,gy(v)+4,'#64748b','right','500 11px Heebo');pl(gx,[[L,gy(v)],[GW-R,gy(v)]],'#eef2f7',1);});
     const q=[];for(let i=0;i<=300;i++){const t=T-Wn+Wn*i/300;if(t<0)continue;q.push([gt(t),gy(PH.yA(p,p.probe,t))]);}
@@ -291,7 +295,7 @@ function drawE(){
   comps.forEach(x=>{const xr=x+lam/2;if(xr<=4)txt(cx,'מיעוט',sx(xr),H/2-70,'#1d4ed8');});
   arw(cx,W/2-60,H-18,W/2+60,H-18,'#0F766E',2.4);txt(cx,'כיוון התקדמות הגל',W/2,H-26,'#0F766E');
   const GW=640,GH=200,L=46,R=14;clr(gx,GW,GH);
-  if(gx){const gy=y=>GH/2-y*25,gs=x=>L+(GW-L-R)*x/4;pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);
+  if(gx){const gy=y=>GH/2-y*25,gs=x=>L+(GW-L-R)*x/4;pl(gx,[[L,GH/2],[GW-R,GH/2]],'#1d2433',1.2);pl(gx,[[L,8],[L,GH-8]],'#1d2433',1.2);axHeadC(gx,GW-R+2,GH/2,'r','#1d2433');axHeadC(gx,L,6,'u','#1d2433');
     txt(gx,'s (cm)',L+6,16,'#1d2433','left');txt(gx,'x (m)',GW-R,GH/2-6,'#1d2433','right');
     const q=[];for(let i=0;i<=300;i++){const x=4*i/300;q.push([gs(x),gy(PH.sE(p,x,T))]);}pl(gx,q,'#0F766E',2.5);
     comps.forEach(x=>{pl(gx,[[gs(x),12],[gs(x),GH-12]],'#fecdd3',1,[4,3]);});

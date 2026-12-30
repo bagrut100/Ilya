@@ -22,7 +22,7 @@ function graph(p,o){
  let s=`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}">`;
  for(let i=0;i*sx<=xm;i++)s+=`<line x1="${X(i*sx)}" x2="${X(i*sx)}" y1="${T}" y2="${H-B}" stroke="#e5e7eb"/><text x="${X(i*sx)}" y="${H-B+18}" text-anchor="middle">${(i*sx).toFixed(dec(sx))}</text>`;
  for(let i=Math.ceil(y0/sy);i*sy<=ymx;i++)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(i*sy)}" y2="${Y(i*sy)}" stroke="#e5e7eb"/><text x="${L-7}" y="${Y(i*sy)+4}" text-anchor="end">${f(i*sy,dec(sy))}</text>`;
- s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#0f172a" stroke-width="1.6"/><line x1="${L}" x2="${L}" y1="${T-8}" y2="${H-B}" stroke="#0f172a" stroke-width="1.6"/>`;
+ s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#0f172a" stroke-width="1.6"/><line x1="${L}" x2="${L}" y1="${T-8}" y2="${H-B}" stroke="#0f172a" stroke-width="1.6"/><polygon points="${W-R+2},${Y(0)} ${W-R-8},${Y(0)-4.5} ${W-R-8},${Y(0)+4.5}" fill="#0f172a"/><polygon points="${L},${T-8-2} ${L-4.5},${T-8+8} ${L+4.5},${T-8+8}" fill="#0f172a"/>`;
  s+=`<text class="ax" x="${W-R}" y="${H-8}" text-anchor="end">${o.xl}</text><text class="ax" x="${L+6}" y="${T-8}">${o.yl||'a (m/s²)'}</text>`;
  s+=`<clipPath id="gc"><rect x="${L}" y="${T-6}" width="${W-L-R}" height="${H-T-B+6}"/></clipPath><g clip-path="url(#gc)">`;
  if(o.line)s+=`<line x1="${X(0)}" y1="${Y(fl.b)}" x2="${X(xm)}" y2="${Y(fl.k*xm+fl.b)}" stroke="#dc2626" stroke-width="2.4"/>`;

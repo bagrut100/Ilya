@@ -77,6 +77,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
@@ -210,13 +213,14 @@ function drawC(){
 }
 /* ---------- drawing: graph ---------- */
 const GX0=62,GY0=290,GW=550,GH=250;
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function gaxes(tmax,ymin,ymax,ylab){
   gx.clearRect(0,0,640,330);gx.font='600 13px sans-serif';gx.fillStyle='#475569';gx.strokeStyle='#e5e7eb';gx.lineWidth=1;
   const py=v=>GY0-GH*(v-ymin)/(ymax-ymin),px=t=>GX0+GW*t/tmax;
   const st=nice(tmax/6);for(let t=st;t<=tmax+1e-9;t+=st){gx.beginPath();gx.moveTo(px(t),py(ymin));gx.lineTo(px(t),py(ymax));gx.stroke();gx.textAlign='center';gx.fillText(n3(t),px(t),py(Math.max(ymin,0))+16>GY0+16?GY0+16:py(Math.max(ymin,0))+16);}
   const sy=nice((ymax-ymin)/5);for(let v=Math.ceil(ymin/sy)*sy;v<=ymax+1e-9;v+=sy){gx.beginPath();gx.moveTo(GX0,py(v));gx.lineTo(GX0+GW,py(v));gx.stroke();gx.textAlign='right';gx.fillText(n3(v),GX0-6,py(v)+4);}
   gx.strokeStyle='#1d2433';gx.lineWidth=1.5;gx.beginPath();gx.moveTo(GX0,py(ymin));gx.lineTo(GX0,py(ymax)-6);gx.stroke();
-  const z=py(Math.max(ymin,Math.min(0,ymax)));gx.beginPath();gx.moveTo(GX0,z);gx.lineTo(GX0+GW+8,z);gx.stroke();
+  const z=py(Math.max(ymin,Math.min(0,ymax)));gx.beginPath();gx.moveTo(GX0,z);gx.lineTo(GX0+GW+8,z);gx.stroke();axHeadC(gx,GX0+GW+10,z,'r','#1d2433');axHeadC(gx,GX0,py(ymax)-8,'u','#1d2433');
   gx.fillStyle='#1d2433';gx.textAlign='left';gx.fillText(ylab,GX0+6,py(ymax)+2);gx.textAlign='right';gx.fillText('t (s)',GX0+GW+12,z-6);
   return{px,py};
 }

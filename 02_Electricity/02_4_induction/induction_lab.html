@@ -88,6 +88,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const G10=10;
@@ -333,13 +336,14 @@ function drawC(){
 }
 function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(x)));for(const m of[1,2,5,10])if(m*e>=x)return m*e;return 10*e;}
 function pref(mx){if(mx<1e-3)return[1e6,'μ'];if(mx<1)return[1e3,'m'];return[1,''];}
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function drawGraphs(){
  if(!gx)return;const W=gr.width,H=gr.height,ps=panels(),n=ps.length,ph=H/n,L=62,Rm=10;gx.clearRect(0,0,W,H);
  const full=$('full').checked,ti=Math.round(t/TEND*NS);
  ps.forEach((pp,j)=>{const y0=j*ph,mx=maxOf(pp.k)||1,top=y0+18,bot=y0+ph-16;const zero=pp.sg?(top+bot)/2:bot,amp=pp.sg?(bot-top)/2:(bot-top);
   const X=tt=>L+(W-L-Rm)*tt/TEND,Yv=v=>zero-v/(mx*1.1)*amp;
   gx.strokeStyle='#e5e7eb';gx.lineWidth=1;gx.strokeRect(L,top,W-L-Rm,bot-top);
-  gx.strokeStyle='#94a3b8';gx.beginPath();gx.moveTo(L,zero);gx.lineTo(W-Rm,zero);gx.stroke();
+  gx.strokeStyle='#94a3b8';gx.beginPath();gx.moveTo(L,zero);gx.lineTo(W-Rm,zero);gx.moveTo(L,bot);gx.lineTo(L,top-2);gx.stroke();axHeadC(gx,W-Rm+1,zero,'r','#94a3b8');axHeadC(gx,L,top-4,'u','#94a3b8');
   const [f,pr]=pref(mx);gx.fillStyle='#475569';gx.font='600 11px Heebo,sans-serif';gx.textAlign='right';
   gx.fillText(+(mx*f).toPrecision(3)+'',L-4,Yv(mx)+4);if(pp.sg)gx.fillText(-(+(mx*f).toPrecision(3))+'',L-4,Yv(-mx)+4);gx.fillText('0',L-4,zero+4);
   gx.textAlign='left';gx.fillStyle=pp.col;gx.font='700 12px Heebo,sans-serif';gx.fillText(pp.lab+' ['+pr+pp.u+']',L+6,y0+13);gx.textAlign='right';gx.font='600 11px Heebo,sans-serif';gx.fillText(pp.nt,W-Rm-4,y0+13);

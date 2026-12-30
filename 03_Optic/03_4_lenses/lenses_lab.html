@@ -77,6 +77,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d');
@@ -234,12 +237,13 @@ function bench(m){
 }
 function table(r){$('rd').innerHTML=r.map(x=>x[1]==='sec'?`<tr class="sec"><td colspan="2">${x[0]}</td></tr>`:`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');}
 /* ---------- graphs ---------- */
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function axes(o){const W=gr.width,H=gr.height,L=60,R=16,T=22,B=36;gx.clearRect(0,0,W,H);gx.fillStyle='#fff';gx.fillRect(0,0,W,H);
   const GX=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),GY=v=>T+(o.y1-v)/(o.y1-o.y0)*(H-T-B);
   gx.font='12px Heebo';gx.lineWidth=1;
   o.xt.forEach(t=>{gx.strokeStyle='#eef0f4';gx.beginPath();gx.moveTo(GX(t),T);gx.lineTo(GX(t),H-B);gx.stroke();gx.fillStyle='#5b6478';gx.textAlign='center';gx.fillText(r3(t),GX(t),H-B+15);});
   o.yt.forEach(t=>{gx.strokeStyle='#eef0f4';gx.beginPath();gx.moveTo(L,GY(t));gx.lineTo(W-R,GY(t));gx.stroke();gx.fillStyle='#5b6478';gx.textAlign='right';gx.fillText(String(r3(t)).replace('-','−'),L-6,GY(t)+4);});
-  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;const y0=o.y0<=0&&o.y1>=0?GY(0):H-B;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.moveTo(L,y0);gx.lineTo(W-R+4,y0);gx.stroke();
+  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;const y0=o.y0<=0&&o.y1>=0?GY(0):H-B;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.moveTo(L,y0);gx.lineTo(W-R+4,y0);gx.stroke();axHeadC(gx,W-R+6,y0,'r','#1d2433');axHeadC(gx,L,T-6,'u','#1d2433');
   gx.fillStyle='#1d2433';gx.font='700 13px Heebo';gx.textAlign='left';gx.fillText(o.yl,L+6,T-6);gx.textAlign='right';gx.fillText(o.xl,W-R,y0-6);
   return {GX,GY};}
 function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const k=[1,2,5,10].find(m=>(b-a)/(st*m)<=n)*st;const r=[];for(let t=Math.ceil(a/k)*k;t<=b+1e-9;t+=k)r.push(+t.toFixed(6));return r;}

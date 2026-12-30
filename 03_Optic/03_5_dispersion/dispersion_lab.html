@@ -76,6 +76,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const RAD=Math.PI/180,DEG=180/Math.PI;
@@ -139,12 +142,13 @@ function poly(c,pts,col,w){c.strokeStyle=col;c.lineWidth=w||2;c.beginPath();pts.
 function colsFor(p){const L=p.seven?COLS:[COLS[0],COLS[6]];return L.map(([lam,col,nm])=>{const n=nOf(lam,p.nR,p.nV);const nd=p.mag?p.nR+5*(n-p.nR):n;return {lam,col,nm,n,nd};});}
 function rows(r){$('rd').innerHTML=r.map(x=>x[1]==='sec'?`<tr class="sec"><td colspan="2">${x[0]}</td></tr>`:`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');}
 /* ---------- graph ---------- */
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function graph(o){const W=gr.width,H=gr.height,L=56,R=16,T=24,B=36;gx.clearRect(0,0,W,H);gx.fillStyle='#fff';gx.fillRect(0,0,W,H);
   const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>H-B-(v-o.y0)/(o.y1-o.y0)*(H-T-B);
   gx.strokeStyle='#e5e7eb';gx.lineWidth=1;gx.font='12px Heebo';gx.fillStyle='#5b6478';gx.textAlign='center';
   o.xt.forEach(t=>{gx.beginPath();gx.moveTo(X(t),T);gx.lineTo(X(t),H-B);gx.stroke();gx.fillText(t,X(t),H-B+15);});
   gx.textAlign='right';o.yt.forEach(t=>{gx.beginPath();gx.moveTo(L,Y(t));gx.lineTo(W-R,Y(t));gx.stroke();gx.fillText(t,L-6,Y(t)+4);});
-  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.lineTo(W-R+4,H-B);gx.stroke();
+  gx.strokeStyle='#1d2433';gx.lineWidth=1.4;gx.beginPath();gx.moveTo(L,T-4);gx.lineTo(L,H-B);gx.lineTo(W-R+4,H-B);gx.stroke();axHeadC(gx,W-R+6,H-B,'r','#1d2433');axHeadC(gx,L,T-6,'u','#1d2433');
   txt(gx,o.xl,W-R-40,H-6,'#1d2433','700 13px Heebo');txt(gx,o.yl,L+6,T-8,'#1d2433','700 13px Heebo','left');
   o.s.forEach(s=>{gx.strokeStyle=s.c;gx.lineWidth=2.6;gx.beginPath();let pen=false;for(let i=0;i<=170;i++){const x=o.x0+(o.x1-o.x0)*i/170,v=s.f(x);
       if(v===null||!isFinite(v)||v<o.y0||v>o.y1){pen=false;continue;}pen?gx.lineTo(X(x),Y(v)):gx.moveTo(X(x),Y(v));pen=true;}gx.stroke();

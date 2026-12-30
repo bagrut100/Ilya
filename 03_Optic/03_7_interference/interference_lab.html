@@ -78,6 +78,9 @@ table.s td{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
 </div>
 </div>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 'use strict';
 const $=id=>document.getElementById(id);
 const RAD=Math.PI/180,TAU=2*Math.PI;
@@ -212,7 +215,7 @@ function drawTank(){
   lastRow=[['f (Hz)',p.f],['λ (cm)',f3(lam)],['d (cm)',p.d],['r₁',f3(r1)],['r₂',f3(r2)],['Δr/λ',f3(q)],['סוג',cl.t==='max'?'מקס':cl.t==='min'?'מינ':'ביניים']];
   /* גרף: משרעת לאורך קו אופקי דרך P */
   gx.clearRect(0,0,640,230);gx.fillStyle='#fbfcff';gx.fillRect(0,0,640,230);
-  gx.strokeStyle='#cbd5e1';gx.lineWidth=1;gx.beginPath();gx.moveTo(30,190);gx.lineTo(630,190);gx.moveTo(30,20);gx.lineTo(30,190);gx.stroke();
+  gx.strokeStyle='#94a3b8';gx.lineWidth=1;gx.beginPath();gx.moveTo(30,190);gx.lineTo(632,190);gx.moveTo(30,20);gx.lineTo(30,190);gx.stroke();axHeadC(gx,636,190,'r','#94a3b8');axHeadC(gx,30,17,'u','#94a3b8');
   gx.fillStyle='#475569';gx.font='12px Heebo';gx.textAlign='left';gx.fillText('משרעת (·A) לאורך הקו האופקי שעובר דרך P',36,14);gx.fillText('2',16,30);gx.fillText('0',16,194);
   gx.strokeStyle='#4338CA';gx.lineWidth=2;gx.beginPath();
   for(let i=0;i<=600;i++){const X=i/600*640,x=(X-320)/S,y=(PY-YS)/S,a1=Math.hypot(x-p.d/2,y),a2=Math.hypot(x+p.d/2,y),am=classify(Math.abs(a2-a1)/lam,p.anti).amp;
@@ -300,11 +303,12 @@ function drawYoung(){
   }
 }
 /* ===== גרף של מדידות שמורות (יאנג) ===== */
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function drawPlot(){
   px.clearRect(0,0,560,260);px.fillStyle='#fbfcff';px.fillRect(0,0,560,260);
   const k=$('px').value,pts=saved.filter(s=>s.m==='b').map(s=>[k==='invd'?1/s.d:k==='L'?s.L:s.lam,s.dX]);
   const xl=k==='invd'?'1/d (1/mm)':k==='L'?'L (m)':'λ (nm)';
-  px.strokeStyle='#1d2433';px.beginPath();px.moveTo(50,220);px.lineTo(545,220);px.moveTo(50,220);px.lineTo(50,12);px.stroke();
+  px.strokeStyle='#1d2433';px.beginPath();px.moveTo(50,220);px.lineTo(545,220);px.moveTo(50,220);px.lineTo(50,12);px.stroke();axHeadC(px,547,220,'r','#1d2433');axHeadC(px,50,10,'u','#1d2433');
   px.fillStyle='#475569';px.font='12px Heebo';px.textAlign='right';px.fillText(xl,545,240);px.textAlign='left';px.fillText('ΔX (mm)',54,14);
   if(pts.length<1){$('plNote').textContent='שמרו כמה מדידות (משנים רק גודל אחד) כדי לבנות גרף.';return;}
   const X1=Math.max(...pts.map(p=>p[0]))*1.15||1,Y1=Math.max(...pts.map(p=>p[1]))*1.15||1;

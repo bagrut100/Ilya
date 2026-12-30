@@ -247,6 +247,7 @@ function Canvas(cv,drawFn){
 }
 
 /* one graph inside rectangle R. o:{tmax,name,series:[{f,col}],tnow?,ymin?,ymax?,shade?,tan?,marks?} */
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
 function graph(ctx,t,R,o){
   const l=R.x+40,r=R.x+R.w-12,top=R.y+28,bot=R.y+R.h-22,T=o.tmax,N=240;
   let lo=0,hi=0;
@@ -259,7 +260,7 @@ function graph(ctx,t,R,o){
   for(let v=lo;v<=hi+stp/2;v+=stp){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(l,Y(v));ctx.lineTo(r,Y(v));ctx.stroke();ctx.fillStyle=t.mut;ctx.fillText(nf(v),l-5,Y(v)+4)}
   const ts=niceStep(T,(r-l)<230?4:6);ctx.textAlign='center';
   for(let v=0;v<=T+1e-9;v+=ts){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(X(v),top);ctx.lineTo(X(v),bot);ctx.stroke();if(v>0&&X(v)<r-30){ctx.fillStyle=t.mut;ctx.fillText(nf(v),X(v),bot+15)}}
-  ctx.strokeStyle=t.mut;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(l,top-8);ctx.lineTo(l,bot);ctx.moveTo(l,Y(0));ctx.lineTo(r,Y(0));ctx.stroke();
+  ctx.strokeStyle=t.mut;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(l,top-8);ctx.lineTo(l,bot);ctx.moveTo(l,Y(0));ctx.lineTo(r,Y(0));ctx.stroke();axHeadC(ctx,r+2,Y(0),'r',t.mut);axHeadC(ctx,l,top-10,'u',t.mut);
   font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText(o.name,l+6,R.y+15);ctx.textAlign='right';ctx.fillStyle=t.mut;ctx.fillText('t (s)',r,bot+15);
   ctx.save();ctx.beginPath();ctx.rect(l-1,top-10,r-l+3,bot-top+20);ctx.clip();
   if(o.shade&&o.tnow>0){const s=o.series[0],xe=X(o.tnow);ctx.globalAlpha=.22;for(let px=Math.round(l);px<xe;px++){const w=Math.min(1,xe-px),v=s.f(Math.max(0,(px+w/2-l)/(r-l)*T));ctx.fillStyle=v>=0?t[s.col]:t.mut;ctx.fillRect(px,Math.min(Y(0),Y(v)),w,Math.abs(Y(v)-Y(0)))}ctx.globalAlpha=1}
@@ -509,7 +510,7 @@ function figG(pts,yl,al){const W=340,H=200,l=40,r=16,tp=18,b=38;const T=pts[pts.
   const X=t=>l+t/T*(W-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-b);let g='';
   for(let v=lo;v<=hi+st/2;v+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${nf(v)}</text>`;
   const ts=niceStep(T,6);for(let t=ts;t<=T+1e-9;t+=ts)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${tp}" y2="${H-b}" stroke="var(--grid)"/><text x="${X(t)}" y="${H-b+15}" text-anchor="middle" font-size="11" fill="var(--mut)">${nf(t)}</text>`;
-  return `<div class="fig" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${al}">${g}<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/><line x1="${l}" x2="${l}" y1="${tp-6}" y2="${H-b}" stroke="var(--mut)"/><polyline fill="none" stroke="var(--pos)" stroke-width="2.5" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--ink)"/>`).join('')}<text x="${l+5}" y="${tp-5}" font-size="12" font-weight="700" fill="var(--ink)">${yl}</text><text x="${W-r}" y="${H-5}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="end">t (s)</text></svg></div>`}
+  return `<div class="fig" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${al}">${g}<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/><line x1="${l}" x2="${l}" y1="${tp-6}" y2="${H-b}" stroke="var(--mut)"/><polygon points="${W-r+2},${Y(0)} ${W-r-8},${Y(0)-4.5} ${W-r-8},${Y(0)+4.5}" fill="var(--mut)"/><polygon points="${l},${tp-8} ${l-4.5},${tp+2} ${l+4.5},${tp+2}" fill="var(--mut)"/><polyline fill="none" stroke="var(--pos)" stroke-width="2.5" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--ink)"/>`).join('')}<text x="${l+5}" y="${tp-5}" font-size="12" font-weight="700" fill="var(--ink)">${yl}</text><text x="${W-r}" y="${H-5}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="end">t (s)</text></svg></div>`}
 const FA=()=>figG([[0,0],[5,10],[10,10]],'v (m/s)','גרף מהירות־זמן: המהירות עולה בקו ישר מ־0 ל־10 מטר לשנייה במשך 5 שניות, ואז נשארת 10 מטר לשנייה עד 10 שניות');
 const FB=()=>figG([[0,0],[4,12],[8,12],[10,0]],'x (m)','גרף מקום־זמן: המקום עולה בקו ישר מ־0 ל־12 מטר במשך 4 שניות, נשאר 12 מטר עד 8 שניות, ויורד בקו ישר ל־0 ב־10 שניות');
 const FC=()=>figG([[0,12],[4,0],[6,-6]],'v (m/s)','גרף מהירות־זמן: קו ישר יורד מ־12 מטר לשנייה ברגע 0, דרך אפס ברגע 4 שניות, עד מינוס 6 מטר לשנייה ברגע 6 שניות');

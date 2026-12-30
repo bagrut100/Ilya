@@ -200,6 +200,9 @@ td small { display: block; color: var(--muted); font-weight: 500; font-size: 13p
 
 <p class="note">איך זה מחושב: התנועה מחושבת צעד אחר צעד מתוך הכוחות בלבד (שיטת Verlet, <span dir="ltr">dt ≤ 0.05 ms</span>). בהתנגשויות בין העגלות המגע הוא פגוש־קפיץ קשיח, <span dir="ltr">k = 20,000 N/m</span>; בהתנגשות הפלסטית הכוח נפסק ברגע שהמהירויות משתוות. על הקליע פועל בתוך הגוש כוח התנגדות קבוע. הנוסחאות המוכרות משמשות רק להשוואה בלוח הבדיקות.</p>
 <script>
+/* canvas text: Latin/number labels left-to-right, Hebrew right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
 /* ======================================================================
  * PHYSICS CORE  (no DOM, no drawing — can be run and tested in Node)
  *
@@ -911,6 +914,7 @@ const Physics = (() => {
     return [0, r.tEnd];
   }
 
+  function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
   function drawGraph(g) {
     const cv = $(g.id);
     if (cv.offsetParent === null) return;
@@ -945,7 +949,7 @@ const Physics = (() => {
       if (x < w - GM.r - 50) text(ctx, v.toFixed(td), x, h - 10, { size: 15, weight: 500, color: COL.muted, align: 'center' });
     }
     text(ctx, ms ? 't (ms)' : 't (s)', w - GM.r, h - 10, { size: 15, weight: 700, color: COL.ink, align: 'right' });
-    ctx.strokeStyle = '#7c8695'; ctx.lineWidth = 1.5; ctx.strokeRect(GM.l, GM.t, pw, ph);
+    ctx.strokeStyle = '#7c8695'; ctx.lineWidth = 1.5; ctx.strokeRect(GM.l, GM.t, pw, ph); if (lo <= 0 && hi >= 0) axHeadC(ctx, GM.l + pw + 6, Y(0), 'r', '#7c8695'); axHeadC(ctx, GM.l, GM.t - 6, 'u', '#7c8695');
 
     ctx.save();
     ctx.beginPath(); ctx.rect(GM.l, GM.t, hide < Infinity ? clamp(X(hide) - GM.l, 0, pw) : pw, ph); ctx.clip();
