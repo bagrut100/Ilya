@@ -4,7 +4,9 @@
    A page with <div id="site-search"></div> gets a search bar there; other pages get a round 🔍 button.
    Shortcuts: Ctrl+K (or ⌘K) and "/" open the search, Esc closes it. */
 (function () {
-  if (window.self !== window.top) return;            // a step inside a learning unit: the unit page has the search
+  // A step shown inside a learning unit (a frame of our own site): the unit page has the search.
+  // A frame on another site (Moodle, Google Sites) still gets it.
+  try { if (window.parent !== window && window.parent.location.host === location.host) return; } catch (e) { }
   if (window.__siteSearch) return;
   window.__siteSearch = true;
 
