@@ -103,6 +103,52 @@ document.getElementById('list').addEventListener('click',e=>{const b=e.target.cl
   if(all)st.solved.add(j);score();}});
 document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
 render();
+RACE_SETUP(num,ok);
+}
+
+/* ---------- race mode: 2 minutes of short one-step problems ---------- */
+function RACE_SETUP(num,ok){
+const DUR=120,KEY='genrace:'+location.pathname,maxL=Math.max(...T.map(t=>t.lvl));
+const pool=[];T.forEach((t,i)=>{if(t.lvl>=maxL)return;try{const d=t.gen();if(d.parts[0].f.length===1)pool.push(i);}catch(e){}});
+if(pool.length<5)return;
+const best=()=>{try{return +(localStorage.getItem(KEY)||0);}catch(e){return 0;}};
+const bar=document.querySelector('.bar');
+const rb=document.createElement('button');rb.className='btn race-go';rb.id='raceGo';
+const lab=()=>{rb.innerHTML='🏁 מרוץ 2 דקות'+(best()?` <small>שיא: ${best()}</small>`:'');};lab();
+bar.insertBefore(rb,document.getElementById('score'));
+const box=document.createElement('div');box.id='race';box.className='race';box.hidden=true;document.body.appendChild(box);
+let left,timer,sc,good,streak,cnt,cur,mist,last=-1,busy=false;
+function pick(){const cap=Math.min(maxL-1,1+Math.floor(cnt/4));let c=pool.filter(i=>T[i].lvl<=cap&&i!==last);if(!c.length)c=pool.filter(i=>i!==last);const i=R.pick(c);last=i;return i;}
+function hud(){box.querySelector('#rT').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');box.querySelector('#rS').textContent=sc;box.querySelector('#rG').textContent=good;
+ const st=box.querySelector('#rK');st.textContent=streak;st.parentNode.classList.toggle('hot',streak>=3);}
+function next(){const i=pick(),d=T[i].gen(),p=d.parts[0],f=p.f[0];cur={i,d,p,f};cnt++;
+ box.querySelector('#rQ').innerHTML=`<div class="rtitle">${T[i].title}</div><div class="txt">${d.text}</div>${d.fig?`<div class="fig">${d.fig}</div>`:''}<div class="pq">${p.q}</div>
+ <div class="fields"><label class="f"><span class="m">${f.name} =</span><input id="rIn" inputmode="decimal" autocomplete="off"><span class="u">${f.unit}</span></label>
+ <button class="btn" id="rOk">✓</button><button class="btn ghost" id="rSkip">דלג</button></div>`;
+ const inp=box.querySelector('#rIn');inp.focus();busy=false;}
+function flash(t,cls){const fb=box.querySelector('#rF');fb.className='rfb '+cls;fb.innerHTML=t;fb.hidden=false;clearTimeout(fb._t);fb._t=setTimeout(()=>fb.hidden=true,1400);}
+function answer(skip){if(busy||!cur)return;const x=skip?NaN:num(box.querySelector('#rIn').value);
+ if(!skip&&isNaN(x)){box.querySelector('#rIn').focus();return;}busy=true;
+ if(!skip&&ok(x,cur.f.val)){streak++;good++;const b=streak===3?50:streak===5?100:streak===10?200:0;sc+=100+b;flash('נכון! +100'+(b?` <b>בונוס רצף +${b}</b>`:''),'ok');}
+ else{streak=0;mist.push({c:cur,x:skip?'דילוג':box.querySelector('#rIn').value});flash(`${skip?'דילגת.':'לא נכון.'} התשובה: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
+ hud();setTimeout(next,skip?300:(box.querySelector('#rF').classList.contains('ok')?350:1300));}
+function start(){left=DUR;sc=0;good=0;streak=0;cnt=0;mist=[];last=-1;
+ box.innerHTML=`<div class="rin"><div class="rhud"><div><small>זמן</small><b id="rT"></b></div><div><small>ניקוד</small><b id="rS"></b></div><div><small>נכונות</small><b id="rG"></b></div><div class="rk"><small>רצף</small><b id="rK"></b></div>
+ <button class="btn ghost sm" id="rStop">סיום</button></div><div class="rbest">השיא שלך: ${best()}</div><div id="rF" class="rfb" hidden></div><div id="rQ" class="q"></div></div>`;
+ box.hidden=false;document.body.classList.add('racing');hud();next();
+ box.querySelector('#rStop').onclick=end;
+ timer=setInterval(()=>{left--;hud();if(left<=0)end();},1000);}
+function end(){clearInterval(timer);const rec=sc>best();if(rec){try{localStorage.setItem(KEY,String(sc));}catch(e){}}
+ box.innerHTML=`<div class="rin"><div class="q rend"><h2>🏁 המרוץ נגמר</h2>
+ <div class="rbig">${sc} <small>נקודות</small></div><div>${good} נכונות מתוך ${cnt}${rec&&sc>0?' • <b class="rnew">שיא חדש!</b>':' • השיא שלך: '+best()}</div>
+ <div class="rbtns"><button class="btn" id="rAgain">מרוץ חדש</button><button class="btn ghost" id="rBack">חזרה לתרגול</button></div></div>
+ ${mist.length?`<h3 class="rmh">הטעויות שלך (${mist.length})</h3>`+mist.map(o=>`<div class="q"><div class="rtitle">${T[o.c.i].title}</div><div class="txt">${o.c.d.text}</div>${o.c.d.fig?`<div class="fig">${o.c.d.fig}</div>`:''}<div class="pq">${o.c.p.q}</div>
+ <div>כתבת: <span class="m">${o.x||'—'}</span> • התשובה: <span class="m">${fmt(o.c.f.val)} ${o.c.f.unit}</span></div><div class="sol">${o.c.p.sol}</div></div>`).join(''):''}</div>`;
+ box.querySelector('#rAgain').onclick=start;box.querySelector('#rBack').onclick=()=>{box.hidden=true;document.body.classList.remove('racing');lab();};cur=null;window.scrollTo(0,0);}
+rb.onclick=start;
+box.addEventListener('click',e=>{if(e.target.id==='rOk')answer(false);else if(e.target.id==='rSkip')answer(true);});
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rIn')answer(false);});
+window.GEN_RACE={pool,start,end,get cur(){return cur;}};
 }
 
 /* ---------- mechanics drawings ---------- */
