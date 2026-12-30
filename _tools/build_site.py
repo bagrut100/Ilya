@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Builds the unit cards on the home page, the section index pages and catalog.html.
 Run from the repo root:  python3 _tools/build_site.py
-New files are picked up automatically; add a (name, description) for them in META."""
+New files are picked up automatically; add a (name, description) for them in META.
+At the end it runs build_search.py, which refreshes the site search (search/index.json)."""
 import os, re, html
 
 SECTIONS = {
@@ -981,3 +982,5 @@ def add_brand():
 if __name__ == '__main__':
     add_brand()
     main()
+    import build_search  # the search index and the search button follow every rebuild
+    build_search.main()
