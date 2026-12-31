@@ -440,6 +440,7 @@ function submit(auto){
   $('test').classList.add('hide');$('result').classList.remove('hide');
   const good=items.filter(i=>i.ans===i.q.c).length;const used=MIN*60-left;
   $('score').textContent=Math.round(100*good/N);
+  try{const R=JSON.parse(localStorage.getItem('phys-tests')||'{}'),pt={};items.forEach(i=>{const n=(typeof PARTS!=='undefined'&&PARTS[i.q.p])||String(i.q.p||'');pt[n]=pt[n]||[0,0];pt[n][1]++;if(i.ans===i.q.c)pt[n][0]++;});R[location.pathname.split('/').pop().replace(/\.html$/,'')]={s:Math.round(100*good/N),g:good,n:N,t:Date.now(),p:pt};localStorage.setItem('phys-tests',JSON.stringify(R));}catch(e){} /* saved for progress.html */
   const ps=[...new Set(items.map(i=>i.q.p))];
   const tab=ps.length>1?'<table class="ptab">'+ps.map(p=>{const g=items.filter(i=>i.q.p===p);const k=g.filter(i=>i.ans===i.q.c).length;return `<tr><td>${PARTS[p]}</td><td><b>${k}/${g.length}</b></td></tr>`;}).join('')+'</table>':'';
   $('scoreSub').innerHTML=`${good} תשובות נכונות מתוך ${N} · זמן: ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')} דקות`+(auto?'<br><b>הזמן נגמר, המבחן נשלח אוטומטית.</b>':'')+tab;

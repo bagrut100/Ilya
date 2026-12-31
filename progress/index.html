@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ההתקדמות שלי | איליה וינוקור – פיזיקה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--ok:#16a34a;--acc:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+.top{background:#1d2433;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top a{color:#fde68a;text-decoration:none;font-weight:700}
+.top h1{margin:0;font-size:1.25rem}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.note{color:var(--mut);font-size:.9rem;margin:0 0 14px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sum b{display:block;font-size:1.7rem;font-weight:800}
+.sum span{color:var(--mut);font-size:.88rem}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.panel h2{margin:0 0 8px;font-size:1.1rem}
+.cont a,.weak a{display:flex;justify-content:space-between;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin:6px 0}
+.cont a:hover,.weak a:hover{background:#eff6ff;border-color:#bfdbfe}
+.weak small,.cont small{color:var(--mut)}
+.tag{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 9px;background:#fee2e2;color:#991b1b;white-space:nowrap}
+h2.sec{font-size:1.05rem;margin:22px 4px 8px;color:#334155}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.u{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.u.started{border-color:#93c5fd}
+.u.full{border-color:#86efac;background:#f0fdf4}
+.u h3{margin:0;font-size:1rem}
+.dots{display:flex;gap:5px}
+.dots i{flex:1;height:8px;border-radius:999px;background:#e2e8f0}
+.dots i.on{background:var(--ok)}
+.row{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);gap:8px}
+.bar{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.u a.go{align-self:flex-start;text-decoration:none;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:5px 14px;font-size:.88rem}
+.u.full a.go{background:var(--ok)}
+.empty{color:var(--mut)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.tools button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:600 .85rem Heebo,sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="top"><a href="../index.html">← לדף הבית</a><h1>📈 ההתקדמות שלי</h1></div>
+<main>
+<p class="note">ההתקדמות נשמרת בדפדפן הזה בלבד (בטלפון ובמחשב היא נפרדת). היא מתעדכנת כשמסיימים שלב ביחידה, פותרים תרגיל ב"לבד" או מגישים מבחן בזמן.</p>
+<div class="sum" id="sum"></div>
+<div class="panel cont"><h2>▶ להמשיך מאיפה שעצרתי</h2><div id="cont"></div></div>
+<div class="panel weak"><h2>🎯 נושאים שכדאי לחזור עליהם</h2><div id="weak"></div></div>
+<div id="units"></div>
+<div class="tools"><button id="exp">📋 העתקת סיכום (לשלוח למורה)</button><button id="clr">🗑 איפוס ההתקדמות</button></div>
+</main>
+<script src="units.js"></script>
+<script>
+'use strict';
+const SEC={'00_General':'כללי','01_Mechanics':'מכניקה','02_Electricity':'חשמל','03_Optic':'אופטיקה וגלים','04_Lab':'מעבדה','05_Middle_school':'חטיבת ביניים (כיתה ט)','06_Modern':'אטום וגרעין'};
+const STEPN=['מבינים','משחקים','בודקים','פותרים יחד','לבד','בגרות'];
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const tests=get('phys-tests')||{};
+const U=window.PROGRESS_UNITS||[];
+const rows=U.map(u=>{
+  const st=get(u.k)||{done:{},step:0},keys=['learn','play','check','together','alone',u.sec==='05_Middle_school'?'final':'bagrut'];
+  const done=keys.map(k=>!!(st.done&&st.done[k]));
+  const solved=u.pk?(get(u.pk)||{}):{};
+  let tot=0,got=0;const topics=[];
+  for(const [k,[name,ids]] of Object.entries(u.tp||{})){const g=ids.filter(i=>solved[i]).length;tot+=ids.length;got+=g;topics.push({name,g,n:ids.length});}
+  const te=u.te&&tests[u.te];
+  const started=done.some(Boolean)||got>0||!!te||(st.step>0);
+  return {u,st,done,tot,got,topics,te,started,nd:done.filter(Boolean).length};
+});
+const $=id=>document.getElementById(id);
+// summary
+const nStarted=rows.filter(r=>r.started).length,nFull=rows.filter(r=>r.nd===6).length,nSolved=rows.reduce((a,r)=>a+r.got,0),nTests=rows.filter(r=>r.te).length;
+$('sum').innerHTML=`<div><b>${nStarted}</b><span>יחידות שהתחלתי מתוך ${rows.length}</span></div><div><b>${nFull}</b><span>יחידות שסיימתי (6 שלבים)</span></div><div><b>${nSolved}</b><span>תרגילים שפתרתי ב"לבד"</span></div><div><b>${nTests}</b><span>מבחנים בזמן שהגשתי</span></div>`;
+// continue
+const cont=rows.filter(r=>r.started&&r.nd<6).slice(0,4);
+$('cont').innerHTML=cont.length?cont.map(r=>`<a href="../${r.u.f}"><span><b>${r.u.t}</b> <small>· שלב ${(r.st.step||0)+1}: ${STEPN[r.st.step||0]||''}</small></span><small>${r.nd}/6 ←</small></a>`).join(''):'<p class="empty">עוד לא התחלתם יחידה. בחרו יחידה למטה ולחצו "מתחילים".</p>';
+// weak topics: in started units, topics with lowest share solved, plus weak test parts
+const weak=[];
+rows.filter(r=>r.started).forEach(r=>{
+  r.topics.forEach(t=>{if(t.n)weak.push({w:t.g/t.n,label:t.name,unit:r.u.t,href:'../'+r.u.pf,info:`נפתרו ${t.g} מתוך ${t.n} תרגילים`});});
+  if(r.te)Object.entries(r.te.p||{}).forEach(([name,[k,n]])=>{if(n&&k/n<0.7)weak.push({w:k/n-0.05,label:name||'מבחן',unit:r.u.t,href:'../'+r.u.f.replace(/[^/]+$/,'')+r.u.te+'.html',info:`במבחן: ${k} מתוך ${n}`});});
+});
+weak.sort((a,b)=>a.w-b.w);
+$('weak').innerHTML=weak.length?weak.slice(0,6).map(x=>`<a href="${x.href}"><span><b>${x.label}</b> <small>· ${x.unit}</small></span><span class="tag">${x.info}</span></a>`).join(''):'<p class="empty">כאן יופיעו נושאים חלשים אחרי שתתחילו לפתור תרגילים או מבחנים.</p>';
+// units by section
+let h='';
+for(const sec of Object.keys(SEC)){const rs=rows.filter(r=>r.u.sec===sec);if(!rs.length)continue;
+  h+=`<h2 class="sec">${SEC[sec]}</h2><div class="grid">`+rs.map(r=>{
+    const cls=r.nd===6?'full':r.started?'started':'';
+    const pct=r.tot?Math.round(100*r.got/r.tot):0;
+    return `<div class="u ${cls}"><h3>${r.u.t}</h3>
+    <div class="dots" title="שלבים שהושלמו">${r.done.map((d,i)=>`<i class="${d?'on':''}" title="${STEPN[i]}"></i>`).join('')}</div>
+    ${r.tot?`<div class="row"><span>תרגול "לבד"</span><span>${r.got}/${r.tot}</span></div><div class="bar"><i style="width:${pct}%"></i></div>`:''}
+    <div class="row"><span>מבחן בזמן</span><span>${r.te?'ציון '+r.te.s+' · '+new Date(r.te.t).toLocaleDateString('he-IL'):'—'}</span></div>
+    <a class="go" href="../${r.u.f}">${r.nd===6?'✓ חזרה ליחידה':r.started?'ממשיכים ←':'מתחילים ←'}</a></div>`;}).join('')+'</div>';}
+$('units').innerHTML=h;
+$('exp').onclick=()=>{
+  const t=['סיכום התקדמות בפיזיקה ('+new Date().toLocaleDateString('he-IL')+')'];
+  rows.filter(r=>r.started).forEach(r=>t.push(`${r.u.t}: ${r.nd}/6 שלבים, לבד ${r.got}/${r.tot}`+(r.te?`, מבחן ${r.te.s}`:'')));
+  if(t.length===1)t.push('עוד לא התחלתי יחידות.');
+  const s=t.join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>alert('הסיכום הועתק. אפשר להדביק בהודעה למורה.'),()=>prompt('העתיקו את הסיכום:',s));};
+$('clr').onclick=()=>{if(!confirm('למחוק את כל ההתקדמות השמורה בדפדפן הזה?'))return;
+  U.forEach(u=>{localStorage.removeItem(u.k);if(u.pk)localStorage.removeItem(u.pk);});localStorage.removeItem('phys-tests');location.reload();};
+</script>
+<script src="../search/search.js" defer></script>
+</body>
+</html>
