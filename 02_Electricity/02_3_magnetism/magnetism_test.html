@@ -69,6 +69,7 @@ table.dt th,table.dt td{border:1px solid #cbd5e1;padding:5px 12px;text-align:cen
 table.dt th{background:#f1f5f9;white-space:nowrap}
 </style>
 <style id="mx-css">.mxl{display:inline-block;background:#ecfdf5;color:#065f46!important;border:1px solid #6ee7b7;border-radius:999px;padding:1px 11px;margin:2px 3px;font:700 13px/1.7 Heebo,system-ui,sans-serif;text-decoration:none!important;white-space:normal}.mxl:hover{background:#d1fae5}.mxbar{direction:rtl;max-width:900px;margin:10px auto;padding:7px 14px;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;font:14px/1.8 Heebo,system-ui,sans-serif;color:#1d2433}.mxrow{margin-top:6px;font-size:14px}@media print{.mxl,.mxbar,.mxrow{display:none!important}}</style>
+<script src="../../results/results.js"></script>
 </head>
 <body>
 <header>
@@ -434,6 +435,7 @@ function submit(auto){
   const ps=[...new Set(items.map(i=>i.q.p))];
   const tab=ps.length>1?'<table class="ptab">'+ps.map(p=>{const g=items.filter(i=>i.q.p===p);const k=g.filter(i=>i.ans===i.q.c).length;return `<tr><td>${PARTS[p]}</td><td><b>${k}/${g.length}</b></td></tr>`;}).join('')+'</table>':'';
   $('scoreSub').innerHTML=`${good} תשובות נכונות מתוך ${N} · זמן: ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')} דקות`+(auto?'<br><b>הזמן נגמר, המבחן נשלח אוטומטית.</b>':'')+tab;
+  if(window.SiteResults)SiteResults.attach($('result').querySelector('.btns'),()=>({mode:'מבחן בזמן'+(typeof PARTS!=='undefined'&&ps.length===1?' · '+PARTS[ps[0]]:''),score:good,max:N,detail:`זמן: ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')} דקות`+(auto?' · הזמן נגמר':'')}));
   $('review').innerHTML=items.map((it,i)=>{const ok=it.ans===it.q.c;
     return `<div class="card res ${ok?'ok':'no'}"><div class="qn">שאלה ${i+1}<span class="tag ${ok?'ok':'no'}">${ok?'נכון':(it.ans<0?'לא נענתה':'לא נכון')}</span>${it.q.trap?'<span class="tag trap">🪤 מלכודת</span>':''}</div>
     <p class="qt">${it.q.t}</p>

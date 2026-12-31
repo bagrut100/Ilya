@@ -6,7 +6,9 @@
    Every page also gets a small 🔗 button that copies the page's link (handy in the installed web app,
    which has no address bar). Pages with no search (simulations, labs, timed tests, apps) load
      <script src="../../search/search.js" data-link-only defer></script>
-   and get only the 🔗 button. */
+   and get only the 🔗 button.
+   Next to 🔗 there is a 🏫 button that shares the page to Google Classroom (Google's share page:
+   the teacher picks the account, the class and assignment / material there). */
 (function () {
   // A step shown inside a learning unit (a frame of our own site): the unit page has the search.
   // A frame on another site (Moodle, Google Sites) still gets it.
@@ -352,6 +354,12 @@
     '.ss-link.low{bottom:12px}' +
     '.ss-link.small{width:32px;height:32px;line-height:32px;font-size:14px;opacity:.55;bottom:10px;inset-inline-end:10px}' +
     '.ss-link.small:hover{opacity:1}' +
+    '.ss-cls{position:fixed;bottom:112px;inset-inline-end:16px;z-index:60;width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;' +
+    'background:#188038;color:#fff;font-size:17px;line-height:38px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3);opacity:.85;padding:0}' +
+    '.ss-cls:hover{opacity:1;transform:translateY(-2px)}' +
+    '.ss-cls.low{bottom:58px}' +
+    '.ss-cls.small{width:32px;height:32px;line-height:32px;font-size:14px;opacity:.55;bottom:48px;inset-inline-end:10px}' +
+    '.ss-cls.small:hover{opacity:1}' +
     '.ss-toast{position:fixed;z-index:1001;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;direction:rtl;' +
     'font:600 .95rem Heebo,system-ui,sans-serif;padding:9px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92vw;' +
     'opacity:0;transition:opacity .2s;pointer-events:none}' +
@@ -361,7 +369,7 @@
     'box-shadow:0 20px 60px rgba(0,0,0,.45)}' +
     '.ss-copybox input{width:100%;box-sizing:border-box;direction:ltr;font:500 .9rem system-ui,sans-serif;padding:8px;margin:10px 0;border:1px solid #d1d5db;border-radius:8px}' +
     '.ss-copybox button{border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:7px 14px;font:600 .9rem Heebo,system-ui,sans-serif;cursor:pointer}' +
-    '@media print{.ss-fab,.ss-back,.ss-bar,.ss-link,.ss-toast{display:none!important}}';
+    '@media print{.ss-fab,.ss-back,.ss-bar,.ss-link,.ss-cls,.ss-toast{display:none!important}}';
 
   var back, input, list, info, chips, active = -1, links = [], lastQ = '';
   var EXAMPLES = ['קירכהוף', 'חוק לנץ', 'זריקה אופקית', 'מחצית חיים', 'בגרות 2018', 'Кирхгоф'];
@@ -422,6 +430,30 @@
     b.setAttribute('aria-label', 'העתקת הקישור לדף הזה');
     b.textContent = '🔗';
     b.addEventListener('click', copyLink);
+    document.body.appendChild(b);
+    addClassroomButton(cls);
+  }
+
+  /* ---------- share the page to Google Classroom ---------- */
+  function shareClassroom() {
+    var url = 'https://classroom.google.com/share?url=' + encodeURIComponent(pageLink()) +
+      '&title=' + encodeURIComponent(document.title);
+    var w = window.open(url, 'classroom-share', 'width=680,height=720');
+    if (w) { try { w.opener = null; } catch (e) { } }
+    else {   // popup blocked: open as a normal tab
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  }
+  function addClassroomButton(cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ss-cls' + (cls ? ' ' + cls : '');
+    b.title = 'שיתוף הדף ב-Google Classroom';
+    b.setAttribute('aria-label', 'שיתוף הדף ב-Google Classroom');
+    b.textContent = '🏫';
+    b.addEventListener('click', shareClassroom);
     document.body.appendChild(b);
   }
   function buildLinkOnly() {

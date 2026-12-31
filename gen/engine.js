@@ -91,7 +91,8 @@ function render(){
  document.getElementById('list').innerHTML=ids.map((i,qn)=>cardHTML(i,qn)).join('');score();}
 function score(){const ids=shown();let tot=0,got=0,np=0,ns=0;
  ids.forEach(i=>{const t=T[i],st=state.get(i),n=st.d.parts.length;tot+=t.pts;np+=n;ns+=st.solved.size;got+=t.pts*st.solved.size/n;});
- document.getElementById('score').textContent=`נפתרו ${ns} מתוך ${np} סעיפים • ניקוד: ${Math.round(got)} / ${tot}`;}
+ document.getElementById('score').textContent=`נפתרו ${ns} מתוך ${np} סעיפים • ניקוד: ${Math.round(got)} / ${tot}`;
+ window.GEN_SCORE={got:Math.round(got),tot,ns,np,level};}
 document.getElementById('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;level=+b.dataset.l;render();});
 document.getElementById('allnew').addEventListener('click',()=>{shown().forEach(build);render();});
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.q'),i=+card.dataset.i,st=state.get(i);
@@ -104,6 +105,8 @@ document.getElementById('list').addEventListener('click',e=>{const b=e.target.cl
 document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
 render();
 RACE_SETUP(num,ok);
+if(window.SiteResults)SiteResults.attach(document.querySelector('.bar'),()=>{const s=window.GEN_SCORE;if(!s)return null;
+ const L=LEVELS.find(l=>l.n===s.level);return {mode:'תרגול · '+(L?L.h:''),score:s.got,max:s.tot,detail:`נפתרו ${s.ns} מתוך ${s.np} סעיפים`};},{before:document.getElementById('score')});
 }
 
 /* ---------- race mode: 2 minutes of short one-step problems ---------- */
@@ -144,7 +147,8 @@ function end(){clearInterval(timer);const rec=sc>best();if(rec){try{localStorage
  <div class="rbtns"><button class="btn" id="rAgain">מרוץ חדש</button><button class="btn ghost" id="rBack">חזרה לתרגול</button></div></div>
  ${mist.length?`<h3 class="rmh">הטעויות שלך (${mist.length})</h3>`+mist.map(o=>`<div class="q"><div class="rtitle">${T[o.c.i].title}</div><div class="txt">${o.c.d.text}</div>${o.c.d.fig?`<div class="fig">${o.c.d.fig}</div>`:''}<div class="pq">${o.c.p.q}</div>
  <div>כתבת: <span class="m">${o.x||'—'}</span> • התשובה: <span class="m">${fmt(o.c.f.val)} ${o.c.f.unit}</span></div><div class="sol">${o.c.p.sol}</div></div>`).join(''):''}</div>`;
- box.querySelector('#rAgain').onclick=start;box.querySelector('#rBack').onclick=()=>{box.hidden=true;document.body.classList.remove('racing');lab();};cur=null;window.scrollTo(0,0);}
+ box.querySelector('#rAgain').onclick=start;box.querySelector('#rBack').onclick=()=>{box.hidden=true;document.body.classList.remove('racing');lab();};cur=null;window.scrollTo(0,0);
+ if(window.SiteResults){const g=good,n=cnt,p=sc;SiteResults.attach(box.querySelector('.rbtns'),()=>({mode:'מרוץ 2 דקות',score:g,max:n,detail:p+' נקודות במרוץ'}));}}
 rb.onclick=start;
 function intro(){box.innerHTML=`<div class="rin"><div class="q rend"><h2>🏁 מרוץ 2 דקות: ${document.title.replace('מחולל תרגול: ','')}</h2>
  <p>תרגילים קצרים בפעולה אחת. כל תשובה נכונה: <b>100 נקודות</b>. בונוס רצף: 3 ברצף <b>+50</b>, 5 ברצף <b>+100</b>, 10 ברצף <b>+200</b>. טעות או דילוג מאפסים את הרצף.</p>
