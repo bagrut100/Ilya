@@ -321,6 +321,8 @@
     '.ss-fab{position:fixed;bottom:12px;inset-inline-end:12px;z-index:60;width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;' +
     'background:#1d4ed8;color:#fff;font-size:21px;line-height:46px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.9;padding:0}' +
     '.ss-fab:hover{opacity:1;transform:translateY(-2px)}' +
+    /* learning-unit footer: keep its buttons clear of the round 🔍 / 🔗 buttons */
+    '.foot{padding-inline-end:72px!important}' +
     '.ss-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;margin:22px auto 0;padding:13px 18px;border-radius:999px;cursor:text;' +
     'background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);color:#cbd5e1;font:500 1.02rem Heebo,system-ui,sans-serif;text-align:start}' +
     '.ss-bar:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.4)}' +

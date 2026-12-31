@@ -41,7 +41,18 @@
     '.brand-soc.tg{background:rgba(38,165,228,.2);border:1.5px solid #26a5e4;color:#29b6f6}' +
     '.brand-fb{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #fbbf24;background:rgba(251,191,36,.14);color:#fde68a;border-radius:999px;padding:5px 12px;font:700 .82rem Heebo,system-ui,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}' +
     '.brand-fb:hover{filter:brightness(1.15)}' +
-    '.brand-fixed{position:fixed;bottom:10px;inset-inline-start:10px;z-index:50;background:#1d2433;padding:6px 8px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}';
+    '.brand-fixed{position:fixed;bottom:10px;inset-inline-start:10px;z-index:50;background:#1d2433;padding:6px 8px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}' +
+    /* phone: compact unit header (social links live on the home page; feedback becomes a round ✍️ button) */
+    '@media (max-width:640px){' +
+    '.top{padding:6px 10px!important;gap:6px 10px!important}' +
+    '.top h1{font-size:1rem!important;margin:0!important}' +
+    '.top .prog{font-size:.75rem;flex:1;min-width:120px}' +
+    '.top .brand-logo{width:30px;height:30px}' +
+    '.top .brand-soc{display:none}' +
+    '.top .brand-bar{margin-inline-start:auto}' +
+    '.top .brand-fb{padding:4px 9px}' +
+    '.top .brand-fb .brand-fb-t{display:none}' +
+    '}';
 
   function pageId() {
     var fr = document.querySelector('.frame > iframe');
@@ -89,7 +100,8 @@
       var fb = document.createElement('a');
       fb.className = 'brand-fb';
       fb.href = feedbackHref(); fb.target = '_blank'; fb.rel = 'noopener noreferrer';
-      fb.textContent = '✍️ ' + FEEDBACK_LABEL;
+      fb.innerHTML = '✍️<span class="brand-fb-t"> ' + FEEDBACK_LABEL + '</span>';
+      fb.title = FEEDBACK_LABEL; fb.setAttribute('aria-label', FEEDBACK_LABEL);
       ['mousedown', 'focus', 'touchstart', 'click'].forEach(function (ev) {
         fb.addEventListener(ev, function () { fb.href = feedbackHref(); });
       });
