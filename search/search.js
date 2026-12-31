@@ -436,6 +436,15 @@
 
   /* ---------- share the page to Google Classroom ---------- */
   function shareClassroom() {
+    // On a phone Classroom often opens its home page and drops the shared link,
+    // so the link is also copied: it can be pasted into the assignment by hand.
+    var phone = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    if (phone) {
+      var text = pageLink();
+      var note = function () { toast('הקישור הועתק. אם Classroom לא פתח שיתוף, הדביקו אותו במטלה'); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(note, function () { if (oldCopy(text)) note(); });
+      else if (oldCopy(text)) note();
+    }
     var url = 'https://classroom.google.com/share?url=' + encodeURIComponent(pageLink()) +
       '&title=' + encodeURIComponent(document.title);
     var w = window.open(url, 'classroom-share', 'width=680,height=720');
