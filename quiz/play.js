@@ -46,6 +46,7 @@
         if (await net.get('games/' + cc + '/banned/' + net.uid)) return joinForm('', nn, 'אי אפשר להצטרף למשחק הזה.');
         const st = await net.get('games/' + cc + '/state');
         if (st && st.status === 'end') return joinForm('', nn, 'המשחק הזה כבר נגמר.');
+        if (meta.hw && meta.due && net.now() > meta.due) return joinForm('', nn, 'הזמן להגשת המשימה נגמר.');
         await net.set('games/' + cc + '/players/' + net.uid, { name: nn, at: QuizNet.TS });
         code = cc; name = nn;
         localStorage.setItem('quiz-player', JSON.stringify({ code, name }));
@@ -85,6 +86,7 @@
     if (view === 'end' && (!G.meta || !G.state)) return; // the teacher deleted the finished game
     if (!G.meta || !G.state) return gone('המשחק נמחק.');
     const s = G.state.status;
+    if (G.meta.hw && G.meta.due && net.now() > G.meta.due && view !== 'done' && !String(view).startsWith('f')) return gone('הזמן להגשת המשימה נגמר. התשובות ששלחת נשמרו אצל המורה.');
     if (G.meta.mode === 'self' && s === 'running') return selfStep();
     if (s === 'lobby') return lobby();
     if (s === 'question') return liveQuestion();
@@ -152,6 +154,7 @@
     const pend = Object.keys(myAns).map(Number).find(qi => !shown[qi]);
     if (pend != null) {
       const r = res[pend], f = G.fb && G.fb[pend];
+      if ((!r || !f) && G.meta.hw) { shown[pend] = 1; sessionStorage.setItem('quiz-shown-' + code, JSON.stringify(shown)); return selfStep(); } // homework: no waiting for the teacher's screen
       if (!r || !f) {
         if (view !== 'w' + pend) {
           view = 'w' + pend; stopTimer(); app.textContent = ''; app.append(bar(), txt('p', 'center', 'בודק…'));
@@ -169,11 +172,15 @@
     }
     const qi = ord.find(i => !res[i] && myAns[i] == null);
     if (qi == null) {
-      if (view === 'done') { const s = document.getElementById('pl'); if (s) { const p = place(); s.textContent = p.place + ' מתוך ' + p.of; } return; }
+      if (view === 'done' && !(G.meta.hw && document.getElementById('pl') === null && (me().n || 0) >= N)) { const s = document.getElementById('pl'); if (s) { const p = place(); s.textContent = p.place + ' מתוך ' + p.of; } return; }
       view = 'done'; stopTimer(); const p = place(), m = me();
       app.textContent = ''; app.append(bar());
+      if (G.meta.hw && (m.n || 0) < N) { // homework: graded when the teacher opens it
+        app.append(el('div', 'result ok pop', '<div class="em">📨</div>סיימת! התשובות נשלחו למורה.'), txt('p', 'center muted', 'הציון יופיע כאן אחרי שהמורה יבדוק. אפשר לסגור את הדף.'));
+        return;
+      }
       app.append(el('div', 'result ok pop', '<div class="em">🎉</div>סיימת!<div class="pts">' + m.score + '</div>' + m.correct + ' נכונות מתוך ' + N));
-      app.append(el('p', 'center', 'מקום כרגע: <b id="pl">' + p.place + ' מתוך ' + p.of + '</b>'), txt('p', 'center muted', 'מחכים שכולם יסיימו…'));
+      app.append(el('p', 'center', 'מקום כרגע: <b id="pl">' + p.place + ' מתוך ' + p.of + '</b>'), txt('p', 'center muted', G.meta.hw ? '' : 'מחכים שכולם יסיימו…'));
       return;
     }
     if (view === 's' + qi) return; view = 's' + qi;

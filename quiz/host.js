@@ -3,7 +3,10 @@
   const { el, txt, safe, sfx, soundButton, download, LETTERS, rnd } = QuizUI;
   const C = QuizCore;
   const app = document.getElementById('app');
-  const LS = { game: 'quiz-host-game', prev: 'quiz-host-prev', opts: 'quiz-host-opts' };
+  const LS = { game: 'quiz-host-game', prev: 'quiz-host-prev', opts: 'quiz-host-opts', hw: 'quiz-host-hw' };
+  const hwList = () => { try { return JSON.parse(localStorage.getItem(LS.hw) || '[]'); } catch (e) { return []; } };
+  const hwSave = a => localStorage.setItem(LS.hw, JSON.stringify(a.slice(0, 40)));
+  const fmtDue = ms => new Date(ms).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
   const GUIDE = 'https://github.com/bagrut100/ilya/blob/main/quiz/FIREBASE_SETUP_RU.md';
   let net, code = null, G = blank(), key = null, subs = [], ansSub = null, liveAnswers = {}, revealing = -1;
   let lastJoined = 0, lastAnswered = 0, qrLib = null, endDrawn = false, hostRes = {}, gradeChain = Promise.resolve(), bots = [], lastTickSec = null;
@@ -57,13 +60,14 @@
         }
       } catch (e) { }
     }
+    hwPanel();
     const pnl = el('div', 'panel');
     const title = field('שם המשחק', 'input'); title.input.value = opts.title; title.input.maxLength = 60;
     pnl.append(title.box);
     // mode
     pnl.append(el('h2', '', 'איך משחקים?'));
     const modes = el('div', 'row');
-    [['live', '🎤 בקצב המורה', 'כולם עונים על אותה שאלה, הטבלה על הלוח אחרי כל שאלה'], ['self', '🏃 כל אחד בקצב שלו', 'כל תלמיד מתקדם לבד, ואתם רואים טבלה חיה']]
+    [['live', '🎤 בקצב המורה', 'כולם עונים על אותה שאלה, הטבלה על הלוח אחרי כל שאלה'], ['self', '🏃 כל אחד בקצב שלו', 'כל תלמיד מתקדם לבד, ואתם רואים טבלה חיה'], ['hw', '📝 משימה לבית', 'שולחים קישור, כל תלמיד עונה מתי שנוח לו עד תאריך הסיום. המשימות הקודמות נשמרות']]
       .forEach(([m, name, desc]) => {
         const b = el('button', 'btn ' + (opts.mode === m ? 'blue' : 'gray'), name + '<div class="small" style="font-weight:normal">' + desc + '</div>');
         b.onclick = () => { opts.mode = m; save(); setup(); }; modes.append(b);
@@ -74,7 +78,14 @@
     tsel.input.value = opts.t; tsel.input.onchange = () => { opts.t = +tsel.input.value; save(); };
     const nsel = field('מספר שאלות', 'select', [5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100].map(v => [v, v]));
     nsel.input.value = opts.n; nsel.input.onchange = () => { opts.n = +nsel.input.value; save(); pick(); };
-    r.append(tsel.box, nsel.box); pnl.append(r);
+    r.append(tsel.box, nsel.box);
+    if (opts.mode === 'hw') {
+      const due = field('להגיש עד', 'input'); due.input.type = 'datetime-local';
+      if (!opts.due || new Date(opts.due) < new Date()) { const d = new Date(Date.now() + 7 * 864e5); d.setHours(22, 0, 0, 0); opts.due = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
+      due.input.value = opts.due; due.input.onchange = () => { opts.due = due.input.value; save(); };
+      r.append(due.box);
+    }
+    pnl.append(r);
     pnl.append(check('ערבב את סדר התשובות', 'shuffleAnswers'), check('שאלות בסדר אקראי', 'randomOrder', pick));
     title.input.oninput = () => { opts.title = title.input.value; save(); };
     app.append(pnl);
@@ -193,19 +204,51 @@
     lab.append(cb, txt('span', '', label)); return lab;
   }
 
+  function copyText(s, btn) {
+    const ok = () => { const o = btn.textContent; btn.textContent = '✔ הועתק'; setTimeout(() => { btn.textContent = o; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(s).then(ok, () => prompt('העתיקו:', s)); else prompt('העתיקו:', s);
+  }
+  function hwPanel() {
+    const L = hwList(); if (!L.length) return;
+    const p = el('div', 'panel');
+    p.append(el('h2', '', '📝 המשימות לבית שלי'));
+    const t = el('table', 'board white');
+    t.append(el('tr', '', '<th>משימה</th><th>קוד</th><th>עד</th><th>הגישו</th><th></th>'));
+    L.forEach(x => {
+      const tr = el('tr'); const cnt = el('td', '', '…');
+      tr.append(txt('td', '', x.title), el('td', '', '<b style="direction:ltr">' + x.c + '</b>'),
+        el('td', 'small', fmtDue(x.due) + (Date.now() > x.due ? ' <span class="muted">(נסגרה)</span>' : '')), cnt);
+      const td = el('td');
+      const o = el('button', 'btn yellow small', '📊 תוצאות'); o.onclick = () => openGame(x.c);
+      const d = el('button', 'btn gray small', '🗑'); d.title = 'מחיקה מהשרת';
+      d.onclick = async () => { if (!confirm('למחוק את המשימה "' + x.title + '" ואת כל התשובות? כדאי להוריד CSV קודם.')) return;
+        try { if ((await net.get('games/' + x.c + '/host')) === net.uid) await net.remove('games/' + x.c); } catch (e) { }
+        hwSave(hwList().filter(y => y.c !== x.c)); setup(); };
+      td.append(o, d); tr.append(td); t.append(tr);
+      net.get('games/' + x.c + '/players').then(pl => { cnt.textContent = pl ? Object.keys(pl).length : (pl === null ? '0' : '–'); }).catch(() => { cnt.textContent = '–'; });
+    });
+    p.append(t); app.append(p);
+  }
+
   // ---------- create / open ----------
   async function createGame() {
     let c;
     for (let i = 0; i < 6; i++) { c = C.code(); if (!(await net.get('games/' + c + '/host'))) break; }
     const built = C.build(preview, { shuffleAnswers: opts.shuffleAnswers, t: opts.t });
     const qs = built.qs.map(q => ({ q: q.q, a: q.a, type: q.type, t: q.t, img: q.img || '' }));
+    const hw = opts.mode === 'hw', due = hw ? (new Date(opts.due).getTime() || Date.now() + 7 * 864e5) : 0;
+    const meta = { title: (opts.title || 'קוויז').slice(0, 60), mode: hw ? 'self' : opts.mode, n: qs.length, created: QuizNet.TS };
+    if (hw) { meta.hw = true; meta.due = due; }
     await net.set('games/' + c, {
-      host: net.uid,
-      meta: { title: (opts.title || 'קוויז').slice(0, 60), mode: opts.mode, n: qs.length, created: QuizNet.TS },
-      state: { status: 'lobby', qi: -1 },
+      host: net.uid, meta,
+      state: hw ? { status: 'running', qi: -1, startedAt: QuizNet.TS } : { status: 'lobby', qi: -1 },
       qs, key: { k: built.key, e: built.qs.map(q => q.e || '') },
     });
-    // the teacher's older games are not needed any more
+    if (hw) { // homework stays on the server next to the older ones, until the teacher deletes it
+      hwSave([{ c, title: meta.title, due, n: qs.length, at: Date.now() }].concat(hwList().filter(x => x.c !== c)));
+      return openGame(c);
+    }
+    // the teacher's older games are not needed any more (homework is kept)
     const prev = JSON.parse(localStorage.getItem(LS.prev) || '[]').filter(x => x !== c);
     for (const p of prev) { try { if ((await net.get('games/' + p + '/host')) === net.uid) await net.remove('games/' + p); } catch (e) { } }
     localStorage.setItem(LS.prev, JSON.stringify([c]));
@@ -438,7 +481,18 @@
     lastAnswered = nAns;
     lastView = 'running';
     app.textContent = '';
-    app.append(header(), el('h1', '', '🏃 כל אחד בקצב שלו'));
+    app.append(header(), el('h1', '', G.meta.hw ? '📝 משימה לבית' : '🏃 כל אחד בקצב שלו'));
+    if (G.meta.hw) {
+      const open = !G.meta.due || net.now() < G.meta.due;
+      const hp = el('div', 'panel center');
+      hp.append(el('p', '', (open ? 'פתוחה עד <b>' : '<b>נסגרה</b> ב-<b>') + fmtDue(G.meta.due) + '</b>'),
+        el('p', 'small', 'קישור לתלמידים: <b style="direction:ltr;display:inline-block">' + joinUrl() + '</b>'));
+      const cp = el('button', 'btn blue', '📋 העתק קישור לקבוצה'); cp.onclick = () => copyText(joinUrl() + '\n' + G.meta.title + ' · להגיש עד ' + fmtDue(G.meta.due), cp);
+      const qr = el('div', 'qr'); qr.style.maxWidth = '180px'; qr.style.margin = '8px auto';
+      hp.append(cp, qr); drawQR(qr, joinUrl());
+      app.append(hp);
+      app.append(txt('p', 'center muted small', 'התשובות נבדקות כשהמסך הזה פתוח. תלמיד שעונה כשהמסך סגור יקבל את הציון כשתפתחו את המשימה.'));
+    }
     const N = G.qs.length, rs = rows();
     const done = rs.filter(r => r.n >= N).length;
     app.append(txt('p', 'center muted', done + ' מתוך ' + rs.length + ' סיימו'));
