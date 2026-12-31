@@ -142,7 +142,7 @@ function graph(o){ // o:{xmax,ymin,ymax,xstep,ystep,xl,yl,series:[{pts,col,lab}]
   let b='';
   for(let x=0;x<=o.xmax+1e-9;x+=o.xstep){b+=`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${T+ph}" stroke="#e2e8f0"/><text x="${X(x)}" y="${Y(o.ymin<0?o.ymin:0)+16+(o.ymin<0?0:0)}" text-anchor="middle" font-size="12">${fmt(x)}</text>`;}
   for(let y=o.ymin;y<=o.ymax+1e-9;y+=o.ystep){b+=`<line x1="${L}" y1="${Y(y)}" x2="${L+pw}" y2="${Y(y)}" stroke="#e2e8f0"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end" font-size="12">${fmt(y)}</text>`;}
-  b+=`<line x1="${L}" y1="${Y(0)}" x2="${L+pw}" y2="${Y(0)}" stroke="#334155" stroke-width="1.5"/><line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="#334155" stroke-width="1.5"/>`;
+  b+=`<line x1="${L}" y1="${Y(0)}" x2="${L+pw+6}" y2="${Y(0)}" stroke="#334155" stroke-width="1.5"/><line x1="${L}" y1="${T-6}" x2="${L}" y2="${T+ph}" stroke="#334155" stroke-width="1.5"/><polygon points="${L+pw+8},${Y(0)} ${L+pw-2},${Y(0)-4.5} ${L+pw-2},${Y(0)+4.5}" fill="#334155"/><polygon points="${L},${T-10} ${L-4.5},${T} ${L+4.5},${T}" fill="#334155"/>`;
   b+=`<text x="${L+pw}" y="${Y(0)-6}" text-anchor="end" font-weight="700">${o.xl}</text><text x="${L+6}" y="${T+10}" font-weight="700">${o.yl}</text>`;
   for(const s of o.series){b+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.col||'#1b55c4'}" stroke-width="2.6"/>`;
     if(s.lab){const p=s.labStart?s.pts[0]:s.pts[s.pts.length-1];if(s.labStart){b+=`<text x="${X(p[0])+8}" y="${Y(p[1])+16}" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;continue;}b+=`<text x="${X(p[0])-4}" y="${Y(p[1])-8}" text-anchor="end" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;}}
@@ -410,6 +410,46 @@ document.getElementById('list').addEventListener('click',e=>{const b=e.target.cl
 document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
 render();
 RACE_SETUP(num,ok);
+WORKSHEET_SETUP(shown,()=>level);
+/* ---------- printable worksheet: versions A/B with fresh numbers + answer key ---------- */
+function WORKSHEET_SETUP(shownIds,levelNow){
+const bar=document.querySelector('.bar');if(!bar)return;
+const wb=document.createElement('button');wb.className='btn ghost';wb.id='wsGo';wb.textContent='🖨 דף עבודה להדפסה';
+bar.insertBefore(wb,document.getElementById('score'));
+wb.onclick=()=>{
+ const ids=shownIds();const nDef=Math.min(6,ids.length);
+ const n=parseInt(prompt(`כמה תרגילים בכל גרסה? (1–${ids.length}, מתוך הרמה שמוצגת עכשיו)`,nDef),10);if(!n||n<1)return;
+ const nv=parseInt(prompt('כמה גרסאות? (1 = רק א, 2 = א ו-ב, 3 = א, ב, ג)','2'),10)||2;
+ const full=confirm('להוסיף פתרון מלא בדף התשובות?\n(אישור = פתרון מלא, ביטול = רק תשובות סופיות)');
+ const pick=ids.slice().sort(()=>Math.random()-0.5).slice(0,Math.min(n,ids.length)).sort((a,b)=>a-b);
+ const VN='אבגדה',title=(document.querySelector('h1')||{}).textContent||document.title;
+ const vers=[];for(let v=0;v<Math.min(nv,5);v++)vers.push(pick.map(i=>({i,t:T[i],d:T[i].gen()})));
+ const esc=s=>String(s).replace(/</g,'&lt;');
+ let h='';
+ vers.forEach((qs,v)=>{h+=`<section class="sheet"><div class="hd"><b>${esc(title)}</b><span>גרסה ${VN[v]}</span></div><div class="who">שם: ____________________ &nbsp; כיתה: ______ &nbsp; תאריך: __________</div>`;
+  qs.forEach((q,k)=>{h+=`<div class="ex"><h3>${k+1}. ${q.t.title} <small>(${q.t.pts} נק׳)</small></h3><div class="txt">${q.d.text}</div>${q.d.fig?`<div class="fig">${q.d.fig}</div>`:''}`;
+   q.d.parts.forEach((p,j)=>{h+=`<div class="pt">${q.d.parts.length>1?`<b>${VN[j]}.</b> `:''}${p.q}<div class="ans">${p.f.map(f=>`<span class="m">${f.name} =</span> ______________ <span class="m">${f.unit}</span>`).join(' &nbsp;&nbsp; ')}</div></div>`;});
+   h+='</div>';});
+  h+='</section>';});
+ h+=`<section class="sheet key"><div class="hd"><b>דף תשובות</b><span>${esc(title)}</span></div>`;
+ vers.forEach((qs,v)=>{h+=`<h2>גרסה ${VN[v]}</h2>`;qs.forEach((q,k)=>{h+=`<div class="ka"><b>${k+1}. ${q.t.title}</b>`;
+   q.d.parts.forEach((p,j)=>{h+=`<div>${q.d.parts.length>1?VN[j]+'. ':''}${p.f.map(f=>`<span class="m">${f.name} = ${fmt(f.val)} ${f.unit}</span>`).join(' ; ')}</div>${full?`<div class="sol">${p.sol}</div>`:''}`;});
+   h+='</div>';});});
+ h+='</section>';
+ const css=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
+ const w=window.open('','_blank');if(!w){alert('הדפדפן חסם חלון חדש. אפשרו חלונות קופצים לאתר ונסו שוב.');return;}
+ w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><title>דף עבודה – ${esc(title)}</title>${css}<style>
+ body{background:#fff;max-width:820px;margin:0 auto;padding:14px;font-size:15px}.sheet{page-break-after:always;margin-bottom:30px}
+ .hd{display:flex;justify-content:space-between;border-bottom:2px solid #1d2433;padding-bottom:6px;margin-bottom:8px;font-size:17px}
+ .who{margin:6px 0 14px}.ex{border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin:10px 0;page-break-inside:avoid}
+ .ex h3{margin:0 0 6px;font-size:16px}.pt{margin:8px 0}.ans{margin:10px 0 4px;line-height:2.2}
+ .ka{margin:8px 0;padding:6px 0;border-bottom:1px solid #e2e8f0}.sol{font-size:13px}
+ .noprint{position:sticky;top:0;background:#fff;padding:6px 0;text-align:center}
+ @media print{.noprint{display:none}body{padding:0}}</style></head><body><div class="noprint"><button onclick="print()" style="font:700 16px Heebo,sans-serif;padding:8px 22px;border-radius:999px;border:0;background:#1d4ed8;color:#fff;cursor:pointer">🖨 הדפסה / שמירה כ-PDF</button></div>${h}</body></html>`);
+ w.document.close();
+};
+}
+
 /* ---------- race mode: 2 minutes of short one-step problems ---------- */
 function RACE_SETUP(num,ok){
 const DUR=120,KEY='genrace:'+location.pathname,maxL=Math.max(...T.map(t=>t.lvl));
