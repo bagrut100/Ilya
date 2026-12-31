@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בגרות לדוגמה | איליה וינוקור – פיזיקה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+.top{background:#1d2433;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top a{color:#fde68a;text-decoration:none;font-weight:700}
+.top h1{margin:0;font-size:1.2rem}
+.clock{margin-inline-start:auto;font:800 1.4rem/1 system-ui;background:#0f172a;border-radius:10px;padding:6px 12px;direction:ltr}
+.clock.low{color:#fca5a5}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.1rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;background:#f8fafc;font-size:.92rem}
+.chips label:has(input:checked){background:#fee2e2;border-color:#fca5a5}
+.chips small{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+select{font:600 .95rem Heebo,sans-serif;padding:5px 8px;border-radius:8px;border:1px solid var(--line)}
+.b{border:none;border-radius:999px;padding:9px 20px;font:700 1rem Heebo,sans-serif;cursor:pointer;background:#e2e8f0;color:#0f172a}
+.b.main{background:var(--acc);color:#fff}
+.b:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:700 .9rem Heebo,sans-serif;cursor:pointer}
+.tabs button.on{background:#1d2433;color:#fff}
+.q img{max-width:100%;display:block;margin:8px auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.meta{color:var(--mut);font-size:.88rem}
+.res td,.res th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+.res{border-collapse:collapse;width:100%}
+.rate button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;margin:2px;cursor:pointer;font:600 .85rem Heebo,sans-serif}
+.rate button.on{background:#dcfce7;border-color:#86efac}
+.rate button.on.p{background:#fef9c3;border-color:#fde047}
+.rate button.on.n{background:#fee2e2;border-color:#fca5a5}
+.hist li{margin:4px 0;color:#334155}
+.hide{display:none}
+.tip{color:var(--mut);font-size:.9rem;line-height:1.6}
+@media print{.top,.no-print,.tabs{display:none}.q{display:block!important;page-break-after:always}}
+</style>
+</head>
+<body>
+<div class="top"><a href="../index.html">← לדף הבית</a><h1>⏱️ בגרות לדוגמה</h1><span class="clock hide" id="clock"></span></div>
+<main>
+<section id="setup">
+  <div class="card"><h2>1. נושאים</h2><div class="chips" id="topics"></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="allM">מכניקה</button><button class="b" id="allE">חשמל</button><button class="b" id="allO">אופטיקה, אטום וגרעין</button><button class="b" id="none">ניקוי</button></div></div>
+  <div class="card"><h2>2. הגדרות</h2><div class="row">
+    <label>מספר שאלות <select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    <label>זמן לשאלה <select id="per"><option value="30">30 דקות</option><option value="40">40 דקות</option><option value="45" selected>45 דקות</option><option value="60">60 דקות</option><option value="0">בלי שעון</option></select></label>
+    <label>רמה <select id="lv"><option value="">כל הרמות</option><option>א</option><option>ב</option><option>ג</option></select></label>
+    <label>משנה <select id="from"><option value="0">כל השנים</option><option value="2000">2000 ואילך</option><option value="2010">2010 ואילך</option><option value="2017">2017 ואילך</option></select></label>
+  </div><p class="tip" id="cnt"></p></div>
+  <div class="card"><button class="b main" id="start">מתחילים את הבחינה</button>
+    <p class="tip">השאלות נבחרות באקראי מתוך שאלות בגרות אמיתיות, כל שאלה מנושא אחר ככל האפשר. פותרים על דף, עם דף הנוסחאות. בסוף רואים פתרון מלא לכל שאלה ומסמנים לעצמכם כמה הצלחתם.</p></div>
+  <div class="card hide" id="histC"><h2>הבחינות הקודמות שלי</h2><ul class="hist" id="hist"></ul></div>
+</section>
+<section id="exam" class="hide">
+  <div class="tabs" id="tabs"></div>
+  <div id="qs"></div>
+  <div class="card no-print row"><button class="b main" id="finish">סיימתי, להגשה</button><button class="b" onclick="print()">🖨 הדפסת השאלות</button></div>
+</section>
+<section id="result" class="hide">
+  <div class="card"><h2>סוף הבחינה</h2><p class="meta" id="used"></p>
+  <table class="res" id="res"></table>
+  <p class="tip">פתחו את הפתרון המלא של כל שאלה, השוו לפתרון שלכם וסמנו כמה הצלחתם. הסימון נשמר להיסטוריה למטה בדף הפתיחה.</p>
+  <div class="row"><button class="b main" id="save">שמירת התוצאה</button><button class="b" id="again">בחינה חדשה</button></div></div>
+</section>
+</main>
+<script src="questions.js"></script>
+<script>
+'use strict';
+const Q=window.EXAM_Q||[],$=id=>document.getElementById(id);
+const SECG={'01_Mechanics':'M','02_Electricity':'E','03_Optic':'O','04_Lab':'O','06_Modern':'O'};
+const units=[];Q.forEach(q=>{if(!units.find(u=>u.u===q.u))units.push({u:q.u,t:q.ut,sec:q.sec});});
+$('topics').innerHTML=units.map(u=>`<label><input type="checkbox" value="${u.u}" ${SECG[u.sec]==='M'?'checked':''}>${u.t} <small>(${Q.filter(q=>q.u===u.u).length})</small></label>`).join('');
+const boxes=()=>[...document.querySelectorAll('#topics input')];
+const setG=g=>{boxes().forEach(b=>{const u=units.find(x=>x.u===b.value);b.checked=SECG[u.sec]===g;});count();};
+$('allM').onclick=()=>setG('M');$('allE').onclick=()=>setG('E');$('allO').onclick=()=>setG('O');$('none').onclick=()=>{boxes().forEach(b=>b.checked=false);count();};
+function pool(){const sel=boxes().filter(b=>b.checked).map(b=>b.value),lv=$('lv').value,from=+$('from').value;
+  return Q.filter(q=>sel.includes(q.u)&&(!lv||q.lv===lv)&&(!from||(+q.y||0)>=from));}
+function count(){const p=pool();$('cnt').textContent=`במאגר שנבחר: ${p.length} שאלות.`;$('start').disabled=p.length<1;}
+document.querySelectorAll('#setup select,#topics').forEach(e=>e.onchange=count);count();
+const short=t=>t.replace(/^.*?רמה [אבג]\s*/,'')||t;
+let E=null,timer=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+$('start').onclick=()=>{
+  const p=shuffle(pool()),n=+$('n').value,pick=[],usedU=new Set();
+  for(const q of p){if(pick.length>=n)break;if(!usedU.has(q.u)){pick.push(q);usedU.add(q.u);}}
+  for(const q of p){if(pick.length>=n)break;if(!pick.includes(q))pick.push(q);}
+  const per=+$('per').value;
+  E={qs:pick,cur:0,min:per*pick.length,t0:Date.now(),rate:{}};
+  $('setup').classList.add('hide');$('exam').classList.remove('hide');
+  $('qs').innerHTML=pick.map((q,i)=>`<div class="card q ${i?'hide':''}" id="q${i}"><h2>שאלה ${i+1}</h2>${q.img.map(s=>`<img src="../${s}" alt="שאלה ${i+1}">`).join('')}</div>`).join('');
+  $('tabs').innerHTML=pick.map((q,i)=>`<button class="${i?'':'on'}" data-i="${i}">שאלה ${i+1}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+  if(E.min){$('clock').classList.remove('hide');tick();timer=setInterval(tick,1000);}
+  scrollTo(0,0);
+};
+function show(i){E.cur=i;document.querySelectorAll('.q').forEach((d,k)=>d.classList.toggle('hide',k!==i));document.querySelectorAll('#tabs button').forEach((b,k)=>b.classList.toggle('on',k===i));scrollTo(0,0);}
+function tick(){const left=Math.max(0,E.min*60-Math.floor((Date.now()-E.t0)/1000));
+  $('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('clock').classList.toggle('low',left<300);
+  if(left===0){finish(true);}}
+$('finish').onclick=()=>{if(confirm('להגיש את הבחינה ולראות את הפתרונות?'))finish(false);};
+function finish(auto){clearInterval(timer);$('clock').classList.add('hide');
+  const used=Math.round((Date.now()-E.t0)/60000);
+  $('exam').classList.add('hide');$('result').classList.remove('hide');
+  $('used').innerHTML=(auto?'<b>הזמן נגמר.</b> ':'')+`עבדתם ${used} דקות`+(E.min?` מתוך ${E.min}.`:'.');
+  $('res').innerHTML='<tr><th>#</th><th>השאלה</th><th>פתרון</th><th>כמה הצלחתי?</th></tr>'+E.qs.map((q,i)=>`<tr><td>${i+1}</td><td>${q.ut} · ${q.y}<div class="meta">${short(q.t)}</div></td>
+    <td><a href="../${q.sol}" target="_blank">פתרון מלא ↗</a></td>
+    <td class="rate" data-i="${i}"><button data-v="1">✔ הכול</button><button class="p" data-v="0.5">חלקית</button><button class="n" data-v="0">✘ לא</button></td></tr>`).join('');
+  document.querySelectorAll('.rate button').forEach(b=>b.onclick=()=>{const td=b.parentElement;td.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');E.rate[td.dataset.i]=+b.dataset.v;});
+  E.used=used;scrollTo(0,0);}
+$('save').onclick=()=>{const H=JSON.parse(localStorage.getItem('phys-mock')||'[]');
+  const r=E.qs.map((q,i)=>E.rate[i]);const sc=r.filter(v=>v!==undefined);
+  H.unshift({t:Date.now(),used:E.used,min:E.min,qs:E.qs.map((q,i)=>({u:q.ut,y:q.y,r:E.rate[i]})),s:sc.length?Math.round(100*sc.reduce((a,b)=>a+b,0)/E.qs.length):null});
+  localStorage.setItem('phys-mock',JSON.stringify(H.slice(0,30)));alert('נשמר.');};
+$('again').onclick=()=>location.reload();
+(function hist(){const H=JSON.parse(localStorage.getItem('phys-mock')||'[]');if(!H.length)return;$('histC').classList.remove('hide');
+  $('hist').innerHTML=H.slice(0,10).map(h=>`<li>${new Date(h.t).toLocaleDateString('he-IL')}: ${h.qs.map(q=>q.u+' '+q.y+(q.r===1?' ✔':q.r===0.5?' ½':q.r===0?' ✘':'')).join(' · ')}${h.s!=null?` — <b>${h.s}</b>`:''} (${h.used} דק׳)</li>`).join('');})();
+</script>
+<script src="../search/search.js" defer></script>
+</body>
+</html>
