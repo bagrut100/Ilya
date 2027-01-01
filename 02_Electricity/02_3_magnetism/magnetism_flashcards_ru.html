@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: магнетизм</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Назад к магнетизму</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "magnetism", "title": "Магнетизм", "back": "index_ru.html", "color": "#9333EA", "sections": ["А. Магниты и магнитное поле", "Б. Поле тока", "В. Сила на движущийся заряд", "Г. Частица в однородном поле", "Д. Электрическое и магнитное поле вместе", "Е. Сила на провод с током"], "cards": [{"s": 0, "k": "Понятие", "q": "Полосовой магнит разламывают посередине. Что получится?", "a": "Два коротких магнита, у каждого N и S. Одиночного магнитного полюса не бывает. Сломанные концы — N напротив S, поэтому они притягиваются."}, {"s": 0, "k": "Понятие", "q": "Как определяется направление магнитного поля в точке?", "a": "Это направление, на которое указывает северный полюс (N) маленькой стрелки компаса, помещённой в точку."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? Линии поля полосового магнита идут от N к S и внутри магнита.", "a": "Неверно. Вне магнита от N к S, а внутри от S к N. Линии магнитного поля замкнуты."}, {"s": 0, "k": "Понятие", "q": "Какова единица магнитного поля и каков порядок величины поля Земли?", "a": "Тесла: <span class=\"eq\">1 T = 1 N/(A·m)<\/span>. поле Земли примерно <span class=\"eq\">5·10⁻⁵ T<\/span>."}, {"s": 0, "k": "Понятие", "q": "Что обозначает знак <span class=\"eq\">⊗<\/span> и<span class=\"eq\">⊙<\/span> на чертеже магнитного поля?", "a": "<span class=\"eq\">⊗<\/span>: Поле в страницу (видно оперение стрелы). <span class=\"eq\">⊙<\/span>: Поле из страницы (видно остриё стрелы)."}, {"s": 0, "k": "Ловушка", "q": "Какой магнитный полюс находится вблизи северного географического полюса?", "a": "Магнитный полюс S. Поэтому полюс N компаса притягивается к нему и указывает на север."}, {"s": 0, "k": "Понятие", "q": "Что такое угол наклонения α поля Земли?", "a": "Угол между вектором поля и горизонтальной плоскостью: <span class=\"eq\">B<sub>E∥<\/sub> = B<sub>E<\/sub>·cosα<\/span>, <span class=\"eq\">B<sub>E⊥<\/sub> = B<sub>E<\/sub>·sinα<\/span>, <span class=\"eq\">tanα = B<sub>E⊥<\/sub> / B<sub>E∥<\/sub><\/span>."}, {"s": 0, "k": "Расчёт", "q": "Горизонтальная составляющая поля Земли 3·10⁻⁵ T, угол наклонения 53°. Чему равны вертикальная составляющая и модуль поля?", "a": "<span class=\"eq\">B<sub>E⊥<\/sub> = 3·10⁻⁵·tan53° ≈ 4·10⁻⁵ T<\/span>, поэтому <span class=\"eq\">B<sub>E<\/sub> = 5·10⁻⁵ T<\/span> (Пифагор)."}, {"s": 1, "k": "Формула", "q": "Чему равно магнитное поле на расстоянии r от длинного прямого провода с током I?", "a": "<span class=\"eq\">B = μ₀I / (2πr)<\/span>, <span class=\"eq\">μ₀ = 4π·10⁻⁷ T·m/A<\/span>. Линии поля — окружности вокруг провода."}, {"s": 1, "k": "Понятие", "q": "Как определить направление поля вокруг прямого провода (правило правой руки)?", "a": "Обхватывают провод, большой палец по току, и согнутые пальцы показывают направление линий поля."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Расстояние от прямого провода удваивают, и поле уменьшается в 4 раза.", "a": "Неверно. Поле провода обратно пропорционально расстоянию, а не его квадрату: <span class=\"eq\">B ∝ 1/r<\/span>, поэтому уменьшается в 2 раза."}, {"s": 1, "k": "Расчёт", "q": "Чему равно поле на расстоянии 2 cm от длинного прямого провода с током 10 A?", "a": "<span class=\"eq\">B = 2·10⁻⁷·10 / 0.02 = 10⁻⁴ T<\/span>."}, {"s": 1, "k": "Понятие", "q": "Ток из страницы (<span class=\"eq\">⊙<\/span>) в прямом проводе. Каково направление линий поля вокруг него?", "a": "Окружности против часовой стрелки (большой палец к нам, пальцы загибаются против часовой)."}, {"s": 1, "k": "Формула", "q": "Чему равно поле в центре кругового витка или тонкой катушки из N витков радиуса R?", "a": "<span class=\"eq\">B = μ₀NI / (2R)<\/span>, Перпендикулярно плоскости витка. Пальцы по току, и большой палец показывает поле в центре."}, {"s": 1, "k": "Формула", "q": "Чему равно поле внутри длинного соленоида?", "a": "<span class=\"eq\">B = μ₀NI / L = μ₀nI<\/span>, где <span class=\"eq\">n = N/L<\/span> Число витков на единицу длины. Поле однородно и параллельно оси."}, {"s": 1, "k": "Ловушка", "q": "Соленоид заменяют на соленоид вдвое большего радиуса с тем же n и тем же током. Что происходит с полем внутри?", "a": "Не меняется. <span class=\"eq\">B = μ₀nI<\/span> не зависит от радиуса соленоида."}, {"s": 1, "k": "Понятие", "q": "Смотрят на конец соленоида, и ток в витках идёт против часовой стрелки. Какой это полюс?", "a": "N. Большой палец направлен к нам, линии поля выходят из этого конца. (Против часовой = N, по часовой = S.)"}, {"s": 1, "k": "Понятие", "q": "Два параллельных провода с равными токами. Чему равно поле посередине между ними, когда токи одного направления и когда противоположных?", "a": "В одном направлении: поля противоположны и уничтожаются. В противоположных: поля направлены в одну сторону и складываются, поле вдвое больше, чем у одного провода."}, {"s": 1, "k": "Формула", "q": "Компас возле провода, когда поле тока B<sub>I<\/sub> горизонтально и перпендикулярно B<sub>E∥<\/sub>. На какой угол α отклонится стрелка?", "a": "<span class=\"eq\">tanα = B<sub>I<\/sub> / B<sub>E∥<\/sub><\/span>. Стрелка указывает по направлению результирующего поля."}, {"s": 1, "k": "График", "q": "В опыте по измерению B<sub>E∥<\/sub> меняют ток и измеряют отклонение α. Что откладывают на графике и как находят B<sub>E∥<\/sub>?", "a": "Откладывают <span class=\"eq\">tanα<\/span> как функцию I: прямая через начало координат. Для провода наклон <span class=\"eq\">μ₀ / (2πr·B<sub>E∥<\/sub>)<\/span>, и по наклону вычисляют <span class=\"eq\">B<sub>E∥<\/sub><\/span>."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? При очень большом токе стрелка компаса возле провода отклонится ровно на 90°.", "a": "Неверно. Стрелка указывает по направлению результирующего поля, поэтому отклонение всегда меньше 90°."}, {"s": 1, "k": "График", "q": "Как выглядит график поля прямого провода как функции расстояния r?", "a": "Убывающая кривая, обратно пропорциональная r (<span class=\"eq\">B ∝ 1/r<\/span>): не прямая, и убывает не как <span class=\"eq\">1/r²<\/span>. График B как функции <span class=\"eq\">1/r<\/span> это прямая."}, {"s": 2, "k": "Формула", "q": "Чему равна магнитная сила на заряд q, движущийся со скоростью v в поле B?", "a": "<span class=\"eq\">F = qvB·sinα<\/span>, где α — угол между v и B. F в ньютонах, B в теслах, v в m/s."}, {"s": 2, "k": "Понятие", "q": "Когда на заряд в магнитном поле не действует магнитная сила?", "a": "Когда заряд покоится или движется параллельно полю (α = 0° или 180°)."}, {"s": 2, "k": "Понятие", "q": "Как определить направление магнитной силы на движущийся заряд (правило правой руки)?", "a": "Ладонь раскрыта: большой палец по скорости, четыре пальца по полю, и сила на положительный заряд выходит из ладони. На отрицательный заряд сила противоположна."}, {"s": 2, "k": "Понятие", "q": "Протон движется вправо в поле, направленном в страницу (<span class=\"eq\">⊗<\/span>). Каково направление силы на него?", "a": "Вверх. Большой палец вправо, пальцы в страницу, сила выходит из ладони вверх."}, {"s": 2, "k": "Ловушка", "q": "Электрон движется вправо в поле из страницы (<span class=\"eq\">⊙<\/span>). Каково направление силы на него?", "a": "Вверх. Для положительного заряда рука даёт силу вниз, а для электрона переворачивают. Типичная ошибка: забыть перевернуть."}, {"s": 2, "k": "Ловушка", "q": "Верно или нет? Магнитное поле может увеличить кинетическую энергию заряженной частицы.", "a": "Неверно. Магнитная сила всегда перпендикулярна скорости, поэтому её работа равна нулю. Она меняет только направление скорости."}, {"s": 2, "k": "Расчёт", "q": "Протон движется со скоростью 2·10⁶ m/s перпендикулярно полю 0.5 T. Чему равна сила на него? А при угле 30°?", "a": "<span class=\"eq\">F = 1.6·10⁻¹⁹·2·10⁶·0.5 = 1.6·10⁻¹³ N<\/span>. При угле 30°: половина, <span class=\"eq\">8·10⁻¹⁴ N<\/span>."}, {"s": 3, "k": "Понятие", "q": "Какое движение совершает заряженная частица, влетевшая перпендикулярно однородному магнитному полю, и почему?", "a": "Равномерное движение по окружности: сила постоянна по модулю и всегда перпендикулярна скорости, поэтому она центростремительная: <span class=\"eq\">qvB = mv²/r<\/span>."}, {"s": 3, "k": "Формула", "q": "Чему равны радиус и период заряженной частицы в однородном магнитном поле?", "a": "<span class=\"eq\">r = mv / (qB)<\/span>, <span class=\"eq\">T = 2πm / (qB)<\/span>. и <span class=\"eq\">f = qB / (2πm)<\/span>."}, {"s": 3, "k": "Ловушка", "q": "Скорость частицы, движущейся по окружности в магнитном поле, удваивают. Что происходит с радиусом и периодом?", "a": "Радиус растёт в 2 раза, а период не меняется: быстрая частица описывает большую окружность за то же время."}, {"s": 3, "k": "Понятие", "q": "В какую сторону вращается положительная частица в поле <span class=\"eq\">⊗<\/span>, и в какую отрицательная?", "a": "В поле <span class=\"eq\">⊗<\/span>: Положительная против часовой стрелки, отрицательная по часовой. В поле <span class=\"eq\">⊙<\/span> наоборот. Проверяют правой рукой: сила направлена к центру."}, {"s": 3, "k": "Формула", "q": "Сколько времени частица находится в магнитном поле, если вектор её скорости повернулся на угол θ?", "a": "<span class=\"eq\">t = (θ / 2π)·T<\/span>. Четверть окружности: <span class=\"eq\">T/4<\/span>, Полуокружность: <span class=\"eq\">T/2<\/span>."}, {"s": 3, "k": "Ловушка", "q": "Верно или нет? Время пребывания в поле равно ширине области поля, делённой на скорость.", "a": "Неверно. Траектория в поле — дуга, а не прямая. Считают по углу, на который повернулась скорость: <span class=\"eq\">t = θT/2π<\/span>."}, {"s": 3, "k": "Понятие", "q": "Частица влетает перпендикулярно границе широкой области поля. Где она вылетит и какова глубина проникновения?", "a": "Описывает полуокружность и вылетает через ту же границу, на расстоянии 2r от точки входа и в противоположном направлении. Глубина проникновения r."}, {"s": 3, "k": "Понятие", "q": "Частица влетает в однородное магнитное поле под углом α к линиям поля. Какое движение она совершит?", "a": "Движение по спирали (винтовой линии): <span class=\"eq\">v<sub>⊥<\/sub> = v·sinα<\/span> создаёт окружность радиуса <span class=\"eq\">mv<sub>⊥<\/sub>/(qB)<\/span>, и<span class=\"eq\">v<sub>∥<\/sub> = v·cosα<\/span> постоянна. Шаг <span class=\"eq\">v<sub>∥<\/sub>·T<\/span>."}, {"s": 3, "k": "Формула", "q": "Чему равна скорость частицы, ускоренной из покоя напряжением V?", "a": "<span class=\"eq\">qV = ½mv²<\/span>, поэтому <span class=\"eq\">v = √(2qV/m)<\/span>."}, {"s": 3, "k": "Расчёт", "q": "Напряжение, ускоряющее частицы из покоя перед входом в поле, увеличивают в 4 раза. Что происходит с радиусом?", "a": "Растёт в 2 раза: <span class=\"eq\">v ∝ √V<\/span> и<span class=\"eq\">r ∝ v<\/span>."}, {"s": 3, "k": "График", "q": "На графике радиуса траектории r как функции скорости v (поле постоянно) что означает наклон?", "a": "Прямая через начало координат с наклоном <span class=\"eq\">m / (qB)<\/span>. По нему находят <span class=\"eq\">m/q<\/span> и определяют частицу."}, {"s": 4, "k": "Понятие", "q": "Что такое селектор скоростей и какая скорость проходит в нём по прямой?", "a": "Электрическое и магнитное поле, перпендикулярные друг другу и скорости. Частица проходит прямо, когда силы равны и противоположны: <span class=\"eq\">qE = qvB<\/span>, поэтому <span class=\"eq\">v = E/B<\/span>."}, {"s": 4, "k": "Расчёт", "q": "В селекторе скоростей напряжение 400 V, расстояние между пластинами 2 cm, магнитное поле 0.1 T. Какая скорость проходит прямо?", "a": "<span class=\"eq\">E = 400/0.02 = 2·10⁴ V/m<\/span>, <span class=\"eq\">v = E/B = 2·10⁵ m/s<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Селектор настроен на протоны со скоростью v₀. Впускают электроны с той же скоростью. Нужно ли изменить одно из полей на противоположное?", "a": "Нет. Обе силы переворачиваются вместе и по-прежнему уравновешивают друг друга. <span class=\"eq\">v = E/B<\/span> не зависит от заряда, знака и массы."}, {"s": 4, "k": "Ловушка", "q": "Верно или нет? В селекторе скоростей электрическое поле противоположно по направлению магнитному.", "a": "Неверно. Поля перпендикулярны друг другу. Противоположны силы."}, {"s": 4, "k": "Понятие", "q": "Как масс-спектрометр разделяет изотопы?", "a": "После селектора у всех ионов одна скорость. В магнитном поле они описывают полуокружность радиуса <span class=\"eq\">r = mv/(qB)<\/span>, и попадают на пластинку на расстоянии 2r. Другая масса — другая точка."}, {"s": 4, "k": "Ловушка", "q": "Чему равно в масс-спектрометре расстояние от отверстия до точки удара о пластинку?", "a": "Диаметру 2r, а не радиусу r: частица описывает полуокружность."}, {"s": 4, "k": "Расчёт", "q": "Два иона с одинаковым зарядом ускорены одним напряжением и влетают в поле без селектора. Отношение масс 1:4. Чему равно отношение радиусов?", "a": "1:2. <span class=\"eq\">r = √(2mV/q) / B<\/span>, то есть <span class=\"eq\">r ∝ √m<\/span>."}, {"s": 4, "k": "Понятие", "q": "Почему частота напряжения в циклотроне может быть постоянной?", "a": "Потому что период <span class=\"eq\">T = 2πm/(qB)<\/span> не зависит от скорости: каждая половина оборота занимает одно и то же время. <span class=\"eq\">f = qB / (2πm)<\/span>."}, {"s": 4, "k": "Ловушка", "q": "В циклотроне напряжение между половинами удваивают. Что происходит с конечной энергией частиц?", "a": "Не меняется. Она определяется максимальным радиусом: <span class=\"eq\">E<sub>k<\/sub> = q²B²R² / (2m)<\/span>. двойное напряжение только вдвое уменьшает число оборотов."}, {"s": 5, "k": "Формула", "q": "Чему равна магнитная сила на участок провода длиной L с током I в поле B?", "a": "<span class=\"eq\">F = BIL·sinα<\/span>, где α — угол между проводом (направлением тока) и полем. Провод параллелен полю: силы нет."}, {"s": 5, "k": "Понятие", "q": "Как определяют направление силы на провод с током?", "a": "Правило правой руки: большой палец по току, пальцы по полю, и сила выходит из ладони. Изменение направления тока или поля переворачивает силу."}, {"s": 5, "k": "Расчёт", "q": "Провод длиной 0.2 m, ток 5 A, в поле 0.4 T, перпендикулярном проводу. Чему равна сила? А при угле 30° между проводом и полем?", "a": "<span class=\"eq\">F = 0.4·5·0.2 = 0.4 N<\/span>. При угле 30°: <span class=\"eq\">0.2 N<\/span>."}, {"s": 5, "k": "Ловушка", "q": "В формуле <span class=\"eq\">F = BIL·sinα<\/span>, α это угол между проводом и силой?", "a": "Нет. α — это угол между проводом и полем. Сила всегда перпендикулярна и проводу, и полю."}, {"s": 5, "k": "График", "q": "В токовых весах строят график силы F на провод как функции тока I. Чему равен наклон и как находят B?", "a": "Прямая через начало координат с наклоном <span class=\"eq\">BL<\/span>, поэтому <span class=\"eq\">B = наклон / L<\/span>."}, {"s": 5, "k": "Ловушка", "q": "Магнит лежит на весах, а провод над ним толкается вверх. Что происходит с показанием весов?", "a": "Растёт. По третьему закону провод толкает магнит вниз с той же силой: <span class=\"eq\">N = mg + BIL<\/span>."}, {"s": 5, "k": "Формула", "q": "Стержень висит на нитях в вертикальном поле, и магнитная сила на него горизонтальна. На какой угол θ он отклоняется?", "a": "<span class=\"eq\">tanθ = BIL / (mg)<\/span>. График <span class=\"eq\">tanθ<\/span> как функция I — прямая с наклоном <span class=\"eq\">BL/(mg)<\/span>."}, {"s": 5, "k": "Формула", "q": "Чему равна сила на единицу длины между двумя параллельными проводами на расстоянии d?", "a": "<span class=\"eq\">F/L = μ₀I₁I₂ / (2πd)<\/span>. Токи одного направления притягиваются, противоположных отталкиваются."}, {"s": 5, "k": "Расчёт", "q": "Два провода на расстоянии 10 cm, токи 10 A и 20 A в одном направлении. Чему равна сила на каждый метр провода?", "a": "<span class=\"eq\">F/L = 2·10⁻⁷·10·20 / 0.1 = 4·10⁻⁴ N/m<\/span>, Притяжение."}, {"s": 5, "k": "Ловушка", "q": "В одном проводе ток 20 A, а в параллельном ему 10 A. На какой провод сила больше?", "a": "Силы равны по модулю и противоположны по направлению (третий закон Ньютона), даже когда токи разные."}, {"s": 5, "k": "Понятие", "q": "Чему равна результирующая сила на замкнутую рамку с током, целиком находящуюся в однородном магнитном поле?", "a": "Нулю. Силы на противоположные стороны равны и противоположны."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="magnetism_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>

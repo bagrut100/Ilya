@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Игры: вопросы к лаборатории магнитного поля</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-left:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 Попробуйте в симуляции: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+<style id="mx-css">.mxl{display:inline-block;background:#ecfdf5;color:#065f46!important;border:1px solid #6ee7b7;border-radius:999px;padding:1px 11px;margin:2px 3px;font:700 13px/1.7 Rubik,system-ui,sans-serif;text-decoration:none!important;white-space:normal}.mxl:hover{background:#d1fae5}.mxbar{direction:ltr;max-width:900px;margin:10px auto;padding:7px 14px;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;font:14px/1.8 Rubik,system-ui,sans-serif;color:#1d2433}.mxrow{margin-top:6px;font-size:14px}@media print{.mxl,.mxbar,.mxrow{display:none!important}}</style>
+</head>
+<body>
+<header><h1>Играем: вопросы к симуляции</h1><a href="index_ru.html">← Назад к магнетизму</a></header>
+<div class="mxbar"><b>Что здесь нужно из механики:</b> <a class="mxl" href="../../01_Mechanics/01_3_forces/forces_learning_unit_ru.html#concepts-B" target="_blank" rel="noopener">🔗 Силы: равнодействующая равна нулю (первый закон)</a> <a class="mxl" href="../../01_Mechanics/01_4_circular_motion/circular_learning_unit_ru.html#concepts-C" target="_blank" rel="noopener">🔗 Круговое движение: сила к центру</a> <a class="mxl" href="../../01_Mechanics/01_4_circular_motion/circular_learning_unit_ru.html#concepts-A" target="_blank" rel="noopener">🔗 Круговое движение: период и частота</a></div>
+<div class="wrap">
+<div class="intro">Откройте <a class="sim" href="magnetism_lab_ru.html" target="_blank" rel="noopener">симуляцию в отдельном окне ↗</a> (или во вкладке "Симуляция" вверху). Для каждого вопроса: сначала угадайте, потом проверьте в симуляции и только затем выберите ответ. После выбора появится объяснение.
+В симуляции три вкладки: <a class="sim" href="magnetism_lab_ru.html?m=a" target="_blank" rel="noopener">Вход в поле</a> (вопросы 1–10), <a class="sim" href="magnetism_lab_ru.html?m=b" target="_blank" rel="noopener">Селектор скоростей</a> (11–13) и<a class="sim" href="magnetism_lab_ru.html?m=c" target="_blank" rel="noopener">Масс-спектрометр</a> (14–15). Если траектория выходит за экран, увеличьте ширину вида.
+<div>Верно: <span id="score">0 из 15</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[
+{t:'Протон движется вправо и влетает в магнитное поле ⊗ (в страницу). Куда он начнёт поворачивать?',
+ tr:'Вкладка "Вход в поле", Начальные значения (протон, B = 100 mT ⊗). Нажмите ▶ пуск и посмотрите на красную стрелку силы в момент входа в поле.',
+ o:['Вверх, против часовой стрелки','Вниз, по часовой стрелке','Летит прямо, потому что сила перпендикулярна скорости'],c:0,e:'Правило правой руки для положительного заряда: v вправо и B в страницу, поэтому сила направлена <span class="eq">F = qvB</span> вверх. Сила всегда перпендикулярна скорости и направлена к центру окружности, поэтому протон вращается против часовой стрелки.'},
+{t:'Протон заменяют электроном (поле по-прежнему ⊗). Куда повернёт электрон?',
+ tr:'Выберите частицу: электрон. Чтобы лучше видеть окружность, задайте B = 10 mT и ширину вида 10 cm. Попробуйте также вернуть протон и изменить направление поля на ⊙.',
+ o:['Вниз, по часовой стрелке','Вверх, как протон','Летит прямо, потому что его масса очень мала'],c:0,e:'На отрицательный заряд действует сила, противоположная силе на положительный при той же скорости и том же поле. Изменение поля на ⊙ тоже меняет направление вращения. Если изменить и знак заряда, и поле, направление снова станет как вначале.'},
+{t:'Скорость протона увеличивают в 2 раза, с 4·10⁵ m/s до 8·10⁵ m/s (поле не меняется, B = 100 mT). Что происходит с радиусом траектории?',
+ tr:'Выберите "Скорость по: скорости v". Запустите с v = 4, а затем с v = 8 (·10⁵ m/s). Сравните строку "Радиус r". После каждого запуска нажмите "Сохранить измерение".',
+ o:['Увеличится в 2 раза','Увеличится в 4 раза','Не меняется'],c:0,e:'<span class="eq">r = mv/(|q|B)</span>, то есть <span class="eq">r ∝ v</span>: с 4.18 cm до 8.35 cm. И расстояние между точкой входа и точкой выхода (<span class="eq">2r</span>) выросло в 2 раза.'},
+{t:'В том же опыте (v = 4, затем v = 8): что происходит со временем, которое протон находится в поле?',
+ tr:'Сравните в таблице сохранённых измерений столбцы T и «время в поле».',
+ o:['Не меняется: 328 ns в обоих случаях','Растёт в 2 раза, потому что путь вдвое длиннее','Уменьшается в 2 раза, потому что частица вдвое быстрее'],c:0,e:'Путь (полуокружность, <span class="eq">πr</span>) вырос в 2 раза, но и скорость выросла в 2 раза. Поэтому <span class="eq">T = 2πr/v = 2πm/(|q|B)</span> не зависит от скорости (656 ns), а время в поле равно <span class="eq">T/2 = 328 ns</span>. На этом факте построен циклотрон.'},
+{t:'Поле увеличивают со 100 mT до 200 mT. Что происходит с радиусом и периодом?',
+ tr:'Верните «Скорость по: ускоряющему напряжению V» с V = 1000 V. Измерьте при B = 100 mT, а затем при B = 200 mT.',
+ o:['Оба уменьшаются в 2 раза','r уменьшается в 2 раза, а T не меняется','Оба растут в 2 раза'],c:0,e:'<span class="eq">r = mv/(|q|B)</span> и<span class="eq">T = 2πm/(|q|B)</span>: оба обратно пропорциональны B. Радиус уменьшается с 4.57 cm до 2.28 cm, а период с 656 ns до 328 ns.'},
+{t:'Протон влетает перпендикулярно границе поля, заполняющего всю полуплоскость. На каком расстоянии от точки входа он вылетит и сколько времени пробудет в поле?',
+ tr:'Начальные значения (V = 1000 V, B = 100 mT, угол входа 0°). Прочитайте в таблице "Расстояние между точками входа и выхода" и "Время в поле", и сравните с r и T.',
+ o:['2r = 9.14 cm, Через T/2 = 328 ns','r = 4.57 cm, Через T/4 = 164 ns','πr = 14.4 cm, Через T = 656 ns'],c:0,e:'При перпендикулярном входе частица описывает ровно полуокружность: она вылетает на расстоянии диаметра <span class="eq">2r</span> от точки входа через <span class="eq">t = T/2</span>, и её скорость противоположна по направлению.'},
+{t:'Что происходит с модулем скорости и кинетической энергией частицы, пока она движется в поле?',
+ tr:'Запустите и несколько раз остановите (⏸), пока частица внутри поля. Посмотрите на строку "Модуль мгновенной скорости |v|".',
+ o:['Не меняются: магнитная сила не совершает работы','Растут, потому что на частицу действует сила','Уменьшаются, потому что сила тормозит частицу'],c:0,e:'Магнитная сила всегда перпендикулярна скорости, поэтому её работа равна нулю. Она меняет только направление скорости, а не модуль, и кинетическая энергия остаётся постоянной.'},
+{t:'Ускоряющее напряжение увеличивают в 4 раза (с 1000 V до 4000 V). Что происходит с радиусом траектории?',
+ tr:'"Скорость по: ускоряющему напряжению V", Протон, B = 100 mT. Измерьте r при V = 1000 V, а затем при V = 4000 V.',
+ o:['Увеличится в 2 раза','Увеличится в 4 раза','Не меняется'],c:0,e:'<span class="eq">qV = ½mv²</span> ⇒ <span class="eq">v = √(2qV/m)</span>: Напряжение в 4 раза даёт скорость в 2 раза больше. Поскольку<span class="eq">r ∝ v</span>, радиус растёт в 2 раза (с 4.57 cm до 9.14 cm). Одной формулой: <span class="eq">r = √(2mV/q)/B</span>.'},
+{t:'α-частицу (заряд 2e, масса 4mₚ) ускоряют тем же напряжением, что и протон (1000 V), и она влетает в то же поле. Чему равны её радиус и период по сравнению с протоном?',
+ tr:'V = 1000 V, B = 100 mT. Измерьте с протоном, а затем выберите частицу: α-частица.',
+ o:['r больше в √2 раз (6.46 cm), а T больше в 2 раза','r больше в 2 раза, а T в 4 раза','r и T такие же, как у протона'],c:0,e:'<span class="eq">r = √(2mV/q)/B</span>, то есть <span class="eq">r ∝ √(m/q)</span>. У α отношение m/q вдвое больше, поэтому r больше в √2 раз (с 4.57 cm до 6.46 cm). <span class="eq">T = 2πm/(qB) ∝ m/q</span> выросло в 2 раза (с 656 ns до 1.31 μs).'},
+{t:'Поле — только полоса шириной D = 2 cm, а радиус траектории r = 4.57 cm. Частица влетает перпендикулярно полосе. На какой угол от направления входа она отклонится, когда выйдет из поля?',
+ tr:'Область поля: "Полоса шириной D", D = 2 cm (остальные значения как вначале). Прочитайте "Угол отклонения". Попробуйте и D = 5 cm.',
+ o:['Примерно 26°, потому что sinθ = D/r','Примерно 64°, потому что cosθ = D/r','180°, Частица возвращается назад'],c:0,e:'Центр окружности лежит на границе входа. Частица выходит из дальней границы, и там <span class="eq">sinθ = D/r = 2/4.57</span>, поэтому <span class="eq">θ ≈ 26°</span>. Если бы <span class="eq">D ≥ r</span> (например D = 5 cm), частица не доходит до дальней границы, описывает полуокружность и выходит назад через границу входа.'},
+{t:'В селекторе скоростей: B = 100 mT, расстояние между пластинами d = 4 cm, и протон со скоростью 4·10⁵ m/s. Какое напряжение нужно между пластинами, чтобы протон прошёл прямо в щель?',
+ tr:'Вкладка "Селектор скоростей" (начальные значения). Сначала вычислите, а затем меняйте "Напряжение между пластинами" пока частица не пройдёт прямо.',
+ o:['1600 V','1000 V','400 V'],c:0,e:'<span class="eq">qE = qvB</span> ⇒ <span class="eq">E = vB = 4·10⁵ · 0.1 = 4·10⁴ V/m</span>, поэтому <span class="eq">V = Ed = 4·10⁴ · 0.04 = 1600 V</span>.'},
+{t:'Селектор настроен на протон (1600 V). Протон заменяют электроном, α-частицей или зарядом −2e с той же скоростью 4·10⁵ m/s. Что происходит?',
+ tr:'Оставьте "Скорость по: скорости v" с v = 4 и выберите другую частицу или другой заряд.',
+ o:['Все проходят прямо','Только положительные частицы проходят прямо','Прямо проходит только протон, потому что селектор настроен на его массу'],c:0,e:'В условии <span class="eq">qE = qvB</span> заряд сокращается, и остаётся <span class="eq">v = E/B</span>. Селектор отбирает только скорость, независимо от величины заряда, его знака и массы. У отрицательного заряда обе силы переворачиваются вместе и остаются уравновешенными.'},
+{t:'Теперь протон быстрее: v = 5·10⁵ m/s (напряжение по-прежнему 1600 V). Что будет?',
+ tr:'Снова выберите протон, измените v на 5 и посмотрите на стрелки: оранжевую (qE) и красную (qvB). Попробуйте и v = 3.',
+ o:['Отклонится в сторону магнитной силы и ударится о верхнюю пластину','Отклонится в сторону электрической силы и ударится о нижнюю пластину','Пройдёт прямо, потому что он достаточно быстрый'],c:0,e:'Электрическая сила qE не зависит от скорости, а магнитная qvB растёт с v. Когда<span class="eq">v > E/B</span> магнитная сила побеждает, и частица отклоняется в её сторону (здесь вверх). Медленная частица (v = 3) отклоняется в сторону электрической силы и ударяется о нижнюю пластину.'},
+{t:'В спектрометр влетают ионы ²⁰Ne и ²²Ne с одинаковым зарядом и одинаковой скоростью. Какой ион ударится о детектор дальше от щели и чему равно расстояние между двумя точками удара?',
+ tr:'Вкладка "Масс-спектрометр", Начальные значения. Запустите, прочитайте "Расстояние удара от щели" каждого иона и нажмите "Сохранить измерение".',
+ o:['²²Ne, а расстояние между точками удара 2.09 cm','²⁰Ne, а расстояние между точками удара 2.09 cm','²²Ne, а расстояние между точками удара 1.04 cm'],c:0,e:'Селектор пропускает только ионы со скоростью <span class="eq">v = E/B₁ = 10⁴/0.1 = 10⁵ m/s</span>. В поле B₂ <span class="eq">r = mv/(qB₂)</span>, поэтому тяжёлый ион описывает большую окружность. Ионы попадают на расстоянии диаметра <span class="eq">2r</span> от щели: 20.9 cm и 23.0 cm, а разность <span class="eq">Δ = 2vΔm/(qB₂) ≈ 2.09 cm</span>.'},
+{t:'Поле в спектрометре B₂ увеличивают в 2 раза, с 200 mT до 400 mT. Что происходит с расстоянием Δ между точками удара?',
+ tr:'Измените "Поле в спектрометре B₂" на 400 mT и запустите снова. Сравните в таблице сохранённых измерений.',
+ o:['Уменьшается в 2 раза (≈1.04 cm)','Увеличится в 2 раза','Не меняется, потому что массы не изменились'],c:0,e:'<span class="eq">Δ = 2vΔm/(qB₂)</span> обратно пропорционально B₂. Чтобы получить большее разделение, нужно меньшее B₂ или большая скорость (например, большее E или меньшее B₁ в селекторе).'},
+];
+// Перемешивание порядка ответов
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 из '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'абв'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' из '+Q.length;});
+</script>
+<script id="mx-js">
+/* Ссылки "из механики" открываются поверх страницы, с кнопкой возврата на то же место */
+(function(){
+  const BASE='',NAME='Магнетизм';let box=null,pushed=false;
+  function close(fromPop){if(!box)return;box.remove();box=null;document.documentElement.style.overflow='';if(pushed&&!fromPop){pushed=false;history.back();}pushed=false;}
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a.mxl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const m=a.href.match(/^(.*\/)(\w+)_learning_unit\.html#concepts-([A-F])$/);if(!m)return;
+    e.preventDefault();close();
+    box=document.createElement('div');box.dir='ltr';box.setAttribute('role','dialog');box.setAttribute('aria-label',a.textContent);
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;font-family:Rubik,system-ui,sans-serif';
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#065f46;color:#fff;padding:9px 14px"><button type="button" style="font:800 16px Rubik,system-ui,sans-serif;background:#fde68a;color:#1d2433;border:0;border-radius:10px;padding:9px 18px;cursor:pointer">← Назад к'+NAME+'</button><b style="font-size:15px"></b><a target="_blank" rel="noopener" style="color:#d1fae5;font-size:13px;margin-inline-start:auto">К полному юниту ↗</a></div><iframe style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    box.querySelector('b').textContent=a.textContent.replace('🔗','').trim();box.querySelector('a').href=a.href;
+    const f=box.querySelector('iframe');f.title=a.textContent;
+    f.onload=()=>{const j=()=>{try{f.contentDocument.getElementById(m[3]).scrollIntoView();}catch(x){}};
+      try{const s=f.contentDocument.createElement('style');s.textContent='header a[href="index_ru.html"]{display:none!important}';f.contentDocument.head.appendChild(s);f.contentDocument.addEventListener('keydown',k=>{if(k.key==='Escape')close();});}catch(x){}
+      j();setTimeout(j,700);};
+    f.src=(BASE||m[1])+m[2]+'_concepts.html#'+m[3];
+    document.body.appendChild(box);document.documentElement.style.overflow='hidden';
+    try{history.pushState({mx:1},'');pushed=true;}catch(x){}
+    const b=box.querySelector('button');b.onclick=()=>close();b.focus();
+  });
+  window.addEventListener('popstate',()=>close(true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="magnetism_sim_questions.html" data-label="עב" defer></script>
+</body>
+</html>

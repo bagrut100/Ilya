@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Магнитные силы в 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib3d/core.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>Магнитные силы</span> в 3D</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="sel" class="on">Селектор скоростей и масс-спектрометр</button>
+    <button data-m="wires">Два параллельных провода</button>
+    <button data-m="motor">Рамка с током: двигатель</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">Вид сбоку</button>
+    <button id="vTop">Вид сверху</button>
+    <button id="vSpin">Вращение</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">Управление</button>
+
+  <section data-p="sel">
+    <h2>Селектор скоростей и спектрометр</h2>
+    <p class="lead">В селекторе электрическое и магнитное поле перпендикулярны друг другу. Только ионы с <span class="ltr sym">v = E/B</span> проходят через щель по прямой.</p>
+    <div class="ctl"><div class="lab">Ионы в пучке</div>
+      <select class="sel" id="sSet">
+        <option value="H">Протоны и дейтроны</option>
+        <option value="Ne">Изотопы неона: 20 и 22</option>
+      </select></div>
+    <div class="ctl"><div class="lab">Электрическое поле в селекторе <span class="val" id="sEv"></span></div>
+      <input type="range" id="sE" min="0.5" max="6" step="0.1" value="2"></div>
+    <div class="ctl"><div class="lab">Магнитное поле в селекторе <span class="val" id="sB1v"></span></div>
+      <input type="range" id="sB1" min="0.05" max="0.5" step="0.01" value="0.2"></div>
+    <div class="ctl"><div class="lab">Магнитное поле в спектрометре <span class="val" id="sB2v"></span></div>
+      <input type="range" id="sB2" min="0.05" max="0.6" step="0.01" value="0.1"></div>
+    <div class="hint">Ионы выходят из источника с разными скоростями. Слишком быстрые или слишком медленные ударяются о пластину. За щелью более тяжёлый ион описывает большую полуокружность.</div>
+  </section>
+
+  <section data-p="wires" hidden>
+    <h2>Сила между двумя параллельными проводами</h2>
+    <p class="lead">Каждый провод находится в магнитном поле другого, поэтому на него действует сила.</p>
+    <div class="ctl"><div class="lab">Направления токов</div>
+      <div class="seg" id="wwDir"><button data-v="1" class="on">в ту же сторону</button><button data-v="-1">противоположных направлений</button></div></div>
+    <div class="ctl"><div class="lab">Ток в проводе 1 <span class="val" id="wI1v"></span></div>
+      <input type="range" id="wI1" min="1" max="20" step="0.5" value="10"></div>
+    <div class="ctl"><div class="lab">Ток в проводе 2 <span class="val" id="wI2v"></span></div>
+      <input type="range" id="wI2" min="1" max="20" step="0.5" value="10"></div>
+    <div class="ctl"><div class="lab">Расстояние между проводами <span class="val" id="wDv"></span></div>
+      <input type="range" id="wD" min="1" max="8" step="0.1" value="4"></div>
+    <div class="ctl"><div class="lab">Показывать поле провода</div>
+      <div class="seg" id="wwShow"><button data-v="1" class="on">Провод 1</button><button data-v="2">Провод 2</button><button data-v="0">Оба</button></div></div>
+    <div class="hint">Токи одного направления притягиваются, противоположные отталкиваются. По третьему закону Ньютона силы на оба провода равны по модулю.</div>
+  </section>
+
+  <section data-p="motor" hidden>
+    <h2>Рамка с током в магнитном поле</h2>
+    <p class="lead">На две длинные стороны действуют противоположные силы. Вместе они создают момент, который поворачивает рамку.</p>
+    <div class="ctl"><div class="lab">Сила тока <span class="val" id="mIv"></span></div>
+      <input type="range" id="mI" min="0" max="5" step="0.1" value="2"></div>
+    <div class="ctl"><div class="lab">Напряжённость поля <span class="val" id="mBv"></span></div>
+      <input type="range" id="mB" min="0.1" max="1" step="0.05" value="0.5"></div>
+    <label class="chk"><input type="checkbox" id="mComm" checked> Коммутатор (переключатель направления)</label>
+    <div class="btnrow"><button id="mKick" class="ghost">Небольшой толчок</button><button id="mReset" class="ghost">Сброс</button></div>
+    <div class="hint">Без коммутатора рамка колеблется и останавливается, когда нормаль параллельна полю. Коммутатор меняет направление тока каждые пол-оборота, поэтому рамка продолжает вращаться. Так работает электродвигатель.</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">Тяните, чтобы вращать · щипок или колесо для масштаба · двумя пальцами для перемещения</div>
+
+<script type="module">
+import { THREE, C, $, createApp, glowMat, metalMat, makeArrow, setArrow, label, sci, seg, bindRange, read, glowBall } from '../../lib3d/core.js';
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpV = new THREE.Vector3();
+const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
+const QE = 1.602e-19, U = 1.661e-27, MU0 = 4 * Math.PI * 1e-7;
+
+/* =====================================================================
+   MODE 1: velocity selector + mass spectrometer (scene unit = 1 cm)
+   Particle moves +x, E points −y, B points −z (into the screen).
+   ===================================================================== */
+const SL = { group: new THREE.Group(), set: 'H', E: 2e4, B1: 0.2, B2: 0.1, parts: [], spots: [], emitT: 0, passed: 0, blocked: 0 };
+const SETS = {
+  H: { ions: [{ m: 1.007, q: 1, name: '¹H⁺', col: 0xf472b6 }, { m: 2.014, q: 1, name: '²H⁺', col: 0x34d399 }], vMean: 1e5 },
+  Ne: { ions: [{ m: 19.99, q: 1, name: '²⁰Ne⁺', col: 0xf472b6 }, { m: 21.99, q: 1, name: '²²Ne⁺', col: 0x34d399 }], vMean: 1e5 },
+};
+const X0 = -10, XS1 = -8, XS2 = -2, XWALL = -1, GAP = 1.0, SLIT = 0.18;
+{
+  const g = SL.group;
+  const plate = (y, col, emi) => { const m = new THREE.Mesh(new THREE.BoxGeometry(XS2 - XS1, 0.12, 3), new THREE.MeshStandardMaterial({ color: col, metalness: .6, roughness: .35, emissive: emi })); m.position.set((XS1 + XS2) / 2, y, 0); g.add(m); return m; };
+  plate(GAP + 0.06, 0xb91c1c, 0x3f0a0a); plate(-GAP - 0.06, 0x1d4ed8, 0x0a1a3f);
+  const lp = label('+', '', '#fca5a5'), ln = label('−', '', '#93c5fd');
+  [lp, ln].forEach(l => { l.element.style.fontStyle = 'normal'; l.element.style.fontSize = '26px'; });
+  lp.position.set(XS1 - 0.5, GAP, 0); ln.position.set(XS1 - 0.5, -GAP, 0); g.add(lp, ln);
+  // E arrows (down) between plates
+  for (let i = 0; i < 4; i++) for (const z of [-1, 1]) {
+    const a = makeArrow(C.E, 0.02, 0.07, new THREE.MeshBasicMaterial({ color: C.E, transparent: true, opacity: .5 }));
+    setArrow(a, new THREE.Vector3(XS1 + 0.8 + i * 1.5, GAP - 0.05, z), new THREE.Vector3(0, -2 * GAP + 0.1, 0)); g.add(a);
+  }
+  const lE = label('E', '', '#facc15'); lE.position.set(XS2 + 0.3, 0.4, 1.4); g.add(lE);
+  // B arrows into the screen (−z) over both regions
+  const bm = new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: .28 });
+  for (let x = -7.5; x <= 9; x += 1.5) for (let y = (x < XWALL ? -0.5 : 1); y <= (x < XWALL ? 0.5 : 9); y += (x < XWALL ? 1 : 2)) {
+    const a = makeArrow(C.B, 0.015, 0.06, bm); setArrow(a, new THREE.Vector3(x, y, 1.4), new THREE.Vector3(0, 0, -2.8)); g.add(a);
+  }
+  const lB1 = label('B₁', '', '#38bdf8'); lB1.position.set(-5, -1.7, 1.6); g.add(lB1);
+  const lB2 = label('B₂', '', '#38bdf8'); lB2.position.set(6, 9.4, 1.6); g.add(lB2);
+  // B2 region outline
+  const reg = new THREE.Mesh(new THREE.BoxGeometry(10, 10.5, 3), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .04, depthWrite: false }));
+  reg.position.set(5, 4.75, 0); g.add(reg);
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(reg.geometry), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .25 }))).children.at(-1).position.copy(reg.position);
+  // slit wall and detector plate
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: .7, roughness: .35 });
+  const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 3), wallM); w1.position.set(XWALL, SLIT + 0.7, 0);
+  const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 3), wallM); w2.position.set(XWALL, -SLIT - 0.7, 0); g.add(w1, w2);
+  SL.det = new THREE.Mesh(new THREE.BoxGeometry(0.12, 10, 3), new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x052e16, metalness: .2, roughness: .6 }));
+  SL.det.position.set(-0.1, 5.4, 0); g.add(SL.det);
+  // ruler marks on the detector (every cm)
+  for (let y = 1; y <= 10; y++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0x86efac })); t.position.set(0.05, y, 1.5); g.add(t);
+    if (y % 2 === 0) { const l = label(`${y} cm`, '', '#86efac'); l.element.style.cssText += ';font-size:11px;font-style:normal;font-family:Rubik'; l.position.set(0.6, y, 1.5); g.add(l); }
+  }
+  // source
+  const src = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.4, 20), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: .8, roughness: .3 }));
+  src.rotation.z = Math.PI / 2; src.position.set(X0 - 0.6, 0, 0); g.add(src);
+  SL.dots = new THREE.InstancedMesh(sphereGeo, new THREE.MeshStandardMaterial({ emissive: 0x333333 }), 80); SL.dots.count = 0; g.add(SL.dots);
+  SL.spotMesh = new THREE.InstancedMesh(sphereGeo, new THREE.MeshBasicMaterial({}), 120); SL.spotMesh.count = 0; g.add(SL.spotMesh);
+  SL.trails = new THREE.Group(); g.add(SL.trails);
+  SL.ionLbls = [label('', '', '#f472b6'), label('', '', '#34d399')];
+  SL.ionLbls.forEach(l => { l.element.style.cssText += ';font-size:14px;font-style:normal;font-family:Rubik'; g.add(l); });
+}
+function selRead() {
+  const set = SETS[SL.set], v = SL.E / SL.B1;
+  const rows = [['Проходящая скорость', `v = E/B₁ = ${sci(v)} m/s`]];
+  set.ions.forEach((ion, k) => {
+    const r = ion.m * U * v / (ion.q * QE * SL.B2) * 100;   // cm
+    rows.push([`Радиус <span class="ltr">${ion.name}</span>`, `r = ${r.toFixed(2)} cm${2 * r > 10 ? ' (за пределами детектора)' : ''}`]);
+    SL.ionLbls[k].element.textContent = ion.name; SL.ionLbls[k].position.set(-0.9, Math.min(2 * r, 10.6), 1.6);
+    SL.ionLbls[k].visible = 2 * r <= 10.5;
+    SL.ionLbls[k].element.style.visibility = SL.ionLbls[k].visible && SL.group.visible ? '' : 'hidden';
+  });
+  rows.push(['Прошли / остановлены', `${SL.passed} / ${SL.blocked}`]);
+  read(rows, 'qE = qvB₁ ⇒ v = E/B₁ ,  r = mv/(qB₂)');
+}
+function selClear() { for (const p of SL.parts) SL.trails.remove(p.line); SL.parts = []; SL.spots = []; SL.passed = SL.blocked = 0; selRead(); }
+function emit() {
+  const set = SETS[SL.set], ion = set.ions[Math.random() < 0.5 ? 0 : 1];
+  const vSel = SL.E / SL.B1;
+  const v = vSel * (0.55 + Math.random() * 0.9) * (Math.random() < 0.35 ? 1 : 1) ;
+  const vv = Math.random() < 0.4 ? vSel * (0.97 + Math.random() * 0.06) : v;   // a good share near the selected speed
+  const geo = new THREE.BufferGeometry(); const pos = new Float32Array(600 * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setDrawRange(0, 0);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: ion.col, transparent: true, opacity: .75 })); line.frustumCulled = false;
+  SL.trails.add(line);
+  SL.parts.push({ ion, x: X0 / 100, y: 0, vx: vv, vy: 0, line, n: 0, dead: 0, life: 0 });
+}
+function selTick(dt) {
+  SL.emitT += dt; if (SL.emitT > 0.35 && SL.parts.length < 40) { SL.emitT = 0; emit(); }
+  const vSel = SL.E / SL.B1;
+  const realPerScreen = (0.05) / vSel;   // 5 cm of travel per screen-second at the selected speed
+  for (const p of SL.parts) {
+    if (p.dead) { p.dead += dt; p.line.material.opacity = Math.max(0, .75 * (1 - p.dead / 1.2)); continue; }
+    const m = p.ion.m * U, q = p.ion.q * QE, steps = 12, h = dt * realPerScreen / steps;
+    for (let s = 0; s < steps && !p.dead; s++) {
+      const xc = p.x * 100;
+      let Ey = 0, Bz = 0;
+      if (xc >= XS1 && xc <= XS2) { Ey = -SL.E; Bz = -SL.B1; }
+      else if (xc >= 0) Bz = -SL.B2;
+      // velocity update: a = q/m (E + v × B), B = (0,0,Bz): v × B = (vy·Bz, −vx·Bz, 0); rotate exactly for stability
+      const ax = q / m * (p.vy * Bz), ay = q / m * (Ey - p.vx * Bz);
+      p.vx += ax * h; p.vy += ay * h;
+      if (Bz) { const sp = Math.hypot(p.vx, p.vy), want = Ey ? sp : p.sp0 || sp; if (!Ey) { const k = (p.sp0 || sp) / sp; p.vx *= k; p.vy *= k; } }
+      p.x += p.vx * h; p.y += p.vy * h;
+      const X = p.x * 100, Y = p.y * 100;
+      if (X >= XS1 && X <= XS2 && Math.abs(Y) >= GAP) { p.dead = 1e-3; SL.blocked++; }
+      if (Math.abs(X - XWALL) < 0.08 && Math.abs(Y) > SLIT) { p.dead = 1e-3; SL.blocked++; }
+      if (X >= -0.2 && X < 0.4 && p.prevX !== undefined && p.prevX >= X && p.vx < 0) {     // came back to the detector plane
+        p.dead = 1e-3;
+        if (Y > 0 && Y <= 10.4) { SL.passed++; SL.spots.push({ y: Y, col: p.ion.col }); if (SL.spots.length > 120) SL.spots.shift(); }
+      }
+      if (X > -0.2 && !p.sp0) p.sp0 = Math.hypot(p.vx, p.vy);
+      if (X > 16 || Y > 14 || Y < -4) p.dead = 1e-3;
+      p.prevX = X;
+    }
+    if (p.n < 600) { p.line.geometry.attributes.position.setXYZ(p.n++, p.x * 100, p.y * 100, 0); p.line.geometry.setDrawRange(0, p.n); p.line.geometry.attributes.position.needsUpdate = true; }
+  }
+  // remove finished
+  SL.parts = SL.parts.filter(p => { if (p.dead > 1.2) { SL.trails.remove(p.line); p.line.geometry.dispose(); return false; } return true; });
+  let k = 0;
+  for (const p of SL.parts) if (!p.dead) { tmpM.compose(tmpV.set(p.x * 100, p.y * 100, 0), tmpQ.identity(), tmpS.setScalar(0.1)); SL.dots.setMatrixAt(k, tmpM); SL.dots.setColorAt(k, new THREE.Color(p.ion.col)); k++; }
+  SL.dots.count = k; SL.dots.instanceMatrix.needsUpdate = true; if (SL.dots.instanceColor) SL.dots.instanceColor.needsUpdate = true;
+  SL.spots.forEach((s, i) => { tmpM.compose(tmpV.set(0.02, s.y, (i % 7 - 3) * 0.25), tmpQ.identity(), tmpS.setScalar(0.09)); SL.spotMesh.setMatrixAt(i, tmpM); SL.spotMesh.setColorAt(i, new THREE.Color(s.col)); });
+  SL.spotMesh.count = SL.spots.length; SL.spotMesh.instanceMatrix.needsUpdate = true; if (SL.spotMesh.instanceColor) SL.spotMesh.instanceColor.needsUpdate = true;
+  SL.readT = (SL.readT || 0) + dt; if (SL.readT > 0.4) { SL.readT = 0; selRead(); }
+}
+
+/* =====================================================================
+   MODE 2: two parallel wires
+   ===================================================================== */
+const WW = { group: new THREE.Group(), I1: 10, I2: 10, s: 1, d: 4, show: 1 };
+{
+  const g = WW.group, wm = metalMat();
+  WW.w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 9, 20), wm);
+  WW.w2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 9, 20), wm);
+  g.add(WW.w1, WW.w2);
+  WW.d1 = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 22); WW.d2 = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 22); g.add(WW.d1, WW.d2);
+  WW.l1 = label('I₁', '', '#fbbf24'); WW.l2 = label('I₂', '', '#fbbf24'); g.add(WW.l1, WW.l2);
+  WW.a1 = makeArrow(C.I, 0.04, 0.12); WW.a2 = makeArrow(C.I, 0.04, 0.12); g.add(WW.a1, WW.a2);
+  WW.rings = new THREE.Group(); g.add(WW.rings);
+  WW.F1 = makeArrow(C.F, 0.06, 0.17); WW.F2 = makeArrow(C.F, 0.06, 0.17); g.add(WW.F1, WW.F2);
+  WW.lF1 = label('F', '', '#fb7185'); WW.lF2 = label('F', '', '#fb7185'); g.add(WW.lF1, WW.lF2);
+  WW.B12 = makeArrow(C.B, 0.04, 0.12); WW.B21 = makeArrow(C.B, 0.04, 0.12); g.add(WW.B12, WW.B21);
+  WW.lB12 = label('B₁', '', '#38bdf8'); WW.lB21 = label('B₂', '', '#38bdf8'); g.add(WW.lB12, WW.lB21);
+  WW.heads = [];
+}
+function wiresBuild() {
+  const g = WW.rings; while (g.children.length) { const o = g.children.pop(); o.geometry?.dispose(); }
+  WW.heads = [];
+  const x1 = -WW.d / 2, x2 = WW.d / 2;
+  WW.w1.position.x = x1; WW.w2.position.x = x2;
+  const s1 = 1, s2 = WW.s;
+  setArrow(WW.a1, new THREE.Vector3(x1 - 0.45, -0.6 * s1 + 3, 0), new THREE.Vector3(0, 1.2 * s1, 0));
+  setArrow(WW.a2, new THREE.Vector3(x2 + 0.45, -0.6 * s2 + 3, 0), new THREE.Vector3(0, 1.2 * s2, 0));
+  WW.l1.position.set(x1 - 0.8, 3.9, 0); WW.l2.position.set(x2 + 0.8, 3.9, 0);
+  const addRings = (xc, s, I, col) => {
+    for (const y of [-2.5, 0, 2.5]) for (const r of [0.8, 1.6, WW.d, 3.4]) {
+      if (r === WW.d && y !== 0) continue;
+      const hi = Math.abs(r - WW.d) < 1e-6;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, hi ? 0.022 : 0.012, 6, 96), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: hi ? .95 : .45 }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(xc, y, 0); g.add(ring);
+      const k = Math.max(2, Math.round(r * 1.6));
+      for (let i = 0; i < k; i++) {
+        const h = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 10), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: hi ? 1 : .6 }));
+        h.userData = { xc, y, r, phi: i / k * Math.PI * 2, s, I }; g.add(h); WW.heads.push(h);
+      }
+    }
+  };
+  if (WW.show !== 2) addRings(x1, s1, WW.I1, 0x7dd3fc);
+  if (WW.show !== 1) addRings(x2, s2, WW.I2, 0xa5b4fc);
+  // field of 1 at 2 and of 2 at 1 (B ∝ ŷ × r̂, r̂ from the source wire)
+  const B12 = MU0 * WW.I1 / (2 * Math.PI * WW.d / 100), B21 = MU0 * WW.I2 / (2 * Math.PI * WW.d / 100);
+  const dir12 = new THREE.Vector3(0, 0, -s1), dir21 = new THREE.Vector3(0, 0, s2);   // ŷ×x̂ = −ẑ ; ŷ×(−x̂) = +ẑ
+  const showB12 = WW.show !== 2, showB21 = WW.show !== 1;
+  WW.B12.visible = WW.lB12.visible = showB12; WW.B21.visible = WW.lB21.visible = showB21;
+  WW.lB12.element.style.visibility = showB12 ? '' : 'hidden'; WW.lB21.element.style.visibility = showB21 ? '' : 'hidden';
+  setArrow(WW.B12, new THREE.Vector3(x2, 0, 0), dir12.clone().multiplyScalar(1.4)); WW.lB12.position.set(x2 + 0.35, 0.3, -s1 * 1.6);
+  setArrow(WW.B21, new THREE.Vector3(x1, 0, 0), dir21.clone().multiplyScalar(1.4)); WW.lB21.position.set(x1 - 0.35, 0.3, s2 * 1.6);
+  if (showB12 && showB21) { WW.B12.position.y = -0.4; WW.B21.position.y = 0.4; }
+  // forces: F on 2 = I2 ŷs2 × B12 ;  attraction when same direction
+  const FperL = MU0 * WW.I1 * WW.I2 / (2 * Math.PI * WW.d / 100);
+  const len = 0.6 + Math.min(1.6, FperL / 4e-4 * 0.6), att = s1 * s2 > 0;
+  setArrow(WW.F2, new THREE.Vector3(x2, -1.2, 0), new THREE.Vector3(att ? -len : len, 0, 0));
+  setArrow(WW.F1, new THREE.Vector3(x1, -1.2, 0), new THREE.Vector3(att ? len : -len, 0, 0));
+  WW.lF2.position.set(x2 + (att ? -len - 0.3 : len + 0.3), -0.9, 0); WW.lF1.position.set(x1 + (att ? len + 0.3 : -len - 0.3), -0.9, 0);
+  read([
+    ['Поле провода 1 в проводе 2', `B₁ = ${sci(B12)} T`],
+    ['Поле провода 2 в проводе 1', `B₂ = ${sci(B21)} T`],
+    ['Сила на единицу длины', `F/L = ${sci(FperL)} N/m`],
+    ['силой', att ? 'притяжения,' : 'отталкивание'],
+  ], 'B = μ₀I/(2πd) ,  F/L = μ₀I₁I₂/(2πd)');
+}
+function wiresTick(dt, t) {
+  const n = WW.d1.count;
+  const put = (mesh, x, s, I) => { for (let i = 0; i < n; i++) { let y = ((i / n) * 9 + s * t * (0.5 + I * 0.06)) % 9; if (y < 0) y += 9; tmpM.compose(tmpV.set(x, y - 4.5, 0), tmpQ.identity(), tmpS.setScalar(0.08)); mesh.setMatrixAt(i, tmpM); } mesh.instanceMatrix.needsUpdate = true; };
+  put(WW.d1, -WW.d / 2, 1, WW.I1); put(WW.d2, WW.d / 2, WW.s, WW.I2);
+  for (const h of WW.heads) {
+    const u = h.userData; u.phi -= u.s * dt * (u.I / 10) * 1.1 / u.r;
+    h.position.set(u.xc + u.r * Math.cos(u.phi), u.y, u.r * Math.sin(u.phi));
+    h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tmpV.set(Math.sin(u.phi), 0, -Math.cos(u.phi)).multiplyScalar(u.s));
+  }
+}
+
+/* =====================================================================
+   MODE 3: current loop in a field → torque, motor with commutator
+   B along +x; loop rotates about z; normal n = (cosθ, sinθ, 0)
+   ===================================================================== */
+const MO = { group: new THREE.Group(), I: 2, B: 0.5, comm: true, th: 0.6, om: 0, s: 0, W: 3.4, H: 3.0 };
+function squareLoop(w, h, color = 0xd97706, tube = 0.06) {
+  const g = new THREE.Group(), m = metalMat(color);
+  const side = (len, pos, rotX) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(tube, tube, len, 14), m); c.position.copy(pos); if (rotX) c.rotation.x = Math.PI / 2; g.add(c); };
+  side(h + tube * 2, new THREE.Vector3(0, 0, -w / 2)); side(h + tube * 2, new THREE.Vector3(0, 0, w / 2));
+  side(w, new THREE.Vector3(0, -h / 2, 0), true); side(w, new THREE.Vector3(0, h / 2, 0), true);
+  return g;
+}
+function loopPoint(s, w, h, out) {
+  s = ((s % 4) + 4) % 4; const k = Math.floor(s), f = s - k;
+  const c = [[h / 2, -w / 2], [h / 2, w / 2], [-h / 2, w / 2], [-h / 2, -w / 2]];
+  const a = c[k], b = c[(k + 1) % 4];
+  return out.set(0, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+}
+{
+  const g = MO.group;
+  const poleGeo = new THREE.BoxGeometry(2, 4.2, 4.6);
+  const pN = new THREE.Mesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: .4, roughness: .45 }));
+  const pS = new THREE.Mesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: .4, roughness: .45 }));
+  pN.position.x = -4.6; pS.position.x = 4.6; g.add(pN, pS);
+  const lN = label('N', 'pole', '#fff'), lS = label('S', 'pole', '#fff');
+  lN.element.style.background = '#dc2626'; lS.element.style.background = '#2563eb';
+  lN.position.set(-4.6, 2.5, -1.5); lS.position.set(4.6, 2.5, -1.5); g.add(lN, lS);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const a = makeArrow(C.B, 0.018, 0.08, new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: .35 }));
+    setArrow(a, new THREE.Vector3(-3.55, i * 1.3, j * 1.5), new THREE.Vector3(7.1, 0, 0)); g.add(a);
+  }
+  const lB = label('B', '', '#38bdf8'); lB.position.set(0, 2.3, -2.4); g.add(lB);
+  MO.rotor = new THREE.Group(); g.add(MO.rotor);
+  MO.rotor.add(squareLoop(MO.W, MO.H));
+  MO.n = makeArrow(0x4ade80, 0.04, 0.12); setArrow(MO.n, new THREE.Vector3(), new THREE.Vector3(1.8, 0, 0)); MO.rotor.add(MO.n);
+  MO.nL = label('n', '', '#4ade80'); MO.nL.position.set(2.1, 0, 0); MO.rotor.add(MO.nL);
+  MO.dots = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 28); MO.rotor.add(MO.dots);
+  // axle with split-ring commutator
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 12), metalMat(0x94a3b8));
+  axle.rotation.x = Math.PI / 2; axle.position.z = MO.W / 2 + 2.1; g.add(axle);
+  MO.comm = new THREE.Group(); MO.comm.position.z = 3.4; MO.rotor.add(MO.comm);
+  for (const a0 of [0.15, Math.PI + 0.15]) {
+    const half = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 24, 1, true, a0, Math.PI - 0.3), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: .85, roughness: .25, side: THREE.DoubleSide }));
+    half.rotation.x = Math.PI / 2; MO.comm.add(half);
+  }
+  for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.3), new THREE.MeshStandardMaterial({ color: 0x334155 })); b.position.set(sx * 0.55, 0, MO.W / 2 + 1.7); g.add(b); }
+  MO.FA = makeArrow(C.F, 0.06, 0.17); MO.FB = makeArrow(C.F, 0.06, 0.17); g.add(MO.FA, MO.FB);
+  MO.lFA = label('F', '', '#fb7185'); MO.lFB = label('F', '', '#fb7185'); g.add(MO.lFA, MO.lFB);
+}
+function moTick(dt) {
+  const A = 0.1 * 0.1, N = 50;
+  const sin = Math.sin(MO.th);
+  let Ieff = MO.I;
+  if (MO.comm) Ieff = -MO.I * (sin >= 0 ? 1 : -1);     // keeps the torque positive (counter-clockwise)
+  const tau = -N * Ieff * A * MO.B * sin;              // τz = −N I A B sinθ
+  const tauMax = N * 5 * A * 1;
+  MO.om += (8 * tau / tauMax - 0.9 * MO.om) * dt;
+  MO.th += MO.om * dt;
+  MO.rotor.rotation.z = MO.th;
+  // current dots
+  MO.s += dt * 2.2 * (Ieff / 5) * 2;
+  for (let i = 0; i < MO.dots.count; i++) { loopPoint(MO.s + i / MO.dots.count * 4, MO.W, MO.H, tmpV); tmpM.compose(tmpV, tmpQ.identity(), tmpS.setScalar(Math.abs(Ieff) > 0.01 ? 0.07 : 0.03)); MO.dots.setMatrixAt(i, tmpM); }
+  MO.dots.instanceMatrix.needsUpdate = true;
+  // forces on the two long sides (local y = ±H/2, current along ±z): F = I L × B → vertical
+  const h = MO.H / 2, c = Math.cos(MO.th), s = sin;
+  const pA = new THREE.Vector3(-h * s, h * c, 0), pB = new THREE.Vector3(h * s, -h * c, 0);
+  const f = Ieff / 5 * MO.B * 4;
+  const show = Math.abs(f) > 0.02;
+  [MO.FA, MO.FB, MO.lFA, MO.lFB].forEach(o => o.visible = show);
+  MO.lFA.element.style.visibility = MO.lFB.element.style.visibility = show ? '' : 'hidden';
+  if (show) {
+    setArrow(MO.FA, pA, new THREE.Vector3(0, f, 0)); setArrow(MO.FB, pB, new THREE.Vector3(0, -f, 0));
+    MO.lFA.position.copy(pA).add(new THREE.Vector3(0.3, f + Math.sign(f) * 0.3, 0)); MO.lFB.position.copy(pB).add(new THREE.Vector3(0.3, -f - Math.sign(f) * 0.3, 0));
+  }
+  const phi = ((MO.th * 180 / Math.PI) % 360 + 360) % 360;
+  MO.readT = (MO.readT || 0) + dt;
+  if (MO.readT > 0.15) {
+    MO.readT = 0;
+    read([
+      ['Угол между n и B', `${phi.toFixed(0)}°`],
+      ['Мгновенный момент', `τ = ${sci(Math.abs(tau), 2)} N·m`],
+      ['Максимальный момент', `τₘₐₓ = NBIA = ${sci(N * MO.B * MO.I * A, 2)} N·m`],
+      ['Оборотов в секунду', `${(MO.om / (2 * Math.PI)).toFixed(2)}`],
+    ], 'F = BIL ,  τ = NBIA·sinφ ,  N = 50 ,  A = 0.01 m²');
+  }
+}
+
+/* ---------------------------- app ---------------------------- */
+const app = createApp({
+  start: 'sel',
+  modes: {
+    sel: { group: SL.group, grid: false, cam: { side: [5, 7, 20], top: [0.001, 4.5, 21.5], target: [0, 4, 0] }, enter: selClear, tick: selTick },
+    wires: { group: WW.group, cam: { side: [5, 5.5, 11], top: [0.001, 13, 0.001] }, enter: wiresBuild, tick: wiresTick },
+    motor: { group: MO.group, cam: { side: [6.5, 5, 15], top: [0.001, 17, 0.001], target: [0, -0.3, 0.8] }, tick: moTick },
+  },
+});
+$('sSet').onchange = e => { SL.set = e.target.value; if (SL.set === 'Ne') { $('sB2').value = 0.5; $('sB2').dispatchEvent(new Event('input')); } else { $('sB2').value = 0.1; $('sB2').dispatchEvent(new Event('input')); } selClear(); };
+bindRange('sE', 'sEv', v => v.toFixed(1) + '·10⁴ V/m', v => { SL.E = v * 1e4; if (app.mode === 'sel') selClear(); });
+bindRange('sB1', 'sB1v', v => v.toFixed(2) + ' T', v => { SL.B1 = v; if (app.mode === 'sel') selClear(); });
+bindRange('sB2', 'sB2v', v => v.toFixed(2) + ' T', v => { SL.B2 = v; if (app.mode === 'sel') selClear(); });
+seg('wwDir', v => { WW.s = v; wiresBuild(); });
+seg('wwShow', v => { WW.show = v; wiresBuild(); });
+bindRange('wI1', 'wI1v', v => v.toFixed(1) + ' A', v => { WW.I1 = v; if (app.mode === 'wires') wiresBuild(); });
+bindRange('wI2', 'wI2v', v => v.toFixed(1) + ' A', v => { WW.I2 = v; if (app.mode === 'wires') wiresBuild(); });
+bindRange('wD', 'wDv', v => v.toFixed(1) + ' cm', v => { WW.d = v; if (app.mode === 'wires') wiresBuild(); });
+bindRange('mI', 'mIv', v => v.toFixed(1) + ' A', v => { MO.I = v; });
+bindRange('mB', 'mBv', v => v.toFixed(2) + ' T', v => { MO.B = v; });
+$('mComm').onchange = e => MO.comm = e.target.checked;
+$('mKick').onclick = () => { MO.om += 2; };
+$('mReset').onclick = () => { MO.th = 0.6; MO.om = 0; };
+app.run();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="magnetism_forces_3d.html" data-label="עב" defer></script>
+</body>
+</html>

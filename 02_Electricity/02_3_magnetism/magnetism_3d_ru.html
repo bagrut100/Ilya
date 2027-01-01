@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Магнетизм в 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#060b1a; --bg2:#0e1a3a;
+  --glass:rgba(15,23,42,.72); --glass-b:rgba(148,163,184,.22);
+  --ink:#e8eefc; --mute:#9fb0cf;
+  --I:#fbbf24; --B:#38bdf8; --v:#c084fc; --F:#fb7185; --acc:#818cf8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 70% 10%,var(--bg2),var(--bg1));color:var(--ink);
+  font-family:Rubik,system-ui,sans-serif}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.sym{font-family:"Times New Roman",serif;font-style:italic;font-weight:700}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;touch-action:none}
+
+/* top bar */
+header{position:fixed;top:0;inset-inline:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:linear-gradient(to bottom,rgba(6,11,26,.92),rgba(6,11,26,0));pointer-events:none}
+header > *{pointer-events:auto}
+h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+h1 span{background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:rgba(30,41,59,.7);border:1px solid var(--glass-b);
+  border-radius:999px;padding:6px 14px;cursor:pointer;transition:all .2s}
+.tabs button.on{background:linear-gradient(135deg,#4f46e5,#0ea5e9);border-color:transparent;box-shadow:0 4px 18px rgba(79,70,229,.45)}
+.views{margin-inline-start:auto;display:flex;gap:6px}
+.views button{font:inherit;font-size:13px;color:var(--mute);background:rgba(15,23,42,.6);border:1px solid var(--glass-b);border-radius:10px;padding:5px 10px;cursor:pointer}
+.views button.on{color:#fff;border-color:var(--acc)}
+
+/* panels */
+.glass{background:var(--glass);border:1px solid var(--glass-b);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#panel{position:fixed;z-index:4;top:96px;inset-inline-start:14px;width:300px;max-height:calc(100% - 110px);overflow:auto;padding:14px 16px}
+#panel h2{margin:0 0 4px;font-size:16px;font-weight:800}
+#panel p.lead{margin:0 0 10px;color:var(--mute);font-size:13.5px;line-height:1.45}
+.ctl{margin:12px 0}
+.ctl .lab{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:14px;margin-bottom:4px}
+.ctl .val{font-weight:800;color:#fff;direction:ltr;unicode-bidi:isolate}
+input[type=range]{width:100%;direction:ltr;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;
+  background:linear-gradient(90deg,#4f46e5,#0ea5e9);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #6366f1;box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6366f1;cursor:pointer}
+.seg{display:flex;background:rgba(2,6,23,.55);border:1px solid var(--glass-b);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;font:inherit;font-size:13.5px;font-weight:700;color:var(--mute);background:transparent;border:0;border-radius:9px;padding:6px 4px;cursor:pointer}
+.seg button.on{background:rgba(99,102,241,.9);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:#6366f1}
+.hint{margin-top:12px;padding:9px 11px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);font-size:13.5px;line-height:1.5}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+
+#read{position:fixed;z-index:4;top:96px;inset-inline-end:14px;min-width:220px;padding:12px 14px;font-size:14px}
+#read .row{display:flex;justify-content:space-between;gap:14px;margin:3px 0}
+#read .row b{direction:ltr;unicode-bidi:isolate}
+#read .f{margin-top:6px;padding-top:6px;border-top:1px solid var(--glass-b);color:var(--mute);font-size:13px;direction:ltr;text-align:left}
+
+#help{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  color:var(--mute);font-size:12.5px;background:rgba(2,6,23,.55);padding:5px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+#toggle{display:none}
+
+/* 3D labels */
+.lbl{left:0;top:0;font-family:"Times New Roman",serif;font-style:italic;font-weight:700;font-size:20px;color:#fff;
+  text-shadow:0 0 8px currentColor,0 1px 2px #000;pointer-events:none;direction:ltr;user-select:none}
+.lbl.pole{font-family:Rubik,sans-serif;font-style:normal;font-weight:800;font-size:22px;padding:2px 9px;border-radius:9px;text-shadow:none}
+
+/* phone */
+@media (max-width:760px){
+  h1{font-size:16px}
+  .views{margin-inline-start:0}
+  #panel{top:auto;bottom:0;inset-inline:0;width:auto;max-height:46vh;border-radius:20px 20px 0 0;
+    padding:10px 14px calc(14px + env(safe-area-inset-bottom));transition:transform .3s}
+  #panel.closed{transform:translateY(calc(100% - 44px))}
+  #toggle{display:block;width:100%;font:inherit;font-weight:700;font-size:14px;color:var(--ink);background:none;border:0;padding:2px 0 8px;cursor:pointer}
+  #toggle::before{content:"";display:block;width:42px;height:4px;border-radius:4px;background:#64748b;margin:0 auto 6px}
+  #read{top:auto;bottom:calc(46vh + 8px);inset-inline-end:8px;min-width:0;padding:8px 10px;font-size:12.5px}
+  #panel.closed ~ #read{bottom:56px}
+  #read .f{display:none}
+  #help{display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>Магнетизм</span> в 3D</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="wire" class="on">Прямой провод</button>
+    <button data-m="sol">Спираль</button>
+    <button data-m="lor">Сила Лоренца</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">Вид сбоку</button>
+    <button id="vTop">Вид сверху</button>
+    <button id="vSpin">Вращение</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">Управление</button>
+
+  <!-- straight wire -->
+  <section data-p="wire">
+    <h2>Магнитное поле прямого провода</h2>
+    <p class="lead">Линии поля — окружности вокруг провода. Чем дальше от провода, тем поле слабее.</p>
+    <div class="ctl"><div class="lab">Сила тока <span class="val" id="wIv"></span></div>
+      <input type="range" id="wI" min="1" max="20" step="0.5" value="8"></div>
+    <div class="ctl"><div class="lab">Направление тока</div>
+      <div class="seg" id="wDir"><button data-v="1" class="on">Вверх ↑</button><button data-v="-1">Вниз ↓</button></div></div>
+    <div class="ctl"><div class="lab">Расстояние компаса от провода <span class="val" id="wRv"></span></div>
+      <input type="range" id="wR" min="0.5" max="4" step="0.1" value="2"></div>
+    <label class="chk"><input type="checkbox" id="wHand" checked> Правило правой руки</label>
+    <label class="chk"><input type="checkbox" id="wNeedles" checked> Маленькие компасы вокруг провода</label>
+    <div class="hint" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.4)">🧭 <b>Перетаскивайте большой компас</b> вокруг провода и смотрите, куда поворачивается стрелка.</div>
+    <div class="hint">✋ <b>Правило правой руки:</b> большой палец по току, а согнутые пальцы показывают направление линий поля.</div>
+  </section>
+
+  <!-- solenoid -->
+  <section data-p="sol" hidden>
+    <h2>Магнитное поле катушки</h2>
+    <p class="lead">Внутри катушки поле почти однородно. Снаружи линии замыкаются, как у полосового магнита.</p>
+    <div class="ctl"><div class="lab">Сила тока <span class="val" id="sIv"></span></div>
+      <input type="range" id="sI" min="0.5" max="5" step="0.1" value="2"></div>
+    <div class="ctl"><div class="lab">Число витков <span class="val" id="sNv"></span></div>
+      <input type="range" id="sN" min="5" max="20" step="1" value="10"></div>
+    <div class="ctl"><div class="lab">Направление тока в витках</div>
+      <div class="seg" id="sDir"><button data-v="1" class="on">Направление А</button><button data-v="-1">Направление Б</button></div></div>
+    <label class="chk"><input type="checkbox" id="sLines" checked> Силовые линии</label>
+    <div class="hint" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.4)">🧭 <b>Перетаскивайте компас</b> вокруг катушки и даже внутрь неё. Стрелка устанавливается вдоль линий поля.</div>
+    <div class="hint">✋ <b>Правило правой руки для катушки:</b> согнутые пальцы по току в витках, а большой палец указывает на северный полюс <b>N</b>.</div>
+  </section>
+
+  <!-- Lorentz -->
+  <section data-p="lor" hidden>
+    <h2>Заряд, движущийся в однородном магнитном поле</h2>
+    <p class="lead">Магнитная сила перпендикулярна и скорости, и полю, поэтому она не меняет модуль скорости.</p>
+    <div class="ctl"><div class="lab">Знак заряда</div>
+      <div class="seg" id="lSign"><button data-v="1" class="on">Положительный +</button><button data-v="-1">Отрицательный −</button></div></div>
+    <div class="ctl"><div class="lab">Модуль скорости <span class="val" id="lVv"></span></div>
+      <input type="range" id="lV" min="0.5" max="4" step="0.1" value="2"></div>
+    <div class="ctl"><div class="lab">Угол между скоростью и полем <span class="val" id="lAv"></span></div>
+      <input type="range" id="lA" min="15" max="90" step="1" value="70"></div>
+    <div class="ctl"><div class="lab">Напряжённость поля <span class="val" id="lBv"></span></div>
+      <input type="range" id="lB" min="0.05" max="0.3" step="0.01" value="0.12"></div>
+    <label class="chk"><input type="checkbox" id="lVec" checked> Векторы
+      <span class="dot" style="background:var(--v)"></span><span class="ltr sym">v</span>
+      <span class="dot" style="background:var(--B)"></span><span class="ltr sym">B</span>
+      <span class="dot" style="background:var(--F)"></span><span class="ltr sym">F</span></label>
+    <label class="chk"><input type="checkbox" id="lComp" checked> Составляющие скорости <span class="ltr sym">v<sub>∥</sub> , v<sub>⊥</sub></span></label>
+    <label class="chk"><input type="checkbox" id="lPath" checked> Ожидаемая траектория</label>
+    <label class="chk"><input type="checkbox" id="lShadow" checked> Проекция траектории на пол (окружность)</label>
+    <div class="ctl"><div class="lab">Скорость анимации <span class="val" id="lSpv"></span></div>
+      <input type="range" id="lSp" min="0.2" max="2" step="0.1" value="1"></div>
+    <div class="hint">Составляющая <span class="ltr sym">v<sub>⊥</sub></span> создаёт круговое движение, а составляющая <span class="ltr sym">v<sub>∥</sub></span> остаётся постоянной и смещает заряд вдоль поля. При<span class="ltr">90°</span> траектория — окружность. При другом угле составляющая вдоль поля не меняется, и траектория становится спиралью (винтовой линией).</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">Тяните, чтобы вращать · щипок или колесо для масштаба · двумя пальцами для перемещения</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* ---------- renderer / scene ---------- */
+const stage = document.getElementById('stage');
+{
+  const t = document.createElement('canvas');
+  if (!(t.getContext('webgl2') || t.getContext('webgl'))) {
+    stage.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:18px;line-height:1.6">' +
+      'Этот браузер или устройство не поддерживает 3D-графику (WebGL).<br>Попробуйте другой браузер, например Chrome, или другое устройство.</div>';
+    throw new Error('WebGL unavailable');
+  }
+}
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer();
+labelR.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;direction:ltr';
+stage.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x070d20, 18, 42);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 4; controls.maxDistance = 30;
+controls.autoRotateSpeed = 1.2;
+
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x1a1030, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(5, 9, 7); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7c9cff, 0.8); rim.position.set(-6, 3, -8); scene.add(rim);
+
+// soft floor grid + glow disc
+const grid = new THREE.GridHelper(24, 24, 0x334a7a, 0x1b2748);
+grid.material.transparent = true; grid.material.opacity = 0.45; grid.position.y = -4.2; scene.add(grid);
+
+// background stars (cheap points)
+{
+  const n = 600, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 40 + Math.random() * 30, t = Math.random() * Math.PI * 2, p = Math.acos(2 * Math.random() - 1);
+    pos.set([r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t)], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9fb4ff, size: 0.12, fog: false, transparent: true, opacity: .7 })));
+}
+
+/* ---------- helpers ---------- */
+const C = { I: 0xfbbf24, B: 0x38bdf8, v: 0xc084fc, F: 0xfb7185, N: 0xef4444, S: 0x3b82f6 };
+const UP = new THREE.Vector3(0, 1, 0);
+const glowMat = (c, o = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.65, roughness: .35, metalness: .1, transparent: o < 1, opacity: o });
+const coneGeo = new THREE.ConeGeometry(0.09, 0.26, 14);
+const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
+
+function makeArrow(color, shaft = 0.045, head = 0.13) {
+  const g = new THREE.Group();
+  const m = glowMat(color);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(shaft, shaft, 1, 12), m); s.position.y = 0.5;
+  const h = new THREE.Mesh(new THREE.ConeGeometry(head, head * 2.6, 16), m);
+  g.add(s, h); g.userData = { s, h, head };
+  return g;
+}
+function setArrow(a, from, vec) {
+  const len = vec.length(); if (len < 1e-6) { a.visible = false; return; }
+  a.visible = true; a.position.copy(from);
+  a.quaternion.setFromUnitVectors(UP, vec.clone().divideScalar(len));
+  const hl = a.userData.head * 2.6, sl = Math.max(len - hl, 0.001);
+  a.userData.s.scale.y = sl; a.userData.s.position.y = sl / 2; a.userData.h.position.y = sl + hl / 2;
+}
+function label(text, cls = '', color = '#fff') {
+  const d = document.createElement('div'); d.className = 'lbl ' + cls; d.innerHTML = text; d.style.color = color;
+  return new CSS2DObject(d);
+}
+function sci(x, d = 1) {
+  if (x === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x))), m = x / 10 ** e;
+  const sup = String(e).replace('-', '⁻').replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return `${m.toFixed(d)}·10${sup}`;
+}
+const $ = id => document.getElementById(id);
+function seg(id, cb) {
+  const el = $(id);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(+b.dataset.v);
+  });
+}
+// heat colour for field magnitude (weak = deep blue, strong = cyan/white)
+const cWeak = new THREE.Color(0x3b5bdb), cStrong = new THREE.Color(0x9be7ff);
+const heat = t => cWeak.clone().lerp(cStrong, Math.min(1, Math.max(0, t)));
+
+/* ==================================================================
+   MODE 1: straight wire
+   ================================================================== */
+const W = { group: new THREE.Group(), I: 8, dir: 1, r: 2 };
+scene.add(W.group);
+{
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 9, 24),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: .85, roughness: .28, emissive: 0x3a1a00 }));
+  W.group.add(wire);
+  // moving charges (conventional current)
+  W.dots = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 26);
+  W.group.add(W.dots);
+  W.ILabel = label('I', '', '#fbbf24'); W.group.add(W.ILabel);
+  // big current arrow next to the label
+  W.IArrow = makeArrow(C.I, 0.05, 0.15); W.group.add(W.IArrow);
+
+  // field rings + moving arrowheads
+  W.rings = []; W.heads = [];
+  const ys = [-2.6, 0, 2.6], rs = [0.8, 1.5, 2.4, 3.5];
+  for (const y of ys) for (const r of rs) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.014, 6, 96),
+      new THREE.MeshBasicMaterial({ color: heat(0.8 / r), transparent: true, opacity: 0.85 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = y; W.group.add(ring);
+    const k = Math.max(2, Math.round(r * 2.2));
+    for (let i = 0; i < k; i++) {
+      const h = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: heat(0.8 / r) }));
+      h.userData = { r, y, phi: (i / k) * Math.PI * 2 };
+      W.group.add(h); W.heads.push(h);
+    }
+    W.rings.push(ring);
+  }
+  // compass needles on a ring around the wire at y = -1.3
+  W.needles = new THREE.Group(); W.group.add(W.needles);
+  const nGeoN = new THREE.ConeGeometry(0.07, 0.36, 4), nMatN = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: .3, roughness: .4 });
+  const nMatS = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: .3, roughness: .4 });
+  for (let i = 0; i < 12; i++) {
+    const phi = i / 12 * Math.PI * 2, g = new THREE.Group();
+    const n = new THREE.Mesh(nGeoN, nMatN); n.position.y = 0.18;
+    const s = new THREE.Mesh(nGeoN, nMatS); s.rotation.z = Math.PI; s.position.y = -0.18;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, transparent: true, opacity: .8 }));
+    base.rotation.x = 0; base.position.y = -0.03;
+    const needle = new THREE.Group(); needle.add(n, s); needle.rotation.x = Math.PI / 2; // lie flat, red end along +z before yaw
+    const yaw = new THREE.Group(); yaw.add(needle); g.add(base, yaw);
+    g.position.set(1.9 * Math.cos(phi), -1.3, 1.9 * Math.sin(phi));
+    g.userData = { phi, yaw, cur: 0 };
+    W.needles.add(g);
+  }
+  // right-hand rule: curled arrow + thumb arrow
+  W.hand = new THREE.Group(); W.group.add(W.hand);
+  const curl = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 10, 64, Math.PI * 1.6), glowMat(0x34d399));
+  curl.rotation.x = Math.PI / 2; W.hand.add(curl);
+  W.curlHead = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.32, 16), glowMat(0x34d399)); W.hand.add(W.curlHead);
+  W.curl = curl;
+  W.thumb = makeArrow(0x34d399, 0.06, 0.16); W.hand.add(W.thumb);
+  // probe
+  W.probe = makeBigCompass(); W.group.add(W.probe); W.phi = 0.85;
+  W.Bvec = makeArrow(C.B, 0.045, 0.13); W.group.add(W.Bvec);
+  W.BLabel = label('B', '', '#38bdf8'); W.group.add(W.BLabel);
+  W.rLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.12, gapSize: 0.08 }));
+  W.group.add(W.rLine);
+  W.rLabel = label('r', '', '#cbd5e1'); W.group.add(W.rLabel);
+}
+function makeBigCompass() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: .4, roughness: .5 }));
+  const rimM = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.04, 10, 48), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: .9, roughness: .25 }));
+  rimM.rotation.x = Math.PI / 2; rimM.position.y = 0.04;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: .8 }));
+  face.rotation.x = -Math.PI / 2; face.position.y = 0.045;
+  const geoN = new THREE.ConeGeometry(0.075, 0.38, 4);
+  const n = new THREE.Mesh(geoN, new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: .5 })); n.position.y = 0.19;
+  const sN = new THREE.Mesh(geoN, new THREE.MeshStandardMaterial({ color: 0x334155 })); sN.rotation.z = Math.PI; sN.position.y = -0.19;
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: .8 }));
+  const needle = new THREE.Group(); needle.add(n, sN); needle.rotation.x = Math.PI / 2;
+  const yaw = new THREE.Group(); yaw.add(needle, pin); yaw.position.y = 0.1;
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.6, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .55, side: THREE.DoubleSide }));
+  halo.rotation.x = -Math.PI / 2; halo.position.y = 0.01;
+  g.add(body, rimM, face, yaw, halo);
+  g.userData = { yaw, halo, cur: 0, drag: true };
+  return g;
+}
+function aimCompass(c, bx, bz, dt) {
+  if (Math.hypot(bx, bz) < 1e-12) return;
+  const target = Math.atan2(bx, bz);
+  let d = target - c.userData.cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+  c.userData.cur += d * Math.min(1, dt * 5);
+  c.userData.yaw.rotation.y = c.userData.cur;
+}
+const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
+function wireUpdateStatic() {
+  const s = W.dir;
+  // thumb along current, curled arrow around wire at top
+  W.hand.position.set(0, 3.2, 0);
+  setArrow(W.thumb, new THREE.Vector3(0, -0.6 * s, 0), new THREE.Vector3(0, 1.4 * s, 0));
+  // field for current +y circulates toward decreasing phi (B ∝ ŷ × r̂).  torus arc spans phi 0..1.6π.
+  // put the arrow head at the end the field flows toward
+  const endPhi = s > 0 ? 0 : Math.PI * 1.6;
+  // torus is in xy plane rotated by +90° about x  -> point (R cos a, 0, R sin a) after rotation? rotation.x=+π/2 maps y->z
+  const a = endPhi, R = 0.55;
+  W.curlHead.position.set(R * Math.cos(a), 0, R * Math.sin(a));
+  const tan = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(s); // B direction
+  W.curlHead.quaternion.setFromUnitVectors(UP, tan);
+  setArrow(W.IArrow, new THREE.Vector3(0.45, s > 0 ? 2.6 : -2.6, 0), new THREE.Vector3(0, 1.1 * s, 0));
+  W.ILabel.position.set(0.75, s > 0 ? 3.6 : -3.6, 0);
+}
+function wireProbe() {
+  const r = W.r, phi = W.phi;
+  const p = new THREE.Vector3(r * Math.cos(phi), 0.9, r * Math.sin(phi));
+  W.probe.position.copy(p); p.y += 0.12;
+  const B = 2e-7 * W.I / (r / 100);           // r in cm
+  const dir = new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)).multiplyScalar(W.dir);
+  const len = Math.min(2.4, 0.5 + 0.9 * (W.I / 8) * (1.6 / r));
+  setArrow(W.Bvec, p, dir.multiplyScalar(len));
+  W.BLabel.position.copy(p).add(dir.clone().setLength(len + 0.35));
+  W.rLine.geometry.setFromPoints([new THREE.Vector3(0, 1.02, 0), p]); W.rLine.computeLineDistances();
+  W.rLabel.position.set(p.x / 2, 1.35, p.z / 2);
+  read([
+    ['Ток', `I = ${W.I.toFixed(1)} A`],
+    ['Расстояние компаса', `r = ${r.toFixed(1)} cm`],
+    ['Поле у компаса', `B = ${sci(B)} T`],
+  ], 'B = μ₀I / (2πr)');
+}
+function wireTick(dt, t) {
+  const s = W.dir;
+  // current dots along the wire
+  const n = W.dots.count, sp = 0.5 + W.I * 0.08;
+  for (let i = 0; i < n; i++) {
+    let y = ((i / n) * 9 + s * t * sp) % 9; if (y < 0) y += 9; y -= 4.5;
+    tmpM.compose(tmpV.set(0, y, 0), tmpQ.identity(), tmpS.setScalar(0.085)); W.dots.setMatrixAt(i, tmpM);
+  }
+  W.dots.instanceMatrix.needsUpdate = true;
+  // arrowheads on the rings, speed ∝ B ∝ I/r
+  for (const h of W.heads) {
+    const { r, y } = h.userData;
+    h.userData.phi -= s * dt * (W.I / 8) * 1.1 / r;
+    const ph = h.userData.phi;
+    h.position.set(r * Math.cos(ph), y, r * Math.sin(ph));
+    h.quaternion.setFromUnitVectors(UP, tmpV.set(Math.sin(ph), 0, -Math.cos(ph)).multiplyScalar(s));
+  }
+  aimCompass(W.probe, s * Math.sin(W.phi), -s * Math.cos(W.phi), dt);
+  // compass needles relax toward the local field (with the Earth's tiny field ignored)
+  for (const g of W.needles.children) {
+    const { phi, yaw } = g.userData;
+    const target = Math.atan2(s * Math.sin(phi), -s * Math.cos(phi)); // yaw so that the red end (+z at yaw 0) points along B
+    let d = target - g.userData.cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+    g.userData.cur += d * Math.min(1, dt * 4);
+    yaw.rotation.y = g.userData.cur;
+  }
+}
+
+/* ==================================================================
+   MODE 2: solenoid
+   ================================================================== */
+const S = { group: new THREE.Group(), I: 2, N: 10, dir: 1, R: 1.2, L: 5.2, items: [] };
+scene.add(S.group);
+S.dots = new THREE.InstancedMesh(sphereGeo, glowMat(C.I), 160); S.group.add(S.dots);
+S.Nlabel = label('N', 'pole', '#fff'); S.Slabel = label('S', 'pole', '#fff');
+S.Nlabel.element.style.background = '#dc2626'; S.Slabel.element.style.background = '#2563eb';
+S.group.add(S.Nlabel, S.Slabel);
+S.lineGroup = new THREE.Group(); S.group.add(S.lineGroup);
+S.compass = makeBigCompass(); S.compass.position.set(-1.2, 0, 2.6); S.group.add(S.compass);
+S.heads = [];
+const helixPoint = (u, N, R, L, out) => { // u in [0,1]
+  const th = u * N * Math.PI * 2;
+  return out.set(-L / 2 + u * L, R * Math.cos(th), R * Math.sin(th));
+};
+function solBuild() {
+  for (const o of S.items) { S.group.remove(o); o.geometry?.dispose(); }
+  S.items = [];
+  S.lineGroup.clear(); S.heads = [];
+  const { N, R, L } = S;
+  // copper coil
+  const curve = new THREE.Curve(); curve.getPoint = (u, out = new THREE.Vector3()) => helixPoint(u, N, R, L, out);
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(curve, N * 48, 0.055, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: .85, roughness: .3, emissive: 0x2a1300 }));
+  S.group.add(coil); S.items.push(coil);
+  // translucent former
+  const former = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.06, R - 0.06, L, 40, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+  former.rotation.z = Math.PI / 2; S.group.add(former); S.items.push(former);
+
+  // field lines via Biot–Savart from N loops (each 28 segments)
+  const segs = [], K = 28;
+  for (let i = 0; i < N; i++) {
+    const x = -L / 2 + (i + 0.5) * L / N;
+    for (let j = 0; j < K; j++) {
+      const a0 = j / K * Math.PI * 2, a1 = (j + 1) / K * Math.PI * 2;
+      const p0 = [x, R * Math.cos(a0), R * Math.sin(a0)], p1 = [x, R * Math.cos(a1), R * Math.sin(a1)];
+      segs.push([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
+    }
+  }
+  const field = (x, y, z) => {
+    let bx = 0, by = 0, bz = 0;
+    for (const [sx, sy, sz, dx, dy, dz] of segs) {
+      const rx = x - sx, ry = y - sy, rz = z - sz, r2 = rx * rx + ry * ry + rz * rz + 1e-4, ir3 = 1 / (r2 * Math.sqrt(r2));
+      bx += (dy * rz - dz * ry) * ir3; by += (dz * rx - dx * rz) * ir3; bz += (dx * ry - dy * rx) * ir3;
+    }
+    return [bx * S.dir, by * S.dir, bz * S.dir];
+  };
+  const B0 = Math.hypot(...field(0, 0, 0));
+  const trace = (start, sgn) => {
+    const pts = [start.slice()], mags = []; let p = start.slice();
+    const h = 0.06;
+    for (let k = 0; k < 900; k++) {
+      let b = field(...p), m = Math.hypot(...b); if (m < 1e-9) break;
+      const mid = [p[0] + sgn * h / 2 * b[0] / m, p[1] + sgn * h / 2 * b[1] / m, p[2] + sgn * h / 2 * b[2] / m];
+      b = field(...mid); m = Math.hypot(...b);
+      p = [p[0] + sgn * h * b[0] / m, p[1] + sgn * h * b[1] / m, p[2] + sgn * h * b[2] / m];
+      pts.push(p.slice()); mags.push(m);
+      if (Math.hypot(p[0] / 1.3, p[1], p[2]) > 5.6) break;
+      if (k > 60 && Math.hypot(p[0] - start[0], p[1] - start[1], p[2] - start[2]) < 0.12) { pts.push(start.slice()); return { pts, closed: true, mags }; }
+    }
+    return { pts, closed: false, mags };
+  };
+  const seeds = [];
+  for (const az of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) for (const f of [0.5, 0.85]) seeds.push([0, f * R * Math.cos(az), f * R * Math.sin(az)]);
+  seeds.push([0, 0, 0]);
+  for (const sd of seeds) {
+    const fw = trace(sd, 1);
+    let pts = fw.pts;
+    if (!fw.closed) { const bw = trace(sd, -1); pts = bw.pts.slice(1).reverse().concat(fw.pts); }
+    if (pts.length < 4) continue;
+    const vs = pts.map(q => new THREE.Vector3(...q));
+    const cv = new THREE.CatmullRomCurve3(vs, fw.closed);
+    const near = Math.hypot(sd[1], sd[2]) / R;
+    const col = heat(0.95 - near * 0.4);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(cv, Math.min(400, vs.length), 0.016, 5, fw.closed),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+    S.lineGroup.add(tube);
+    // moving arrowheads, speed proportional to the local field (sampled by arclength)
+    const len = cv.getLength(), nh = Math.max(3, Math.round(len / 2.2));
+    for (let i = 0; i < nh; i++) {
+      const hd = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: col }));
+      hd.userData = { cv, u: i / nh, len, closed: fw.closed };
+      S.lineGroup.add(hd); S.heads.push(hd);
+    }
+  }
+  S.field = field; S.B0 = B0;
+  // pole labels: N where the inside field leaves the coil
+  const sx = Math.sign(field(0, 0, 0)[0]) || 1;
+  S.Nlabel.position.set(sx * (L / 2 + 0.9), 0.0, 0); S.Slabel.position.set(-sx * (L / 2 + 0.9), 0.0, 0);
+  solRead();
+}
+function solRead() {
+  const ell = 0.2; // m, length shown as 20 cm
+  const B = 4 * Math.PI * 1e-7 * (S.N / ell) * S.I;
+  read([
+    ['Ток', `I = ${S.I.toFixed(1)} A`],
+    ['Витки', `N = ${S.N}`],
+    ['Длина катушки', `ℓ = 20 cm`],
+    ['Поле внутри катушки', `B = ${sci(B)} T`],
+    ['Поле у компаса', S.field ? `B ≈ ${sci(B * solCompassRatio())} T` : '…'],
+  ], 'B = μ₀ N I / ℓ');
+}
+function solCompassRatio() {
+  const c = S.compass.position, b = S.field(c.x, 0, c.z);
+  return Math.hypot(...b) / Math.max(S.B0, 1e-12);
+}
+function solTick(dt, t) {
+  if (S.field) { const c = S.compass.position, b = S.field(c.x, 0, c.z); aimCompass(S.compass, b[0], b[2], dt); }
+  const n = S.dots.count, sp = (0.02 + S.I * 0.006) * S.dir;
+  for (let i = 0; i < n; i++) {
+    let u = ((i / n) + t * sp / S.N * 10) % 1; if (u < 0) u += 1;
+    helixPoint(u, S.N, S.R, S.L, tmpV);
+    tmpM.compose(tmpV, tmpQ.identity(), tmpS.setScalar(0.07)); S.dots.setMatrixAt(i, tmpM);
+  }
+  S.dots.instanceMatrix.needsUpdate = true;
+  const flow = 0.35 + S.I * 0.12;
+  for (const hd of S.heads) {
+    const d = hd.userData;
+    d.u += dt * flow / d.len * 2.2;
+    if (d.u > 1) d.u = d.closed ? d.u - 1 : 0;
+    d.cv.getPointAt(d.u, hd.position);
+    d.cv.getTangentAt(d.u, tmpV);
+    hd.quaternion.setFromUnitVectors(UP, tmpV);
+  }
+}
+
+/* ==================================================================
+   MODE 3: Lorentz force – charge in uniform B (B along +y)
+   ================================================================== */
+const L = { group: new THREE.Group(), sign: 1, v: 2, ang: 70, B: 0.12, t: 0 };
+scene.add(L.group);
+{
+  // field arrows (instanced shafts + heads)
+  const pts = [];
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if ((i + j) % 2 === 0) pts.push([i * 1.5, j * 1.5]);
+  L.fieldPts = pts;
+  const shaft = new THREE.CylinderGeometry(0.018, 0.018, 1, 6);
+  L.fShaft = new THREE.InstancedMesh(shaft, new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: 0.22 }), pts.length);
+  L.fHead = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.2, 10), new THREE.MeshBasicMaterial({ color: C.B, transparent: true, opacity: 0.55 }), pts.length * 3);
+  pts.forEach(([x, z], k) => { tmpM.compose(tmpV.set(x, 0, z), tmpQ.identity(), tmpS.set(1, 8.4, 1)); L.fShaft.setMatrixAt(k, tmpM); });
+  L.group.add(L.fShaft, L.fHead);
+  L.BLabelField = label('B', '', '#38bdf8'); L.BLabelField.position.set(-4.5, 4.4, -4.5); L.group.add(L.BLabelField);
+
+  L.ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xfb7185, emissiveIntensity: .9, roughness: .3 }));
+  L.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: 0xff8fa3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  L.halo.scale.setScalar(1.3); L.ball.add(L.halo);
+  L.signLabel = label('+', '', '#fff'); L.signLabel.element.style.fontStyle = 'normal'; L.ball.add(L.signLabel);
+  L.group.add(L.ball);
+
+  const TR = 700; L.trailN = TR; L.trailPos = new Float32Array(TR * 3); L.trailCol = new Float32Array(TR * 3);
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(L.trailPos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(L.trailCol, 3));
+  L.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 1 }));
+  L.group.add(L.trail);
+  L.path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.15, gapSize: 0.12, transparent: true, opacity: .55 }));
+  L.group.add(L.path);
+  L.av = makeArrow(C.v); L.aB = makeArrow(C.B); L.aF = makeArrow(C.F);
+  L.lv = label('v', '', '#c084fc'); L.lB = label('B', '', '#38bdf8'); L.lF = label('F', '', '#fb7185');
+  L.group.add(L.av, L.aB, L.aF, L.lv, L.lB, L.lF);
+  L.aPar = makeArrow(0xe9d5ff, 0.03, 0.1); L.aPer = makeArrow(0xe9d5ff, 0.03, 0.1);
+  L.lPar = label('v<sub>∥</sub>', '', '#e9d5ff'); L.lPer = label('v<sub>⊥</sub>', '', '#e9d5ff');
+  L.lPar.element.style.fontSize = L.lPer.element.style.fontSize = '17px';
+  L.group.add(L.aPar, L.aPer, L.lPar, L.lPer);
+  L.shadow = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 96), new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: .7 }));
+  L.shadow.rotation.x = Math.PI / 2; L.shadow.position.y = -4.15; L.group.add(L.shadow);
+  L.shadowDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfda4af }));
+  L.group.add(L.shadowDot);
+  L.speed = 1;
+}
+function haloTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const OMEGA = Math.PI * 2 / 2.6; // one turn every 2.6 s on screen
+function lorGeom() {
+  const m = 1.67e-27, q = 1.6e-19;
+  const v = L.v * 1e5, th = L.ang * Math.PI / 180, vp = v * Math.sin(th), vl = v * Math.cos(th);
+  const r = m * vp / (q * L.B);          // m
+  const T = 2 * Math.PI * m / (q * L.B);  // s
+  const pitch = vl * T;                   // m
+  const F = q * v * L.B * Math.sin(th);
+  // scene: 1 unit = 1 cm, but keep the picture readable
+  const rS = Math.min(4.2, Math.max(0.35, r * 100));
+  const pitchS = rS * (vl / Math.max(vp, 1e-9)) * 2 * Math.PI;
+  return { r, T, pitch, F, rS, pitchS, y0: pitchS < 0.05 ? 0 : -4 };
+}
+function lorPos(t, g, out) {
+  const s = L.sign, ph = s * OMEGA * t;
+  const y = g.y0 + (g.pitchS / (2 * Math.PI / OMEGA)) * t;
+  return out.set(s * g.rS * Math.sin(ph), y, -s * g.rS * Math.cos(ph));
+}
+function lorReset() {
+  L.t = 0; L.g = lorGeom(); L.trailCount = 0;
+  L.signLabel.element.textContent = L.sign > 0 ? '+' : '−';
+  // predicted path
+  const pts = [], tEnd = L.g.pitchS > 0.01 ? Math.min(40, (8.4 / L.g.pitchS) * (2 * Math.PI / OMEGA)) : 2 * Math.PI / OMEGA;
+  for (let i = 0; i <= 600; i++) pts.push(lorPos(tEnd * i / 600, L.g, new THREE.Vector3()));
+  L.path.geometry.dispose(); L.path.geometry = new THREE.BufferGeometry().setFromPoints(pts); L.path.computeLineDistances();
+  const g = L.g;
+  read([
+    ['Радиус', `r = ${(g.r * 100).toFixed(2)} cm`],
+    ['Период', `T = ${sci(g.T, 2)} s`],
+    ['Шаг', L.ang >= 89.5 ? 'Окружность' : `${(g.pitch * 100).toFixed(2)} cm`],
+    ['v∥ (вдоль B)', `${(L.v * Math.cos(L.ang * Math.PI / 180)).toFixed(2)}·10⁵ m/s`],
+    ['v⊥ (перпендикулярно B)', `${(L.v * Math.sin(L.ang * Math.PI / 180)).toFixed(2)}·10⁵ m/s`],
+    ['Сила', `F = ${sci(g.F, 2)} N`],
+  ], 'F = qvB·sinθ ,  r = mv⊥/(qB) ,  T = 2πm/(qB) ,  pitch = v∥·T');
+  L.shadow.scale.setScalar(L.g.rS);
+}
+const vTmp = new THREE.Vector3(), bTmp = new THREE.Vector3(0, 1, 0), fTmp = new THREE.Vector3();
+function lorTick(dt, t) {
+  // drifting field arrowheads
+  const per = 2.8;
+  L.fieldPts.forEach(([x, z], k) => {
+    for (let j = 0; j < 3; j++) {
+      const y = -4.2 + ((t * 0.9 + j * per + (k % 3) * 0.6) % (per * 3));
+      tmpM.compose(tmpV.set(x, y, z), tmpQ.identity(), tmpS.setScalar(1)); L.fHead.setMatrixAt(k * 3 + j, tmpM);
+    }
+  });
+  L.fHead.instanceMatrix.needsUpdate = true;
+
+  const g = L.g;
+  L.t += dt * L.speed;
+  const p = lorPos(L.t, g, tmpV);
+  if (p.y > 3.4 || (g.pitchS < 0.01 && L.t > 40)) { lorReset(); lorPos(0, L.g, tmpV); }
+  L.ball.position.copy(tmpV);
+  // trail
+  if (L.trailCount < L.trailN) L.trailPos.set([tmpV.x, tmpV.y, tmpV.z], L.trailCount * 3);
+  else { L.trailPos.copyWithin(0, 3); L.trailPos.set([tmpV.x, tmpV.y, tmpV.z], (L.trailN - 1) * 3); }
+  L.trailCount++;
+  const filled = Math.min(L.trailCount, L.trailN);
+  for (let k = 0; k < filled; k++) { const a = k / filled; L.trailCol.set([a + .05, .45 * a + .05, .6 * a + .15], k * 3); }
+  L.trail.geometry.attributes.position.needsUpdate = true; L.trail.geometry.attributes.color.needsUpdate = true;
+  L.trail.geometry.setDrawRange(0, filled);
+  // vectors
+  const s = L.sign, ph = s * OMEGA * L.t;
+  const vyS = g.pitchS / (2 * Math.PI / OMEGA);
+  vTmp.set(g.rS * OMEGA * Math.cos(ph), vyS, g.rS * OMEGA * Math.sin(ph)).normalize().multiplyScalar(1.7);
+  fTmp.crossVectors(vTmp, bTmp).multiplyScalar(s).setLength(1.3 * Math.sin(L.ang * Math.PI / 180) + 0.001);
+  const show = $('lVec').checked;
+  [L.av, L.aB, L.aF, L.lv, L.lB, L.lF].forEach(o => o.visible = show);
+  if (show) {
+    setArrow(L.av, tmpV, vTmp); setArrow(L.aB, tmpV, bTmp.clone().multiplyScalar(1.3)); setArrow(L.aF, tmpV, fTmp);
+    L.lv.position.copy(tmpV).add(vTmp.clone().multiplyScalar(1.18));
+    L.lB.position.copy(tmpV).add(new THREE.Vector3(0, 1.6, 0));
+    L.lF.position.copy(tmpV).add(fTmp.clone().setLength(fTmp.length() + 0.35));
+  }
+  L.path.visible = $('lPath').checked;
+  // velocity components: v∥ along B (vertical), v⊥ in the horizontal plane
+  const comp = $('lComp').checked && show;
+  [L.aPar, L.aPer, L.lPar, L.lPer].forEach(o => o.visible = comp);
+  if (comp) {
+    const par = new THREE.Vector3(0, vTmp.y, 0), per = new THREE.Vector3(vTmp.x, 0, vTmp.z);
+    setArrow(L.aPar, tmpV, par); setArrow(L.aPer, tmpV, per);
+    if (par.length() < 0.05) L.aPar.visible = L.lPar.visible = false;
+    L.lPar.position.copy(tmpV).add(par.clone().multiplyScalar(0.6)).add(new THREE.Vector3(-0.4, 0, 0));
+    L.lPer.position.copy(tmpV).add(per.clone().multiplyScalar(1.2));
+  }
+  const sh = $('lShadow').checked;
+  L.shadow.visible = L.shadowDot.visible = sh;
+  if (sh) L.shadowDot.position.set(tmpV.x, -4.15, tmpV.z);
+}
+
+/* ---------- readout ---------- */
+function read(rows, formula) {
+  $('read').innerHTML = rows.map(([a, b]) => `<div class="row"><span>${a}</span><b>${b}</b></div>`).join('') +
+    (formula ? `<div class="f">${formula}</div>` : '');
+}
+
+/* ---------- modes & views ---------- */
+let mode = 'wire';
+const camPresets = {
+  wire: { side: [6.5, 5.5, 9.5], top: [0.001, 13, 0.001], target: [0, 0, 0] },
+  sol: { side: [7.5, 5, 11.5], top: [0.001, 13, 0.001], target: [0, 0, 0] },
+  lor: { side: [10.5, 3.5, 12.5], top: [0.001, 13, 0.001], target: [0, 0, 0] },
+};
+function setView(v, instant) {
+  const p = camPresets[mode];
+  camGoal = { pos: new THREE.Vector3(...p[v]).multiplyScalar(innerWidth < 760 ? 1.2 : 1), target: new THREE.Vector3(...p.target), p0: camera.position.clone(), t0: controls.target.clone(), k: instant ? 1 : 0 };
+  $('vSide').classList.toggle('on', v === 'side'); $('vTop').classList.toggle('on', v === 'top');
+}
+let camGoal = null;
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.querySelectorAll('#panel section').forEach(s => s.hidden = s.dataset.p !== m);
+  W.group.visible = m === 'wire'; S.group.visible = m === 'sol'; L.group.visible = m === 'lor';
+  for (const [g, on] of [[W.group, m === 'wire'], [S.group, m === 'sol'], [L.group, m === 'lor']])
+    g.traverse(o => { if (o.isCSS2DObject) o.element.style.visibility = on ? '' : 'hidden'; });
+  grid.visible = m !== 'sol';
+  if (m === 'wire') { wireUpdateStatic(); wireProbe(); }
+  if (m === 'sol') { if (!S.built) { solBuild(); S.built = true; } else solRead(); }
+  if (m === 'lor') lorReset();
+  setView('side');
+  history.replaceState(null, '', '#' + m);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+$('vSide').onclick = () => setView('side');
+$('vTop').onclick = () => setView('top');
+$('vSpin').onclick = () => { controls.autoRotate = !controls.autoRotate; $('vSpin').classList.toggle('on', controls.autoRotate); };
+controls.addEventListener('start', () => { camGoal = null; $('vSide').classList.remove('on'); $('vTop').classList.remove('on'); });
+$('toggle').onclick = () => { $('panel').classList.toggle('closed'); };
+
+/* ---------- controls wiring ---------- */
+const bindRange = (id, out, fmt, cb) => { const el = $(id); const f = () => { $(out).textContent = fmt(+el.value); cb(+el.value); }; el.addEventListener('input', f); f(); };
+bindRange('wI', 'wIv', v => v.toFixed(1) + ' A', v => { W.I = v; wireProbe(); });
+bindRange('wR', 'wRv', v => v.toFixed(1) + ' cm', v => { W.r = v; wireProbe(); });
+seg('wDir', v => { W.dir = v; wireUpdateStatic(); wireProbe(); });
+$('wHand').onchange = e => W.hand.visible = e.target.checked;
+$('wNeedles').onchange = e => W.needles.visible = e.target.checked;
+
+let solTimer = 0;
+const solRebuild = () => { clearTimeout(solTimer); solTimer = setTimeout(() => { if (mode === 'sol') solBuild(); else S.built = false; }, 120); };
+bindRange('sI', 'sIv', v => v.toFixed(1) + ' A', v => { S.I = v; if (S.built) solRead(); });
+bindRange('sN', 'sNv', v => String(v), v => { if (S.N !== v) { S.N = v; solRebuild(); } });
+seg('sDir', v => { S.dir = v; solRebuild(); });
+$('sLines').onchange = e => S.lineGroup.visible = e.target.checked;
+
+bindRange('lV', 'lVv', v => v.toFixed(1) + '·10⁵ m/s', v => { L.v = v; if (mode === 'lor') lorReset(); });
+bindRange('lA', 'lAv', v => v + '°', v => { L.ang = v; if (mode === 'lor') lorReset(); });
+bindRange('lB', 'lBv', v => v.toFixed(2) + ' T', v => { L.B = v; if (mode === 'lor') lorReset(); });
+seg('lSign', v => { L.sign = v; lorReset(); });
+$('lVec').onchange = () => {};
+bindRange('lSp', 'lSpv', v => '×' + v.toFixed(1), v => { L.speed = v; });
+
+/* ---------- dragging the compass ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitP = new THREE.Vector3();
+let dragging = null;
+function pointerRay(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+function activeCompass() { return mode === 'wire' ? W.probe : mode === 'sol' ? S.compass : null; }
+stage.addEventListener('pointerdown', e => {
+  const c = activeCompass(); if (!c) return;
+  pointerRay(e);
+  if (ray.intersectObject(c, true).length) {
+    dragging = { c, plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -c.getWorldPosition(new THREE.Vector3()).y) };
+    controls.enabled = false; camGoal = null;
+    renderer.domElement.style.cursor = 'grabbing';
+    e.stopPropagation(); e.preventDefault();
+  }
+}, { capture: true });
+addEventListener('pointermove', e => {
+  if (!dragging) {
+    const c = activeCompass();
+    if (c && e.target === renderer.domElement) { pointerRay(e); renderer.domElement.style.cursor = ray.intersectObject(c, true).length ? 'grab' : ''; }
+    return;
+  }
+  pointerRay(e);
+  if (!ray.ray.intersectPlane(dragging.plane, hitP)) return;
+  if (dragging.c === W.probe) {
+    W.r = Math.min(4, Math.max(0.5, Math.hypot(hitP.x, hitP.z))); W.phi = Math.atan2(hitP.z, hitP.x);
+    $('wR').value = W.r.toFixed(1); $('wRv').textContent = W.r.toFixed(1) + ' cm'; wireProbe();
+  } else {
+    S.compass.position.set(Math.min(7, Math.max(-7, hitP.x)), 0, Math.min(5, Math.max(-5, hitP.z)));
+    solRead();
+  }
+});
+addEventListener('pointerup', () => { if (dragging) { dragging = null; controls.enabled = true; renderer.domElement.style.cursor = ''; } });
+
+/* ---------- resize & loop ---------- */
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); labelR.setSize(w, h);
+  camera.aspect = w / h;
+  camera.fov = w < 760 ? 58 : 45;  // phones: wider view
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+if (innerWidth < 760) $('panel').classList.add('closed');
+
+const clock = new THREE.Clock(); let T = 0;
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05); T += dt;
+  if (camGoal) {
+    camGoal.k = Math.min(1, camGoal.k + dt * 1.6);
+    const e = 1 - Math.pow(1 - camGoal.k, 3);
+    camera.position.lerpVectors(camGoal.p0, camGoal.pos, e);
+    controls.target.lerpVectors(camGoal.t0, camGoal.target, e);
+    if (camGoal.k >= 1) camGoal = null;
+  }
+  controls.update();
+  if (mode === 'wire') wireTick(dt, T);
+  else if (mode === 'sol') solTick(dt, T);
+  else lorTick(dt, T);
+  renderer.render(scene, camera); labelR.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+const start = (location.hash || '#wire').slice(1);
+setMode(['wire', 'sol', 'lor'].includes(start) ? start : 'wire');
+setView('side', true);
+camera.position.set(...camPresets[mode].side).multiplyScalar(innerWidth < 760 ? 1.2 : 1);
+loop();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="magnetism_3d.html" data-label="עב" defer></script>
+</body>
+</html>
