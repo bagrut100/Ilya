@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: зарядка и разрядка конденсатора</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Повторение зарядки и разрядки конденсатора</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "rc", "title": "Зарядка и разрядка конденсатора", "back": "index_ru.html", "color": "#0369A1", "sections": ["А. Что происходит при зарядке", "Б. Формулы зарядки и τ", "В. Разрядка", "Г. Чтение графиков", "Д. График ln как прямая", "Е. Энергия и ключи"], "cards": [{"s": 0, "k": "Понятие", "q": "Цепь зарядки: источник ε, резистор R и пустой конденсатор последовательно. Чему равны напряжение на конденсаторе и ток в момент замыкания ключа?", "a": "<span class=\"eq\">V_C = 0<\/span>: Пустой конденсатор ведёт себя как провод. Всё ε на резисторе, и ток наибольший: <span class=\"eq\">I₀ = ε/R<\/span>."}, {"s": 0, "k": "Понятие", "q": "Чему равны напряжение, заряд и ток конденсатора спустя долгое время зарядки?", "a": "<span class=\"eq\">V_C = ε<\/span>, <span class=\"eq\">Q = C·ε<\/span>, и тока нет: заряженный конденсатор ведёт себя как разрыв."}, {"s": 0, "k": "Понятие", "q": "Почему ток во время зарядки убывает?", "a": "Напряжение на конденсаторе <span class=\"eq\">q/C<\/span> растёт, поэтому на резистор остаётся меньше: <span class=\"eq\">I = (ε − V_C)/R<\/span>."}, {"s": 0, "k": "Формула", "q": "Какое соотношение выполняется в любой момент зарядки (правило контура)?", "a": "<span class=\"eq\">ε = I·R + q/C<\/span>: Напряжения на резисторе и на конденсаторе в сумме дают ЭДС. Хорошая проверка любого ответа."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? Конденсатор всегда не пропускает ток.", "a": "Неверно. Не пропускает ток только заряженный конденсатор. Пустой пропускает ток на свою зарядку, а в первый момент он как провод."}, {"s": 0, "k": "Ловушка", "q": "R в цепи зарядки удваивают. Что происходит с конечным зарядом конденсатора?", "a": "Не меняется: <span class=\"eq\">Q = Cε<\/span>. Резистор определяет только, как быстро заряжается конденсатор."}, {"s": 0, "k": "Расчёт", "q": "Источник 12 V заряжает через 4 kΩ пустой конденсатор. Чему равен ток в первый момент?", "a": "<span class=\"eq\">I₀ = 12/4000 = 3 mA<\/span>."}, {"s": 0, "k": "Расчёт", "q": "В середине зарядки напряжение на конденсаторе 9 V, ε = 12 V и R = 4 kΩ. Чему равен ток?", "a": "на резисторе <span class=\"eq\">12 − 9 = 3 V<\/span>, поэтому <span class=\"eq\">I = 3/4000 = 0.75 mA<\/span>."}, {"s": 1, "k": "Формула", "q": "Чему равна постоянная времени RC-цепи и какова её единица?", "a": "<span class=\"eq\">τ = R·C<\/span>, в секундах (<span class=\"eq\">Ω·F = s<\/span>). Она определяет темп зарядки и разрядки."}, {"s": 1, "k": "Формула", "q": "Чему равен заряд конденсатора в зависимости от времени при зарядке?", "a": "<span class=\"eq\">q(t) = Q·(1 − e^(−t/τ))<\/span>, когда <span class=\"eq\">Q = Cε<\/span>. и напряжение: <span class=\"eq\">V_C(t) = ε·(1 − e^(−t/τ))<\/span>."}, {"s": 1, "k": "Формула", "q": "Чему равен ток в зависимости от времени при зарядке?", "a": "<span class=\"eq\">I(t) = I₀·e^(−t/τ)<\/span>, когда <span class=\"eq\">I₀ = ε/R<\/span>. и напряжение на резисторе: <span class=\"eq\">V_R = ε·e^(−t/τ)<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Спустя время τ конденсатор полностью заряжен.", "a": "Неверно. Через τ конденсатор достиг 63% конечного заряда, а ток упал до 37%."}, {"s": 1, "k": "Понятие", "q": "Сколько ещё не хватает конденсатору до полной зарядки через 2τ, через 3τ и через 5τ?", "a": "Через 2τ около 14% (<span class=\"eq\">e⁻²<\/span>), через 3τ около 5%, а через 5τ меньше 1%: принято говорить, что зарядка закончилась."}, {"s": 1, "k": "Формула", "q": "Через сколько времени конденсатор достигнет половины конечного заряда?", "a": "<span class=\"eq\">t = τ·ln2 ≈ 0.69τ<\/span>, массой <span class=\"eq\">1 − e^(−t/τ) = ½<\/span>."}, {"s": 1, "k": "Понятие", "q": "R в цепи зарядки увеличивают. Что происходит с<span class=\"eq\">I₀<\/span>, с τ и с конечным зарядом?", "a": "<span class=\"eq\">I₀<\/span> уменьшается, τ растёт, а конечный заряд не меняется."}, {"s": 1, "k": "Понятие", "q": "C в цепи зарядки увеличивают. Что происходит с<span class=\"eq\">I₀<\/span>, с τ и с конечным зарядом?", "a": "<span class=\"eq\">I₀ = ε/R<\/span> не меняется; τ и конечный заряд растут."}, {"s": 1, "k": "Расчёт", "q": "R = 4 kΩ и C = 500 μF. Чему равна τ?", "a": "<span class=\"eq\">τ = 4000·5·10⁻⁴ = 2 s<\/span>."}, {"s": 1, "k": "Ловушка", "q": "В цепи несколько резисторов. Всегда ли R в формуле <span class=\"eq\">τ = RC<\/span> равно сумме всех резисторов?", "a": "Нет. R — это сопротивление, через которое идёт ток конденсатора на данном этапе (зарядки или разрядки)."}, {"s": 1, "k": "Расчёт", "q": "R = 2 kΩ, C = 1000 μF, ε = 10 V. Какой заряд будет на конденсаторе через 2 s?", "a": "<span class=\"eq\">τ = 2 s<\/span>, и поэтому через τ: <span class=\"eq\">q = 0.63·10⁻² = 6.3·10⁻³ C<\/span>."}, {"s": 2, "k": "Формула", "q": "Чему равны заряд, напряжение и ток при разрядке конденсатора, заряженного до <span class=\"eq\">V₀<\/span> через резистор R?", "a": "<span class=\"eq\">Q = Q₀·e^(−t/τ)<\/span>, <span class=\"eq\">V = V₀·e^(−t/τ)<\/span>, <span class=\"eq\">I = I₀·e^(−t/τ)<\/span>, когда <span class=\"eq\">I₀ = V₀/R<\/span> и <span class=\"eq\">τ = RC<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Верно или нет? При разрядке через τ на конденсаторе остаётся 63% заряда.", "a": "Неверно. Остаётся 37%. 63% относятся к зарядке: сколько набралось."}, {"s": 2, "k": "Ловушка", "q": "При разрядке какая часть энергии конденсатора остаётся через τ?", "a": "<span class=\"eq\">e⁻² ≈ 14%<\/span>, не 37%: <span class=\"eq\">U ∝ Q²<\/span>, поэтому <span class=\"eq\">U = U₀·e^(−2t/τ)<\/span>."}, {"s": 2, "k": "Понятие", "q": "Конденсатор заряжается через один резистор, а разряжается через другой. Какое R определяет τ при разрядке?", "a": "Резистор, через который разряжается конденсатор: <span class=\"eq\">τ = R<sub>Разрядка<\/sub>·C<\/span>."}, {"s": 2, "k": "График", "q": "График <span class=\"eq\">V_C<\/span> в зависимости от I. Как узнать, зарядка это или разрядка?", "a": "Прямая через начало координат (<span class=\"eq\">V_C = IR<\/span>) = разрядка. Убывающая прямая, не проходящая через начало координат (<span class=\"eq\">V_C = ε − IR<\/span>) = зарядка."}, {"s": 2, "k": "Понятие", "q": "Конденсатор заряжается и разряжается через один резистор. Каково направление тока при разрядке и почему два графика I(t) выглядят одинаково?", "a": "При разрядке ток в резисторе направлен противоположно направлению при зарядке. Амперметр обычно показывает только величину, и оба графика это <span class=\"eq\">I₀e^(−t/τ)<\/span>."}, {"s": 2, "k": "Расчёт", "q": "Конденсатор 200 μF, заряженный до 50 V, разряжается через 5 kΩ. Чему равны ток в первый момент и τ?", "a": "<span class=\"eq\">I₀ = 50/5000 = 10 mA<\/span>, <span class=\"eq\">τ = 5000·2·10⁻⁴ = 1 s<\/span>."}, {"s": 2, "k": "Понятие", "q": "Куда уходит энергия конденсатора во время разрядки?", "a": "вся, <span class=\"eq\">½CV₀²<\/span>, превращается в тепло в резисторе."}, {"s": 3, "k": "График", "q": "Как найти τ по убывающему графику и как по растущему графику q или V?", "a": "Убывающий график: момент, когда он опустился до 37% начальной высоты. Растущий: момент, когда он достиг 63% конечного значения."}, {"s": 3, "k": "График", "q": "Где касательная к графику I(t) в точке t = 0 пересекает ось?", "a": "Ось времени, ровно в <span class=\"eq\">t = τ<\/span>. (на растущем графике: прямую конечного значения, в <span class=\"eq\">t = τ<\/span>.)"}, {"s": 3, "k": "График", "q": "Что такое время полуспада и как из него найти τ?", "a": "Время, за которое график опускается вдвое: <span class=\"eq\">t½ = τ·ln2 ≈ 0.69τ<\/span>, поэтому <span class=\"eq\">τ = t½/ln2<\/span>."}, {"s": 3, "k": "График", "q": "Что представляет площадь под графиком I(t)?", "a": "прошедший заряд: при зарядке <span class=\"eq\">Q = Cε<\/span>, При разрядке <span class=\"eq\">Q₀<\/span>. у экспоненты: <span class=\"eq\">Q = I₀·τ<\/span>."}, {"s": 3, "k": "График", "q": "Что представляет наклон касательной к графику q(t)?", "a": "Ток в этот момент. При зарядке наклон уменьшается, потому что ток убывает."}, {"s": 3, "k": "Расчёт", "q": "График тока начинается с 16 mA и опускается до 8 mA за 2 s. Чему равна τ?", "a": "Время полуспада 2 s, поэтому <span class=\"eq\">τ = 2/0.693 ≈ 2.9 s<\/span>."}, {"s": 3, "k": "Расчёт", "q": "Клетка на графике ток–время — 10 s по ширине и 2 mA по высоте. Какой заряд представляет одна клетка?", "a": "<span class=\"eq\">10·2·10⁻³ = 0.02 C<\/span>."}, {"s": 3, "k": "Расчёт", "q": "На графике I(t) зарядки начальный ток 8 mA, а при t = 5 s ток 2.94 mA. Чему равна τ?", "a": "<span class=\"eq\">2.94/8 = 0.37<\/span> ⇐ <span class=\"eq\">t = τ = 5 s<\/span>."}, {"s": 3, "k": "График", "q": "Источник 20 V; зарядка через 400 Ω и разрядка через 1000 Ω. График тока начинается с 20 mA. К какому резистору он относится?", "a": "к 1000 Ω: начальный ток <span class=\"eq\">ε/R = 20/1000 = 20 mA<\/span> (на 400 Ω было бы 50 mA)."}, {"s": 3, "k": "График", "q": "Один и тот же конденсатор заряжается через малое R и разряжается через большое R. Как соотносятся площади под двумя графиками I(t)?", "a": "Площади равны: один и тот же заряд вошёл и вышел. При малом резисторе график начинается высоко и быстро спадает."}, {"s": 3, "k": "Ловушка", "q": "На убывающем графике нет значений на вертикальной оси. Можно ли найти по нему τ?", "a": "Да: ищут момент, когда график опустился до 37% начальной высоты, в любых единицах."}, {"s": 3, "k": "График", "q": "По графику I(t) зарядки известны <span class=\"eq\">I₀<\/span> и τ, а ε дана. Как найти R и C?", "a": "<span class=\"eq\">R = ε/I₀<\/span>, а затем <span class=\"eq\">C = τ/R<\/span>."}, {"s": 4, "k": "Формула", "q": "Почему график ln I в зависимости от t — прямая?", "a": "массой <span class=\"eq\">I = I₀·e^(−t/τ)<\/span> Получается <span class=\"eq\">ln I = ln I₀ − t/τ<\/span>: прямая с пересечением <span class=\"eq\">ln I₀<\/span> и наклоном <span class=\"eq\">−1/τ<\/span>."}, {"s": 4, "k": "График", "q": "Как на графике ln I в зависимости от t найти <span class=\"eq\">I₀<\/span> по пересечению b с вертикальной осью?", "a": "<span class=\"eq\">I₀ = e^b<\/span>, В тех единицах, в которых ток отложен на графике (обычно mA)."}, {"s": 4, "k": "График", "q": "Как на графике ln I в зависимости от t найти τ по наклону m?", "a": "<span class=\"eq\">τ = −1/m<\/span>. Наклон отрицателен, а τ получается положительной. Считают по далёким точкам на прямой, а не по точкам измерений."}, {"s": 4, "k": "Расчёт", "q": "Наклон прямой ln I равен <span class=\"eq\">−0.04 s⁻¹<\/span>. Чему равна τ?", "a": "<span class=\"eq\">τ = −1/m = 25 s<\/span>."}, {"s": 4, "k": "Ловушка", "q": "На графике ln I (I в mA) пересечение равно 2.3. Равен ли <span class=\"eq\">I₀ = 2.3 mA<\/span>?", "a": "Нет. Пересечение — это <span class=\"eq\">ln I₀<\/span>: <span class=\"eq\">I₀ = e^2.3 ≈ 10 mA<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Точка на прямой ln I (I в mA) лежит на −1. Отрицателен ли ток?", "a": "Нет. ln числа меньше 1 отрицателен: <span class=\"eq\">I = e⁻¹ ≈ 0.37 mA<\/span>."}, {"s": 4, "k": "Понятие", "q": "Параллельно конденсатору подключают такой же. Что происходит с прямой ln I?", "a": "То же пересечение (зависит только от ε/R) и наклон вдвое меньше: C вдвое больше ⇐ τ вдвое больше."}, {"s": 4, "k": "Понятие", "q": "Идеальный амперметр заменяют амперметром с сопротивлением r. Что происходит с прямой ln I?", "a": "Пересечение опускается (<span class=\"eq\">ln(ε/(R + r))<\/span>) а наклон более пологий (<span class=\"eq\">−1/((R + r)C)<\/span>)."}, {"s": 4, "k": "Расчёт", "q": "График ln I (I в mA) начинается с 2.5 и пересекает 0 при 5 s. Чему равны τ и <span class=\"eq\">I₀<\/span>?", "a": "Наклон <span class=\"eq\">−2.5/5 = −0.5 s⁻¹<\/span> ⇐ <span class=\"eq\">τ = 2 s<\/span>. <span class=\"eq\">I₀ = e^2.5 ≈ 12.2 mA<\/span>."}, {"s": 5, "k": "Формула", "q": "Сколько энергии отдаёт источник при зарядке конденсатора и сколько запасается в конденсаторе?", "a": "Источник: <span class=\"eq\">W = Q·ε = Cε²<\/span>. в конденсаторе: <span class=\"eq\">½Cε²<\/span>. Вторая половина превращается в тепло в резисторах."}, {"s": 5, "k": "Ловушка", "q": "Верно или нет? Когда конденсатор заряжают через очень большой резистор, тепло почти не выделяется.", "a": "Неверно. Тепло всегда равно половине работы источника, каким бы ни было R. Большой резистор только замедляет процесс."}, {"s": 5, "k": "Понятие", "q": "Каковы два правила для любой RC-схемы с ключами?", "a": "<ol><li>В момент сразу после изменения напряжение на конденсаторе не меняется скачком: пустой конденсатор = провод, заряженный = источник на V.<\/li><li>Спустя долгое время: в ветви конденсатора нет тока.<\/li><\/ol>"}, {"s": 5, "k": "Понятие", "q": "Конденсатор подключён параллельно проводу без сопротивления. До какого напряжения он зарядится?", "a": "Совсем не зарядится: напряжение на проводе равно нулю, значит и на конденсаторе."}, {"s": 5, "k": "Понятие", "q": "заряженный конденсатор параллельно резистору <span class=\"eq\">R₂<\/span>. Отключают источник. Что происходит?", "a": "Конденсатор разряжается через <span class=\"eq\">R₂<\/span> при <span class=\"eq\">τ = R₂C<\/span>. Сразу после отключения ток в <span class=\"eq\">R₂<\/span> равен току, который был в нём раньше."}, {"s": 5, "k": "Расчёт", "q": "ε = 24 V, R₁ = 100 Ω и R₂ = 140 Ω последовательно. Пустой конденсатор подключают параллельно R₂. Чему равен ток через R₁ в момент подключения?", "a": "Пустой конденсатор замыкает накоротко <span class=\"eq\">R₂<\/span>: <span class=\"eq\">I = 24/100 = 0.24 A<\/span> (до этого было 0.1 A)."}, {"s": 5, "k": "Расчёт", "q": "Источник 3 V заряжает конденсатор 5 mF. Сколько энергии отдал источник и сколько превратилось в тепло?", "a": "<span class=\"eq\">Q = 0.015 C<\/span>, <span class=\"eq\">W = 0.045 J<\/span>; Тепло: <span class=\"eq\">0.0225 J<\/span>, половина."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="rc_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>

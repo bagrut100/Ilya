@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест на время: зарядка и разрядка конденсатора — вопросы-ловушки</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#0369A1;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+#clock{font:800 22px Rubik;direction:ltr;background:#2f3950;border-radius:10px;padding:4px 14px;min-width:96px;text-align:center}
+#clock.low{background:#b91c1c;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.big{font-size:18px;line-height:1.6}
+ul.rules{line-height:1.8;padding-inline-start:20px}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+button.b.warn{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.strip button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font:700 14px Rubik;cursor:pointer}
+.strip button.done{background:#e0e7ff;border-color:#a5b4fc}
+.strip button.cur{outline:3px solid var(--acc)}
+.qn{color:var(--mute);font-size:14px;margin-bottom:6px}
+.qt{font-size:18px;line-height:1.6;margin:0 0 12px;font-weight:500}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;line-height:1.5}
+.opt:hover{background:#f8fafc}
+.opt input{margin-top:5px}
+.opt.sel{border-color:#6366f1;background:#eef2ff}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.hide{display:none!important}
+.score{font-size:42px;font-weight:800;text-align:center;margin:6px 0}
+.sub{text-align:center;color:var(--mute)}
+.res{border-left:5px solid var(--line)}
+.res.ok{border-left-color:var(--ok)}
+.res.no{border-left-color:var(--bad)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin-inline-start:6px}
+.tag.trap{background:#fef3c7;color:#92400e}
+.tag.ok{background:#dcfce7;color:var(--ok)}
+.tag.no{background:#fee2e2;color:var(--bad)}
+.ans{margin:6px 0;line-height:1.55}
+.why{background:#fef2f2;border-radius:10px;padding:8px 12px;line-height:1.6;margin:6px 0}
+.exp{background:#f6f7fb;border-radius:10px;padding:10px 12px;line-height:1.6;margin-top:8px}
+.confirm{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;margin-top:12px}
+svg{display:block;margin:6px auto 12px;max-width:100%}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.parts button{font:inherit;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;cursor:pointer}
+.parts button:hover{border-color:#2563eb;background:#eff6ff}
+.parts button b{display:block;font-size:1.05em}.parts button span{font-size:.9em;color:#475569}
+.parts button.full{border-color:#2563eb;background:#eff6ff}
+.ptab{width:100%;border-collapse:collapse;margin-top:10px}.ptab td{padding:4px 8px;border-bottom:1px solid #e2e8f0}
+svg.gr{margin:8px auto 12px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px}
+svg.gr text{direction:ltr;unicode-bidi:isolate;font:500 12px Rubik,sans-serif;fill:#5b6478}
+svg.gr .gl{font-weight:700;fill:#1d2433}svg.gr .gn{font-weight:800;font-size:14px}
+svg.gr .ga{stroke:#1d2433;stroke-width:1.4}svg.gr .gah{fill:#1d2433}svg.gr .gg{stroke:#e5e7eb;stroke-width:1}
+svg.fd{margin:8px auto 12px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px}
+svg.fd text{direction:ltr;unicode-bidi:isolate;font:700 14px Rubik,sans-serif;fill:#1d2433}
+.gx{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 12px}
+.gx figure{margin:0;text-align:center}.gx figcaption{font-weight:700;font-size:14px}.gx svg.gr{margin:2px auto}
+table.dt{border-collapse:collapse;margin:10px auto 14px;direction:ltr;font-size:15px}
+table.dt th,table.dt td{border:1px solid #cbd5e1;padding:5px 12px;text-align:center}
+table.dt th{background:#f1f5f9;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>Проверяем: тест на время по зарядке и разрядке конденсатора</h1>
+  <div id="clock">--:--</div>
+  <a href="index_ru.html">← Повторение зарядки и разрядки</a>
+</header>
+<div class="wrap">
+
+<!-- start -->
+<div id="start" class="card">
+  <h2 style="margin-top:0">Прежде чем начать</h2>
+  <ul class="rules">
+    <li>Все вопросы с выбором ответа, и у каждого один верный ответ.</li>
+    <li>Время ограничено (около полутора минут на вопрос). Когда время кончается, тест отправляется автоматически.</li>
+    <li>Большинство вопросов — <b>вопросы-ловушки</b>: Ответ, который «кажется очевидным» обычно неверный. Читайте каждое слово.</li>
+    <li>Можно пропускать и возвращаться к вопросу по номерам вверху страницы.</li>
+        <li>Можно пользоваться листом формул: <span class="eq">e⁻¹ ≈ 0.37</span>, <span class="eq">ln2 ≈ 0.69</span>.</li>
+    <li>В конце вы получите оценку за каждую часть, объяснение к каждому вопросу, а для каждого неверного ответа — ещё и объяснение, почему он неверен.</li>
+  </ul>
+  <h3 style="margin:14px 0 8px">Выберите, что проверить:</h3>
+  <div class="parts" id="parts"></div>
+</div>
+
+<!-- test -->
+<div id="test" class="hide">
+  <div class="strip" id="strip"></div>
+  <div class="card" id="qbox"></div>
+  <div class="btns">
+    <div style="display:flex;gap:8px"><button class="b" id="prev">→ Предыдущий</button><button class="b main" id="next">Следующий →</button></div>
+    <button class="b warn" id="finish">Завершить и сдать</button>
+  </div>
+  <div id="conf" class="confirm hide">
+    <div id="confTxt" style="margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px"><button class="b warn" id="yes">Да, сдать</button><button class="b" id="no">Вернуться к тесту</button></div>
+  </div>
+</div>
+
+<!-- results -->
+<div id="result" class="hide">
+  <div class="card">
+    <div class="score" id="score"></div>
+    <div class="sub" id="scoreSub"></div>
+    <div class="btns" style="justify-content:center;margin-top:12px"><button class="b main" onclick="location.reload()">Выбрать другой тест</button></div>
+  </div>
+  <div id="review"></div>
+</div>
+</div>
+
+<script src="../../lib/graph.js"></script>
+<script>
+'use strict';
+const MINQ=new URLSearchParams(location.search).get('min');
+/* ===== Пособия: графики и таблицы ===== */
+function G(o){return PhysGraph.g(o,{"t": "s", "x": "m", "y": "m", "h": "m", "Δx": "m", "v": "m/s", "vᵧ": "m/s", "v_y": "m/s", "a": "m/s²", "F": "N", "ΣF": "N", "f_s": "N", "f": "N", "N": "N", "p": "kg·m/s", "P": "W", "T²": "s²", "ω": "rad/s", "ω²": "rad²/s²", "v²": "m²/s²", "r³": "m³", "g": "m/s²", "g*": "m/s²", "L": "m", "r": "m", "R": "Ω", "E": "N/C", "Eₖ": "J", "E_k": "J", "E_p": "J", "U": "J", "W": "J", "m": "kg", "ΔL": "m", "f²": "Hz²", "1/f²": "s²", "θ": "°", "α": "°", "Eₓ": "N/C", "V": "V", "ε": "V", "ε₂": "V", "ε₁": "V", "I": "A", "I₁": "A", "I₂": "A", "B": "T", "Φ": "Wb", "q": "C", "Q": "C", "1/r²": "m⁻²", "i": "A"});}
+function M(gs){return '<div class="gx">'+gs.map((g,i)=>`<figure><figcaption>График ${i+1}</figcaption>${G(Object.assign({w:150,h:104,mini:1},g))}</figure>`).join('')+'</div>';}
+function TB(rows){return '<table class="dt">'+rows.map(r=>'<tr>'+r.map((c,j)=>j?`<td>${String(c).replace(/^-/,'−')}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table>';}
+/* ===== Помощь: рисунки поля (⊗ в страницу, ⊙ из страницы) =====
+   B: Однородное поле ('in'/'out'/'right'/'up'), box: Область поля, W: провода/рельсы, L: стрелки [x1,y1,x2,y2,цвет,подпись,x,y],
+   X: сечение провода [x,y,'in'/'out',подпись], Q: заряд [x,y,'+'/'−'], P: точка, D: пунктир, T: текст, raw: свободный SVG */
+function FD(o){
+  const W=o.w||230,H=o.h||140,r1=n=>+n.toFixed(1);
+  let s=`<svg class="fd" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" direction="ltr" role="img">`;
+  const sym=(x,y,d,c,r)=>{r=r||6;return d==='in'?`<g stroke="${c}" stroke-width="1.6" fill="none"><circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x-r*.65} ${y-r*.65}L${x+r*.65} ${y+r*.65}M${x+r*.65} ${y-r*.65}L${x-r*.65} ${y+r*.65}"/></g>`:`<g><circle cx="${x}" cy="${y}" r="${r}" stroke="${c}" stroke-width="1.6" fill="none"/><circle cx="${x}" cy="${y}" r="${r*.33}" fill="${c}"/></g>`;};
+  const arr=(x1,y1,x2,y2,c,w)=>{const a=Math.atan2(y2-y1,x2-x1),h=10;
+    return `<line x1="${x1}" y1="${y1}" x2="${r1(x2-6*Math.cos(a))}" y2="${r1(y2-6*Math.sin(a))}" stroke="${c}" stroke-width="${w||2.6}"/><polygon points="${x2},${y2} ${r1(x2-h*Math.cos(a-0.42))},${r1(y2-h*Math.sin(a-0.42))} ${r1(x2-h*Math.cos(a+0.42))},${r1(y2-h*Math.sin(a+0.42))}" fill="${c}"/>`;};
+  const fc='#93c5fd';
+  if(o.B){const [bx0,by0,bx1,by1]=o.box||[0,0,W,H];
+    if(o.box)s+=`<rect x="${bx0}" y="${by0}" width="${bx1-bx0}" height="${by1-by0}" fill="#eff6ff" stroke="#bfdbfe" stroke-dasharray="5 4"/>`;
+    if(o.B==='in'||o.B==='out'){for(let x=bx0+15;x<bx1-5;x+=30)for(let y=by0+15;y<by1-5;y+=30)s+=sym(x,y,o.B,fc);}
+    else{const hz=o.B==='right'||o.B==='left';
+      if(hz){for(let y=by0+20;y<by1-5;y+=30)s+=o.B==='right'?arr(bx0+6,y,bx1-6,y,fc,1.6):arr(bx1-6,y,bx0+6,y,fc,1.6);}
+      else{for(let x=bx0+20;x<bx1-5;x+=30)s+=o.B==='up'?arr(x,by1-6,x,by0+6,fc,1.6):arr(x,by0+6,x,by1-6,fc,1.6);}}
+    s+=`<text x="${bx1-6}" y="${by1-6}" text-anchor="end" style="fill:#2563eb">B</text>`;}
+  s+=o.raw||'';
+  (o.W||[]).forEach(([x1,y1,x2,y2])=>{s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>`;});
+  (o.L||[]).forEach(([x1,y1,x2,y2,c,lab,lx,ly])=>{s+=arr(x1,y1,x2,y2,c);if(lab)s+=`<text x="${lx}" y="${ly}" style="fill:${c}">${lab}</text>`;});
+  (o.X||[]).forEach(([x,y,d,lab])=>{s+=sym(x,y,d,'#1d2433',9);if(lab)s+=`<text x="${x+13}" y="${y-9}">${lab}</text>`;});
+  (o.Q||[]).forEach(([x,y,sg,c])=>{s+=`<circle cx="${x}" cy="${y}" r="10" fill="${c||(sg==='+'?'#dc2626':'#2563eb')}"/><text x="${x}" y="${y+5}" text-anchor="middle" style="fill:#fff">${sg}</text>`;});
+  (o.P||[]).forEach(([x,y,lab])=>{s+=`<circle cx="${x}" cy="${y}" r="3.5" fill="#1d2433"/><text x="${x+7}" y="${y-6}">${lab}</text>`;});
+  (o.D||[]).forEach(([x1,y1,x2,y2])=>{s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4"/>`;});
+  (o.T||[]).forEach(([x,y,t,c])=>{s+=`<text x="${x}" y="${y}"${c?` style="fill:${c}"`:''}>${t}</text>`;});
+  return s+'</svg>';
+}
+const DK='#1d2433',RD='#dc2626',GN='#15803d';
+/* общие графики */
+const G_PHI=G({x1:6,y1:8,xl:'t (s)',yl:'Φ (mWb)',xt:[1,2,3,4,5],yt:[2,4,6],s:[{p:[[0,0],[2,6],[4,6],[5,0],[6,0]]}]});
+const G_BF=G({x1:1.1,y1:0.25,xl:'t (s)',yl:'B (T)',xt:[0.2,0.4,0.6,0.8,1],yt:[0.1,0.2],s:[{p:[[0,0],[0.4,0.2],[1,0.2]]}]});
+const RING=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="14" ry="34" fill="none" stroke="#b45309" stroke-width="4"/>`;
+const MAG=(x,y,lf)=>`<rect x="${x}" y="${y}" width="50" height="26" fill="${lf==='N'?'#dc2626':'#2563eb'}"/><rect x="${x+50}" y="${y}" width="50" height="26" fill="${lf==='N'?'#2563eb':'#dc2626'}"/><text x="${x+25}" y="${y+18}" text-anchor="middle" style="fill:#fff">${lf}</text><text x="${x+75}" y="${y+18}" text-anchor="middle" style="fill:#fff">${lf==='N'?'S':'N'}</text>`;
+/* Каждый вопрос: t текст, o варианты (o[0] верный, порядок случайный), w объяснение к каждому неверному варианту (o[1..3]), e полное объяснение */
+const QS=[{"p": "A", "t": "Пустой конденсатор, резистор и источник последовательно. Замыкают ключ. Чему равно напряжение на конденсаторе в первый момент?", "o": ["Ноль", "ε", "ε/2", "Зависит от R"], "c": 0, "trap": 1, "w": ["На пустом конденсаторе нет заряда, поэтому нет и напряжения.", "Для половины нет причины.", "Напряжение на конденсаторе зависит только от заряда на нём."], "e": "<span class=\"eq\">V_C = q/C = 0</span>. Всё ε на резисторе."}, {"p": "A", "t": "<span class=\"eq\">ε = 9 V</span>, <span class=\"eq\">R = 3 kΩ</span>. Чему равен ток в момент замыкания ключа?", "o": ["3 mA", "0", "27 mA", "3 A"], "c": 0, "trap": 1, "w": ["Пустой конденсатор не препятствует току.", "Вы умножили вместо того, чтобы разделить.", "Проверьте: kΩ = 1000 Ω."], "e": "<span class=\"eq\">I₀ = 9/3000 = 3 mA</span>."}, {"p": "A", "t": "Почему ток во время зарядки убывает?", "o": ["Напряжение на конденсаторе растёт, и на резистор остаётся меньше", "Сопротивление резистора растёт", "Источник разряжается", "Ёмкость мала"], "c": 0, "trap": 0, "w": ["Резистор не меняется.", "Источник идеальный.", "Ёмкость постоянна."], "e": "<span class=\"eq\">I = (ε − q/C)/R</span>."}, {"p": "A", "t": "Чему равен ток спустя долгое время зарядки?", "o": ["Ноль", "<span class=\"eq\">ε/R</span>", "<span class=\"eq\">ε/2R</span>", "Максимален"], "c": 0, "trap": 0, "w": ["Это ток в первый момент.", "Для половины нет причины.", "Ток максимален в начале."], "e": "Конденсатор заряжен до ε, и на резисторе нет напряжения."}, {"p": "A", "t": "R удваивают. Что происходит с конечным зарядом конденсатора?", "o": ["Не меняется", "Уменьшится в 2 раза", "Увеличится в 2 раза", "Уменьшается в 4 раза"], "c": 0, "trap": 1, "w": ["Конечный заряд <span class=\"eq\">Cε</span> Не зависит от R.", "R не увеличивает заряд.", "Квадрата здесь нет."], "e": "R меняет только темп."}, {"p": "A", "t": "Проходят ли электроны через изолятор между пластинами конденсатора во время зарядки?", "o": ["не", "Да", "Только в начале", "Только когда конденсатор полон"], "c": 0, "trap": 1, "w": ["Изолятор не проводит.", "Изолятор не проводит.", "Когда конденсатор полон, тока нет совсем."], "e": "Заряд накапливается на одной пластине и уходит с другой по проводам и через источник."}, {"p": "A", "t": "В середине зарядки: <span class=\"eq\">ε = 20 V</span>, Напряжение на конденсаторе <span class=\"eq\">15 V</span>, <span class=\"eq\">R = 1 kΩ</span>. Чему равен ток?", "o": ["5 mA", "15 mA", "20 mA", "35 mA"], "c": 0, "trap": 0, "w": ["это напряжение на конденсаторе, а не на резисторе.", "Это начальный ток.", "Вы сложили вместо того, чтобы вычесть."], "e": "<span class=\"eq\">I = (20 − 15)/1000 = 5 mA</span>."}, {"p": "B", "t": "<span class=\"eq\">R = 4 kΩ</span>, <span class=\"eq\">C = 500 μF</span>. Чему равна τ?", "o": ["2 s", "8 s", "0.125 s", "2000 s"], "c": 0, "trap": 0, "w": ["Вы умножили 4·2?", "Вы разделили вместо того, чтобы умножить.", "Вы забыли μ."], "e": "<span class=\"eq\">4000·5·10⁻⁴ = 2 s</span>."}, {"p": "B", "t": "Какая доля конечного заряда на конденсаторе через τ зарядки?", "o": ["63%", "37%", "50%", "100%"], "c": 0, "trap": 1, "w": ["37% это то, что осталось от тока, или то, чего не хватает в заряде.", "Половина — это через <span class=\"eq\">0.69τ</span>.", "τ ещё не конец зарядки."], "e": "<span class=\"eq\">1 − e⁻¹</span>."}, {"p": "B", "t": "Сколько процентов начального тока осталось через 2τ зарядки?", "o": ["14%", "37%", "26%", "0%"], "c": 0, "trap": 1, "w": ["Это через одно τ.", "37%·2? Экспонента умножает, а не вычитает.", "Ток ещё не ноль."], "e": "<span class=\"eq\">e⁻² ≈ 0.135</span>."}, {"p": "B", "t": "Какова единица RC?", "o": ["Секунда", "Ампер", "вольт", "кулон"], "c": 0, "trap": 0, "w": ["", "", ""], "e": "<span class=\"eq\">Ω·F = (V/A)·(C/V) = C/A = s</span>."}, {"p": "B", "t": "C удваивают (R постоянно). Что происходит с начальным током?", "o": ["Не меняется", "Уменьшится в 2 раза", "Увеличится в 2 раза", "Обращается в ноль"], "c": 0, "trap": 1, "w": ["<span class=\"eq\">I₀ = ε/R</span> не зависит от C.", "C не увеличивает начальный ток.", "Пустой конденсатор всегда пропускает ток."], "e": "Растут только τ и конечный заряд."}, {"p": "B", "t": "Какая формула описывает напряжение на конденсаторе при зарядке?", "o": ["<span class=\"eq\">ε(1 − e^(−t/τ))</span>", "<span class=\"eq\">ε·e^(−t/τ)</span>", "<span class=\"eq\">εt/τ</span>", "<span class=\"eq\">ε(1 + e^(−t/τ))</span>"], "c": 0, "trap": 0, "w": ["Это напряжение на резисторе.", "Напряжение не растёт линейно.", "Начинается с 2ε? Нет."], "e": "Начинается с 0 и стремится к ε."}, {"p": "B", "t": "Через сколько времени конденсатор достигнет половины конечного заряда?", "o": ["<span class=\"eq\">τ·ln2</span>", "<span class=\"eq\">τ/2</span>", "<span class=\"eq\">2τ</span>", "τ"], "c": 0, "trap": 0, "w": ["Темп не постоянен.", "Через 2τ уже 86%.", "Через τ уже 63%."], "e": "<span class=\"eq\">1 − e^(−t/τ) = ½</span> ⇐ <span class=\"eq\">t = τ ln2 ≈ 0.69τ</span>."}, {"p": "B", "t": "Когда принято говорить, что зарядка закончилась?", "o": ["Примерно через 5τ", "Через τ", "Через 2τ", "Никогда"], "c": 0, "trap": 0, "w": ["Через τ только 63%.", "Через 2τ только 86%.", "Практически через 5τ остаётся меньше 1%."], "e": "<span class=\"eq\">e⁻⁵ < 0.01</span>."}, {"p": "C", "t": "Конденсатор, заряженный до <span class=\"eq\">V₀</span> разряжается через R. Какая доля заряда остаётся через τ?", "o": ["37%", "63%", "50%", "0%"], "c": 0, "trap": 1, "w": ["63% это то, что ушло.", "Половина — это через <span class=\"eq\">0.69τ</span>.", "Заряд ещё остался."], "e": "<span class=\"eq\">Q₀e⁻¹</span>."}, {"p": "C", "t": "Конденсатор ёмкостью <span class=\"eq\">1000 μF</span> заряжен до <span class=\"eq\">10 V</span> разряжается через <span class=\"eq\">5 kΩ</span>. Чему равен ток в первый момент?", "o": ["2 mA", "0", "50 mA", "5 mA"], "c": 0, "trap": 0, "w": ["В первый момент на конденсаторе есть напряжение.", "Вы умножили.", "Проверьте деление."], "e": "<span class=\"eq\">I₀ = V₀/R = 10/5000 = 2 mA</span>."}, {"p": "C", "t": "Куда уходит энергия конденсатора при разрядке?", "o": ["В тепло в резисторе", "Обратно в источник", "В магнитное поле", "Остаётся в конденсаторе"], "c": 0, "trap": 0, "w": ["В контуре нет источника.", "Здесь нет существенного магнитного поля.", "Конденсатор разряжается."], "e": "всех <span class=\"eq\">½CV₀²</span> переходит в теплоту."}, {"p": "C", "t": "Конденсатор заряжается и разряжается через один резистор. Амперметр показывает только величину. Как выглядят два графика I(t)?", "o": ["такой же", "Зарядка растёт, разрядка убывает", "Зарядка убывает, разрядка растёт", "Разрядка прямая"], "c": 0, "trap": 1, "w": ["И при зарядке ток убывает.", "И при разрядке ток убывает.", "Оба экспоненты."], "e": "Оба <span class=\"eq\">I₀e^(−t/τ)</span> при <span class=\"eq\">I₀ = ε/R</span>."}, {"p": "C", "t": "График V_C в зависимости от I — прямая через начало координат. Это этап…", "o": ["разрядки", "зарядки", "Определить невозможно", "и то и другое"], "c": 0, "trap": 1, "w": ["При зарядке <span class=\"eq\">V_C = ε − IR</span>: убывающая прямая.", "Можно: по форме.", "Формы разные."], "e": "При разрядке <span class=\"eq\">V_C = IR</span>."}, {"p": "C", "t": "При разрядке что происходит с энергией конденсатора через τ?", "o": ["<span class=\"eq\">e⁻² ≈ 14%</span> остаётся", "<span class=\"eq\">37%</span> остаётся", "63% остаётся", "50% остаётся"], "c": 0, "trap": 1, "w": ["это заряд, а не энергия.", "Это то, что ушло из заряда.", "Половина энергии — это через <span class=\"eq\">0.35τ</span>."], "e": "<span class=\"eq\">U ∝ Q²</span> ⇐ <span class=\"eq\">(e⁻¹)² = e⁻²</span>."}, {"p": "C", "t": "Конденсатор заряжается через <span class=\"eq\">R₁ = 1 kΩ</span> и разряжается через <span class=\"eq\">R₂ = 3 kΩ</span>. Каково отношение постоянной времени при разрядке к постоянной при зарядке?", "o": ["в 3 раза", "в 1/3 раза", "Равны", "в 9 раз"], "c": 0, "trap": 0, "w": ["Наоборот.", "Резисторы разные.", "Квадрата здесь нет."], "e": "<span class=\"eq\">τ₂/τ₁ = R₂/R₁ = 3</span>."}, {"p": "D", "t": "На графике I(t) зарядки начальный ток <span class=\"eq\">8 mA</span>. при t = 5 s ток <span class=\"eq\">2.94 mA</span>. Чему равна τ?", "o": ["5 s", "2.5 s", "10 s", "1.8 s"], "c": 0, "trap": 0, "w": ["", "", ""], "e": "<span class=\"eq\">2.94/8 = 0.37</span> ⇐ <span class=\"eq\">t = τ</span>."}, {"p": "D", "t": "Касательная к графику I(t) в точке t = 0 пересекает ось времени в точке t = 4 s. Чему равна τ?", "o": ["4 s", "2 s", "8 s", "2.8 s"], "c": 0, "trap": 0, "w": ["", "", ""], "e": "Свойство экспоненты: начальная касательная доходит до нуля через τ."}, {"p": "D", "t": "Что представляет площадь под графиком I(t)?", "o": ["Заряд", "Энергия", "Напряжение", "Мощность"], "c": 0, "trap": 1, "w": ["Энергия — это площадь под V(q).", "", ""], "e": "<span class=\"eq\">Q = ΣIΔt</span>."}, {"p": "D", "t": "Что представляет наклон касательной к графику q(t)?", "o": ["Ток", "Напряжение", "Ёмкость", "Энергия"], "c": 0, "trap": 0, "w": ["", "", ""], "e": "<span class=\"eq\">I = Δq/Δt</span>."}, {"p": "D", "t": "Клетка на графике ток–время: <span class=\"eq\">10 s</span> по ширине, <span class=\"eq\">2 mA</span> по высоте. Какой заряд в клетке?", "o": ["0.02 C", "20 C", "5 mC", "0.2 C"], "c": 0, "trap": 1, "w": ["Вы забыли mA.", "Вы разделили.", "Проверьте степень."], "e": "<span class=\"eq\">10·2·10⁻³ = 0.02 C</span>."}, {"p": "D", "t": "График тока опускается с<span class=\"eq\">12 mA</span> и <span class=\"eq\">6 mA</span> От<span class=\"eq\">3 s</span>. Чему равна τ?", "o": ["≈4.3 s", "3 s", "6 s", "1.5 s"], "c": 0, "trap": 1, "w": ["Это время полуспада, а не τ.", "", ""], "e": "<span class=\"eq\">τ = 3/ln2 ≈ 4.3 s</span>."}, {"p": "D", "t": "Источник <span class=\"eq\">20 V</span> заряжает через <span class=\"eq\">R₁ = 400 Ω</span>, и разрядка через <span class=\"eq\">R₂ = 1000 Ω</span>. График тока начинается с<span class=\"eq\">20 mA</span>. к какому резистору?", "o": ["R₂", "R₁", "Оба", "Нельзя определить"], "c": 0, "trap": 1, "w": ["<span class=\"eq\">20/400 = 50 mA</span>.", "Начальные токи разные.", "Можно: по начальному току."], "e": "<span class=\"eq\">20/1000 = 20 mA</span>."}, {"p": "D", "t": "На графике q(t) зарядки конечное значение <span class=\"eq\">4 mC</span>. От<span class=\"eq\">t = 0.5 s</span> График при <span class=\"eq\">2.52 mC</span>. Чему равна τ?", "o": ["0.5 s", "0.25 s", "1 s", "0.8 s"], "c": 0, "trap": 0, "w": ["", "", ""], "e": "<span class=\"eq\">2.52/4 = 0.63</span> ⇐ <span class=\"eq\">t = τ</span>."}, {"p": "D", "t": "Один и тот же конденсатор заряжается через малое R и разряжается через большое R. Площадь под графиком зарядки по сравнению с разрядкой:", "o": ["Равны", "У зарядки больше", "У разрядки больше", "Зависит от ε"], "c": 0, "trap": 1, "w": ["выше в начале, но убывает быстрее.", "дольше, но ниже.", "Оба <span class=\"eq\">Cε</span>."], "e": "Один и тот же заряд входит и выходит."}, {"p": "E", "t": "Почему график ln I в зависимости от t — прямая?", "o": ["<span class=\"eq\">ln I = ln I₀ − t/τ</span>", "ток убывает с постоянной скоростью", "ln делает прямой любую функцию", "конденсатор заряжается с постоянной скоростью"], "c": 0, "trap": 0, "w": ["ток убывает экспоненциально.", "Прямой становится только экспонента.", "Скорость меняется."], "e": "Берут ln от<span class=\"eq\">I₀e^(−t/τ)</span>."}, {"p": "E", "t": "График ln I (I в mA): пересечение 2.3. Чему равен I₀?", "o": ["≈10 mA", "2.3 mA", "≈0.83 mA", "≈200 mA"], "c": 0, "trap": 1, "w": ["это ln I₀, а не I₀.", "это ln 2.3.", "Это <span class=\"eq\">10^2.3</span>."], "e": "<span class=\"eq\">I₀ = e^2.3 ≈ 10 mA</span>."}, {"p": "E", "t": "Наклон прямой ln I равен <span class=\"eq\">−0.04 s⁻¹</span>. Чему равна τ?", "o": ["25 s", "0.04 s", "−25 s", "4 s"], "c": 0, "trap": 1, "w": ["Это <span class=\"eq\">1/τ</span>.", "τ положительна.", ""], "e": "<span class=\"eq\">τ = −1/m = 25 s</span>."}, {"p": "E", "t": "Параллельно подключают такой же конденсатор. Что происходит с прямой ln I?", "o": ["То же пересечение, наклон вдвое меньше", "Пересечение ниже", "То же пересечение, наклон вдвое больше", "Прямая не меняется"], "c": 0, "trap": 1, "w": ["пересечение зависит от R, а не от C.", "C вдвое больше ⇐ τ вдвое больше ⇐ наклон вдвое меньше.", "C изменилась."], "e": "C влияет только на τ."}, {"p": "E", "t": "Амперметр с сопротивлением вместо идеального. Что происходит с прямой ln I?", "o": ["Пересечение ниже и наклон положе", "Пересечение выше", "Меняется только наклон", "Не меняется"], "c": 0, "trap": 0, "w": ["Начальный ток меньше.", "Пересечение тоже меняется.", "Полное сопротивление растёт."], "e": "<span class=\"eq\">ln(ε/(R+r))</span> и <span class=\"eq\">−1/((R+r)C)</span>."}, {"p": "E", "t": "Точка на прямой ln I лежит на <span class=\"eq\">−1</span>. Чему равен ток?", "o": ["≈0.37 mA", "−1 mA", "0", "1 mA"], "c": 0, "trap": 1, "w": ["Ток не отрицателен: отрицательный ln = ток меньше 1.", "", ""], "e": "<span class=\"eq\">e⁻¹ ≈ 0.37 mA</span>."}, {"p": "E", "t": "График ln I: пересечение 1.5, а источник <span class=\"eq\">ε = 9 V</span>. Чему равно R?", "o": ["≈2 kΩ", "6 kΩ", "≈0.45 kΩ", "13.5 kΩ"], "c": 0, "trap": 0, "w": ["Вы разделили на 1.5 вместо <span class=\"eq\">e^1.5</span>.", "", ""], "e": "<span class=\"eq\">I₀ = e^1.5 ≈ 4.48 mA</span>, <span class=\"eq\">R = 9/0.00448 ≈ 2 kΩ</span>."}, {"p": "F", "t": "Источник <span class=\"eq\">ε</span> заряжает конденсатор C через резистор. Сколько энергии отдал источник?", "o": ["<span class=\"eq\">Cε²</span>", "<span class=\"eq\">½Cε²</span>", "<span class=\"eq\">2Cε²</span>", "<span class=\"eq\">Cε</span>"], "c": 0, "trap": 1, "w": ["Это то, что в конденсаторе.", "", ""], "e": "<span class=\"eq\">W = Qε = Cε²</span>."}, {"p": "F", "t": "При зарядке через очень большой резистор какая часть работы источника превращается в тепло?", "o": ["Половина", "Почти ничего", "Почти всё", "Зависит от C"], "c": 0, "trap": 1, "w": ["И с большим резистором: половина.", "", ""], "e": "Всегда половина, независимо от R."}, {"p": "F", "t": "Пустой конденсатор подключают параллельно резистору <span class=\"eq\">R₂</span> в схеме с <span class=\"eq\">R₁</span>. В момент подключения чему равен ток в <span class=\"eq\">R₁</span>?", "o": ["<span class=\"eq\">ε/R₁</span>", "<span class=\"eq\">ε/(R₁+R₂)</span>", "Ноль", "<span class=\"eq\">ε/R₂</span>"], "c": 0, "trap": 1, "w": ["Пустой конденсатор замыкает R₂ накоротко.", "Пустой конденсатор пропускает ток.", ""], "e": "Пустой конденсатор = провод в первый момент."}, {"p": "F", "t": "В установившемся режиме резистор <span class=\"eq\">R₃</span> последовательно с конденсатором в ветви. Чему равно напряжение на <span class=\"eq\">R₃</span>?", "o": ["Ноль", "Такое же, как на конденсаторе", "ε", "Зависит от R₃"], "c": 0, "trap": 1, "w": ["В R₃ нет тока.", "", ""], "e": "В ветви заряженного конденсатора нет тока."}, {"p": "F", "t": "Конденсатор параллельно проводу без сопротивления. Насколько он зарядится?", "o": ["Совсем нет", "до ε", "до ε/2", "Зависит от C"], "c": 0, "trap": 1, "w": ["Напряжение на проводе равно нулю.", "", ""], "e": "Напряжение на конденсаторе равно напряжению на проводе: нулю."}, {"p": "F", "t": "Заряженный конденсатор параллельно <span class=\"eq\">R₂</span>. Отключают источник. Чему равен ток в <span class=\"eq\">R₂</span> сразу после отключения?", "o": ["Как до отключения", "Ноль", "умножить на", "Вдвое больше и в обратном направлении"], "c": 0, "trap": 1, "w": ["Напряжение на конденсаторе не меняется скачком.", "", ""], "e": "<span class=\"eq\">I = V_C/R₂</span> Как раньше, а потом убывает."}, {"p": "F", "t": "Источник <span class=\"eq\">3 V</span> заряжает конденсатор <span class=\"eq\">5 mF</span>. Сколько тепла выделилось в резисторе?", "o": ["22.5 mJ", "45 mJ", "15 mJ", "0"], "c": 0, "trap": 0, "w": ["Это вся работа источника.", "", ""], "e": "<span class=\"eq\">½Cε² = ½·5·10⁻³·9 = 22.5 mJ</span>."}];
+const PARTS={A:'Часть А: что происходит при зарядке',B:'Часть Б: формулы и постоянная времени',C:'Часть В: разрядка',D:'Часть Г: чтение графиков',E:'Часть Д: график ln',F:'Часть Е: энергия и ключи'};
+const rnd=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const $=id=>document.getElementById(id);
+let N=0,MIN=0,items=[],cur=0,timer=null,left=0,done=false;
+function minsFor(n){return MINQ?+MINQ:Math.max(5,Math.round(n*1.5));}
+$('parts').innerHTML=Object.keys(PARTS).map(p=>{const n=QS.filter(q=>q.p===p).length;return `<button data-p="${p}"><b>${PARTS[p]}</b><span>${n} Вопросов · ${minsFor(n)} минут</span></button>`;}).join('')+
+  `<button class="full" data-p="ALL"><b>Полный тест (весь материал)</b><span>${QS.length} Вопросов · ${minsFor(QS.length)} минут</span></button>`;
+$('parts').querySelectorAll('button').forEach(b=>b.onclick=()=>begin(b.dataset.p));
+function clock(){const m=Math.floor(left/60),s=left%60;$('clock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');$('clock').classList.toggle('low',left<=120&&!done);}
+function begin(p){
+  const pool=QS.filter(q=>p==='ALL'||q.p===p);
+  items=rnd(pool.slice()).map(q=>({q,perm:rnd([...q.o.keys()]),ans:-1}));
+  N=items.length;MIN=minsFor(N);left=MIN*60;
+  $('start').classList.add('hide');$('test').classList.remove('hide');clock();render();
+  timer=setInterval(()=>{left--;clock();if(left<=0){clearInterval(timer);submit(true);}},1000);
+}
+function render(){
+  $('strip').innerHTML=items.map((it,i)=>`<button class="${it.ans>=0?'done':''} ${i===cur?'cur':''}" data-i="${i}">${i+1}</button>`).join('');
+  $('strip').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;render();});
+  const it=items[cur];
+  $('qbox').innerHTML=`<div class="qn">Вопрос ${cur+1} из ${N}</div><p class="qt">${it.q.t}</p>`+
+    it.perm.map((oi,j)=>`<label class="opt ${it.ans===oi?'sel':''}"><input type="radio" name="o" value="${oi}" ${it.ans===oi?'checked':''}><span>${'абвг'[j]}. ${it.q.o[oi]}</span></label>`).join('');
+  $('qbox').querySelectorAll('input').forEach(r=>r.onchange=()=>{it.ans=+r.value;render();});
+  $('prev').disabled=cur===0;$('next').disabled=cur===N-1;$('conf').classList.add('hide');
+}
+$('prev').onclick=()=>{if(cur>0){cur--;render();}};
+$('next').onclick=()=>{if(cur<N-1){cur++;render();}};
+$('finish').onclick=()=>{const un=items.filter(i=>i.ans<0).length;
+  $('confTxt').textContent=un?`Осталось ${un} вопросов без ответа. Всё равно сдать?`:'Вы ответили на все вопросы. Сдать?';$('conf').classList.remove('hide');};
+$('no').onclick=()=>$('conf').classList.add('hide');
+$('yes').onclick=()=>submit(false);
+function submit(auto){
+  if(done)return;done=true;clearInterval(timer);clock();
+  $('test').classList.add('hide');$('result').classList.remove('hide');
+  const good=items.filter(i=>i.ans===i.q.c).length;const used=MIN*60-left;
+  $('score').textContent=Math.round(100*good/N);
+  try{const R=JSON.parse(localStorage.getItem('phys-tests')||'{}'),pt={};items.forEach(i=>{const n=(typeof PARTS!=='undefined'&&PARTS[i.q.p])||String(i.q.p||'');pt[n]=pt[n]||[0,0];pt[n][1]++;if(i.ans===i.q.c)pt[n][0]++;});R[location.pathname.split('/').pop().replace(/\.html$/,'')]={s:Math.round(100*good/N),g:good,n:N,t:Date.now(),p:pt};localStorage.setItem('phys-tests',JSON.stringify(R));}catch(e){} /* saved for progress.html */
+  const ps=[...new Set(items.map(i=>i.q.p))];
+  const tab=ps.length>1?'<table class="ptab">'+ps.map(p=>{const g=items.filter(i=>i.q.p===p);const k=g.filter(i=>i.ans===i.q.c).length;return `<tr><td>${PARTS[p]}</td><td><b>${k}/${g.length}</b></td></tr>`;}).join('')+'</table>':'';
+  $('scoreSub').innerHTML=`${good} верных ответов из ${N} · Время: ${Math.floor(used/60)}:${String(used%60).padStart(2,'0')} минут`+(auto?'<br><b>Время вышло, тест отправлен автоматически.</b>':'')+tab;
+  $('review').innerHTML=items.map((it,i)=>{const ok=it.ans===it.q.c;
+    return `<div class="card res ${ok?'ok':'no'}"><div class="qn">Вопрос ${i+1}<span class="tag ${ok?'ok':'no'}">${ok?'Верно':(it.ans<0?'Нет ответа':'Неверно')}</span>${it.q.trap?'<span class="tag trap">🪤 Ловушка</span>':''}</div>
+    <p class="qt">${it.q.t}</p>
+    ${it.ans>=0&&!ok?`<div class="ans">✘ Ваш ответ: ${it.q.o[it.ans]}</div>${it.q.w&&it.q.w[it.ans-1]?`<div class="why"><b>Почему нет:</b> ${it.q.w[it.ans-1]}</div>`:''}`:''}
+    <div class="ans">✔ Верный ответ: <b>${it.q.o[it.q.c]}</b></div>
+    <div class="exp">${it.q.e}</div></div>`;}).join('');
+  window.scrollTo(0,0);
+}
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="rc_test.html" data-label="עב" defer></script>
+</body>
+</html>
