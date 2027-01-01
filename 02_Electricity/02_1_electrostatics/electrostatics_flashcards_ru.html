@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: электростатика</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Назад к электростатике</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "electrostatics", "title": "Электростатика", "back": "index_ru.html", "color": "#CA8A04", "sections": ["А. Заряд и электрическая сила", "Б. Электрическое поле", "В. Потенциал, напряжение и энергия"], "cards": [{"s": 0, "k": "Понятие", "q": "Из чего состоит ядро атома и каков заряд каждой частицы в нём?", "a": "Из протонов (положительный заряд) и нейтронов (без заряда). Электроны находятся в облаке вокруг ядра."}, {"s": 0, "k": "Понятие", "q": "Что такое элементарный заряд e и каков заряд электрона по сравнению с протоном?", "a": "<span class=\"eq\">e = 1.6·10⁻¹⁹ C<\/span>. Заряд электрона равен по модулю заряду протона, но отрицателен: <span class=\"eq\">−e<\/span>."}, {"s": 0, "k": "Расчёт", "q": "Нейтральному атому добавили 2 электрона. Каков его заряд?", "a": "Отрицательный ион с зарядом <span class=\"eq\">−2e = −3.2·10⁻¹⁹ C<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? Шар A притягивает шар B, значит, B обязательно заряжен противоположным знаком.", "a": "Неверно. B может быть и нейтральным: заряженное тело притягивает нейтральное. Только отталкивание доказывает, что у обоих заряды одного знака."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? Стеклянная палочка, потёртая о шёлк, зарядилась положительно, потому что получила от ткани протоны.", "a": "Неверно. При трении переходят только электроны (протоны закреплены в ядре). Палочка потеряла электроны, а ткань получила их и зарядилась отрицательно на ту же величину."}, {"s": 0, "k": "Расчёт", "q": "Сколько избыточных электронов в заряде −1 μC?", "a": "<span class=\"eq\">n = q/e = 10⁻⁶ / 1.6·10⁻¹⁹ ≈ 6.25·10¹²<\/span> электронов."}, {"s": 0, "k": "Формула", "q": "Чему равен модуль силы между двумя точечными зарядами (закон Кулона)?", "a": "<span class=\"eq\">F = k·|q₁|·|q₂| / r²<\/span>. <span class=\"eq\">k = 9·10⁹ N·m²/C²<\/span>, q в кулонах, r — расстояние между центрами в метрах, F в ньютонах."}, {"s": 0, "k": "Понятие", "q": "Каков физический смысл <span class=\"eq\">k = 9·10⁹ N·m²/C²<\/span>?", "a": "Это модуль силы между двумя зарядами по 1 C на расстоянии 1 m между центрами. Отсюда видно, что кулон — огромный заряд."}, {"s": 0, "k": "Ловушка", "q": "В закон Кулона подставляют <span class=\"eq\">q₁ = +2 μC<\/span> и<span class=\"eq\">q₂ = −3 μC<\/span>. Определяет ли знак результата направление силы?", "a": "Нет. Заряды подставляют по модулю и получают модуль. Направление определяют отдельно: разноимённые притягиваются, одноимённые отталкиваются."}, {"s": 0, "k": "Расчёт", "q": "Оба заряда и расстояние между ними увеличивают в 2 раза. Что происходит с силой?", "a": "Не меняется: <span class=\"eq\">2·2 / 2² = 1<\/span>."}, {"s": 0, "k": "Расчёт", "q": "Расстояние между двумя зарядами увеличивают в 3 раза. Что происходит с силой между ними?", "a": "уменьшается в 9 раз, потому что <span class=\"eq\">F ∝ 1/r²<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? Заряд 5q действует на заряд q с силой в 5 раз большей, чем q на него.", "a": "Неверно. По третьему закону Ньютона (и по закону Кулона) силы равны по модулю и противоположны по направлению."}, {"s": 0, "k": "Ловушка", "q": "К нейтральному клочку бумаги подносят положительно заряженную палочку, не касаясь. Что произойдёт?", "a": "Бумага притянется. Палочка поляризует её: ближняя сторона заряжается отрицательно, и притяжение к ней сильнее отталкивания дальней стороны."}, {"s": 1, "k": "Понятие", "q": "Что такое электрическое поле в точке, каковы его модуль и направление?", "a": "Если на заряд в точке действует электрическая сила, в ней есть поле. Модуль: сила на единицу заряда. Направление: направление силы на положительный пробный заряд."}, {"s": 1, "k": "Формула", "q": "Как определяют напряжённость электрического поля с помощью пробного заряда?", "a": "<span class=\"eq\">E = F / q<\/span>: F — сила на пробный заряд (N), q — пробный заряд (C). Единица N/C."}, {"s": 1, "k": "Формула", "q": "Чему равен модуль поля точечного заряда Q на расстоянии r от него?", "a": "<span class=\"eq\">E = k·|Q| / r²<\/span>, в единицах N/C. Поле направлено от положительного заряда и к отрицательному."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Вместо пробного заряда q берут 3q, поэтому поле в точке увеличивается в 3 раза.", "a": "Неверно. Сила увеличивается в 3 раза, но <span class=\"eq\">E = F/q<\/span> не меняется: поле зависит только от создающего заряда и расстояния от него."}, {"s": 1, "k": "Понятие", "q": "N/C и V/m — это одна и та же единица?", "a": "Да: <span class=\"eq\">V/m = (J/C)/m = (N·m/C)/m = N/C<\/span>."}, {"s": 1, "k": "Понятие", "q": "Где начинаются и где заканчиваются силовые линии электрического поля?", "a": "Начинаются на положительном заряде или на бесконечности и заканчиваются на отрицательном заряде или на бесконечности. Силовые линии электростатического поля никогда не замкнуты."}, {"s": 1, "k": "График", "q": "На рисунке силовых линий в области A они гуще, чем в области B. Где поле сильнее?", "a": "В области A. Густота силовых линий показывает напряжённость поля. В каждой точке поле касательно к линии."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Заряд в электрическом поле всегда движется вдоль силовой линии.", "a": "Неверно. Касательны к линии сила (и ускорение), а не скорость. Только на прямой линии, когда заряд стартует из покоя или движется вдоль неё, траектория лежит на линии."}, {"s": 1, "k": "Понятие", "q": "Куда направлена сила на положительный и на отрицательный заряд в электрическом поле?", "a": "На положительный: по направлению силовых линий. На отрицательный: против направления силовых линий (<span class=\"eq\">F = qE<\/span> со знаком q)."}, {"s": 1, "k": "Расчёт", "q": "В точке P два поля перпендикулярны друг другу, каждое с модулем E. Чему равен модуль результирующего поля?", "a": "<span class=\"eq\">E√2<\/span>. Поля складывают векторно (суперпозиция): <span class=\"eq\">√(E² + E²)<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Два равных заряда +q находятся на расстоянии d. Чему равны E и V в точке посередине между ними?", "a": "<span class=\"eq\">E = 0<\/span>, потому что поля противоположны и компенсируются. Но <span class=\"eq\">V = 4kq/d ≠ 0<\/span>, потому что потенциалы складываются как скаляры."}, {"s": 1, "k": "Ловушка", "q": "Диполь: заряд +q и заряд −q. Чему равны E и V в точке посередине между ними?", "a": "<span class=\"eq\">V = 0<\/span>, но <span class=\"eq\">E ≠ 0<\/span>: оба поля направлены от +q к −q и складываются."}, {"s": 1, "k": "Расчёт", "q": "Заряды +4q и −q на оси на расстоянии d друг от друга. Где результирующее поле равно нулю?", "a": "вне отрезка, со стороны −q, на расстоянии d от него (2d от +4q): <span class=\"eq\">4/(2d)² = 1/d²<\/span>."}, {"s": 1, "k": "Понятие", "q": "Что особенного в движении заряда в однородном электрическом поле?", "a": "силой <span class=\"eq\">F = qE<\/span> постоянна, поэтому ускорение постоянно: пользуются уравнениями равноускоренного движения и работой постоянной силы."}, {"s": 1, "k": "Понятие", "q": "Чему равно поле внутри проводника в электростатике и где находится заряд?", "a": "Поле внутри проводника равно нулю, а заряд распределяется по поверхности."}, {"s": 1, "k": "Формула", "q": "Чему равно поле вне проводящего шара, заряженного Q?", "a": "<span class=\"eq\">E = kQ / r²<\/span>, как будто весь заряд в центре шара. r отсчитывают от центра, а не от края. Внутри шара <span class=\"eq\">E = 0<\/span>."}, {"s": 1, "k": "Формула", "q": "Что такое линейная, поверхностная и объёмная плотности заряда?", "a": "<span class=\"eq\">λ = q/L<\/span> (C/m), <span class=\"eq\">σ = q/A<\/span> (C/m²), <span class=\"eq\">ρ = q/V<\/span> (C/m³)."}, {"s": 1, "k": "Расчёт", "q": "На пластине площадью 0.2 m² находится заряд 4 μC. Чему равна плотность заряда σ?", "a": "<span class=\"eq\">σ = q/A = 4·10⁻⁶ / 0.2 = 2·10⁻⁵ C/m²<\/span>."}, {"s": 1, "k": "Формула", "q": "Чему равно поле большой пластины, заряженной с плотностью σ?", "a": "<span class=\"eq\">E = σ / (2ε₀) = 2πkσ<\/span>, перпендикулярно пластине: от положительной пластины, к отрицательной. <span class=\"eq\">ε₀ = 8.85·10⁻¹² C²/(N·m²)<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Точка A на расстоянии 2 см от большой заряженной пластины, точка B на расстоянии 4 см. Чему равно отношение E<sub>A<\/sub>/E<sub>B<\/sub>?", "a": "1. Поле большой пластины однородно и не зависит от расстояния до неё."}, {"s": 1, "k": "Формула", "q": "Чему равно поле между двумя параллельными пластинами с равными и противоположными зарядами и чему равно поле вне их?", "a": "Между пластинами <span class=\"eq\">E = σ / ε₀<\/span> (от положительной к отрицательной) или <span class=\"eq\">E = V / d<\/span> когда напряжение известно. Вне пластин <span class=\"eq\">E = 0<\/span>."}, {"s": 2, "k": "Понятие", "q": "Что такое потенциал в точке (определение через работу поля)?", "a": "Работа, которую совершает поле, перенося единицу положительного заряда из точки на бесконечность."}, {"s": 2, "k": "Понятие", "q": "Что такое потенциал в точке (определение через внешнюю силу)?", "a": "Работа на единицу заряда, которую внешняя сила совершает против поля, перенося положительный заряд из бесконечности в точку без изменения модуля скорости."}, {"s": 2, "k": "Формула", "q": "Чему равен потенциал точечного заряда Q на расстоянии r от него?", "a": "<span class=\"eq\">V = kQ / r<\/span>, со знаком Q. Уровень отсчёта: <span class=\"eq\">V(∞) = 0<\/span>. единица — вольт, <span class=\"eq\">1 V = 1 J/C<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Как вычисляют результирующий потенциал нескольких зарядов в точке?", "a": "Алгебраическая сумма, со знаками, потому что потенциал — скаляр. Не складывают векторно и не используют направления."}, {"s": 2, "k": "Расчёт", "q": "Расстояние от точечного заряда увеличивают в 2 раза. Что происходит с E и с V?", "a": "E уменьшается в 4 раза (<span class=\"eq\">∝ 1/r²<\/span>), а V уменьшается только в 2 раза (<span class=\"eq\">∝ 1/r<\/span>)."}, {"s": 2, "k": "Формула", "q": "Чему равна работа поля над зарядом q, переходящим из одной точки в другую?", "a": "<span class=\"eq\">W = q·(V<sub>начало<\/sub> − V<sub>конец<\/sub>)<\/span>, q подставляют со знаком. Работа в джоулях."}, {"s": 2, "k": "Ловушка", "q": "Верно или нет? Электрон, переходящий от 100 V к 300 V, получает от поля отрицательную работу.", "a": "Неверно. <span class=\"eq\">W = (−e)(100 − 300) = +200 eV<\/span>: Положительную работу, и электрон ускоряется. Если забыть знак q, получится противоположный ответ."}, {"s": 2, "k": "Расчёт", "q": "Поле совершило работу +6 μJ, когда заряд перешёл из A в B. Чему равна работа внешней силы без изменения скорости?", "a": "<span class=\"eq\">−6 μJ<\/span>, потому что <span class=\"eq\">W<sub>внешняя<\/sub> = −W<sub>поле<\/sub><\/span>."}, {"s": 2, "k": "Понятие", "q": "Куда движется свободный положительный заряд и куда свободный отрицательный с точки зрения потенциала?", "a": "Положительный: от высокого потенциала к низкому. Отрицательный: от низкого к высокому. В обоих случаях его потенциальная энергия уменьшается."}, {"s": 2, "k": "Ловушка", "q": "Верно или нет? Внутри заряженного проводящего шара поле равно нулю, поэтому и потенциал равен нулю.", "a": "Неверно. Потенциал внутри шара равен потенциалу на его поверхности: <span class=\"eq\">kQ/R<\/span>."}, {"s": 2, "k": "Понятие", "q": "Чему равна работа электрической силы над зарядом, прошедшим по замкнутому пути, и почему?", "a": "Нулю. Электрическая сила консервативна: работа зависит только от начальной и конечной точек, а не от пути."}, {"s": 2, "k": "Понятие", "q": "Какую форму имеют эквипотенциальные поверхности точечного заряда и однородного поля?", "a": "Точечный заряд: сферы с зарядом в центре. Однородное поле: параллельные плоскости, перпендикулярные силовым линиям."}, {"s": 2, "k": "Понятие", "q": "Как связаны эквипотенциальные поверхности и силовые линии?", "a": "Они всегда перпендикулярны друг другу, а поле направлено в сторону убывания потенциала."}, {"s": 2, "k": "График", "q": "Что показывает наклон графика потенциала V в зависимости от координаты x?", "a": "Минус поле: <span class=\"eq\">E = −ΔV/Δx<\/span>. убывающий график означает поле в положительном направлении x."}, {"s": 2, "k": "Понятие", "q": "Что такое электрон-вольт (eV)?", "a": "Энергия, которую приобретает электрон, ускоренный разностью потенциалов 1 V: <span class=\"eq\">1 eV = 1.6·10⁻¹⁹ J<\/span>. Это единица энергии, а не напряжения."}, {"s": 2, "k": "Ловушка", "q": "Протон и электрон ускоряются из покоя одним напряжением 100 V. У кого больше кинетическая энергия?", "a": "Ни у кого: у обоих 100 eV, потому что <span class=\"eq\">ΔE<sub>k<\/sub> = |q|·ΔV<\/span> и заряд одинаков по модулю. Скорость электрона больше, потому что его масса мала."}, {"s": 2, "k": "Понятие", "q": "Что означает «напряжение между полюсами 12 V»?", "a": "Поле совершает работу 12 J над каждым положительным кулоном, переходящим от положительного полюса к отрицательному."}, {"s": 2, "k": "Формула", "q": "Чему равна электрическая потенциальная энергия двух точечных зарядов?", "a": "<span class=\"eq\">U = k·q₁·q₂ / r<\/span>, со знаками. r — расстояние между центрами, <span class=\"eq\">U(∞) = 0<\/span>, U в джоулях."}, {"s": 2, "k": "Расчёт", "q": "Три заряда +q в вершинах равностороннего треугольника со стороной a. Чему равна потенциальная энергия системы?", "a": "<span class=\"eq\">3kq²/a<\/span>: Суммируют по парам, три пары, каждая даёт <span class=\"eq\">kq²/a<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Электрон и протон на расстоянии r. Каков знак их потенциальной энергии и что он означает?", "a": "<span class=\"eq\">U < 0<\/span>. Чтобы развести их на бесконечность, нужно затратить положительную работу: это связанная система."}, {"s": 2, "k": "Формула", "q": "Как записывают сохранение энергии для заряженной частицы, движущейся только в электрическом поле?", "a": "<span class=\"eq\">E<sub>k1<\/sub> + qV₁ = E<sub>k2<\/sub> + qV₂<\/span>, с q со своим знаком."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="electrostatics_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>

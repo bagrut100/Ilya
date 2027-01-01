@@ -1,0 +1,962 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="mx-css">.mxl{display:inline-block;background:#ecfdf5;color:#065f46!important;border:1px solid #6ee7b7;border-radius:999px;padding:1px 11px;margin:2px 3px;font:700 13px/1.7 Rubik,system-ui,sans-serif;text-decoration:none!important;white-space:normal}.mxl:hover{background:#d1fae5}.mxbar{direction:ltr;max-width:900px;margin:10px auto;padding:7px 14px;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;font:14px/1.8 Rubik,system-ui,sans-serif;color:#1d2433}.mxrow{margin-top:6px;font-size:14px}@media print{.mxl,.mxbar,.mxrow{display:none!important}}</style>
+</head><body>
+<title>Заряд, поле и потенциал (Copy)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* layout: a bench electroscope page. sticky bar, one reading column, the live field canvas at the centre of each topic. red = positive, blue = negative, copper = equipotential and UI accent. */
+:root{
+  --bg:#f2f4f7; --paper:#ffffff; --soft:#eef1f5; --ink:#17202c; --mut:#5a6576; --line:#d8dee7; --grid:#e9edf3;
+  --pos:#cf3328; --neg:#2860c4; --acc:#a85a14; --acc-ink:#ffffff; --fieldln:#3a4557;
+  --ok:#14713f; --ok-bg:#e2f3e9; --no:#b3261e; --no-bg:#fbe7e5; --warn:#7a4a00; --warn-bg:#fff2d6;
+  --shadow:0 1px 2px rgba(23,32,44,.05),0 8px 24px rgba(23,32,44,.07);
+  --fd:"Secular One","Assistant",system-ui,sans-serif;
+  --fb:"Assistant","Arial Hebrew",system-ui,sans-serif;
+  --fm:"STIX Two Text","Cambria Math","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.7 var(--fb);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-left:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{text-decoration:none;margin-inline-end:auto;display:flex;align-items:center;gap:10px;font:400 1.3rem/1 var(--fd)}
+.brand i{display:inline-flex;gap:3px}
+.brand i b{width:12px;height:12px;border-radius:50%;display:block}
+.nl{font-weight:700;font-size:.95rem;text-decoration:none;padding:8px 12px;border-radius:999px}
+.nl:hover,.nl[aria-current]{background:var(--soft)}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700;font-size:.95rem;line-height:1.3;display:inline-flex;align-items:center;gap:6px;min-height:40px;text-decoration:none}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:.88rem}
+.btn.pos{color:var(--pos)} .btn.neg{color:var(--neg)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:32px;align-items:center;padding-block:34px 20px}
+.eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--acc)}
+.hero h1{font-size:clamp(2.3rem,6vw,3.6rem);margin-block:6px 12px}
+.hero h1 .p{color:var(--pos)} .hero h1 .n{color:var(--neg)}
+.lead{font-size:1.1rem;color:var(--mut);max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hfig{margin:0;min-width:0}
+.hfig .stage canvas{height:300px}
+.hfig figcaption{font-size:.86rem;color:var(--mut);margin-top:8px}
+.secth{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-top:22px;flex-wrap:wrap}
+.secth h2{font-size:1.6rem}
+.secth span{color:var(--mut);font-size:.92rem}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-content:start;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;transition:border-color .15s,transform .15s}
+.tc:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tn{font:400 1.5rem/1.1 var(--fd);color:var(--acc);font-variant-numeric:tabular-nums}
+.tc b{font-size:1.08rem;line-height:1.35}
+.tc .ts{grid-column:2;color:var(--mut);font-size:.9rem;line-height:1.45}
+.tc .pg{grid-column:2;margin-top:8px;font-size:.8rem;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.pg em{font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* topic */
+.th{padding-block:24px 12px}
+.crumb{font-size:.88rem;font-weight:700;color:var(--acc);text-decoration:none}
+.th h1{font-size:clamp(1.9rem,5vw,2.7rem);margin-block:4px 4px}
+.th p{color:var(--mut);font-size:1.05rem}
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:5;background:var(--bg);display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px 16px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;flex:1 0 auto;min-height:46px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.panel{padding-block:22px 8px;display:grid;gap:22px;min-width:0}
+.prose{max-width:66ch;display:grid;gap:12px;font-size:1.05rem}
+.prose p,.ex p,.q p,.sol p,.trap p{min-width:0;overflow-wrap:anywhere}
+.panel h2{font-size:1.3rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.fc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;text-align:center;min-width:0;display:grid;gap:4px;align-content:center}
+.fc small{color:var(--mut);font-size:.86rem;line-height:1.45}
+.trap{background:var(--warn-bg);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:6px}
+.trap h2{font-size:1.1rem;color:var(--warn)}
+.tips{background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:8px}
+.tips h2{font-size:1.1rem;color:var(--acc)}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tips li{position:relative;padding-inline-start:22px;min-width:0;overflow-wrap:anywhere}
+.tips li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}
+
+/* lab */
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow)}
+.stage canvas{display:block;width:100%;height:380px;touch-action:none;cursor:grab}
+.stage canvas.g{height:190px;cursor:default;border-top:1px solid var(--line)}
+.hint{position:absolute;inset-inline-end:10px;top:8px;font-size:.78rem;color:var(--mut);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 10px;pointer-events:none;max-width:calc(100% - 20px)}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simbar .lab{font-size:.88rem;color:var(--mut);font-weight:600}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper);cursor:pointer}
+.tgl input{accent-color:var(--acc);margin:0}
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 26px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;min-width:0}
+.ctl .cl{font-size:.95rem;font-weight:600}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);direction:ltr;unicode-bidi:isolate}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.outs{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.outs div{background:var(--soft);border-radius:10px;padding:8px 12px;min-width:0}
+.outs dt{font-size:.82rem;color:var(--mut);line-height:1.4}
+.outs dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.02rem;direction:ltr;text-align:right;font-family:var(--fm)}
+.note{font-size:.9rem;color:var(--mut);max-width:72ch}
+
+/* example */
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;max-width:80ch}
+.ex h3,.qn{font:700 .82rem/1.3 var(--fb);letter-spacing:.06em;color:var(--acc)}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gf>div{background:var(--soft);border-radius:10px;padding:10px 14px;min-width:0;display:grid;gap:4px}
+.steps{margin:0;padding-inline-start:1.4em;display:grid;gap:12px}
+.steps li{min-width:0}
+.steps li::marker{font-family:var(--fd);color:var(--acc)}
+.chk{background:var(--ok-bg);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.chk h3{color:var(--ok)}
+
+/* practice */
+.lvl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lvl h2{font-size:1.25rem}
+.lvl span{color:var(--mut);font-size:.9rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;max-width:80ch}
+.q.adv{border-inline-start:4px solid var(--acc)}
+.qn{display:flex;justify-content:space-between;gap:8px}
+.qn .st{letter-spacing:0;font-weight:700}
+.qn .st.ok{color:var(--ok)}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:start;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);line-height:1.5}
+.opt:hover:not([disabled]){border-color:var(--acc)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg);font-weight:700}
+.opt.no{border-color:var(--no);background:var(--no-bg);color:var(--mut)}
+.fb{font-size:.97rem;padding:10px 14px;border-radius:10px;background:var(--soft)}
+.fb.ok{background:var(--ok-bg)} .fb.no{background:var(--no-bg)}
+.ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ansrow input{width:10em;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:1rem;direction:ltr;text-align:left}
+.ansrow .u{color:var(--mut);font-weight:600;direction:ltr;unicode-bidi:isolate}
+.tip{font-size:.84rem;color:var(--mut)}
+.sol{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.98rem;display:grid;gap:8px}
+.fig{max-width:360px;width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.score{font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-block:18px;margin-top:10px}
+
+/* formulas */
+.ftab{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ftab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ftab td.fx{text-align:center;width:46%}
+.ftab small{display:block;color:var(--mut);font-size:.85rem}
+.ftab a{font-size:.84rem;font-weight:700;color:var(--acc);text-decoration:none}
+.tscroll{overflow-x:auto}
+.foot{color:var(--mut);font-size:.86rem;padding-block:24px 34px;border-top:1px solid var(--line);margin-top:30px}
+
+/* math */
+.mx{font-family:var(--fm);font-size:1.08em;direction:ltr;unicode-bidi:isolate;display:inline-block;line-height:1.3;white-space:nowrap}
+.mx i{font-style:italic}
+.mx.fx{display:block;text-align:center;font-size:1.3rem;overflow-x:auto;overflow-y:hidden;padding:6px 2px;max-width:100%}
+.mx sup,.mx sub{font-size:.68em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.95em}
+.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 .25em .08em}
+.fr>span:last-child{padding:.08em .25em 0}
+.pq{color:var(--pos);font-weight:700} .nq{color:var(--neg);font-weight:700}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:18px;padding-block:22px 10px}
+  .gf{grid-template-columns:1fr}
+  .stage canvas{height:320px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div dir="ltr" lang="ru">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#"><i aria-hidden="true"><b style="background:var(--pos)"></b><b style="background:var(--neg)"></b></i>Заряд, поле и потенциал</a>
+  <a class="nl" href="#" id="nav-home">Темы</a>
+  <a class="nl" href="#formulas" id="nav-f">Формулы</a>
+</div></header>
+<div class="mxbar"><b>Что здесь нужно из механики:</b> <a class="mxl" href="../../01_Mechanics/01_3_forces/forces_learning_unit_ru.html#concepts-A" target="_blank" rel="noopener">🔗 Силы: векторное сложение и разложение на составляющие</a> <a class="mxl" href="../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-C" target="_blank" rel="noopener">🔗 Энергия: потенциальная энергия и консервативная сила</a> <a class="mxl" href="../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-D" target="_blank" rel="noopener">🔗 Энергия: сохранение энергии</a></div>
+<main id="app"></main>
+<footer class="wrap foot">Учебный раздел по электростатике, физика 5 ед. Обозначения по листу формул ученика. В вычислениях: <span class="mx"><i>k</i> = 9·10<sup>9</sup> N·m<sup>2</sup>/C<sup>2</sup></span>, <span class="mx"><i>e</i> = 1.6·10<sup>−19</sup> C</span>, <span class="mx"><i>g</i> = 10 m/s<sup>2</sup></span>.</footer>
+</div>
+
+<script>
+document.documentElement.lang='ru';document.documentElement.dir='ltr';
+const K=9e9, MU=1e-6, E0=8.85e-12;
+const m=s=>`<span class="mx">${s}</span>`;
+const M=s=>`<div class="mx fx">${s}</div>`;
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const sc=(a,e)=>`${a}·10<sup>${String(e).replace('-','−')}</sup>`;
+const q1='<i>q</i><sub>1</sub>', q2='<i>q</i><sub>2</sub>';
+
+/* ---------- number formatting ---------- */
+function fmt(x,d=3){
+  if(!isFinite(x))return '—'; if(Math.abs(x)<1e-30)return '0';
+  const a=Math.abs(x);
+  if(a>=1e4||a<1e-2){let e=Math.floor(Math.log10(a));let mn=+(x/10**e).toPrecision(d);if(Math.abs(mn)>=10){mn=+(mn/10).toPrecision(d);e++}return (String(mn)+'·10<sup>'+e+'</sup>').replace(/-/g,'−')}
+  return String(+x.toPrecision(d)).replace('-','−');
+}
+function parseNum(s){
+  if(!s)return NaN; s=s.trim().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/,/g,'.');
+  s=s.replace(/(?:\*|x|×|·)10\^?\(?(-?\d+)\)?/i,'e$1').replace(/^10\^?(-?\d+)$/,'1e$1');
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN;
+}
+
+/* ---------- storage ---------- */
+let solved={};
+try{solved=JSON.parse(localStorage.getItem('es-solved')||'{}')||{}}catch(e){solved={}}
+function markSolved(id){solved[id]=1;try{localStorage.setItem('es-solved',JSON.stringify(solved))}catch(e){}}
+
+/* ---------- physics ---------- */
+function Ef(ch,x,y){let ex=0,ey=0;for(const c of ch){const dx=x-c.x,dy=y-c.y;let r2=dx*dx+dy*dy;if(r2<1e-7)r2=1e-7;const r=Math.sqrt(r2),e=K*c.q*MU/r2;ex+=e*dx/r;ey+=e*dy/r}return[ex,ey]}
+function Vf(ch,x,y){let v=0;for(const c of ch){let r=Math.hypot(x-c.x,y-c.y);if(r<1e-4)r=1e-4;v+=K*c.q*MU/r}return v}
+
+/* ---------- canvas helpers ---------- */
+function tok(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();return{paper:g('--paper'),ink:g('--ink'),mut:g('--mut'),line:g('--line'),grid:g('--grid'),pos:g('--pos'),neg:g('--neg'),acc:g('--acc'),fl:g('--fieldln'),ok:g('--ok'),soft:g('--soft')}}
+function hexRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function arrow(ctx,x1,y1,x2,y2,col,w=2,head=8){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*head*.6,y2-Math.sin(a)*head*.6);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-head*Math.cos(a-.42),y2-head*Math.sin(a-.42));ctx.lineTo(x2-head*Math.cos(a+.42),y2-head*Math.sin(a+.42));ctx.closePath();ctx.fill()}
+const lenE=E=>Math.min(130,Math.max(10,14+26*Math.log10(Math.max(E,1e3)/1e3)));
+const lenF=F=>Math.min(130,Math.max(10,14+28*Math.log10(Math.max(F,1e-3)/1e-3)));
+function font(ctx,sz,w=700){ctx.font=`${w} ${sz}px Assistant, system-ui, sans-serif`}
+
+let scenes=[];
+function killScenes(){scenes.forEach(s=>s.ro&&s.ro.disconnect());scenes=[]}
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+const redrawAll=()=>scenes.forEach(s=>s.draw());
+themeMQ.addEventListener&&themeMQ.addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* generic canvas wrapper */
+function Canvas(cv,drawFn){
+  const o={cv,ctx:cv.getContext('2d'),W:0,H:0,draw(){if(!o.W)return;const c=o.ctx;c.setTransform(o.dpr,0,0,o.dpr,0,0);const t=tok();c.fillStyle=t.paper;c.fillRect(0,0,o.W,o.H);drawFn(c,t,o)}};
+  o.resize=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;o.dpr=Math.min(2,devicePixelRatio||1);o.W=r.width;o.H=r.height;cv.width=Math.round(r.width*o.dpr);cv.height=Math.round(r.height*o.dpr);o.onResize&&o.onResize();o.draw()};
+  o.ro=new ResizeObserver(o.resize);o.ro.observe(cv);scenes.push(o);return o;
+}
+
+/* charge scene */
+function Scene(cv,opt){
+  const S=Object.assign({width:1.1,lines:false,equip:false,heat:false,vstep:2e4,charges:[],probes:[],sel:null,selectable:false},opt);
+  const base=Canvas(cv,(ctx,t,o)=>render(ctx,t));
+  Object.assign(base,S);const sc=base;
+  sc.onResize=()=>{sc.s=sc.W/sc.width;sc.cx=sc.W/2;sc.cy=sc.H/2};
+  sc.px=(x,y)=>[sc.cx+x*sc.s,sc.cy-y*sc.s];
+  sc.w=(X,Y)=>[(X-sc.cx)/sc.s,(sc.cy-Y)/sc.s];
+  function render(ctx,t){
+    // grid every 0.1 m
+    ctx.strokeStyle=t.grid;ctx.lineWidth=1;ctx.beginPath();
+    for(let x=0;x<=sc.width/2+.001;x+=.1){for(const sg of[1,-1]){const X=sc.cx+sg*x*sc.s;ctx.moveTo(X,0);ctx.lineTo(X,sc.H)}}
+    const hh=sc.H/2/sc.s;for(let y=0;y<=hh;y+=.1){for(const sg of[1,-1]){const Y=sc.cy+sg*y*sc.s;ctx.moveTo(0,Y);ctx.lineTo(sc.W,Y)}}
+    ctx.stroke();
+    // scale bar
+    font(ctx,11,600);ctx.fillStyle=t.mut;ctx.strokeStyle=t.mut;ctx.lineWidth=1.5;const sb=.1*sc.s;ctx.beginPath();ctx.moveTo(12,sc.H-14);ctx.lineTo(12+sb,sc.H-14);ctx.moveTo(12,sc.H-18);ctx.lineTo(12,sc.H-10);ctx.moveTo(12+sb,sc.H-18);ctx.lineTo(12+sb,sc.H-10);ctx.stroke();ctx.textAlign='center';ctx.fillText('10 cm',12+sb/2,sc.H-20);
+    const ch=sc.charges.filter(c=>c.q!==0);
+    if(sc.heat&&ch.length)drawHeat(ctx,t,ch);
+    if(sc.equip&&ch.length)drawEquip(ctx,t,ch);
+    if(sc.lines&&ch.length)drawLines(ctx,t,ch);
+    sc.under&&sc.under(ctx,t,sc);
+    for(const c of sc.charges)drawCharge(ctx,t,c,c===sc.sel);
+    for(const p of sc.probes)drawProbe(ctx,t,p);
+    sc.over&&sc.over(ctx,t,sc);
+    sc.onChange&&sc.onChange(sc);
+  }
+  function drawCharge(ctx,t,c,sel){const[X,Y]=sc.px(c.x,c.y);const col=c.q>0?t.pos:c.q<0?t.neg:t.mut;
+    if(sel){ctx.strokeStyle=t.acc;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,19,0,7);ctx.stroke()}
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,Y,14,0,7);ctx.fill();
+    ctx.fillStyle='#fff';font(ctx,c.q%1?10:12,800);ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText((c.q>0?'+':c.q<0?'−':'')+Math.abs(c.q),X,Y+.5);ctx.textBaseline='alphabetic';
+    if(c.label){font(ctx,12,700);ctx.fillStyle=t.ink;ctx.fillText(c.label,X,Y+30)}}
+  function drawProbe(ctx,t,p){const[X,Y]=sc.px(p.x,p.y);ctx.fillStyle=t.paper;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,7,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(X,Y,2.2,0,7);ctx.fill();font(ctx,13,800);ctx.textAlign='left';ctx.fillText(p.label,X+10,Y-8)}
+  function drawHeat(ctx,t,ch){const g=4,cols=Math.ceil(sc.W/g),rows=Math.ceil(sc.H/g);const off=sc._off||(sc._off=document.createElement('canvas'));off.width=cols;off.height=rows;const oc=off.getContext('2d');const img=oc.createImageData(cols,rows);const P=hexRgb(t.pos),N=hexRgb(t.neg);
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const[x,y]=sc.w(i*g+g/2,j*g+g/2);const v=Vf(ch,x,y);const a=Math.tanh(v/1.2e5);const c=a>0?P:N;const k=(j*cols+i)*4;img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=Math.abs(a)*120}
+    oc.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cols*g,rows*g)}
+  function drawEquip(ctx,t,ch){const g=6,cols=Math.ceil(sc.W/g)+1,rows=Math.ceil(sc.H/g)+1;const V=new Float64Array(cols*rows);for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const[x,y]=sc.w(i*g,j*g);V[j*cols+i]=Vf(ch,x,y)}
+    const N=12,step=sc.vstep,cap=step*N*1.15;const hasPos=ch.some(c=>c.q>0),hasNeg=ch.some(c=>c.q<0);
+    for(let k=-N;k<=N;k++){if(k===0&&!(hasPos&&hasNeg))continue;const L=k*step;ctx.strokeStyle=t.acc;ctx.lineWidth=k===0?2.2:1.3;ctx.setLineDash(k===0?[]:[5,4]);ctx.beginPath();
+      for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){const a=V[j*cols+i],b=V[j*cols+i+1],c=V[(j+1)*cols+i+1],d=V[(j+1)*cols+i];if(Math.abs(a)>cap||Math.abs(b)>cap||Math.abs(c)>cap||Math.abs(d)>cap)continue;
+        const pts=[];const X=i*g,Y=j*g;
+        if((a-L)*(b-L)<0)pts.push([X+g*(L-a)/(b-a),Y]);
+        if((b-L)*(c-L)<0)pts.push([X+g,Y+g*(L-b)/(c-b)]);
+        if((d-L)*(c-L)<0)pts.push([X+g*(L-d)/(c-d),Y+g]);
+        if((a-L)*(d-L)<0)pts.push([X,Y+g*(L-a)/(d-a)]);
+        if(pts.length>=2){ctx.moveTo(pts[0][0],pts[0][1]);ctx.lineTo(pts[1][0],pts[1][1])}
+        if(pts.length===4){ctx.moveTo(pts[2][0],pts[2][1]);ctx.lineTo(pts[3][0],pts[3][1])}}
+      ctx.stroke()}ctx.setLineDash([])}
+  function drawLines(ctx,t,ch){const tot=ch.reduce((s,c)=>s+c.q,0);const sg=tot>=0?1:-1;const src=ch.filter(c=>sg>0?c.q>0:c.q<0);const h=3/sc.s;const M=50;
+    const dir=(x,y)=>{const[ex,ey]=Ef(ch,x,y);const mm=Math.hypot(ex,ey);return mm?[sg*ex/mm,sg*ey/mm]:null};
+    ctx.lineWidth=1.3;
+    for(const c of src){const n=Math.max(4,Math.round(Math.abs(c.q)*4));for(let i=0;i<n;i++){const an=2*Math.PI*i/n+.13;let x=c.x+Math.cos(an)*13/sc.s,y=c.y+Math.sin(an)*13/sc.s;const pts=[[x,y]];
+        for(let s=0;s<1600;s++){const k1=dir(x,y);if(!k1)break;const k2=dir(x+k1[0]*h/2,y+k1[1]*h/2);if(!k2)break;x+=k2[0]*h;y+=k2[1]*h;pts.push([x,y]);const[X,Y]=sc.px(x,y);if(X<-M||X>sc.W+M||Y<-M||Y>sc.H+M)break;let hit=false;for(const o of ch){if(o!==c&&Math.hypot(o.x-x,o.y-y)*sc.s<11){hit=true;break}}if(hit)break}
+        ctx.strokeStyle=t.fl;ctx.beginPath();pts.forEach((p,k)=>{const[X,Y]=sc.px(p[0],p[1]);k?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();
+        const j=Math.min(pts.length-2,Math.max(1,Math.round(Math.min(pts.length*.45,22+pts.length*.15))));if(pts.length>8){const A=sc.px(...pts[sg>0?j:j+1]),B=sc.px(...pts[sg>0?j+1:j]);const a=Math.atan2(B[1]-A[1],B[0]-A[0]);ctx.fillStyle=t.fl;ctx.beginPath();ctx.moveTo(B[0]+Math.cos(a)*4,B[1]+Math.sin(a)*4);ctx.lineTo(B[0]-6*Math.cos(a-.5),B[1]-6*Math.sin(a-.5));ctx.lineTo(B[0]-6*Math.cos(a+.5),B[1]-6*Math.sin(a+.5));ctx.fill()}}}}
+  // pointer
+  let drag=null;
+  const hit=(X,Y)=>{let best=null,bd=24;for(const p of sc.probes){const[a,b]=sc.px(p.x,p.y);const d=Math.hypot(a-X,b-Y);if(d<bd){bd=d;best=p}}for(const c of sc.charges){const[a,b]=sc.px(c.x,c.y);const d=Math.hypot(a-X,b-Y);if(d<bd){bd=d;best=c}}return best};
+  const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener('pointerdown',e=>{const[X,Y]=pos(e);const h=hit(X,Y);if(!h)return;drag=h;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';if(sc.selectable&&sc.charges.includes(h)){sc.sel=h;sc.onSelect&&sc.onSelect(h)}sc.draw();e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const[X,Y]=pos(e);let[x,y]=sc.w(X,Y);const mx=sc.width/2-16/sc.s,my=sc.H/2/sc.s-16/sc.s;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));if(drag.lockY===undefined||drag.lockY===null)drag.y=+y.toFixed(3);if(!drag.lockX)drag.x=+x.toFixed(3);if(drag.limit)drag.limit(drag);sc.draw()});
+  const up=()=>{drag=null;cv.style.cursor=''};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  return sc;
+}
+
+/* ---------- DOM builders ---------- */
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+let uid=0;
+function slider(host,label,min,max,step,val,show,on){const id='s'+(++uid);const n=el(`<div class="ctl"><label class="cl" for="${id}">${label}</label><output for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`);const inp=n.querySelector('input'),out=n.querySelector('output');const f=()=>{out.innerHTML=show(+inp.value);on(+inp.value)};inp.addEventListener('input',f);out.innerHTML=show(val);host.appendChild(n);return{set(v){inp.value=v;out.innerHTML=show(v)},el:inp}}
+function outs(host,items){const dl=el(`<dl class="outs"></dl>`);const ref={};for(const[k,lab]of items){const d=el(`<div><dt>${lab}</dt><dd>—</dd></div>`);dl.appendChild(d);ref[k]=d.querySelector('dd')}host.appendChild(dl);return(k,v)=>{ref[k].innerHTML=v}}
+function toggle(host,label,val,on){const id='t'+(++uid);const n=el(`<label class="tgl" for="${id}"><input type="checkbox" id="${id}" ${val?'checked':''}>${label}</label>`);n.querySelector('input').addEventListener('change',e=>on(e.target.checked));host.appendChild(n);return n.querySelector('input')}
+const qs=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' μC';
+const dirTxt=(x,y)=>{const a=Math.atan2(y,x)*180/Math.PI;return `${fmt(((a%360)+360)%360,3)}°`};
+
+/* ---------- simulations ---------- */
+const SIMS={
+coulomb(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Симуляция закона Кулона: два заряда на оси"></canvas><span class="hint">Перетаскивайте заряды · длина стрелок в логарифмическом масштабе</span></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: ‎+4 μC и ‎+1 μC на расстоянии 30 cm</button></div>`;
+  const ctls=host.querySelector('.ctls');
+  const A={x:-.2,y:0,q:3,lockY:0,label:'q₁'},B={x:.2,y:0,q:-2,lockY:0,label:'q₂'};
+  const set=outs(host,[['r','Расстояние r'],['F','Модуль силы F'],['t','Вид взаимодействия'],['f2','F Если r увеличить в 2 раза']]);
+  const sc=Scene(host.querySelector('canvas'),{width:1.1,charges:[A,B],
+    under(ctx,t){},
+    over(ctx,t){const r=Math.abs(B.x-A.x);if(r<1e-3)return;const F=K*Math.abs(A.q*B.q)*MU*MU/(r*r);if(!F)return;const L=lenF(F);const att=A.q*B.q<0;const s=Math.sign(B.x-A.x);
+      const[ax,ay]=sc.px(A.x,0),[bx,by]=sc.px(B.x,0);const da=att?s:-s;arrow(ctx,ax+da*16,ay-24,ax+da*(16+L),ay-24,t.ink,2.5);arrow(ctx,bx-da*16,by-24,bx-da*(16+L),by-24,t.ink,2.5);font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('F₂₁',ax+da*(16+L/2),ay-32);ctx.fillText('F₁₂',bx-da*(16+L/2),by-32)},
+    onChange(){const r=Math.abs(B.x-A.x);const F=K*Math.abs(A.q*B.q)*MU*MU/(r*r);set('r',fmt(r)+' m');set('F',A.q*B.q?fmt(F)+' N':'0');set('t',A.q*B.q>0?'отталкивание':A.q*B.q<0?'притяжения,':'Нет отдельной силы');set('f2',A.q*B.q?fmt(F/4)+' N':'0')}});
+  const s1=slider(ctls,'Заряд q₁',-5,5,.5,A.q,qs,v=>{A.q=v;sc.draw()});
+  const s2=slider(ctls,'Заряд q₂',-5,5,.5,B.q,qs,v=>{B.q=v;sc.draw()});
+  const ex=()=>{A.q=4;B.q=1;A.x=-.15;B.x=.15;s1.set(4);s2.set(1);sc.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+},
+field(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Симуляция электрического поля двух зарядов в точке P"></canvas><span class="hint">Перетаскивайте заряды и P · длина стрелок в логарифмическом масштабе</span></div><div class="simbar"></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: ‎+4 μC и ‎−1 μC, P посередине</button></div>`;
+  const bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');
+  const A={x:-.15,y:0,q:4,label:'q₁'},B={x:.15,y:0,q:-1,label:'q₂'},P={x:0,y:.15,label:'P'};
+  const set=outs(host,[['e1','|E₁| в P'],['e2','|E₂| в P'],['e','|E| Равнодействующая'],['d','Направление E (от оси x)'],['f','Сила на электрон в P']]);
+  let comps=true;
+  const sc=Scene(host.querySelector('canvas'),{width:1.1,charges:[A,B],probes:[P],lines:false,
+    over(ctx,t){const[X,Y]=sc.px(P.x,P.y);const parts=[A,B].map(c=>Ef([c],P.x,P.y));const[ex,ey]=Ef([A,B],P.x,P.y);
+      if(comps)parts.forEach((p,i)=>{const m=Math.hypot(...p);if(!m||![A,B][i].q)return;const L=lenE(m);arrow(ctx,X,Y,X+p[0]/m*L,Y-p[1]/m*L,i?t.neg:t.pos,1.6,7)});
+      const mm=Math.hypot(ex,ey);if(mm){const L=lenE(mm);arrow(ctx,X,Y,X+ex/mm*L,Y-ey/mm*L,t.ink,3,10)}},
+    onChange(){const e1=Math.hypot(...Ef([A],P.x,P.y)),e2=Math.hypot(...Ef([B],P.x,P.y));const[ex,ey]=Ef([A,B],P.x,P.y);const e=Math.hypot(ex,ey);set('e1',A.q?fmt(e1)+' N/C':'0');set('e2',B.q?fmt(e2)+' N/C':'0');set('e',fmt(e)+' N/C');set('d',e?dirTxt(ex,ey):'—');set('f',fmt(1.6e-19*e)+' N, Против E')}});
+  toggle(bar,'Составляющие поля E₁ и E₂',true,v=>{comps=v;sc.draw()});
+  toggle(bar,'Силовые линии на фоне',false,v=>{sc.lines=v;sc.draw()});
+  const s1=slider(ctls,'Заряд q₁',-5,5,.5,A.q,qs,v=>{A.q=v;sc.draw()});
+  const s2=slider(ctls,'Заряд q₂',-5,5,.5,B.q,qs,v=>{B.q=v;sc.draw()});
+  const ex=()=>{A.q=4;B.q=-1;A.x=-.15;A.y=0;B.x=.15;B.y=0;P.x=0;P.y=0;s1.set(4);s2.set(-1);sc.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+},
+energy(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Два заряда: перетащите q₂"></canvas><canvas class="g" aria-label="График потенциальной энергии в зависимости от расстояния"></canvas><span class="hint">Перетаскивайте q₂ вдоль оси</span></div><div class="ctls"></div>`;
+  const ctls=host.querySelector('.ctls');
+  const A={x:-.35,y:0,q:2,lockY:0,lockX:true,label:'q₁'},B={x:-.05,y:0,q:3,lockY:0,label:'q₂',limit:b=>{if(b.x<A.x+.05)b.x=A.x+.05}};
+  const set=outs(host,[['r','Расстояние r'],['u','Энергия U'],['m','Смысл']]);
+  let g;
+  const sc=Scene(host.querySelector('canvas'),{width:1.1,charges:[A,B],onChange(){const r=B.x-A.x;const U=K*A.q*B.q*MU*MU/r;set('r',fmt(r)+' m');set('u',fmt(U)+' J');set('m',U>0?'Чтобы сблизить ещё, нужно затратить работу':U<0?'Чтобы развести на бесконечность, нужно затратить '+fmt(-U)+' J':'—');g&&g.draw()}});
+  g=Canvas(host.querySelector('canvas.g'),(ctx,t,o)=>{const W=o.W,H=o.H,l=46,r0=.05,r1=.8;const Umax=Math.max(.2,K*Math.abs(A.q*B.q)*MU*MU/r0);const y0=H/2;const X=r=>l+(r-r0)/(r1-r0)*(W-l-14),Y=u=>y0-u/Umax*(H/2-16);
+    ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(l,8);ctx.lineTo(l,H-8);ctx.moveTo(l,y0);ctx.lineTo(W-8,y0);ctx.stroke();font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='left';ctx.fillText('U (J)',6,16);ctx.textAlign='right';ctx.fillText('r (m)',W-8,y0-6);ctx.textAlign='center';[.2,.4,.6,.8].forEach(v=>{if(X(v)<W-20)ctx.fillText(v,X(v),y0+15)});
+    ctx.strokeStyle=t.acc;ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=200;i++){const r=r0+(r1-r0)*i/200;const u=K*A.q*B.q*MU*MU/r;const py=Y(u);i?ctx.lineTo(X(r),py):ctx.moveTo(X(r),py)}ctx.stroke();
+    const r=B.x-A.x;if(r<=r1){const u=K*A.q*B.q*MU*MU/r;ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(X(r),Y(u),5,0,7);ctx.fill()}});
+  slider(ctls,'Заряд q₁',-5,5,.5,A.q,qs,v=>{A.q=v;sc.draw()});
+  slider(ctls,'Заряд q₂',-5,5,.5,B.q,qs,v=>{B.q=v;sc.draw()});
+},
+potential(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Карта потенциала с точками A и B"></canvas><span class="hint">Перетаскивайте заряды, а также A и B · красный: положительный потенциал, синий: отрицательный</span></div><div class="simbar"></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера</button></div>`;
+  const bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');
+  const A1={x:-.2,y:0,q:4,label:'q₁'},B1={x:.2,y:0,q:-2,label:'q₂'},PA={x:0,y:0,label:'A'},PB={x:-.2,y:.3,label:'B'};let qt=5;
+  const set=outs(host,[['va','V_A'],['vb','V_B'],['vab','V_AB = V_A − V_B'],['w','W_A→B (электрическая сила)']]);
+  const sc=Scene(host.querySelector('canvas'),{width:1.1,charges:[A1,B1],probes:[PA,PB],heat:true,vstep:3e4,
+    under(ctx,t){const[a,b]=sc.px(PA.x,PA.y),[c,d]=sc.px(PB.x,PB.y);ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([])},
+    onChange(){const ch=[A1,B1];const va=Vf(ch,PA.x,PA.y),vb=Vf(ch,PB.x,PB.y);set('va',fmt(va)+' V');set('vb',fmt(vb)+' V');set('vab',fmt(va-vb)+' V');set('w',fmt(qt*1e-9*(va-vb))+' J')}});
+  toggle(bar,'Цветовая карта V',true,v=>{sc.heat=v;sc.draw()});
+  toggle(bar,'Эквипотенциальные линии',false,v=>{sc.equip=v;sc.draw()});
+  const s1=slider(ctls,'Заряд q₁',-5,5,.5,A1.q,qs,v=>{A1.q=v;sc.draw()});
+  const s2=slider(ctls,'Заряд q₂',-5,5,.5,B1.q,qs,v=>{B1.q=v;sc.draw()});
+  const s3=slider(ctls,'Переносимый заряд q',-10,10,1,qt,v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' nC',v=>{qt=v;sc.draw()});
+  const ex=()=>{A1.q=4;A1.x=-.2;A1.y=0;B1.q=-2;B1.x=.2;B1.y=0;PA.x=0;PA.y=0;PB.x=-.2;PB.y=.3;qt=5;s1.set(4);s2.set(-2);s3.set(5);sc.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+},
+relation(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Две параллельные пластины и точка P между ними"></canvas><canvas class="g" aria-label="График потенциала в зависимости от x"></canvas><span class="hint">Перетаскивайте P между пластинами</span></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: 1000 V и 5 cm</button></div>`;
+  const ctls=host.querySelector('.ctls');
+  const st={vl:1000,vr:0,d:.05,px:.01};
+  const set=outs(host,[['dv','ΔV = V_правая − V_левая'],['e','E = −ΔV/Δx'],['vp','V В точке P'],['xp','Расстояние P от левой пластины']]);
+  let geo={};let g;
+  const top=Canvas(host.querySelector('canvas'),(ctx,t,o)=>{const W=o.W,H=o.H;const L=W*.18,span=W*.64;const sx=span/.1;const R=L+st.d*sx;geo={L,R,sx};
+    const E=-(st.vr-st.vl)/st.d;
+    // arrows
+    const n=6;for(let i=0;i<n;i++){const y=40+(H-80)*i/(n-1);if(E!==0){const s=Math.sign(E);const a=s>0?L+12:R-12,b=s>0?R-12:L+12;arrow(ctx,a,y,b,y,t.fl,1.4,7)}}
+    // plates
+    const pc=v=>v>0?t.pos:v<0?t.neg:t.mut;ctx.fillStyle=pc(st.vl);ctx.fillRect(L-8,20,8,H-40);ctx.fillStyle=pc(st.vr);ctx.fillRect(R,20,8,H-40);
+    font(ctx,13,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText(st.vl+' V',L-4,15);ctx.fillText(st.vr+' V',R+4,15);
+    font(ctx,12,600);ctx.fillStyle=t.mut;ctx.fillText('d = '+Math.round(st.d*100)+' cm',(L+R)/2,H-6);
+    const X=L+st.px*sx,Y=H/2;ctx.fillStyle=t.paper;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,8,0,7);ctx.fill();ctx.stroke();font(ctx,13,800);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText('P',X+10,Y-10);
+    const vp=st.vl+(st.vr-st.vl)*st.px/st.d;set('dv',fmt(st.vr-st.vl)+' V');set('e',fmt(Math.abs(E))+' N/C'+(E>0?' вправо':E<0?' влево':''));set('vp',fmt(vp)+' V');set('xp',fmt(st.px*100)+' cm');g&&g.draw()});
+  g=Canvas(host.querySelector('canvas.g'),(ctx,t,o)=>{const{L,R,sx}=geo;if(!sx)return;const H=o.H;const vmin=-500,vmax=1000;const Y=v=>H-22-(v-vmin)/(vmax-vmin)*(H-40);
+    ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,8);ctx.lineTo(L,H-14);ctx.moveTo(L,Y(0));ctx.lineTo(o.W-10,Y(0));ctx.stroke();font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='right';[1000,500,0,-500].forEach(v=>ctx.fillText(v,L-6,Y(v)+4));ctx.textAlign='left';ctx.fillText('V (V)',6,14);ctx.textAlign='right';ctx.fillText('x',o.W-8,Y(0)-6);
+    ctx.strokeStyle=t.acc;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(L,Y(st.vl));ctx.lineTo(R,Y(st.vr));ctx.stroke();const X=L+st.px*sx,vp=st.vl+(st.vr-st.vl)*st.px/st.d;ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(X,Y(vp),5,0,7);ctx.fill();ctx.setLineDash([3,3]);ctx.strokeStyle=t.mut;ctx.beginPath();ctx.moveTo(X,Y(vp));ctx.lineTo(X,Y(0));ctx.stroke();ctx.setLineDash([])});
+  const cv=host.querySelector('canvas');let dr=false;const mv=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left-geo.L)/geo.sx;st.px=Math.max(0,Math.min(st.d,+x.toFixed(4)));top.draw()};
+  cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);mv(e)});cv.addEventListener('pointermove',e=>dr&&mv(e));cv.addEventListener('pointerup',()=>dr=false);
+  const a=slider(ctls,'Потенциал левой пластины',-500,1000,50,st.vl,v=>v+' V',v=>{st.vl=v;top.draw()});
+  const b=slider(ctls,'Потенциал правой пластины',-500,1000,50,st.vr,v=>v+' V',v=>{st.vr=v;top.draw()});
+  const c=slider(ctls,'Расстояние между пластинами d',2,10,.5,st.d*100,v=>v+' cm',v=>{st.d=v/100;st.px=Math.min(st.px,st.d);top.draw()});
+  const ex=()=>{st.vl=1000;st.vr=0;st.d=.05;st.px=.01;a.set(1000);b.set(0);c.set(5);top.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+},
+plates(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Заряженные пластины и электрическое поле вокруг них"></canvas><canvas class="g" aria-label="График потенциала вдоль оси x"></canvas><span class="hint">Перетаскивайте P · длина стрелок пропорциональна модулю поля</span></div><div class="simbar"></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: ‎+5 nC и ‎−5 nC на 0.01 m², ‏d = 2 cm</button></div>`;
+  const[bar,,]=host.querySelectorAll('.simbar'),ctls=host.querySelector('.ctls');
+  const st={two:true,s1:2,s2:-2,d:.06,px:.11};const VW=.3,EREF=10*MU/(2*E0);
+  const set=outs(host,[['l','E Слева от пластин'],['m','E Между пластинами'],['r','E Справа от пластин'],['dv','Напряжение между пластинами'],['p','E в P'],['vp','V в P (V = 0 на левой пластине)']]);
+  const PL=()=>st.two?[[-st.d/2,st.s1],[st.d/2,st.s2]]:[[0,st.s1]];
+  const Ex=x=>PL().reduce((s,[xp,sg])=>s+sg*MU/(2*E0)*Math.sign(x-xp),0);
+  const Vx=x=>{const ps=PL(),x0=ps[0][0];return -ps.reduce((s,[xp,sg])=>s+sg*MU/(2*E0)*(Math.abs(x-xp)-Math.abs(x0-xp)),0)};
+  const ed=e=>Math.abs(e)<1e-9?'0':fmt(Math.abs(e))+' N/C '+(e>0?'вправо':'влево');
+  let geo={},g;
+  const top=Canvas(host.querySelector('canvas'),(ctx,t,o)=>{const W=o.W,H=o.H,sx=W/VW,cx=W/2;geo={sx,cx};const X=x=>cx+x*sx;const ps=PL();
+    const cols=12;for(let c=0;c<cols;c++){const x=-VW/2+VW*(c+.5)/cols;if(ps.some(([xp])=>Math.abs(X(x)-X(xp))<14))continue;const e=Ex(x);const L=e/EREF*(W/cols*1.6);if(Math.abs(L)<3)continue;for(let r=0;r<5;r++){const y=34+(H-68)*r/4;if(Math.abs(y-H/2)<14)continue;arrow(ctx,X(x)-L/2,y,X(x)+L/2,y,t.fl,1.5,7)}}
+    ps.forEach(([xp,sg],i)=>{ctx.fillStyle=sg>0?t.pos:sg<0?t.neg:t.mut;ctx.fillRect(X(xp)-4,22,8,H-44);font(ctx,12,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText((st.two?['σ₁','σ₂'][i]:'σ')+' = '+(sg>0?'+':sg<0?'−':'')+Math.abs(sg),X(xp),16)});
+    if(st.two){font(ctx,12,600);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('d = '+Math.round(st.d*100)+' cm',cx,H-6)}
+    const PX=X(st.px),PY=H/2;const e=Ex(st.px);if(Math.abs(e)>1){const L=Math.sign(e)*Math.max(16,Math.abs(e)/EREF*90);arrow(ctx,PX,PY,PX+L,PY,t.ink,3,10)}
+    ctx.fillStyle=t.paper;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(PX,PY,7,0,7);ctx.fill();ctx.stroke();font(ctx,13,800);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText('P',PX+9,PY-10);
+    const eps=1e-4;if(st.two){set('l',ed(Ex(-st.d/2-eps)));set('m',ed(Ex(0)));set('r',ed(Ex(st.d/2+eps)));set('dv',fmt(Math.abs(Vx(st.d/2)))+' V')}else{set('l',ed(Ex(-eps)));set('m','— (одна пластина)');set('r',ed(Ex(eps)));set('dv','—')}
+    set('p',ed(e));set('vp',fmt(Vx(st.px))+' V');g&&g.draw()});
+  g=Canvas(host.querySelector('canvas.g'),(ctx,t,o)=>{const{sx,cx}=geo;if(!sx)return;const W=o.W,H=o.H,X=x=>cx+x*sx;let vm=100;for(let i=0;i<=60;i++)vm=Math.max(vm,Math.abs(Vx(-VW/2+VW*i/60)));const Y=v=>H/2-v/vm*(H/2-18);
+    ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0));ctx.stroke();ctx.setLineDash([3,4]);PL().forEach(([xp])=>{ctx.beginPath();ctx.moveTo(X(xp),6);ctx.lineTo(X(xp),H-6);ctx.stroke()});ctx.setLineDash([]);
+    font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='left';ctx.fillText('V (V)',8,16);ctx.fillText('±'+Math.round(vm)+' V',8,30);
+    ctx.strokeStyle=t.acc;ctx.lineWidth=2.4;ctx.beginPath();for(let i=0;i<=240;i++){const x=-VW/2+VW*i/240;i?ctx.lineTo(X(x),Y(Vx(x))):ctx.moveTo(X(x),Y(Vx(x)))}ctx.stroke();
+    ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(X(st.px),Y(Vx(st.px)),5,0,7);ctx.fill()});
+  const cv=host.querySelector('canvas');let dr=false;const mv=e=>{const r=cv.getBoundingClientRect();st.px=Math.max(-VW/2+.005,Math.min(VW/2-.005,(e.clientX-r.left-geo.cx)/geo.sx));top.draw()};
+  cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);mv(e)});cv.addEventListener('pointermove',e=>dr&&mv(e));cv.addEventListener('pointerup',()=>dr=false);
+  const su=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' μC/m²';
+  toggle(bar,'Две пластины',true,v=>{st.two=v;top.draw()});
+  const a=slider(ctls,'Плотность заряда σ₁ (левая пластина)',-5,5,.5,st.s1,su,v=>{st.s1=v;top.draw()});
+  const b=slider(ctls,'Плотность заряда σ₂ (правая пластина)',-5,5,.5,st.s2,su,v=>{st.s2=v;top.draw()});
+  const c=slider(ctls,'Расстояние между пластинами d',2,12,1,st.d*100,v=>v+' cm',v=>{st.d=v/100;top.draw()});
+  const pres=[['‎+σ и ‎−σ (конденсатор)',[2,-2]],['‎+σ и ‎+σ',[2,2]],['‎+3 и ‎+1',[3,1]]];
+  pres.forEach(([n,[x,y]])=>{const bt=el(`<button class="btn sm">${n}</button>`);bt.onclick=()=>{st.two=true;bar.querySelector('input').checked=true;st.s1=x;st.s2=y;a.set(x);b.set(y);top.draw()};bar.appendChild(bt)});
+  const ex=()=>{st.two=true;bar.querySelector('input').checked=true;st.s1=.5;st.s2=-.5;st.d=.02;st.px=0;a.set(.5);b.set(-.5);c.set(2);top.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+  host.appendChild(el(`<p class="note">Пластины считаются очень большими по сравнению с расстояниями на рисунке, поэтому поле каждой пластины однородно и не зависит от расстояния. <span class="mx">0.5 μC/m<sup>2</sup> = 5·10<sup>−7</sup> C/m<sup>2</sup></span>.</p>`));
+},
+sphere(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Заряженный проводящий шар и точка P"></canvas><canvas class="g" aria-label="Графики поля и потенциала в зависимости от расстояния от центра"></canvas><span class="hint">Перетаскивайте P внутрь и наружу</span></div><div class="simbar"></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: ‎+2 μC и R = 10 cm</button></div>`;
+  const[bar]=host.querySelectorAll('.simbar'),ctls=host.querySelector('.ctls');
+  const st={Q:2,R:.1,cmp:false};const P={x:.25,y:.12,label:'P'};
+  const Er=r=>r<st.R?0:K*st.Q*MU/(r*r),Vr=r=>K*st.Q*MU/Math.max(r,st.R);
+  const set=outs(host,[['r','Расстояние P от центра'],['w','Положение'],['e','E в P'],['v','V в P']]);
+  let g;
+  const sc=Scene(host.querySelector('canvas'),{width:1.0,probes:[P],
+    under(ctx,t){const[X,Y]=sc.px(0,0),Rp=st.R*sc.s;const col=st.Q>0?t.pos:st.Q<0?t.neg:t.mut;const n=Math.round(Math.abs(st.Q)*4);ctx.lineWidth=1.3;
+      for(let i=0;i<n;i++){const a=2*Math.PI*i/n+.2,c=Math.cos(a),s=Math.sin(a);ctx.strokeStyle=t.fl;ctx.beginPath();ctx.moveTo(X+c*(Rp+3),Y+s*(Rp+3));ctx.lineTo(X+c*2000,Y+s*2000);ctx.stroke();const r1=Rp+38;if(st.Q>0)arrow(ctx,X+c*r1,Y+s*r1,X+c*(r1+12),Y+s*(r1+12),t.fl,1.3,7);else arrow(ctx,X+c*(r1+12),Y+s*(r1+12),X+c*r1,Y+s*r1,t.fl,1.3,7)}
+      ctx.fillStyle=t.soft;ctx.beginPath();ctx.arc(X,Y,Rp,0,7);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(X,Y,Rp,0,7);ctx.stroke();
+      if(st.Q){font(ctx,11,800);ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';const ms=Math.max(6,Math.round(Rp/6));for(let i=0;i<ms;i++){const a=2*Math.PI*i/ms;ctx.fillText(st.Q>0?'+':'−',X+Math.cos(a)*(Rp-9),Y+Math.sin(a)*(Rp-9))}ctx.textBaseline='alphabetic'}
+      font(ctx,13,700);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('E = 0',X,Y+5)},
+    over(ctx,t){const r=Math.hypot(P.x,P.y),e=Er(r);if(!e||!r)return;const[X,Y]=sc.px(P.x,P.y);const L=lenE(Math.abs(e))*Math.sign(e);arrow(ctx,X,Y,X+P.x/r*L,Y-P.y/r*L,t.ink,3,10)},
+    onChange(){const r=Math.hypot(P.x,P.y);set('r',fmt(r)+' m');set('w',r<st.R?'Внутри шара':'Вне шара');set('e',r<st.R?'0':fmt(Math.abs(Er(r)))+' N/C');set('v',fmt(Vr(r))+' V');g&&g.draw()}});
+  g=Canvas(host.querySelector('canvas.g'),(ctx,t,o)=>{const W=o.W,H=o.H,gap=24,pw=(W-gap)/2,R0=.5;const sg=Math.sign(st.Q)||1;const top=22,bot=H-22;const r=Math.hypot(P.x,P.y);
+    const panel=(x0,name,f,fp,vmax)=>{const X=rr=>x0+30+rr/R0*(pw-40);const Y=v=>sg>0?bot-v/vmax*(bot-top):top+(-v)/vmax*(bot-top);const base=sg>0?bot:top;
+      ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(0),top-6);ctx.lineTo(X(0),bot+4);ctx.moveTo(X(0),base);ctx.lineTo(x0+pw,base);ctx.stroke();
+      ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(st.R),top-6);ctx.lineTo(X(st.R),bot+4);ctx.stroke();ctx.setLineDash([]);
+      font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText(name,x0+34,14);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('R',X(st.R),H-6);ctx.textAlign='right';ctx.fillText('r',x0+pw,sg>0?bot+16:top-8);
+      if(st.cmp){ctx.strokeStyle=t.mut;ctx.lineWidth=1.4;ctx.setLineDash([4,4]);ctx.beginPath();let s=false;for(let i=1;i<=100;i++){const rr=st.R*i/100;const v=fp(rr);if(Math.abs(v)>vmax*1.05){s=false;continue}s?ctx.lineTo(X(rr),Y(v)):ctx.moveTo(X(rr),Y(v));s=true}ctx.stroke();ctx.setLineDash([])}
+      ctx.strokeStyle=t.acc;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(X(0),Y(f(0)));for(let i=1;i<=300;i++){const rr=R0*i/300;if(Math.abs(rr-st.R)<R0/300){ctx.lineTo(X(st.R),Y(f(st.R*.9999)));ctx.lineTo(X(st.R),Y(f(st.R)))}ctx.lineTo(X(rr),Y(f(rr)))}ctx.stroke();
+      if(r<=R0){ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(X(r),Y(f(r)),5,0,7);ctx.fill()}};
+    if(!st.Q){font(ctx,13,600);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('Шар не заряжен: E = 0 и V = 0 везде',W/2,H/2);return}
+    panel(0,'E (N/C)',Er,rr=>K*st.Q*MU/(rr*rr),Math.abs(K*st.Q*MU/(st.R*st.R))*1.1);
+    panel(pw+gap,'V (V)',Vr,rr=>K*st.Q*MU/rr,Math.abs(K*st.Q*MU/st.R)*1.1)});
+  toggle(bar,'Сравнение с точечным зарядом (пунктир)',false,v=>{st.cmp=v;g.draw()});
+  const a=slider(ctls,'Заряд шара Q',-5,5,.5,st.Q,qs,v=>{st.Q=v;sc.draw()});
+  const b=slider(ctls,'Радиус шара R',5,20,1,st.R*100,v=>v+' cm',v=>{st.R=v/100;sc.draw()});
+  const ex=()=>{st.Q=2;st.R=.1;P.x=.3;P.y=0;a.set(2);b.set(10);sc.draw()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+  host.appendChild(el(`<p class="note">Эта картина подходит и для сплошного проводящего шара, и для тонкой сферической оболочки: у обоих заряд сидит на поверхности. На графиках вертикальный пунктир отмечает поверхность шара.</p>`));
+},
+connect(host,preset){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Два проводящих шара, которые можно соединить проводом"></canvas><canvas class="g" aria-label="Потенциал каждого шара"></canvas><span class="hint">Шары далеко друг от друга, и на каждый влияет только его собственный заряд</span></div><div class="simbar"></div><div class="ctls"></div><div class="simbar"><button class="btn sm" data-p="ex">Загрузка примера: ‎+6 μC на 10 cm и 0 на 20 cm</button></div>`;
+  const[bar]=host.querySelectorAll('.simbar'),ctls=host.querySelector('.ctls');
+  const st={Q1:6,R1:.1,Q2:-2,R2:.2,q1:6,q2:-2,mode:0,s1:6,s2:-2};let raf=0;
+  const set=outs(host,[['q1','Q₁'],['q2','Q₂'],['v1','V₁'],['v2','V₂'],['t','Заряд, прошедший по проводу'],['e','E На поверхности шара 1 / шара 2']]);
+  const V=(q,R)=>K*q*MU/R;
+  const fin=()=>st.mode===1?(()=>{const tot=st.s1+st.s2,a=tot*st.R1/(st.R1+st.R2);return[a,tot-a]})():st.mode===2?[0,st.s2]:[st.s1,st.s2];
+  let g;
+  const top=Canvas(host.querySelector('canvas'),(ctx,t,o)=>{const W=o.W,H=o.H,s=W/1.2,cy=H/2-6;const c1=W/2-.3*s,c2=W/2+.3*s,r1=st.R1*s,r2=st.R2*s;
+    const flow=st.q1-fin()[0];
+    if(st.mode===1){ctx.strokeStyle=t.ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c1+r1,cy);ctx.lineTo(c2-r2,cy);ctx.stroke();
+      if(Math.abs(flow)>.01){const mid=(c1+r1+c2-r2)/2,dir=flow>0?-1:1;arrow(ctx,mid-dir*22,cy-14,mid+dir*22,cy-14,t.neg,2,8);font(ctx,12,700);ctx.fillStyle=t.neg;ctx.textAlign='center';ctx.fillText('электронов',mid,cy-24)}}
+    if(st.mode===2){const gy=H-18;ctx.strokeStyle=t.ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c1,cy+r1);ctx.lineTo(c1,gy);ctx.stroke();ctx.lineWidth=2;[[16,0],[10,5],[4,10]].forEach(([w,d])=>{ctx.beginPath();ctx.moveTo(c1-w,gy+d);ctx.lineTo(c1+w,gy+d);ctx.stroke()});
+      if(Math.abs(flow)>.01){const dir=flow>0?-1:1;arrow(ctx,c1+16,cy+r1+20+(dir>0?0:24),c1+16,cy+r1+20+(dir>0?24:0),t.neg,2,8);font(ctx,12,700);ctx.fillStyle=t.neg;ctx.textAlign='left';ctx.fillText('электронов',c1+24,cy+r1+36)}}
+    [[c1,r1,st.q1,'1',st.R1],[c2,r2,st.q2,'2',st.R2]].forEach(([cx,r,q,n,R])=>{const col=q>.005?t.pos:q<-.005?t.neg:t.mut;ctx.fillStyle=t.soft;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();
+      const ns=Math.round(Math.abs(q)*3);font(ctx,11,800);ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';for(let i=0;i<ns;i++){const a=2*Math.PI*i/ns;ctx.fillText(q>0?'+':'−',cx+Math.cos(a)*(r-8),cy+Math.sin(a)*(r-8))}ctx.textBaseline='alphabetic';
+      font(ctx,13,800);ctx.fillStyle=t.ink;ctx.fillText('Шар '+n,cx,cy-r-10);font(ctx,12,600);ctx.fillStyle=t.mut;ctx.fillText('R = '+Math.round(R*100)+' cm',cx,cy+r+18)});
+    const tr=Math.abs(st.s1-st.q1);set('q1',fmt(st.q1)+' μC');set('q2',fmt(st.q2)+' μC');set('v1',fmt(V(st.q1,st.R1))+' V');set('v2',fmt(V(st.q2,st.R2))+' V');set('t',tr<.005?'0':fmt(tr)+' μC');set('e',fmt(Math.abs(V(st.q1,st.R1)/st.R1))+' / '+fmt(Math.abs(V(st.q2,st.R2)/st.R2))+' N/C');g&&g.draw()});
+  g=Canvas(host.querySelector('canvas.g'),(ctx,t,o)=>{const W=o.W,H=o.H;const vals=[V(st.s1,st.R1),V(st.s2,st.R2),V(st.q1,st.R1),V(st.q2,st.R2),V(fin()[0],st.R1)];const vm=Math.max(1e4,...vals.map(Math.abs))*1.1;const y0=H/2,Y=v=>y0-v/vm*(H/2-16);
+    ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,y0);ctx.lineTo(W-10,y0);ctx.stroke();font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='left';ctx.fillText('V',8,y0+4);
+    const bw=Math.min(70,W/6);[[W/2-W*.18,V(st.q1,st.R1),'V₁'],[W/2+W*.18,V(st.q2,st.R2),'V₂']].forEach(([x,v,l])=>{ctx.fillStyle=v>=0?t.pos:t.neg;ctx.globalAlpha=.8;ctx.fillRect(x-bw/2,Math.min(Y(v),y0),bw,Math.abs(Y(v)-y0));ctx.globalAlpha=1;font(ctx,12,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText(l,x,v>=0?Y(v)-6:Y(v)+14)});
+    if(st.mode){const vf=st.mode===1?V(fin()[0],st.R1):0;ctx.setLineDash([5,4]);ctx.strokeStyle=t.acc;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,Y(vf));ctx.lineTo(W-10,Y(vf));ctx.stroke();ctx.setLineDash([]);font(ctx,12,700);ctx.fillStyle=t.acc;ctx.textAlign='right';ctx.fillText(st.mode===1?'Общий потенциал':'V Земли = 0',W-12,Y(vf)-6)}});
+  const run=()=>{cancelAnimationFrame(raf);const[f1,f2]=fin();const a1=st.q1,a2=st.q2;if(matchMedia('(prefers-reduced-motion: reduce)').matches){st.q1=f1;st.q2=f2;top.draw();return}const t0=performance.now();const step=now=>{if(!document.body.contains(top.cv))return;const k=Math.exp(-(now-t0)/450);st.q1=f1+(a1-f1)*k;st.q2=f2+(a2-f2)*k;top.draw();if(k>.002)raf=requestAnimationFrame(step);else{st.q1=f1;st.q2=f2;top.draw()}};raf=requestAnimationFrame(step)};
+  const reset=()=>{cancelAnimationFrame(raf);st.mode=0;st.s1=st.Q1;st.s2=st.Q2;st.q1=st.Q1;st.q2=st.Q2;top.draw()};
+  const b1=el(`<button class="btn sm pri">Соединить шары проводом</button>`);b1.onclick=()=>{reset();st.mode=1;run()};
+  const b2=el(`<button class="btn sm">Заземлить шар 1</button>`);b2.onclick=()=>{reset();st.mode=2;run()};
+  const b3=el(`<button class="btn sm">Отключить и начать заново</button>`);b3.onclick=reset;bar.append(b1,b2,b3);
+  const a=slider(ctls,'Начальный заряд Q₁',-6,6,.5,st.Q1,qs,v=>{st.Q1=v;reset()});
+  const b=slider(ctls,'Радиус R₁',5,25,1,st.R1*100,v=>v+' cm',v=>{st.R1=v/100;reset()});
+  const c=slider(ctls,'Начальный заряд Q₂',-6,6,.5,st.Q2,qs,v=>{st.Q2=v;reset()});
+  const d=slider(ctls,'Радиус R₂',5,25,1,st.R2*100,v=>v+' cm',v=>{st.R2=v/100;reset()});
+  const ex=()=>{st.Q1=6;st.R1=.1;st.Q2=0;st.R2=.2;a.set(6);b.set(10);c.set(0);d.set(20);reset()};
+  host.querySelector('[data-p="ex"]').onclick=ex;if(preset)ex();
+  host.appendChild(el(`<p class="note">Синяя стрелка показывает, куда движутся электроны в проводе. С точки зрения расчёта это равносильно переходу положительного заряда в обратную сторону, от высокого потенциала к низкому.</p>`));
+},
+lines(host,preset){builder(host,preset,{lines:true,equip:false,name:'lines'})},
+equipotential(host,preset){builder(host,preset,{lines:true,equip:true,name:'equipotential'})}
+};
+
+function builder(host,preset,o){
+  host.innerHTML=`<div class="stage"><canvas aria-label="Построение системы зарядов с силовыми и эквипотенциальными линиями"></canvas><span class="hint">Перетаскивайте заряды · щелчок по заряду выбирает его</span></div>
+  <div class="simbar"><span class="lab">Готовые:</span></div><div class="simbar"></div><div class="ctls"></div>`;
+  const [pre,bar]=host.querySelectorAll('.simbar'),ctls=host.querySelector('.ctls');
+  const sc=Scene(host.querySelector('canvas'),{width:1.1,charges:[],lines:o.lines,equip:o.equip,vstep:3e4,selectable:true,
+    onSelect(c){sl.set(c.q)}});
+  const presets={'Диполь':[[-.18,0,2],[.18,0,-2]],'Два положительных заряда':[[-.18,0,2],[.18,0,2]],'‎+2q и ‎−q':[[-.15,0,2],[.15,0,-1]],'Одиночный заряд':[[0,0,2]],'"Пластины"':[...[-4,-3,-2,-1,0,1,2,3,4].map(i=>[-.14,i*.045,.5]),...[-4,-3,-2,-1,0,1,2,3,4].map(i=>[.14,i*.045,-.5])]};
+  const load=k=>{sc.charges.length=0;presets[k].forEach(([x,y,q])=>sc.charges.push({x,y,q}));sc.sel=sc.charges[0];sl.set(sc.sel.q);sc.draw()};
+  Object.keys(presets).forEach(k=>{const b=el(`<button class="btn sm">${k}</button>`);b.onclick=()=>load(k);pre.appendChild(b)});
+  const add=q=>{const c={x:+(Math.random()*.5-.25).toFixed(3),y:+(Math.random()*.3-.15).toFixed(3),q};sc.charges.push(c);sc.sel=c;sl.set(q);sc.draw()};
+  const bp=el(`<button class="btn sm pos">+ Положительный заряд</button>`);bp.onclick=()=>add(1);bar.appendChild(bp);
+  const bn=el(`<button class="btn sm neg">+ Отрицательный заряд</button>`);bn.onclick=()=>add(-1);bar.appendChild(bn);
+  const bd=el(`<button class="btn sm">Удалить выбранный</button>`);bd.onclick=()=>{const i=sc.charges.indexOf(sc.sel);if(i>=0)sc.charges.splice(i,1);sc.sel=sc.charges[0]||null;sc.sel&&sl.set(sc.sel.q);sc.draw()};bar.appendChild(bd);
+  toggle(bar,'Силовые линии',o.lines,v=>{sc.lines=v;sc.draw()});
+  toggle(bar,'Эквипотенциальные линии',o.equip,v=>{sc.equip=v;sc.draw()});
+  toggle(bar,'Цветовая карта V',false,v=>{sc.heat=v;sc.draw()});
+  const sl=slider(ctls,'Выбранный заряд',-5,5,.5,2,qs,v=>{if(sc.sel){sc.sel.q=v;sc.draw()}});
+  host.appendChild(el(`<p class="note">Число линий, выходящих из каждого заряда, пропорционально его модулю (4 линии на каждый μC). Эквипотенциальные линии проведены с равным шагом 30 kV, а выделенная линия — <span class="mx"><i>V</i> = 0</span>.</p>`));
+  load(o.name==='equipotential'&&!preset?'Диполь':preset?(o.name==='lines'?'‎+2q и ‎−q':'Одиночный заряд'):'Диполь');
+}
+
+/* ---------- content ---------- */
+const T=[
+{id:'coulomb',title:'Закон Кулона',sub:'Сила между двумя точечными зарядами',
+ intro:[
+ `Два заряженных тела действуют друг на друга с электрической силой. Когда тела малы по сравнению с расстоянием между ними, их считают <b>точечными зарядами</b>, и закон Кулона описывает силу между ними.`,
+ `Сила действует вдоль прямой, соединяющей заряды. Одноимённые заряды отталкиваются, разноимённые притягиваются.`,
+ `Модуль силы пропорционален произведению зарядов и обратно пропорционален квадрату расстояния. Увеличение расстояния в 2 раза уменьшает силу в 4 раза, а в 3 раза — в 9 раз.`,
+ `По третьему закону Ньютона силы, с которыми два заряда действуют друг на друга, равны по модулю и противоположны по направлению, даже когда заряды очень разные по величине.`,
+ `Когда зарядов несколько, равнодействующая сила на данный заряд — это <b>векторная сумма</b> сил, с которыми действует на него каждый из остальных зарядов. Это принцип суперпозиции.`],
+ formulas:[[`<i>F</i> = <i>k</i> ${fr(q1+q2,'<i>r</i><sup>2</sup>')}`,'Модуль силы. Подставляют модули зарядов, а направление определяют по знакам'],[`<i>k</i> = 9·10<sup>9</sup> ${fr('N·m<sup>2</sup>','C<sup>2</sup>')}`,'Постоянная Кулона'],[`<i>e</i> = 1.6·10<sup>−19</sup> C`,'Элементарный заряд (модуль заряда электрона и протона)']],
+ trap:[`Больший заряд "Сильнее"?`,`Многие ученики думают, что заряд ${m('6 μC')} действует на заряд ${m('1 μC')} с большей силой, чем получает от него. Это неверно: по третьему закону Ньютона обе силы равны по модулю. Ускорения могут быть разными, потому что они зависят ещё и от масс.`],
+ ex:{given:[`${m(q1+' = +4 μC')} в точке ${m('<i>x</i> = 0')}`,`${m(q2+' = +1 μC')} в точке ${m('<i>x</i> = 0.3 m')}`],ask:[`А. Чему равен модуль силы между зарядами?`,`Б. Где на оси x нужно поместить третий заряд ${m('<i>q</i><sub>3</sub>')} чтобы равнодействующая сила на него была равна нулю?`,`В. Зависит ли ответ пункта б от знака ${m('<i>q</i><sub>3</sub>')}?`],
+  steps:[
+  `<b>Пункт а.</b> Подставляем в закон Кулона: ${M(`<i>F</i> = 9·10<sup>9</sup> · ${fr('4·10<sup>−6</sup> · 1·10<sup>−6</sup>','0.3<sup>2</sup>')} = ${fr('0.036','0.09')} = 0.4 N`)} Оба заряда положительны, поэтому сила — отталкивание.`,
+  `<b>Пункт б, где искать.</b> Вне отрезка между зарядами обе силы на ${m('<i>q</i><sub>3</sub>')} направлены в одну сторону и не могут компенсироваться. Поэтому точка лежит между зарядами, ${m('0 &lt; <i>x</i> &lt; 0.3 m')}.`,
+  `<b>Равенство сил.</b> ${M(`<i>k</i>${fr(`4<i>q</i><sub>3</sub>`,`<i>x</i><sup>2</sup>`)} = <i>k</i>${fr(`1<i>q</i><sub>3</sub>`,`(0.3 − <i>x</i>)<sup>2</sup>`)}`)} ${m('<i>q</i><sub>3</sub>')} и ${m('<i>k</i>')} сокращаются. Извлекаем корень: ${m(`${fr('2','<i>x</i>')} = ${fr('1','0.3 − <i>x</i>')}`)}, поэтому ${m('0.6 − 2<i>x</i> = <i>x</i>')}, то есть ${m('<i>x</i> = 0.2 m')}.`,
+  `<b>Пункт в.</b> ${m('<i>q</i><sub>3</sub>')} сократился, поэтому положение равновесия не зависит от его величины и знака. (Устойчивость от знака зависит. Это вопрос повышенной сложности в тренировке.)`],
+  check:`Точка ближе к меньшему заряду, как и ожидалось. Проверка: ${m(`${fr('4','0.2<sup>2</sup>')} = 100 = ${fr('1','0.1<sup>2</sup>')}`)}.`},
+ qs:[
+ {l:'b',t:'mc',q:`Расстояние между двумя точечными зарядами увеличилось в 3 раза. Что происходит с модулем силы между ними?`,o:['Увеличивается в 3 раза','Уменьшается в 3 раза','Уменьшается в 9 раз','Увеличивается в 9 раз'],a:2,s:`Сила обратно пропорциональна квадрату расстояния: ${m('1/3<sup>2</sup> = 1/9')}.`},
+ {l:'b',t:'mc',q:`${m(q1+' = +6 μC')} и ${m(q2+' = +2 μC')}. Как модуль силы, с которой ${m('<i>q</i><sub>1</sub>')} действует на ${m('<i>q</i><sub>2</sub>')} соотносится с модулем силы, с которой ${m('<i>q</i><sub>2</sub>')} действует на ${m('<i>q</i><sub>1</sub>')}?`,o:['Больше в 3 раза','Уменьшается в 3 раза','Такой же','Больше в 9 раз'],a:2,s:`Это пара сил третьего закона Ньютона. В формуле стоит произведение ${m(q1+q2)}, одинаковое для обеих сил.`},
+ {l:'b',t:'num',q:`Заряд ${m('+3 μC')} и заряд ${m('−5 μC')} находятся на расстоянии ${m('0.5 m')} друг от друга. Чему равен модуль силы между ними?`,a:.54,u:'N',s:`${M(`<i>F</i> = 9·10<sup>9</sup>·${fr('3·10<sup>−6</sup>·5·10<sup>−6</sup>','0.5<sup>2</sup>')} = ${fr('0.135','0.25')} = 0.54 N`)} Знаки противоположны, поэтому это сила притяжения.`},
+ {l:'b',t:'mc',q:`Два маленьких одинаковых проводящих шарика заряжены ${m('+6 μC')} и ${m('−2 μC')}. Их приводят в соприкосновение и возвращают на прежнее расстояние. Что стало с силой?`,o:['Тот же модуль, по-прежнему притяжение','Треть прежнего модуля, и теперь отталкивание','Треть прежнего модуля, по-прежнему притяжение','В 3 раза больше прежнего модуля, и теперь отталкивание'],a:1,s:`При касании полный заряд ${m('+4 μC')} делится поровну: ${m('+2 μC')} на каждый шарик. До касания произведение было ${m('6·2 = 12')}, а после него ${m('2·2 = 4')}. Сила уменьшилась в 3 раза, а оба заряда положительны, поэтому это отталкивание.`},
+ {l:'a',t:'num',q:`${m('<i>q</i><sub>A</sub> = +3 μC')} находится в начале координат ${m('(0, 0)')}, ${m('<i>q</i><sub>B</sub> = −4 μC')} находится в точке ${m('(0.3, 0) m')}, и ${m('<i>q</i><sub>C</sub> = +2 μC')} находится в точке ${m('(0, 0.4) m')}. Чему равен модуль равнодействующей силы на ${m('<i>q</i><sub>C</sub>')}?`,a:.2033,u:'N',s:`<b>Сила от A:</b> ${m(`<i>F</i><sub>AC</sub> = 9·10<sup>9</sup>·${fr('3·10<sup>−6</sup>·2·10<sup>−6</sup>','0.4<sup>2</sup>')} = 0.3375 N`)}, отталкивание, вверх (${m('+<i>y</i>')}).<br><b>Сила от B:</b> расстояние BC равно ${m('0.5 m')}, поэтому ${m(`<i>F</i><sub>BC</sub> = 9·10<sup>9</sup>·${fr('4·10<sup>−6</sup>·2·10<sup>−6</sup>','0.5<sup>2</sup>')} = 0.288 N`)}, притяжение, в направлении от C к B, то есть ${m('(0.6, −0.8)')}.<br>Составляющие: ${m('<i>F</i><sub>x</sub> = 0.288·0.6 = 0.173 N')}, ${m('<i>F</i><sub>y</sub> = 0.3375 − 0.288·0.8 = 0.107 N')}.<br>${m('<i>F</i> = √(0.173<sup>2</sup> + 0.107<sup>2</sup>) ≈ 0.20 N')}.`},
+ {l:'a',t:'num',q:`Два маленьких одинаковых шарика, каждый массой ${m('1 g')}, подвешены в одной точке на нитях длиной ${m('0.2 m')}. Они заряжены одинаковыми зарядами, и в равновесии каждая нить образует угол ${m('45°')} с вертикалью. Чему равен заряд каждого шарика? (ответ в μC)`,a:.298,u:'μC',s:`На каждый шарик действуют сила тяжести, натяжение и горизонтальная электрическая сила. При угле ${m('45°')}: ${m('<i>F</i> = <i>mg</i> tan45° = 10<sup>−3</sup>·10 = 0.01 N')}.<br>Расстояние между шариками: ${m('<i>r</i> = 2<i>L</i> sin45° = 2·0.2·0.707 = 0.283 m')}.<br>${M(`<i>q</i> = <i>r</i>√(<i>F</i>/<i>k</i>) = 0.283·√(${fr('0.01','9·10<sup>9</sup>')}) ≈ 2.98·10<sup>−7</sup> C ≈ 0.30 μC`)}`},
+ {l:'a',t:'mc',q:`В разобранном примере мы нашли, что ${m('<i>q</i><sub>3</sub>')} в точке ${m('<i>x</i> = 0.2 m')} находится в равновесии. Его немного смещают вдоль оси в сторону ${m('<i>q</i><sub>2</sub>')}. Что произойдёт?`,o:['Всегда вернётся в точку равновесия','Всегда удалится от неё','Если q₃ положителен — вернётся, если отрицателен — удалится','На него не будет действовать сила'],a:2,s:`Когда заряд приближают к ${m('<i>q</i><sub>2</sub>')}, сила от него растёт, а сила от ${m('<i>q</i><sub>1</sub>')} уменьшается. Если ${m('<i>q</i><sub>3</sub>')} положителен, то ${m('<i>q</i><sub>2</sub>')} отталкивает его обратно, и это устойчивое равновесие вдоль оси. Если он отрицателен, то ${m('<i>q</i><sub>2</sub>')} притягивает его ещё сильнее, и это неустойчивое равновесие.`}
+ ]},
+{id:'field',title:'Электрическое поле',sub:'Сила на единицу заряда, поле точечного заряда и поле пластины',
+ intro:[
+ `Заряд создаёт вокруг себя <b>Электрическое поле</b>. Любой другой заряд, находящийся в поле, ощущает силу.`,
+ `Поле в точке — это сила на положительный пробный заряд, делённая на величину заряда. Поэтому сила на заряд ${m('<i>q</i>')} равна ${m('<i>F</i> = <i>qE</i>')}. На положительный заряд сила направлена по полю, а на отрицательный — в обратную сторону.`,
+ `Поле точечного заряда направлено наружу от положительного заряда и внутрь к отрицательному, а его модуль ${m(`<i>k</i>${fr('<i>q</i>','<i>r</i><sup>2</sup>')}`)}.`,
+ `Поле зависит только от создающих его зарядов и положения точки. Оно не зависит от пробного заряда, который вносят для его измерения.`,
+ `Поле нескольких зарядов — это векторная сумма полей каждого заряда.`,
+ `Большая (бесконечная) пластина с поверхностной плотностью заряда ${m('<i>σ</i>')} создаёт однородное поле, перпендикулярное пластине и не зависящее от расстояния до неё. Между двумя параллельными пластинами с противоположными зарядами поля складываются, ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub>')}, а вне пластин они компенсируются. Подробнее в теме "заряженные пластины".`],
+ formulas:[[`<i>F</i> = <i>qE</i>`,'Сила на заряд в электрическом поле (векторно)'],[`<i>E</i> = <i>k</i>${fr('<i>q</i>','<i>r</i><sup>2</sup>')}`,'Модуль поля вокруг точечного заряда'],[`<i>E</i> = 2π<i>kσ</i> = ${fr('<i>σ</i>','2<i>ε</i><sub>0</sub>')}`,`Поле заряженной пластины, ${m(`<i>σ</i> = ${fr('<i>Q</i>','<i>A</i>')}`)}`]],
+ trap:[`Где поле равно нулю?`,`Между двумя зарядами <b>одного знака</b> поля противоположны, и точка нуля находится между зарядами, ближе к меньшему заряду. Когда знаки <b>противоположны</b>, между зарядами поля направлены в одну сторону и не компенсируются. Точка нуля лежит вне отрезка, за меньшим по модулю зарядом.`],
+ ex:{given:[`${m(q1+' = +4 μC')} в точке ${m('<i>x</i> = 0')}`,`${m(q2+' = −1 μC')} в точке ${m('<i>x</i> = 0.3 m')}`],ask:[`А. Чему равно поле (модуль и направление) в средней точке ${m('<i>x</i> = 0.15 m')}?`,`Б. Чему равна сила на электрон, помещённый там?`,`В. В какой точке на оси x поле равно нулю?`],
+  steps:[
+  `<b>Поле q₁:</b> ${M(`<i>E</i><sub>1</sub> = 9·10<sup>9</sup>·${fr('4·10<sup>−6</sup>','0.15<sup>2</sup>')} = 1.6·10<sup>6</sup> N/C`)} заряд положителен, поэтому поле направлено от него, в сторону ${m('+<i>x</i>')}.`,
+  `<b>Поле q₂:</b> ${m(`<i>E</i><sub>2</sub> = 9·10<sup>9</sup>·${fr('1·10<sup>−6</sup>','0.15<sup>2</sup>')} = 4·10<sup>5</sup> N/C`)}. заряд отрицателен, поэтому поле направлено к нему, снова в сторону ${m('+<i>x</i>')}.`,
+  `<b>Сумма:</b> оба поля направлены одинаково, поэтому ${m('<i>E</i> = 2.0·10<sup>6</sup> N/C')} в направлении ${m('+<i>x</i>')}.`,
+  `<b>Пункт б.</b> ${m('<i>F</i> = <i>eE</i> = 1.6·10<sup>−19</sup>·2·10<sup>6</sup> = 3.2·10<sup>−13</sup> N')}. Электрон отрицателен, поэтому сила направлена в сторону ${m('−<i>x</i>')}, против поля.`,
+  `<b>Пункт в.</b> Знаки противоположны, поэтому точка нуля лежит вне отрезка, за меньшим зарядом, то есть в ${m('<i>x</i> &gt; 0.3 m')}. ${M(`${fr('4','<i>x</i><sup>2</sup>')} = ${fr('1','(<i>x</i> − 0.3)<sup>2</sup>')} ⇒ 2(<i>x</i> − 0.3) = <i>x</i> ⇒ <i>x</i> = 0.6 m`)}`],
+  check:`В ${m('<i>x</i> = 0.6 m')}: ${m('<i>E</i><sub>1</sub> = 9·10<sup>9</sup>·4·10<sup>−6</sup>/0.36 = 10<sup>5</sup> N/C')} и ${m('<i>E</i><sub>2</sub> = 9·10<sup>9</sup>·10<sup>−6</sup>/0.09 = 10<sup>5</sup> N/C')}, в противоположных направлениях.`},
+ qs:[
+ {l:'b',t:'num',q:`Чему равен модуль электрического поля на расстоянии ${m('0.2 m')} от точечного заряда ${m('+2 μC')}?`,a:4.5e5,u:'N/C',s:`${m(`<i>E</i> = 9·10<sup>9</sup>·${fr('2·10<sup>−6</sup>','0.2<sup>2</sup>')} = 4.5·10<sup>5</sup> N/C`)}`},
+ {l:'b',t:'mc',q:`В точке P электрическое поле равно ${m('3000 N/C')} на восток. Туда помещают электрон. Какая сила на него действует?`,o:['4.8·10⁻¹⁶ N на восток','4.8·10⁻¹⁶ N на запад','3000 N на запад','1.9·10²² N на восток'],a:1,s:`${m('<i>F</i> = <i>eE</i> = 1.6·10<sup>−19</sup>·3000 = 4.8·10<sup>−16</sup> N')}. Отрицательный заряд ощущает силу против направления поля, то есть на запад.`},
+ {l:'b',t:'mc',q:`Пробный заряд, помещённый в точку P, удваивают. Что происходит с электрическим полем в P?`,o:['Увеличится в 2 раза','Уменьшится в 2 раза','Не меняется','Увеличится в 4 раза'],a:2,s:`Поле создаётся другими зарядами и не зависит от пробного. Сила на пробный заряд действительно увеличится в 2 раза, но ${m('<i>E</i> = <i>F</i>/<i>q</i>')} останется тем же.`},
+ {l:'b',t:'mc',q:`Большая пластина заряжена равномерно. Точка A находится на расстоянии ${m('1 cm')} от пластины, а точка B на расстоянии ${m('2 cm')} от неё. Чему равно отношение ${m('<i>E</i><sub>A</sub>/<i>E</i><sub>B</sub>')}?`,o:['4','2','1','½'],a:2,s:`Поле большой пластины равно ${m('<i>E</i> = 2π<i>kσ</i>')}, и не зависит от расстояния. Вблизи пластины поле однородно.`},
+ {l:'a',t:'num',q:`Два заряда по ${m('+5 μC')} находятся в точках ${m('(−0.3, 0) m')} и ${m('(0.3, 0) m')}. Чему равен модуль поля в точке ${m('(0, 0.4) m')}?`,a:2.88e5,u:'N/C',s:`Расстояние от каждого заряда до точки равно ${m('0.5 m')}, поэтому ${m(`<i>E</i><sub>1</sub> = <i>E</i><sub>2</sub> = 9·10<sup>9</sup>·${fr('5·10<sup>−6</sup>','0.25')} = 1.8·10<sup>5</sup> N/C`)}.<br>Горизонтальные составляющие компенсируются по симметрии. Вертикальные составляющие: ${m('1.8·10<sup>5</sup>·(0.4/0.5) = 1.44·10<sup>5</sup>')} каждая.<br>${m('<i>E</i> = 2·1.44·10<sup>5</sup> = 2.88·10<sup>5</sup> N/C')}, Вверх.`},
+ {l:'a',t:'num',q:`Масляная капля массой ${m('4.8·10<sup>−15</sup> kg')} неподвижно висит в однородном вертикальном электрическом поле ${m('1.5·10<sup>5</sup> N/C')}. У капли есть избыточные электроны. Сколько их?`,a:2,u:'электронов',s:`В равновесии ${m('<i>qE</i> = <i>mg</i>')}, поэтому ${m(`<i>q</i> = ${fr('4.8·10<sup>−15</sup>·10','1.5·10<sup>5</sup>')} = 3.2·10<sup>−19</sup> C`)}.<br>${m('<i>n</i> = 3.2·10<sup>−19</sup>/1.6·10<sup>−19</sup> = 2')}. Капля отрицательна, а электрическая сила на неё направлена вверх, поэтому поле направлено вниз.`},
+ {l:'a',t:'num',q:`${m(q1+' = +1 μC')} находится в точке ${m('<i>x</i> = 0')}, и ${m(q2+' = +9 μC')} в точке ${m('<i>x</i> = 0.4 m')}. В какой точке на оси x поле равно нулю? (ответ в m)`,a:.1,u:'m',s:`Знаки одинаковы, поэтому точка лежит между зарядами, ближе к меньшему. ${M(`${fr('1','<i>x</i><sup>2</sup>')} = ${fr('9','(0.4 − <i>x</i>)<sup>2</sup>')} ⇒ 0.4 − <i>x</i> = 3<i>x</i> ⇒ <i>x</i> = 0.1 m`)}`}
+ ]},
+{id:'energy',title:'Электрическая потенциальная энергия',sub:'Энергия системы двух зарядов',
+ intro:[
+ `У системы двух точечных зарядов есть электрическая потенциальная энергия ${m(`<i>U</i><sub>E</sub> = <i>k</i>${fr(q1+q2,'<i>r</i>')}`)}. Нуль выбран, когда заряды очень далеко друг от друга: ${m('<i>U</i><sub>E</sub>(<i>r</i>→∞) = 0')}.`,
+ `Энергия — скаляр со знаком. Она <b>Положительную</b> для зарядов одного знака, потому что нужно затратить работу, чтобы их сблизить. Она <b>Отрицательную</b> для зарядов противоположных знаков, потому что нужно затратить работу, чтобы их развести.`,
+ `Когда работу совершают только электрические силы, механическая энергия сохраняется: ${m('Δ<i>E</i><sub>k</sub> = −Δ<i>U</i><sub>E</sub>')}. Отталкивающиеся заряды, удаляясь, приобретают кинетическую энергию.`,
+ `Энергия заряда ${m('<i>q</i>')} в точке с потенциалом ${m('<i>V</i>')}: ${m('<i>U</i><sub>E</sub> = <i>qV</i>')}.`],
+ formulas:[[`<i>U</i><sub>E</sub> = <i>k</i>${fr(q1+q2,'<i>r</i>')}`,'Система двух зарядов, нуль на бесконечности'],[`<i>U</i><sub>E</sub> = <i>qV</i>`,'Заряд в точке с потенциалом V'],[`<i>W</i><sub>электрическом</sub> = −Δ<i>U</i><sub>E</sub>`,'Работа электрической силы']],
+ trap:[`Знаки в энергии`,`При вычислении <b>Сила</b> подставляют модули зарядов и определяют направление по смыслу. При вычислении <b>Энергия</b> подставляют заряды с их знаками, и знак результата — часть ответа.`],
+ ex:{given:[`${m(q1+' = +2 μC')} закреплён на месте`,`${m(q2+' = +3 μC')}, масса ${m('2 g')}, отпущен из покоя на расстоянии ${m('0.1 m')}`],ask:[`Какой будет скорость ${m('<i>q</i><sub>2</sub>')} когда он будет очень далеко от ${m('<i>q</i><sub>1</sub>')}?`],
+  steps:[
+  `<b>Энергия в начале:</b> ${M(`<i>U</i> = 9·10<sup>9</sup>·${fr('2·10<sup>−6</sup>·3·10<sup>−6</sup>','0.1')} = 0.54 J`)}`,
+  `<b>Сохранение энергии:</b> на бесконечности ${m('<i>U</i> = 0')}, поэтому все 0.54 J переходят в кинетическую энергию: ${m(`${fr('1','2')}<i>mv</i><sup>2</sup> = 0.54`)}.`,
+  `${M(`<i>v</i> = √(${fr('2·0.54','0.002')}) = √540 ≈ 23.2 m/s`)}`],
+  check:`Ответ разумен: заряды в несколько микрокулонов на расстоянии 10 cm действуют с силой в несколько ньютонов на массу 2 грамма.`},
+ qs:[
+ {l:'b',t:'num',q:`Чему равна потенциальная энергия системы ${m('+4 μC')} и ${m('−2 μC')} находящихся на расстоянии ${m('0.3 m')} друг от друга?`,a:-.24,u:'J',s:`${m(`<i>U</i> = 9·10<sup>9</sup>·${fr('(4·10<sup>−6</sup>)(−2·10<sup>−6</sup>)','0.3')} = −0.24 J`)}. Отрицательный знак — часть ответа.`},
+ {l:'b',t:'mc',q:`Потенциальная энергия системы двух зарядов равна ${m('−0.5 J')}. Что это означает?`,o:['Заряды отталкиваются','Нужно затратить 0.5 J, чтобы развести их на бесконечное расстояние','Система выделит 0.5 J, если мы их разведём','Это невозможно, энергия не может быть отрицательной'],a:1,s:`Отрицательная энергия означает, что заряды притягиваются. Чтобы прийти к ${m('<i>U</i> = 0')} (бесконечность), нужно добавить системе 0.5 J.`},
+ {l:'a',t:'num',q:`Продолжение разобранного примера: какова скорость ${m('<i>q</i><sub>2</sub>')} когда он находится на расстоянии ${m('0.3 m')} с ${m('<i>q</i><sub>1</sub>')}?`,a:18.97,u:'m/s',s:`В ${m('0.3 m')}: ${m('<i>U</i> = 0.054/0.3 = 0.18 J')}. Кинетическая энергия: ${m('0.54 − 0.18 = 0.36 J')}.<br>${m('<i>v</i> = √(2·0.36/0.002) = √360 ≈ 19.0 m/s')}`},
+ {l:'a',t:'num',q:`Какую работу нужно затратить, чтобы перенести три заряда по ${m('+1 μC')} из бесконечности в вершины равностороннего треугольника со стороной ${m('0.1 m')}?`,a:.27,u:'J',s:`Энергия системы нескольких зарядов — это сумма энергий всех пар. Здесь 3 пары, все на расстоянии ${m('0.1 m')}:<br>${m(`<i>U</i> = 3·9·10<sup>9</sup>·${fr('10<sup>−6</sup>·10<sup>−6</sup>','0.1')} = 3·0.09 = 0.27 J`)}`}
+ ]},
+{id:'potential',title:'Электрический потенциал',sub:'Энергия на единицу заряда, напряжение и работа',
+ intro:[
+ `<b>Электрический потенциал</b> в точке — это потенциальная энергия на единицу заряда: ${m('<i>V</i> = <i>U</i><sub>E</sub>/<i>q</i>')}. Единица — вольт, ${m('1 V = 1 J/C')}.`,
+ `Потенциал вокруг точечного заряда: ${m(`<i>V</i> = <i>k</i>${fr('<i>q</i>','<i>r</i>')}`)}, Когда ${m('<i>V</i>(∞) = 0')}. Знак V — это знак создающего его заряда.`,
+ `Потенциал — <b>скаляр</b>. Потенциал нескольких зарядов — это алгебраическая сумма (со знаками) потенциалов каждого заряда, без разложения на составляющие.`,
+ `<b>Напряжение</b> между A и B: ${m('<i>V</i><sub>AB</sub> = <i>V</i><sub>A</sub> − <i>V</i><sub>B</sub>')}. Работа электрической силы при переносе заряда q из A в B равна ${m('<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub>')}, и не зависит от пути.`,
+ `Положительный заряд, отпущенный из покоя, движется от высокого потенциала к низкому. Отрицательный — от низкого к высокому.`],
+ formulas:[[`<i>V</i> = <i>k</i>${fr('<i>q</i>','<i>r</i>')}`,'Потенциал вокруг точечного заряда'],[`<i>V</i><sub>AB</sub> = <i>V</i><sub>A</sub> − <i>V</i><sub>B</sub>`,'Напряжение между A и B'],[`Δ<i>V</i> = <i>V</i><sub>B</sub> − <i>V</i><sub>A</sub>`,'Изменение потенциала от A к B'],[`<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub>`,'Работа электрической силы']],
+ trap:[`Два обозначения, которые путают`,`${m('<i>V</i><sub>AB</sub>')} и ${m('Δ<i>V</i>')} это одна и та же величина с противоположным знаком: ${m('Δ<i>V</i> = −<i>V</i><sub>AB</sub>')}. Кроме того, ${m('<i>V</i> = 0')} в точке не означает, что ${m('<i>E</i> = 0')} там. Посередине между ${m('+<i>q</i>')} У силы ${m('−<i>q</i>')} потенциал равен нулю, но поле сильное.`],
+ ex:{given:[`${m(q1+' = +4 μC')} в точке ${m('(−0.2, 0) m')}, ${m(q2+' = −2 μC')} в точке ${m('(0.2, 0) m')}`,`A В начале координат ${m('(0, 0)')}, B в точке ${m('(−0.2, 0.3) m')}`],ask:[`А. Чему равен потенциал в A и в B?`,`Б. Какую работу совершает электрическая сила, когда переносят заряд ${m('<i>q</i> = +5 nC')} из A в B?`],
+  steps:[
+  `<b>Потенциал в A:</b> A на расстоянии ${m('0.2 m')} от обоих зарядов. ${M(`<i>V</i><sub>A</sub> = 9·10<sup>9</sup>(${fr('4·10<sup>−6</sup>','0.2')} + ${fr('−2·10<sup>−6</sup>','0.2')}) = 9·10<sup>4</sup> V`)}`,
+  `<b>Потенциал в B:</b> B находится ${m('0.3 m')} над ${m('<i>q</i><sub>1</sub>')}. Его расстояние от ${m('<i>q</i><sub>2</sub>')} равна ${m('√(0.4<sup>2</sup> + 0.3<sup>2</sup>) = 0.5 m')}. ${M(`<i>V</i><sub>B</sub> = 9·10<sup>9</sup>(${fr('4·10<sup>−6</sup>','0.3')} + ${fr('−2·10<sup>−6</sup>','0.5')}) = 1.2·10<sup>5</sup> − 3.6·10<sup>4</sup> = 8.4·10<sup>4</sup> V`)}`,
+  `<b>Напряжение:</b> ${m('<i>V</i><sub>AB</sub> = 9·10<sup>4</sup> − 8.4·10<sup>4</sup> = 6000 V')}.`,
+  `<b>Работа:</b> ${m('<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub> = 5·10<sup>−9</sup>·6000 = 3·10<sup>−5</sup> J')}. Работа положительна: положительный заряд переходит к меньшему потенциалу.`],
+  check:`Откройте симуляцию с примером и перетаскивайте B по разным траекториям. Значения в A и B зависят только от положения, поэтому работа не зависит от пути.`},
+ qs:[
+ {l:'b',t:'num',q:`Чему равен потенциал на расстоянии ${m('0.3 m')} от точечного заряда ${m('−6 μC')}?`,a:-1.8e5,u:'V',s:`${m(`<i>V</i> = 9·10<sup>9</sup>·${fr('−6·10<sup>−6</sup>','0.3')} = −1.8·10<sup>5</sup> V`)}`},
+ {l:'b',t:'mc',q:`Заряды ${m('+<i>q</i>')} и ${m('−<i>q</i>')} находятся на расстоянии d друг от друга. Что верно для точки посередине между ними?`,o:['V = 0 и E = 0','V = 0 и E ≠ 0','V ≠ 0 и E = 0','V ≠ 0 и E ≠ 0'],a:1,s:`Потенциалы равны по модулю и противоположны по знаку, поэтому компенсируются: ${m('<i>V</i> = 0')}. Поля обоих зарядов направлены в одну сторону (к ${m('−<i>q</i>')}), поэтому они складываются.`},
+ {l:'b',t:'num',q:`${m('<i>V</i><sub>A</sub> = 200 V')} и ${m('<i>V</i><sub>B</sub> = −100 V')}. Чему равна работа электрической силы, когда электрон переходит из A в B?`,a:-4.8e-17,u:'J',s:`${m('<i>V</i><sub>AB</sub> = 200 − (−100) = 300 V')}. ${m('<i>W</i> = <i>qV</i><sub>AB</sub> = (−1.6·10<sup>−19</sup>)(300) = −4.8·10<sup>−17</sup> J')}. Работа отрицательна: электрон "не хочет" переходить к меньшему потенциалу.`},
+ {l:'a',t:'num',q:`Четыре заряда находятся в вершинах квадрата со стороной ${m('0.2 m')}: ${m('+2 μC')}, ${m('+2 μC')}, ${m('−2 μC')} и ${m('+2 μC')}. Чему равен потенциал в центре квадрата?`,a:2.546e5,u:'V',s:`Все заряды на одном расстоянии от центра: ${m('0.2/√2 = 0.1414 m')}. Потенциал — алгебраическая сумма, а сумма зарядов равна ${m('+4 μC')}:<br>${m(`<i>V</i> = 9·10<sup>9</sup>·${fr('4·10<sup>−6</sup>','0.1414')} ≈ 2.55·10<sup>5</sup> V`)}`},
+ {l:'a',t:'num',q:`Электрон ускоряется из покоя разностью потенциалов ${m('500 V')}. Какова его конечная скорость? (масса электрона ${m('9.1·10<sup>−31</sup> kg')})`,a:1.326e7,u:'m/s',s:`${m('<i>E</i><sub>k</sub> = <i>e</i>·500 = 8·10<sup>−17</sup> J')}.<br>${m(`<i>v</i> = √(${fr('2·8·10<sup>−17</sup>','9.1·10<sup>−31</sup>')}) ≈ 1.33·10<sup>7</sup> m/s`)}`},
+ {l:'a',t:'mc',q:`Точки A и B имеют одинаковый потенциал. Заряд переносят из A в B по длинной искривлённой траектории. Чему равна работа электрической силы?`,o:['Положительную','Отрицательную','Ноль','зависит от длины пути'],a:2,s:`${m('<i>W</i> = <i>qV</i><sub>AB</sub>')}, и ${m('<i>V</i><sub>AB</sub> = 0')}. На одних участках пути сила совершает положительную работу, на других отрицательную, а в сумме ноль.`}
+ ]},
+{id:'relation',title:'Связь между полем и потенциалом',sub:'Поле равно минус наклону потенциала',
+ intro:[
+ `Электрическое поле всегда направлено <b>в сторону убывания потенциала</b>.`,
+ `В однородном поле: ${m(`<i>E</i> = −${fr('Δ<i>V</i>','Δ<i>x</i>')}`)}. На графике ${m('<i>V</i>(<i>x</i>)')}, поле равно минус наклону.`,
+ `Единица ${m('V/m')} эквивалентна ${m('N/C')}.`,
+ `Между двумя параллельными пластинами поле однородно, потенциал меняется по прямой, а напряжение между пластинами равно ${m('<i>V</i> = <i>Ed</i>')}.`,
+ `Когда график не прямой, поле в точке равно минус наклону касательной. Там, где график горизонтален, поле (по x) равно нулю.`],
+ formulas:[[`<i>E</i> = −${fr('Δ<i>V</i>','Δ<i>x</i>')}`,'Связь однородного поля с разностью потенциалов'],[`<i>V</i> = <i>Ed</i>`,'Напряжение между параллельными пластинами (модуль)'],[`1 ${fr('V','m')} = 1 ${fr('N','C')}`,'Две единицы одной величины']],
+ trap:[`Высокий потенциал — сильное поле?`,`Не обязательно. Поле зависит от<b>скорости изменения</b> потенциала, а не от его значения. В области, где ${m('<i>V</i> = 1000 V')} постоянен, поле равно нулю, а в области, где V меняется от 0 до 10 вольт на миллиметре, поле равно ${m('10<sup>4</sup> V/m')}.`],
+ ex:{given:[`левая пластина: ${m('1000 V')}, правая пластина: ${m('0 V')}`,`расстояние между пластинами: ${m('<i>d</i> = 5 cm')}, масса протона ${m('1.67·10<sup>−27</sup> kg')}`],ask:[`А. Чему равно поле между пластинами?`,`Б. Чему равен потенциал в точке P, находящейся в ${m('1 cm')} от левой пластины?`,`В. Протон отпущен из покоя у левой пластины. Какова его скорость у правой пластины?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>E</i> = −${fr('0 − 1000','0.05')} = 2·10<sup>4</sup> N/C`)} Поле направлено вправо, от высокого потенциала к низкому.`,
+  `<b>Пункт б.</b> Потенциал убывает равномерно на ${m('2·10<sup>4</sup> V/m')}: ${m('<i>V</i><sub>P</sub> = 1000 − 2·10<sup>4</sup>·0.01 = 800 V')}.`,
+  `<b>Пункт в.</b> ${m('<i>W</i> = <i>qV</i><sub>AB</sub> = 1.6·10<sup>−19</sup>·1000 = 1.6·10<sup>−16</sup> J')}, и вся работа превращается в кинетическую энергию: ${M(`<i>v</i> = √(${fr('2·1.6·10<sup>−16</sup>','1.67·10<sup>−27</sup>')}) ≈ 4.4·10<sup>5</sup> m/s`)}`],
+  check:`Откройте симуляцию с примером и перетащите P в точку ${m('1 cm')}. Показанный потенциал 800 V, а график V(x) — убывающая прямая.`},
+ qs:[
+ {l:'b',t:'mc',q:`Вдоль оси x потенциал убывает по прямой от ${m('300 V')} В ${m('<i>x</i> = 0')} У силы ${m('100 V')} В ${m('<i>x</i> = 0.1 m')}. Чему равно поле?`,o:['2000 N/C в направлении +x','2000 N/C в направлении −x','200 N/C в направлении +x','3000 N/C в направлении −x'],a:0,s:`${m(`<i>E</i> = −${fr('100 − 300','0.1')} = +2000 N/C`)}. Положительный знак означает, что поле направлено в сторону ${m('+<i>x</i>')}, то есть туда, где потенциал убывает.`},
+ {l:'b',t:'mc',q:`Положительный заряд отпущен из покоя в электрическом поле. Куда он будет двигаться?`,o:['К большему потенциалу','К меньшему потенциалу','Вдоль эквипотенциальной линии','Зависит от его массы'],a:1,s:`Сила на положительный заряд направлена по полю, а поле — в сторону убывания потенциала.`},
+ {l:'b',t:'mc',q:`В некоторой точке ${m('<i>V</i> = 0')}. Что можно сказать о поле в ней?`,o:['E = 0 Обязательно','E ≠ 0 Обязательно','По этим данным узнать нельзя','Поле направлено к точке'],a:2,s:`Поле зависит от изменения V вокруг точки, а не от значения в самой точке. Посередине диполя ${m('<i>V</i> = 0')} а поле сильное, в других местах и V, и E могут быть равны нулю.`},
+ {l:'a',t:'num',q:`В разобранном примере (${m('<i>E</i> = 2·10<sup>4</sup> N/C')} между двумя параллельными пластинами с противоположными зарядами), чему равна поверхностная плотность заряда ${m('<i>σ</i>')} на каждой пластине? (${m('<i>ε</i><sub>0</sub> = 8.85·10<sup>−12</sup>')})`,a:1.77e-7,u:'C/m²',s:`Каждая пластина создаёт ${m('<i>σ</i>/2<i>ε</i><sub>0</sub>')}. Между пластинами оба поля направлены одинаково, поэтому ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub>')}.<br>${m('<i>σ</i> = <i>ε</i><sub>0</sub><i>E</i> = 8.85·10<sup>−12</sup>·2·10<sup>4</sup> ≈ 1.77·10<sup>−7</sup> C/m<sup>2</sup>')}`},
+ {l:'a',t:'mc',fig:'vx',q:`График показывает потенциал вдоль оси x (участки прямые). На каком участке модуль поля наибольший и куда оно направлено?`,o:['0–2 cm, в направлении +x','0–2 cm, в направлении −x','2–5 cm, направления нет','5–8 cm, в направлении +x'],a:3,s:`0–2 cm: ${m('<i>E</i> = −40/0.02 = −2000 V/m')}, то есть 2000 в направлении ${m('−<i>x</i>')}.<br>2–5 cm: V постоянен, ${m('<i>E</i> = 0')}.<br>5–8 cm: ${m('<i>E</i> = −(−50 − 40)/0.03 = +3000 V/m')}, то есть 3000 в направлении ${m('+<i>x</i>')}. это наибольшее.`},
+ {l:'a',t:'num',q:`Электрон отпущен из покоя у отрицательной пластины в разобранном примере (${m('1000 V')} между пластинами). Какова его скорость у положительной пластины?`,a:1.875e7,u:'m/s',s:`Электрон переходит от потенциала 0 к 1000 V, и электрическая сила совершает над ним работу ${m('<i>W</i> = (−<i>e</i>)(0 − 1000) = 1.6·10<sup>−16</sup> J')}.<br>${m(`<i>v</i> = √(${fr('2·1.6·10<sup>−16</sup>','9.1·10<sup>−31</sup>')}) ≈ 1.9·10<sup>7</sup> m/s`)}. Энергия та же, что у протона, но масса меньше примерно в 1800 раз.`}
+ ]},
+{id:'plates',title:'заряженные пластины',sub:'Одна пластина, две пластины и однородное поле',
+ intro:[
+ `Пластину, размеры которой очень велики по сравнению с интересующими нас расстояниями, считают <b>бесконечной плоскостью</b>. Если заряд ${m('<i>Q</i>')} равномерно распределён по площади ${m('<i>A</i>')}, поверхностная плотность заряда равна ${m(`<i>σ</i> = ${fr('<i>Q</i>','<i>A</i>')}`)}.`,
+ `<b>Одна пластина</b> создаёт однородное поле с модулем ${m(`<i>E</i> = 2π<i>kσ</i> = ${fr('<i>σ</i>','2<i>ε</i><sub>0</sub>')}`)}. Поле перпендикулярно пластине, одинаково по модулю с обеих сторон и не зависит от расстояния. Оно направлено от положительной пластины и к отрицательной.`,
+ `<b>Две параллельные пластины</b>: Поле в каждой точке — векторная сумма полей двух пластин (суперпозиция).`,
+ `Пластины с равными и противоположными зарядами (${m('+<i>σ</i>')} и ${m('−<i>σ</i>')}): Между пластинами оба поля направлены одинаково, ${m(`<i>E</i> = ${fr('<i>σ</i>','<i>ε</i><sub>0</sub>')} = 4π<i>kσ</i>`)}, от положительной пластины к отрицательной. Вне пластин поля компенсируются, ${m('<i>E</i> = 0')}. Это устройство конденсатора.`,
+ `Пластины с одинаковыми зарядами (${m('+<i>σ</i>')} и ${m('+<i>σ</i>')}): Между пластинами поля компенсируются, а вне пластин ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub>')} наружу.`,
+ `Между пластинами поле однородно, поэтому потенциал убывает по прямой в направлении поля, а напряжение между пластинами равно ${m('<i>V</i> = <i>Ed</i>')}.`],
+ formulas:[[`<i>E</i> = 2π<i>kσ</i> = ${fr('<i>σ</i>','2<i>ε</i><sub>0</sub>')}`,'Поле одной пластины'],[`<i>σ</i> = ${fr('<i>Q</i>','<i>A</i>')}`,'Поверхностная плотность заряда'],[`<i>E</i> = ${fr('<i>σ</i>','<i>ε</i><sub>0</sub>')} = 4π<i>kσ</i>`,`Между пластинами ${m('+<i>σ</i>')} и ${m('−<i>σ</i>')} (сумма двух пластин)`],[`<i>V</i> = <i>Ed</i>`,'Напряжение между пластинами']],
+ trap:[`"Поле между пластинами — это поле положительной пластины"`,`Частая ошибка — подставить ${m('<i>σ</i>/2<i>ε</i><sub>0</sub>')} между пластинами конденсатора. Каждая пластина даёт ${m('<i>σ</i>/2<i>ε</i><sub>0</sub>')}, а между пластинами оба вклада направлены одинаково, поэтому ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub>')}. Вне пластин те же вклады противоположны и компенсируются.`],
+ ex:{given:[`Две параллельные пластины, площадь каждой ${m('<i>A</i> = 0.01 m<sup>2</sup>')}`,`Заряды ${m('+5 nC')} и ${m('−5 nC')}, расстояние ${m('<i>d</i> = 2 cm')}`],ask:[`А. Чему равна плотность заряда на каждой пластине?`,`Б. Какое поле создаёт каждая пластина в отдельности?`,`В. Чему равно поле между пластинами и вне их?`,`Г. Чему равно напряжение между пластинами?`],
+  steps:[
+  `<b>Пункт а.</b> ${m(`<i>σ</i> = ${fr('5·10<sup>−9</sup>','0.01')} = 5·10<sup>−7</sup> C/m<sup>2</sup>`)}.`,
+  `<b>Пункт б.</b> ${M(`<i>E</i><sub>1</sub> = 2π<i>kσ</i> = 2π·9·10<sup>9</sup>·5·10<sup>−7</sup> ≈ 2.83·10<sup>4</sup> N/C`)} Это модуль поля каждой из пластин, с обеих её сторон.`,
+  `<b>Пункт в.</b> Между пластинами оба поля направлены от положительной пластины к отрицательной, поэтому ${m('<i>E</i> = 2·2.83·10<sup>4</sup> ≈ 5.65·10<sup>4</sup> N/C')}. Вне пластин поля противоположны и равны, поэтому ${m('<i>E</i> = 0')}.`,
+  `<b>Пункт г.</b> ${m('<i>V</i> = <i>Ed</i> = 5.65·10<sup>4</sup>·0.02 ≈ 1.13·10<sup>3</sup> V')}.`],
+  check:`Тот же результат получается из ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub> = 5·10<sup>−7</sup>/8.85·10<sup>−12</sup> ≈ 5.65·10<sup>4</sup> N/C')}. В симуляции с примером перетаскивайте P между пластинами и вне их.`},
+ qs:[
+ {l:'b',t:'mc',q:`Большая пластина заряжена равномерно. Точка A находится в ${m('1 cm')} от пластины, а точка B — в ${m('10 cm')} от неё (с той же стороны). Что верно?`,o:['E_A = 10 E_B','E_A = 100 E_B','E_A = E_B','E_B > E_A'],a:2,s:`Поле бесконечной плоскости, ${m('2π<i>kσ</i>')}, не зависит от расстояния до неё.`},
+ {l:'b',t:'num',q:`Большая пластина заряжена с плотностью заряда ${m('2 μC/m<sup>2</sup>')}. Чему равен модуль поля около неё?`,a:1.131e5,u:'N/C',s:`${m('<i>E</i> = 2π<i>kσ</i> = 2π·9·10<sup>9</sup>·2·10<sup>−6</sup> ≈ 1.13·10<sup>5</sup> N/C')}`},
+ {l:'b',t:'mc',q:`Две параллельные пластины заряжены ${m('+<i>σ</i>')} и ${m('−<i>σ</i>')}. Чему равно поле вне пластин?`,o:['σ/2ε₀','σ/ε₀','Ноль','Зависит от расстояния до пластин'],a:2,s:`Вне пластин поле положительной пластины направлено от неё, а поле отрицательной — к ней. Оба поля равны по модулю и противоположны, поэтому компенсируются.`},
+ {l:'b',t:'mc',q:`Две параллельные пластины обе заряжены ${m('+<i>σ</i>')}. Чему равно поле между ними?`,o:['σ/ε₀ от пластины к пластине','σ/2ε₀','Ноль','2σ/ε₀'],a:2,s:`Между пластинами каждая пластина "отталкивает" поле от себя, то есть в противоположные стороны, с равными модулями. Вне пластин поля складываются в ${m('<i>σ</i>/<i>ε</i><sub>0</sub>')} наружу.`},
+ {l:'a',t:'num',q:`Между двумя параллельными пластинами, заряженными ${m('+<i>σ</i>')} и ${m('−<i>σ</i>')}, напряжение ${m('2000 V')} а расстояние ${m('4 cm')}. Чему равно ${m('<i>σ</i>')}? (${m('<i>ε</i><sub>0</sub> = 8.85·10<sup>−12</sup>')})`,a:4.425e-7,u:'C/m²',s:`${m('<i>E</i> = <i>V</i>/<i>d</i> = 2000/0.04 = 5·10<sup>4</sup> N/C')}. между пластинами ${m('<i>E</i> = <i>σ</i>/<i>ε</i><sub>0</sub>')}, поэтому ${m('<i>σ</i> = 8.85·10<sup>−12</sup>·5·10<sup>4</sup> ≈ 4.43·10<sup>−7</sup> C/m<sup>2</sup>')}.`},
+ {l:'a',t:'num',q:`Электрон влетает посередине между двумя горизонтальными пластинами с горизонтальной скоростью ${m('2·10<sup>7</sup> m/s')}. Поле между пластинами однородно, ${m('2·10<sup>4</sup> N/C')}, а длина пластин ${m('5 cm')}. На сколько электрон отклонится от средней линии к моменту вылета из пластин? (ответ в cm, ${m('<i>m</i><sub>e</sub> = 9.1·10<sup>−31</sup> kg')}, силой тяжести пренебречь)`,a:1.099,u:'cm',s:`Это "баллистика" в электрическом поле. Вертикальное ускорение: ${m(`<i>a</i> = ${fr('<i>eE</i>','<i>m</i>')} = ${fr('1.6·10<sup>−19</sup>·2·10<sup>4</sup>','9.1·10<sup>−31</sup>')} ≈ 3.52·10<sup>15</sup> m/s<sup>2</sup>`)}.<br>время пролёта: ${m('<i>t</i> = 0.05/2·10<sup>7</sup> = 2.5·10<sup>−9</sup> s')}.<br>${m(`<i>y</i> = ${fr('1','2')}<i>at</i><sup>2</sup> = 0.5·3.52·10<sup>15</sup>·(2.5·10<sup>−9</sup>)<sup>2</sup> ≈ 0.011 m = 1.1 cm`)}.`},
+ {l:'a',t:'num',q:`Две параллельные пластины: левая заряжена ${m('+3 μC/m<sup>2</sup>')} а правая ${m('+1 μC/m<sup>2</sup>')}. Чему равен модуль поля между пластинами?`,a:1.13e5,u:'N/C',s:`Между пластинами поле левой пластины направлено вправо, ${m('3·10<sup>−6</sup>/2<i>ε</i><sub>0</sub>')}, а поле правой пластины — влево, ${m('1·10<sup>−6</sup>/2<i>ε</i><sub>0</sub>')}.<br>${m(`<i>E</i> = ${fr('(3 − 1)·10<sup>−6</sup>','2·8.85·10<sup>−12</sup>')} ≈ 1.13·10<sup>5</sup> N/C`)}, вправо. Можно проверить в симуляции с кнопкой "‎+3 и ‎+1".`}
+ ]},
+{id:'sphere',title:'Заряженные шар и оболочка',sub:'Внутри поле равно нулю, снаружи — как у точечного заряда',
+ intro:[
+ `В проводнике в равновесии свободные заряды движутся, пока поле внутри вещества не станет нулевым. Поэтому весь избыточный заряд находится на <b>поверхности</b>, и на проводящем шаре распределяется по ней равномерно. Сплошной проводящий шар и тонкая сферическая оболочка ведут себя одинаково.`,
+ `<b>Вне шара</b> (${m('<i>r</i> ≥ <i>R</i>')}) Поле и потенциал такие, как будто весь заряд сосредоточен в центре: ${m(`<i>E</i> = <i>k</i>${fr('<i>Q</i>','<i>r</i><sup>2</sup>')}`)}, ${m(`<i>V</i> = <i>k</i>${fr('<i>Q</i>','<i>r</i>')}`)}.`,
+ `<b>Внутри шара</b> (${m('<i>r</i> &lt; <i>R</i>')}) Поле равно нулю. Когда поле равно нулю, потенциал не меняется, поэтому в каждой точке внутри ${m(`<i>V</i> = <i>k</i>${fr('<i>Q</i>','<i>R</i>')}`)}, точно как на поверхности шара.`,
+ `На поверхности шара поле "скачком меняется" от нуля до ${m(`<i>k</i>${fr('<i>Q</i>','<i>R</i><sup>2</sup>')}`)}, а потенциал непрерывен и не испытывает скачка.`,
+ `Весь шар, и внутри, и на поверхности, — эквипотенциальное тело. Работа по переносу заряда внутри него равна нулю.`],
+ formulas:[[`<i>E</i> = <i>k</i>${fr('<i>Q</i>','<i>r</i><sup>2</sup>')} , <i>V</i> = <i>k</i>${fr('<i>Q</i>','<i>r</i>')}`,`Вне шара, ${m('<i>r</i> ≥ <i>R</i>')}`],[`<i>E</i> = 0 , <i>V</i> = <i>k</i>${fr('<i>Q</i>','<i>R</i>')}`,`Внутри шара, ${m('<i>r</i> &lt; <i>R</i>')}`],[`<i>E</i> = <i>k</i>${fr('<i>Q</i>','<i>R</i><sup>2</sup>')}`,'Поле сразу за поверхностью шара']],
+ trap:[`"Внутри поле ноль, значит, и потенциал ноль"`,`Это самая частая ошибка в теме. Поле — это скорость изменения потенциала. Нулевое поле означает, что потенциал <b>Постоянен</b>, а не что он равен нулю. Внутри шара, заряженного ${m('+<i>Q</i>')} потенциал равен ${m('<i>kQ</i>/<i>R</i>')} в каждой точке, включая центр.`],
+ ex:{given:[`Проводящий шар радиусом ${m('<i>R</i> = 0.1 m')} и заряжен ${m('<i>Q</i> = +2 μC')}`,`пробный заряд ${m('<i>q</i> = +1 nC')}`],ask:[`А. Чему равны E и V при ${m('<i>r</i> = 0.05 m')}?`,`Б. Чему равны E и V сразу за поверхностью шара?`,`В. Чему равны E и V при ${m('<i>r</i> = 0.3 m')}?`,`Г. Какую работу нужно затратить, чтобы перенести q из ${m('<i>r</i> = 0.3 m')} в центр шара?`],
+  steps:[
+  `<b>Пункт а.</b> Точка внутри шара: ${m('<i>E</i> = 0')}, и ${m(`<i>V</i> = <i>k</i>${fr('<i>Q</i>','<i>R</i>')} = ${fr('9·10<sup>9</sup>·2·10<sup>−6</sup>','0.1')} = 1.8·10<sup>5</sup> V`)}.`,
+  `<b>Пункт б.</b> ${m(`<i>E</i> = ${fr('9·10<sup>9</sup>·2·10<sup>−6</sup>','0.1<sup>2</sup>')} = 1.8·10<sup>6</sup> N/C`)}, и ${m('<i>V</i> = 1.8·10<sup>5</sup> V')}, как внутри.`,
+  `<b>Пункт в.</b> ${m(`<i>E</i> = ${fr('1.8·10<sup>4</sup>','0.3<sup>2</sup>')} = 2·10<sup>5</sup> N/C`)}, ${m(`<i>V</i> = ${fr('1.8·10<sup>4</sup>','0.3')} = 6·10<sup>4</sup> V`)}.`,
+  `<b>Пункт г.</b> Работа внешней силы равна изменению потенциальной энергии: ${M(`<i>W</i><sub>внешняя</sub> = <i>q</i>(<i>V</i><sub>центр</sub> − <i>V</i><sub>0.3</sub>) = 10<sup>−9</sup>(1.8·10<sup>5</sup> − 6·10<sup>4</sup>) = 1.2·10<sup>−4</sup> J`)} Вся работа затрачивается на пути до поверхности шара. Внутри шара поля нет, поэтому дополнительная работа не нужна.`],
+  check:`В симуляции с примером перетащите P снаружи внутрь: на графике поле скачком падает до нуля на поверхности шара, а график потенциала становится горизонтальным.`},
+ qs:[
+ {l:'b',t:'mc',q:`Проводящий шар заряжен ${m('+<i>Q</i>')} и находится в равновесии. Что верно для точки внутри него?`,o:['E = 0 и V = 0','E = 0 и V = kQ/R','E = kQ/r² и V = kQ/r','E = kQ/R² и V = 0'],a:1,s:`Внутри проводника в равновесии ${m('<i>E</i> = 0')}, поэтому потенциал постоянен и равен потенциалу на поверхности шара.`},
+ {l:'b',t:'num',q:`Тонкая сферическая оболочка радиусом ${m('0.2 m')} заряжена ${m('+4 μC')}. Чему равен потенциал в её центре?`,a:1.8e5,u:'V',s:`В центре, как и в любой точке внутри: ${m(`<i>V</i> = ${fr('9·10<sup>9</sup>·4·10<sup>−6</sup>','0.2')} = 1.8·10<sup>5</sup> V`)}.`},
+ {l:'b',t:'num',q:`Та же оболочка (${m('<i>R</i> = 0.2 m')}, ${m('+4 μC')}). Чему равен модуль поля на расстоянии ${m('0.4 m')} от центра?`,a:2.25e5,u:'N/C',s:`Вне оболочки она ведёт себя как точечный заряд: ${m(`<i>E</i> = ${fr('9·10<sup>9</sup>·4·10<sup>−6</sup>','0.4<sup>2</sup>')} = 2.25·10<sup>5</sup> N/C`)}.`},
+ {l:'b',t:'mc',q:`Проводящий шар заряжен ${m('<i>Q</i>')}, и такой же точечный заряд ${m('<i>Q</i>')} находится в центре воображаемой сферы. Что верно для поля ${m('0.5 m')} от центра, вне шара?`,o:['Поле проводящего шара меньше','Поля равны','Поле проводящего шара больше','Зависит от радиуса проводящего шара'],a:1,s:`Вне заряженного шара поле такое же, как у точечного заряда той же величины в центре, и не зависит от радиуса.`},
+ {l:'a',t:'num',q:`Потенциал проводящего шара радиусом ${m('15 cm')} равна ${m('3000 V')}. Чему равен его заряд? (ответ в nC)`,a:50,u:'nC',s:`${m(`<i>Q</i> = ${fr('<i>VR</i>','<i>k</i>')} = ${fr('3000·0.15','9·10<sup>9</sup>')} = 5·10<sup>−8</sup> C = 50 nC`)}`},
+ {l:'a',t:'mc',q:`Какое описание соответствует графику модуля поля ${m('<i>E</i>(<i>r</i>)')} заряженного проводящего шара?`,o:['Растёт по прямой от центра до R, затем убывает как 1/r²','Ноль до R, скачок до kQ/R², затем убывает как 1/r²','Постоянно и равно kQ/R² до R, затем убывает как 1/r','Везде убывает как 1/r²'],a:1,s:`Внутри поле равно нулю. Сразу за поверхностью шара ${m('<i>kQ</i>/<i>R</i><sup>2</sup>')}, а дальше убывает как ${m('1/<i>r</i><sup>2</sup>')}. (График, растущий по прямой до R, соответствует шару <b>диэлектрике</b> с зарядом, распределённым по всему объёму, которого нет в программе.)`},
+ {l:'a',t:'num',q:`Две концентрические сферические оболочки: внутренняя радиусом ${m('0.1 m')}, заряжена ${m('+2 μC')}, и внешняя радиусом ${m('0.3 m')}, заряжена ${m('−1 μC')}. Чему равен потенциал в центре?`,a:1.5e5,u:'V',s:`Потенциалы складываются как скаляры. Центр находится внутри обеих оболочек, поэтому каждая даёт ${m('<i>kQ</i>/<i>R</i>')} свой:<br>${m(`<i>V</i> = ${fr('9·10<sup>9</sup>·2·10<sup>−6</sup>','0.1')} + ${fr('9·10<sup>9</sup>·(−10<sup>−6</sup>)','0.3')} = 1.8·10<sup>5</sup> − 3·10<sup>4</sup> = 1.5·10<sup>5</sup> V`)}`},
+ {l:'a',t:'num',q:`Протон отпущен из покоя у поверхности шара из разобранного примера (${m('<i>V</i> = 1.8·10<sup>5</sup> V')}). Какова будет его скорость очень далеко от шара? (${m('<i>m</i><sub>p</sub> = 1.67·10<sup>−27</sup> kg')})`,a:5.873e6,u:'m/s',s:`${m('<i>E</i><sub>k</sub> = <i>e</i>(<i>V</i><sub>R</sub> − 0) = 1.6·10<sup>−19</sup>·1.8·10<sup>5</sup> = 2.88·10<sup>−14</sup> J')}.<br>${m(`<i>v</i> = √(${fr('2·2.88·10<sup>−14</sup>','1.67·10<sup>−27</sup>')}) ≈ 5.9·10<sup>6</sup> m/s`)}`}
+ ]},
+{id:'connect',title:'Соединение проводников',sub:'Заряд течёт, пока потенциалы не выровняются',
+ intro:[
+ `Когда два проводника соединяют проводом, они становятся одним проводником. В проводнике в равновесии потенциал одинаков во всех точках, поэтому <b>заряд идёт по проводу, пока потенциалы не выровняются</b>.`,
+ `Фактически движутся электроны, от низкого потенциала к высокому. В расчётах это равносильно переходу положительного заряда от высокого потенциала к низкому.`,
+ `Полный заряд сохраняется: что один шар теряет, другой получает.`,
+ `Для двух далёких друг от друга шаров равенство потенциалов даёт ${m(`${fr(`<i>kQ</i><sub>1</sub>'`,'<i>R</i><sub>1</sub>')} = ${fr(`<i>kQ</i><sub>2</sub>'`,'<i>R</i><sub>2</sub>')}`)}, то есть ${m(`${fr(`<i>Q</i><sub>1</sub>'`,`<i>Q</i><sub>2</sub>'`)} = ${fr('<i>R</i><sub>1</sub>','<i>R</i><sub>2</sub>')}`)}. Больший шар получает больше заряда. Когда шары одинаковы, заряд делится поровну.`,
+ `Поле на поверхности шара равно ${m(`<i>E</i> = <i>k</i>${fr('<i>Q</i>','<i>R</i><sup>2</sup>')} = ${fr('<i>V</i>','<i>R</i>')}`)}. После соединения потенциал общий, поэтому на маленьком шаре поле сильнее. Это объясняет, почему поле особенно сильно у остриёв проводника и как работает громоотвод.`,
+ `<b>Заземление</b>: Земля — огромный проводник, потенциал которого принимают за ноль. Когда к ней подключают изолированный проводящий шар, заряд переходит, пока и шар не достигнет нулевого потенциала, то есть шар теряет весь свой заряд.`],
+ formulas:[[`<i>V</i><sub>1</sub>' = <i>V</i><sub>2</sub>'`,'Условие окончания: равные потенциалы'],[`<i>Q</i><sub>1</sub>' + <i>Q</i><sub>2</sub>' = <i>Q</i><sub>1</sub> + <i>Q</i><sub>2</sub>`,'Сохранение заряда'],[`${fr(`<i>Q</i><sub>1</sub>'`,`<i>Q</i><sub>2</sub>'`)} = ${fr('<i>R</i><sub>1</sub>','<i>R</i><sub>2</sub>')}`,'Два далёких друг от друга шара'],[`<i>E</i> = ${fr('<i>V</i>','<i>R</i>')}`,'Поле на поверхности шара']],
+ trap:[`"Заряд течёт, пока заряды не сравняются"`,`Нет. Сравнивается <b>Потенциал</b>, а не заряд. Заряды получаются равными, только когда шары одинаковы. Шар вдвое большего радиуса получит вдвое больший заряд. Ещё одна ошибка: заряд может переходить и с шара с меньшим зарядом на шар с большим, если у него выше потенциал.`],
+ ex:{given:[`Шар 1: ${m('<i>R</i><sub>1</sub> = 0.1 m')}, ${m('<i>Q</i><sub>1</sub> = +6 μC')}`,`Шар 2: ${m('<i>R</i><sub>2</sub> = 0.2 m')}, не заряжен. Шары далеко друг от друга, их соединяют тонким проводом.`],ask:[`А. Чему равен заряд каждого шара после соединения?`,`Б. Чему равен общий потенциал?`,`В. Какой заряд прошёл по проводу и в каком направлении двигались электроны?`,`Г. Чему равно поле на поверхности каждого шара?`],
+  steps:[
+  `<b>До соединения:</b> ${m(`<i>V</i><sub>1</sub> = ${fr('9·10<sup>9</sup>·6·10<sup>−6</sup>','0.1')} = 5.4·10<sup>5</sup> V`)}, ${m('<i>V</i><sub>2</sub> = 0')}. потенциалы разные, поэтому заряд будет переходить.`,
+  `<b>Пункт а.</b> Сохранение заряда: ${m(`<i>Q</i><sub>1</sub>' + <i>Q</i><sub>2</sub>' = 6 μC`)}. Равенство потенциалов: ${m(`<i>Q</i><sub>1</sub>'/<i>Q</i><sub>2</sub>' = 0.1/0.2 = 1/2`)}. поэтому ${m(`<i>Q</i><sub>1</sub>' = 2 μC`)} и ${m(`<i>Q</i><sub>2</sub>' = 4 μC`)}.`,
+  `<b>Пункт б.</b> ${m(`<i>V</i> = ${fr('9·10<sup>9</sup>·2·10<sup>−6</sup>','0.1')} = 1.8·10<sup>5</sup> V`)}.`,
+  `<b>Пункт в.</b> Прошло ${m('4 μC')}: шара 1 уменьшился с 6 до 2. В расчётах положительный заряд перешёл с шара 1 (высокий потенциал) на шар 2. На самом деле ${m('4·10<sup>−6</sup>/1.6·10<sup>−19</sup> = 2.5·10<sup>13</sup>')} электронов перешли с шара 2 на шар 1.`,
+  `<b>Пункт г.</b> ${m('<i>E</i><sub>1</sub> = <i>V</i>/<i>R</i><sub>1</sub> = 1.8·10<sup>6</sup> N/C')}, ${m('<i>E</i><sub>2</sub> = <i>V</i>/<i>R</i><sub>2</sub> = 9·10<sup>5</sup> N/C')}. На маленьком шаре заряд меньше, но поле на поверхности в 2 раза сильнее.`],
+  check:`${m(`<i>V</i><sub>2</sub>' = 9·10<sup>9</sup>·4·10<sup>−6</sup>/0.2 = 1.8·10<sup>5</sup> V`)}, равно ${m(`<i>V</i><sub>1</sub>'`)}. В симуляции загрузите пример и нажмите "Соединить шары проводом".`},
+ qs:[
+ {l:'b',t:'mc',q:`Два заряженных проводящих шара соединяют проводом. Когда заряд перестаёт идти по проводу?`,o:['Когда заряды шаров равны','Когда потенциалы шаров равны','Когда один из шаров полностью разряжается','Когда поля на поверхностях шаров равны'],a:1,s:`Заряд идёт, пока между концами провода есть напряжение. В равновесии весь проводник, вместе с проводом, при одном потенциале.`},
+ {l:'b',t:'num',q:`Два одинаковых проводящих шара заряжены ${m('+8 μC')} и ${m('−2 μC')}. Их соединяют проводом. Чему равен заряд каждого шара после соединения? (ответ в μC)`,a:3,u:'μC',s:`Полный заряд ${m('+6 μC')}. Шары одинаковы, поэтому равные потенциалы означают равные заряды: ${m('+3 μC')} на каждый шар.`},
+ {l:'b',t:'mc',q:`Шар радиусом R и шар радиусом 3R, далеко друг от друга, соединены проводом. Каково отношение заряда маленького шара к заряду большого?`,o:['1:1','1:3','3:1','1:9'],a:1,s:`${m(`<i>Q</i><sub>1</sub>'/<i>Q</i><sub>2</sub>' = <i>R</i><sub>1</sub>/<i>R</i><sub>2</sub> = 1/3`)}.`},
+ {l:'b',t:'mc',q:`После соединения тех же двух шаров (R и 3R) на поверхности какого из них поле сильнее?`,o:['На маленьком шаре','На большом шаре','Поля равны','Поля нет, потому что потенциалы равны'],a:0,s:`${m('<i>E</i> = <i>V</i>/<i>R</i>')} а потенциал общий, поэтому на маленьком шаре поле в 3 раза сильнее.`},
+ {l:'a',t:'num',q:`Шар 1: ${m('<i>R</i> = 5 cm')}, ${m('+3 μC')}. Шар 2: ${m('<i>R</i> = 10 cm')}, ${m('−6 μC')}. Шары далеко друг от друга, их соединяют проводом. Чему равен общий потенциал?`,a:-1.8e5,u:'V',s:`Полный заряд ${m('−3 μC')}, а отношение ${m(`<i>Q</i><sub>1</sub>'/<i>Q</i><sub>2</sub>' = 5/10`)}. поэтому ${m(`<i>Q</i><sub>1</sub>' = −1 μC`)}, ${m(`<i>Q</i><sub>2</sub>' = −2 μC`)}.<br>${m(`<i>V</i> = ${fr('9·10<sup>9</sup>·(−10<sup>−6</sup>)','0.05')} = −1.8·10<sup>5</sup> V`)}`},
+ {l:'a',t:'num',q:`Продолжение предыдущего вопроса: сколько электронов прошло по проводу?`,a:2.5e13,u:'электронов',s:`Заряд шара 1 изменился с ${m('+3 μC')} У силы ${m('−1 μC')}, изменение на ${m('4 μC')}. ${m('<i>n</i> = 4·10<sup>−6</sup>/1.6·10<sup>−19</sup> = 2.5·10<sup>13</sup>')}. Электроны перешли с шара 2 (начальный потенциал ${m('−5.4·10<sup>5</sup> V')}) на шар 1 (${m('+5.4·10<sup>5</sup> V')}).`},
+ {l:'a',t:'mc',q:`Изолированный проводящий шар заряжен ${m('+<i>Q</i>')}. Его соединяют проводом с землёй. Что произойдёт?`,o:['Половина заряда уйдёт в землю','Почти весь заряд уйдёт в землю','Заряд останется, потому что земля не заряжена','Электроны перейдут с шара в землю'],a:1,s:`Землю можно представить огромным шаром: ${m(`<i>Q</i>'/<i>Q</i>'<sub>земли</sub> = <i>R</i>/<i>R</i><sub>земли</sub> ≈ 0`)}. Шар достигает нулевого потенциала, поэтому остаётся без заряда. На самом деле электроны поднимаются из земли на шар и нейтрализуют его.`}
+ ]},
+{id:'lines',title:'Силовые линии электрического поля',sub:'Как изображают поле и что можно прочитать по рисунку',
+ intro:[
+ `<b>Силовые линии</b> — это способ нарисовать поле. В каждой точке линия касательна к направлению поля, а стрелка показывает направление силы на положительный заряд.`,
+ `Линии выходят из положительных зарядов и входят в отрицательные или уходят на бесконечность.`,
+ `Число линий, выходящих из заряда или входящих в него, пропорционально модулю заряда. Там, где линии густые, поле сильное.`,
+ `Силовые линии не пересекаются: если бы пересекались, у поля в одной точке было бы два направления.`,
+ `Между параллельными пластинами линии прямые, параллельные и с равными промежутками. Так выглядит однородное поле.`],
+ formulas:[],
+ trap:[`Силовая линия — не траектория`,`Заряд, отпущенный из покоя, <b>не</b> обычно не движется вдоль силовой линии. Его ускорение касательно к линии, но как только у него появляется скорость, траектория искривляется меньше, чем линия. Только вдоль прямой силовой линии траектория и линия совпадают.`],
+ ex:{given:[`Заряд ${m('+2<i>q</i>')} и заряд ${m('−<i>q</i>')}`,`Из каждых ${m('<i>q</i>')} на рисунке выходят 4 линии`],ask:[`А. Сколько линий выходит из ${m('+2<i>q</i>')} и сколько входит в ${m('−<i>q</i>')}?`,`Б. Что происходит с остальными линиями?`,`В. Где примерно поле равно нулю?`],
+  steps:[
+  `<b>Пункт а.</b> с ${m('+2<i>q</i>')} выходит 8 линий, а в ${m('−<i>q</i>')} входит 4.`,
+  `<b>Пункт б.</b> 4 Остальные линии не находят отрицательного заряда и уходят на бесконечность. С большого расстояния система выглядит как точечный заряд ${m('+<i>q</i>')} (сумма зарядов).`,
+  `<b>Пункт в.</b> По рассуждению из темы "Электрическое поле": знаки противоположны, поэтому точка лежит вне отрезка, за меньшим зарядом. На рисунке там видна область без линий и две линии, расходящиеся в противоположные стороны.`],
+  check:`Загрузите в симуляции "‎+2q и ‎−q" и посчитайте линии. Добавьте эквипотенциальные линии, чтобы увидеть точку нуля.`},
+ qs:[
+ {l:'b',t:'mc',q:`Почему силовые линии электрического поля не могут пересекаться?`,o:['Потому что они отталкивают друг друга','Потому что в точке пересечения у поля было бы два направления','Потому что число линий ограничено','Они могут пересекаться между двумя зарядами'],a:1,s:`Линия касательна к направлению поля, а в каждой точке у поля только одно направление.`},
+ {l:'b',t:'mc',q:`На рисунке силовых линий около точки A они в 2 раза гуще, чем около точки B. Что верно?`,o:['E_A > E_B','E_A < E_B','E_A = E_B','V_A > V_B Обязательно'],a:0,s:`Густота линий изображает напряжённость поля. О потенциале по одной густоте судить нельзя.`},
+ {l:'b',t:'mc',q:`На рисунке 8 линий выходят из заряда ${m('+<i>q</i>')}. Сколько линий должно входить в заряд ${m('−2<i>q</i>')} на том же рисунке?`,o:['4','8','16','Зависит от расстояния'],a:2,s:`Число линий пропорционально модулю заряда: вдвое больше заряд — вдвое больше линий.`},
+ {l:'a',t:'mc',q:`Маленький положительный заряд отпускают из покоя на искривлённой силовой линии. Что верно о его траектории?`,o:['Движется точно вдоль силовой линии','Сначала движется по касательной к линии, а потом отклоняется от неё','Движется перпендикулярно силовой линии','Движется вдоль эквипотенциальной линии'],a:1,s:`В момент отпускания ускорение, а значит, и начало движения, касательно к линии. Потом у заряда есть скорость, а ускорение меняет её направление лишь постепенно, поэтому траектория отклоняется от искривлённой линии.`},
+ {l:'a',t:'mc',q:`На рисунке двух зарядов A и B: из A выходит 12 линий. 4 из них входят в B, а 8 уходят на бесконечность. Что верно?`,o:['A положительный, B отрицательный, |q_A| = 3|q_B|','A положительный, B отрицательный, |q_A| = |q_B|','Оба положительны','A отрицательный, B положительный'],a:0,s:`Линии выходят из положительного заряда и входят в отрицательный. 12 линий против 4: отношение модулей зарядов равно 3.`}
+ ]},
+{id:'equipotential',title:'Эквипотенциальные линии',sub:'Точки с одинаковым потенциалом, перпендикулярны силовым линиям',
+ intro:[
+ `<b>Эквипотенциальная линия</b> соединяет точки с одинаковым потенциалом. В трёхмерном пространстве это поверхности.`,
+ `Эквипотенциальные линии <b>перпендикулярны силовым линиям</b> в каждой точке.`,
+ `Работа по переносу заряда вдоль эквипотенциальной линии равна нулю, потому что ${m('<i>V</i><sub>AB</sub> = 0')}.`,
+ `Когда линии проводят с равными разностями потенциалов, они гуще там, где поле сильнее.`,
+ `Вокруг точечного заряда: концентрические окружности, промежутки между которыми растут по мере удаления от заряда. В однородном поле: параллельные прямые с равными промежутками.`,
+ `Поверхность проводника в равновесии — эквипотенциальная, а поле внутри проводника равно нулю.`],
+ formulas:[[`<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub> = 0`,'Работа вдоль эквипотенциальной линии'],[`<i>E</i> ≈ ${fr('Δ<i>V</i>','Δ<i>x</i>')}`,'Модуль поля по промежутку между соседними линиями']],
+ trap:[`Равные шаги по потенциалу ≠ равные шаги по расстоянию`,`Вокруг точечного заряда линии ${m('180 kV')}, ${m('90 kV')} и ${m('60 kV')} находятся на радиусах 10, 20 и 30 cm. Радиусы идут с равным шагом, а разности потенциалов не равны (90 kV, потом 30 kV). При равных разностях потенциалов окружности расходятся всё дальше.`],
+ ex:{given:[`Точечный заряд ${m('<i>Q</i> = +2 μC')}`,`Переносимый заряд ${m('<i>q</i> = +1 nC')}`],ask:[`А. Чему равны радиусы эквипотенциальных линий ${m('180 kV')}, ${m('90 kV')} и ${m('60 kV')}?`,`Б. Чему равна работа электрической силы при переносе q с линии 180 kV на линию 60 kV?`,`В. А если переносить q вдоль линии 90 kV?`],
+  steps:[
+  `<b>Пункт а.</b> ${m(`<i>r</i> = ${fr('<i>kQ</i>','<i>V</i>')} = ${fr('9·10<sup>9</sup>·2·10<sup>−6</sup>','<i>V</i>')} = ${fr('1.8·10<sup>4</sup>','<i>V</i>')}`)}, поэтому ${m('<i>r</i> = 0.1 m, 0.2 m, 0.3 m')}.`,
+  `<b>Пункт б.</b> ${m('<i>W</i> = <i>qV</i><sub>AB</sub> = 10<sup>−9</sup>·(1.8·10<sup>5</sup> − 6·10<sup>4</sup>) = 1.2·10<sup>−4</sup> J')}. Работа положительна: положительный заряд удалился от положительного.`,
+  `<b>Пункт в.</b> Вдоль эквипотенциальной линии ${m('<i>V</i><sub>AB</sub> = 0')}, поэтому ${m('<i>W</i> = 0')}. Сила в каждый момент перпендикулярна направлению движения.`],
+  check:`В симуляции загрузите "Одиночный заряд" при ${m('+2 μC')}. Линии проведены через каждые 30 kV, и можно найти окружности 180, 90 и 60 kV.`},
+ qs:[
+ {l:'b',t:'mc',q:`Чему равен угол между силовой и эквипотенциальной линиями в точке их встречи?`,o:['0°','45°','90°','Зависит от поля'],a:2,s:`Вдоль эквипотенциальной линии V не меняется, поэтому у поля нет составляющей вдоль неё. Поле перпендикулярно линии.`},
+ {l:'b',t:'num',q:`Чему равен радиус эквипотенциальной линии ${m('90 V')} вокруг точечного заряда ${m('+3 nC')}?`,a:.3,u:'m',s:`${m(`<i>r</i> = ${fr('<i>kQ</i>','<i>V</i>')} = ${fr('9·10<sup>9</sup>·3·10<sup>−9</sup>','90')} = 0.3 m`)}`},
+ {l:'b',t:'mc',q:`Заряд переносят вдоль эквипотенциальной линии. Чему равна работа электрической силы?`,o:['Положительную','Отрицательную','Ноль','Зависит от величины заряда'],a:2,s:`${m('<i>W</i> = <i>qV</i><sub>AB</sub>')}, а между двумя точками на одной линии ${m('<i>V</i><sub>AB</sub> = 0')}.`},
+ {l:'a',t:'num',q:`Эквипотенциальные линии проведены через каждые ${m('10 V')}. В области A промежуток между соседними линиями равен ${m('1 cm')}, а в области B он равен ${m('2 cm')}. Чему примерно равен модуль поля в области A?`,a:1000,u:'V/m',s:`${m(`<i>E</i> ≈ ${fr('Δ<i>V</i>','Δ<i>x</i>')} = ${fr('10','0.01')} = 1000 V/m`)}. В области B поле около 500 V/m: линии в 2 раза гуще — поле в 2 раза сильнее.`},
+ {l:'a',t:'mc',q:`Проводящий шар заряжен ${m('+<i>Q</i>')} и находится в равновесии. Что верно для точки внутри шара?`,o:['E = 0 и V = 0','E = 0 и V равен потенциалу на поверхности шара','E ≠ 0 и V постоянен','E и V растут к центру'],a:1,s:`Внутри проводника в равновесии ${m('<i>E</i> = 0')}. Когда E равно нулю, потенциал не меняется, поэтому в каждой точке внутри он равен потенциалу на поверхности шара, ${m('<i>kQ</i>/<i>R</i>')}. Он не равен нулю.`}
+ ]}
+];
+const FIG={vx(){const W=340,H=190,l=40,r=14,t=14,b=30;const xs=[0,2,5,8],vs=[0,40,40,-50];const X=x=>l+x/8*(W-l-r),Y=v=>t+(60-v)/120*(H-t-b);let ticks='';[-60,-40,-20,0,20,40,60].forEach(v=>ticks+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`);[0,1,2,3,4,5,6,7,8].forEach(x=>ticks+=`<text x="${X(x)}" y="${Y(0)+(x?14:14)}" text-anchor="middle" font-size="11" fill="var(--mut)">${x?x:''}</text>`);
+  return `<div class="fig" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График V от x: растёт от 0 до 40 вольт между 0 и 2 см, постоянен 40 вольт до 5 см, падает до минус 50 вольт на 8 см">${ticks}<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/><line x1="${l}" x2="${l}" y1="${t-6}" y2="${H-b+10}" stroke="var(--mut)"/><polygon points="${W-r+2},${Y(0)} ${W-r-8},${Y(0)-4.5} ${W-r-8},${Y(0)+4.5}" fill="var(--mut)"/><polygon points="${l},${t-8} ${l-4.5},${t+2} ${l+4.5},${t+2}" fill="var(--mut)"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${xs.map((x,i)=>X(x)+','+Y(vs[i])).join(' ')}"/>${xs.map((x,i)=>`<circle cx="${X(x)}" cy="${Y(vs[i])}" r="3.5" fill="var(--ink)"/>`).join('')}<text x="${l+4}" y="${t+2}" font-size="12" font-weight="700" fill="var(--ink)">V (V)</text><text x="${W-r}" y="${Y(0)-6}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="end">x (cm)</text></svg></div>`}};
+
+/* ---------- solving tips per topic ---------- */
+const TIPS={
+coulomb:[
+ `<b>Знаки зарядов не подставляют.</b> Вычисляют <b>Величина</b> силу по модулям зарядов, а направление определяют по ситуации: сначала притяжение или отталкивание, потом вправо или влево (или вверх и вниз).`,
+ `<b>Переводят единицы до подстановки:</b> ${m('1 μC = 10<sup>−6</sup> C')}, ${m('1 nC = 10<sup>−9</sup> C')}, а расстояния в метрах.`,
+ `<b>Зарядов несколько?</b> На интересующем заряде рисуют отдельную стрелку для каждой силы, вычисляют каждую отдельно и только потом складывают векторно по составляющим.`,
+ `<b>Вопросы "«во сколько раз»"</b> Решают в отношениях, не подставляя чисел: расстояние в 2 раза больше даёт силу в 4 раза меньше, а заряд в 3 раза больше даёт силу в 3 раза больше.`,
+ `<b>Третий заряд в равновесии на прямой:</b> сначала по направлениям сил решают, в какой области он находится (между зарядами или вне), и только потом пишут уравнение. Третий заряд сокращается.`,
+ `<b>Касание одинаковых шаров:</b> Складывают заряды со знаками и делят поровну.`],
+field:[
+ `<b>Направление поля:</b> представьте в точке маленький положительный заряд и спросите, куда его толкнёт. Это направление мы и называем направлением поля.`,
+ `<b>И здесь подставляют только модуль заряда.</b> Направление по правилу: от положительного заряда наружу, к отрицательному внутрь.`,
+ `<b>Отрицательный заряд в поле</b> ощущает силу против направления поля.`,
+ `<b>Поле нескольких зарядов</b> — это векторная сумма. Ищите симметрию: часто одна составляющая компенсируется и экономит половину вычислений.`,
+ `<b>Где поле равно нулю?</b> Одинаковые знаки: между зарядами, ближе к меньшему. Противоположные знаки: вне отрезка, за меньшим зарядом. И никогда около большего.`,
+ `Поле в точке <b>не зависит от пробного заряда</b> который в неё помещают, а только от зарядов, создающих поле.`],
+energy:[
+ `<b>А здесь знаки подставляют.</b> Энергия — скаляр, и знак — часть ответа.`,
+ `${m('<i>U</i> &gt; 0')}: заряды отталкиваются. ${m('<i>U</i> &lt; 0')}: притягиваются.`,
+ `Внимание: в знаменателе ${m('<i>r</i>')} а не ${m('<i>r</i><sup>2</sup>')}.`,
+ `<b>Задачи о скорости</b> решают через сохранение энергии, ${m('<i>E</i><sub>k</sub> + <i>U</i> = const')}. а не через кинематику, потому что сила меняется с расстоянием и ускорение не постоянно.`,
+ `<b>Несколько зарядов:</b> суммируют энергии всех пар. Для трёх зарядов 3 пары, для четырёх 6.`],
+potential:[
+ `<b>В потенциале знак заряда подставлять обязательно.</b> Отрицательный заряд создаёт отрицательный потенциал.`,
+ `Потенциал — <b>скаляр</b>: Складывают числа со знаками, без составляющих и направлений. Поэтому вычислять потенциал легче, чем поле.`,
+ `${m('<i>V</i><sub>AB</sub> = <i>V</i><sub>A</sub> − <i>V</i><sub>B</sub>')}: "Начало минус конец". В формуле ${m('<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub>')} q тоже подставляют со знаком.`,
+ `<b>Проверка знака работы на здравый смысл:</b> Положительный заряд "«стремится»" идти вниз по потенциалу, а отрицательный заряд — "«стремится»" подниматься. Если заряд идёт туда, куда ему хочется, работа электрической силы положительна.`,
+ `<b>Работа не зависит от пути.</b> Сложная искривлённая траектория в задаче обычно отвлекает: смотрят только на начальную и конечную точки.`,
+ `Работа внешней силы, перемещающей заряд без изменения скорости, равна минус работе электрической силы.`],
+relation:[
+ `<b>Поле направлено в сторону убывания потенциала.</b> Если известно, где V большой и где маленький, известно направление поля.`,
+ `<b>На графике V(x):</b> модуль поля равен модулю наклона. Отрицательный наклон (V убывает) означает поле в направлении ${m('+<i>x</i>')}. горизонтальный участок означает ${m('<i>E</i> = 0')}.`,
+ `${m('V/m')} и ${m('N/C')} — это одна и та же единица. Можно свободно переходить от одной к другой.`,
+ `<b>Между пластинами:</b> ${m('<i>V</i> = <i>Ed</i>')}, с d в метрах.`,
+ `Высокий потенциал не означает сильное поле. Поле зависит от скорости изменения V, а не от его значения.`],
+plates:[
+ `<b>Способ, работающий для любого набора пластин:</b> отмечают три области (слева, между пластинами, справа). В каждой области рисуют стрелку поля каждой пластины, ${m('<i>σ</i>/2<i>ε</i><sub>0</sub>')} для каждой, и только потом складывают.`,
+ `<b>Одна пластина:</b> ${m('<i>E</i> = 2π<i>kσ</i>')} на любом расстоянии. Если в задаче есть расстояние от пластины, в расчёт поля оно не входит.`,
+ `<b>Конденсатор</b> (${m('+<i>σ</i>')} и ${m('−<i>σ</i>')}): между пластинами ${m('<i>σ</i>/<i>ε</i><sub>0</sub>')}, в 2 раза больше, чем у одной пластины. Вне пластин поле равно нулю.`,
+ `<b>Частица, влетающая между пластинами</b> Это задача по баллистике: перпендикулярно пластинам постоянное ускорение ${m('<i>a</i> = <i>qE</i>/<i>m</i>')}, а параллельно пластинам скорость постоянна.`,
+ `Для электрона и протона силой тяжести обычно пренебрегают. Чтобы убедиться, сравнивают ${m('<i>qE</i>')} У силы ${m('<i>mg</i>')}.`],
+sphere:[
+ `<b>Вне шара:</b> считают его точечным зарядом в центре. Расстояние r измеряют <b>от центра,</b>, а не от поверхности шара.`,
+ `<b>Внутри шара:</b> ${m('<i>E</i> = 0')} но ${m('<i>V</i> = <i>kQ</i>/<i>R</i>')}, не равна нулю.`,
+ `<b>На поверхности шара:</b> ${m('<i>V</i> = <i>kQ</i>/<i>R</i>')} и ${m('<i>E</i> = <i>kQ</i>/<i>R</i><sup>2</sup> = <i>V</i>/<i>R</i>')}. если дано одно из них, другое находится одним делением.`,
+ `<b>Несколько оболочек с общим центром:</b> в данной точке каждая оболочка даёт в потенциал ${m('<i>kQ</i>/<i>R</i>')} если точка внутри неё, и ${m('<i>kQ</i>/<i>r</i>')} если точка вне неё. Складывают со знаками.`,
+ `Сплошной проводящий шар и тонкая оболочка ведут себя одинаково, потому что в обоих заряд на поверхности.`],
+connect:[
+ `<b>Выравнивается потенциал, а не заряд.</b>`,
+ `<b>Простое правило:</b> больший шар получает больше заряда, пропорционально радиусу. Шар вдвое большего радиуса получит вдвое больший заряд.`,
+ `<b>Два уравнения, два неизвестных:</b> сохранение заряда (со знаками) и равенство потенциалов ${m(`<i>Q</i><sub>1</sub>'/<i>R</i><sub>1</sub> = <i>Q</i><sub>2</sub>'/<i>R</i><sub>2</sub>`)}.`,
+ `<b>Направление перехода:</b> положительный заряд переходит от высокого потенциала к низкому, а электроны, которые на самом деле и движутся, — в обратную сторону. Число электронов: ${m('<i>n</i> = Δ<i>Q</i>/<i>e</i>')}.`,
+ `<b>Одинаковые шары</b> — частный случай: полный заряд делится поровну.`,
+ `<b>На маленьком шаре</b> поле сильнее, потому что ${m('<i>E</i> = <i>V</i>/<i>R</i>')} а потенциал общий.`,
+ `<b>Заземление:</b> шар достигает нулевого потенциала. Если рядом нет других зарядов, он разряжается полностью.`],
+lines:[
+ `<b>Направление силовой линии</b> — это направление силы на положительный заряд. То же представление о маленьком положительном заряде работает и здесь.`,
+ `<b>Четыре правила построения:</b> линии выходят из положительного заряда и входят в отрицательный, число линий пропорционально модулю заряда, линии не пересекаются и перпендикулярны поверхности проводника.`,
+ `<b>Определение зарядов по рисунку:</b> считают линии. Отношение чисел линий равно отношению модулей зарядов.`,
+ `<b>Линии, уходящие на бесконечность,</b> говорят о том, что сумма зарядов системы не равна нулю.`,
+ `<b>Густота линий</b> показывает напряжённость поля. По одной густоте о потенциале судить нельзя.`],
+equipotential:[
+ `<b>Эквипотенциальные линии всегда перпендикулярны силовым.</b> Если есть рисунок одних, постройте другие перпендикулярно.`,
+ `<b>Вопрос о работе по эквипотенциальному пути:</b> ответ ноль, без вычислений.`,
+ `<b>Оценка поля по рисунку:</b> ${m('<i>E</i> ≈ Δ<i>V</i>/Δ<i>x</i>')} между двумя соседними линиями. Густые линии означают сильное поле.`,
+ `<b>Вокруг точечного заряда:</b> радиус эквипотенциальной линии равен ${m('<i>r</i> = <i>kQ</i>/<i>V</i>')}.`,
+ `<b>Поверхности проводника</b> всегда эквипотенциальны, поэтому силовые линии подходят к ним перпендикулярно.`]
+};
+
+/* ---------- rendering ---------- */
+const app=document.getElementById('app');
+function topicStats(t){const b=t.qs.filter(q=>q.l==='b'),a=t.qs.filter(q=>q.l==='a');const s=l=>l.filter(q=>solved[t.id+'-'+t.qs.indexOf(q)]).length;return{b:b.length,a:a.length,sb:s(b),sa:s(a)}}
+function home(){
+  app.innerHTML=`<div class="wrap"><section class="hero"><div><div class="eyebrow">Физика 5 ед. · Электричество и магнетизм</div><h1>Заряд, поле <span class="p">и</span>Потенциал</h1><p class="lead">Учебный раздел по электростатике. В каждой теме есть краткое объяснение, симуляция, с которой можно поиграть, разобранный по шагам пример и тренировочные вопросы двух уровней: базового и повышенного.</p><div class="cta"><a class="btn pri" href="#coulomb">Начать с закона Кулона</a><a class="btn" href="#formulas">Лист формул</a></div></div>
+  <figure class="hfig"><div class="stage"><canvas aria-label="Электрический диполь: силовые и эквипотенциальные линии"></canvas><span class="hint">Перетащите заряды</span></div><figcaption>Диполь: силовые линии (серые) выходят из положительного заряда и входят в отрицательный. Эквипотенциальные линии (пунктир) перпендикулярны им в каждой точке.</figcaption></figure></section>
+  <div class="secth"><h2>Темы в порядке изучения</h2><span>Прогресс сохраняется в этом браузере</span></div>
+  <div class="tg">${T.map((t,i)=>{const s=topicStats(t);return `<a class="tc" href="#${t.id}"><span class="tn">${i+1}</span><b>${t.title}</b><span class="ts">${t.sub}</span><span class="pg"><span>базовые <em>${s.sb}/${s.b}</em></span><span>продвинутые <em>${s.sa}/${s.a}</em></span></span></a>`}).join('')}</div></div>`;
+  Scene(app.querySelector('canvas'),{width:1.0,charges:[{x:-.17,y:0,q:2},{x:.17,y:0,q:-2}],lines:true,equip:true,vstep:3e4});
+}
+function formulas(){
+  const rows=[
+  ['Закон Кулона (по модулю)',`<i>F</i> = <i>k</i>${fr(q1+q2,'<i>r</i><sup>2</sup>')}`,'coulomb'],
+  ['Сила на заряд в электрическом поле',`<i>F</i> = <i>qE</i>`,'field'],
+  ['Модуль поля вокруг точечного заряда',`<i>E</i> = <i>k</i>${fr('<i>q</i>','<i>r</i><sup>2</sup>')}`,'field'],
+  ['Модуль поля заряженной пластины',`<i>E</i> = 2π<i>kσ</i> = ${fr('<i>σ</i>','2<i>ε</i><sub>0</sub>')} , <i>σ</i> = ${fr('<i>Q</i>','<i>A</i>')}`,'plates'],
+  ['Потенциальная энергия двух точечных зарядов',`<i>U</i><sub>E</sub> = <i>k</i>${fr(q1+q2,'<i>r</i>')} , (<i>U</i><sub>E(r→∞)</sub> = 0)`,'energy'],
+  ['Электрическая потенциальная энергия',`<i>U</i><sub>E</sub> = <i>qV</i>`,'energy'],
+  ['Потенциал вокруг точечного заряда',`<i>V</i> = <i>k</i>${fr('<i>q</i>','<i>r</i>')} , (<i>V</i><sub>(r→∞)</sub> = 0)`,'potential'],
+  ['Потенциал точки A относительно точки B (напряжение)',`<i>V</i><sub>AB</sub> = <i>V</i><sub>A</sub> − <i>V</i><sub>B</sub>`,'potential'],
+  ['Изменение потенциала',`Δ<i>V</i> = <i>V</i><sub>B</sub> − <i>V</i><sub>A</sub>`,'potential'],
+  ['Работа электрической силы',`<i>W</i><sub>A→B</sub> = <i>qV</i><sub>AB</sub>`,'potential'],
+  ['Связь однородного электрического поля с разностью потенциалов',`<i>E</i> = −${fr('Δ<i>V</i>','Δ<i>x</i>')}`,'relation']];
+  const tt=id=>T.find(t=>t.id===id).title;
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>Лист формул</h1><p>Формулы электростатики в том виде, в каком они даны в листе формул на экзамене, со ссылкой на тему, где используется каждая.</p></div>
+  <div class="tscroll"><table class="ftab"><tbody>${rows.map(r=>`<tr><td>${r[0]}<small><a href="#${r[2]}">← ${tt(r[2])}</a></small></td><td class="fx">${M(r[1])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="fgrid" style="margin-top:16px"><div class="fc">${m('<i>k</i> = 9·10<sup>9</sup> N·m<sup>2</sup>/C<sup>2</sup>')}<small>Постоянная Кулона</small></div><div class="fc">${m('<i>ε</i><sub>0</sub> = 8.85·10<sup>−12</sup> C<sup>2</sup>/(N·m<sup>2</sup>)')}<small>${m('<i>k</i> = 1/4π<i>ε</i><sub>0</sub>')}</small></div><div class="fc">${m('<i>e</i> = 1.6·10<sup>−19</sup> C')}<small>Элементарный заряд</small></div><div class="fc">${m('<i>m</i><sub>e</sub> = 9.1·10<sup>−31</sup> kg')}<small>Масса электрона</small></div></div></div>`;
+}
+let curTab='learn';
+function topic(id,tab){
+  const i=T.findIndex(t=>t.id===id),t=T[i];curTab=tab||'learn';
+  const tabs=[['learn','Объяснение'],['sim','Симуляция'],['ex','Разобранный пример'],['qs','Тренировка']];
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>${i+1}. ${t.title}</h1><p>${t.sub}</p></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k===curTab}">${l}</button>`).join('')}</div>
+  <div class="panel" id="panel"></div>
+  <nav class="pn">${i>0?`<a class="btn" href="#${T[i-1].id}">→ ${T[i-1].title}</a>`:'<span></span>'}${i<T.length-1?`<a class="btn pri" href="#${T[i+1].id}">${T[i+1].title} ←</a>`:`<a class="btn pri" href="#formulas">К листу формул →</a>`}</nav></div>`;
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{curTab=b.dataset.t;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));panel(t,curTab)});
+  panel(t,curTab);
+}
+function panel(t,tab,preset){
+  killScenes();const p=document.getElementById('panel');
+  if(tab==='learn'){p.innerHTML=`<div class="prose">${t.intro.map(x=>`<p>${x}</p>`).join('')}</div>${t.formulas.length?`<div><h2>Формулы по этой теме</h2><div class="fgrid">${t.formulas.map(f=>`<div class="fc">${M(f[0])}<small>${f[1]}</small></div>`).join('')}</div></div>`:''}${TIPS[t.id]?`<div class="tips"><h2>Советы по решению</h2><ul>${TIPS[t.id].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}<div class="trap"><h2>${t.trap[0]}</h2><p>${t.trap[1]}</p></div><div><button class="btn pri" data-go="sim">К симуляции →</button></div>`}
+  if(tab==='sim'){p.innerHTML='<div class="panel" style="padding:0" id="simhost"></div>';SIMS[t.id](p.querySelector('#simhost'),preset)}
+  if(tab==='ex'){const e=t.ex;p.innerHTML=`<article class="ex"><div class="gf"><div><h3>Дано</h3>${e.given.map(g=>`<p>${g}</p>`).join('')}</div><div><h3>Найти</h3>${e.ask.map(g=>`<p>${g}</p>`).join('')}</div></div><div><h3>Решение</h3><ol class="steps">${e.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div><div class="chk"><h3>Проверить</h3><p>${e.check}</p></div></article><div><button class="btn pri" data-pre="1">Открыть пример в симуляции →</button></div>`}
+  if(tab==='qs')practice(t,p);
+  p.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(t,b.dataset.go));
+  p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>setTab(t,'sim',true));
+}
+function setTab(t,k,preset){curTab=k;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===k));panel(t,k,preset);document.querySelector('.tabs').scrollIntoView({block:'nearest'})}
+function practice(t,p){
+  const lv=[['b','Базовые вопросы','Понимание понятий и прямая подстановка'],['a','Продвинутые вопросы','Уровень багрута, объединяют несколько идей']];
+  p.innerHTML=`<div class="score" id="score"></div>`+lv.map(([l,h,s])=>`<section class="panel" style="padding:0;gap:14px" data-l="${l}"><div class="lvl"><h2>${h}</h2><span>${s}</span></div></section>`).join('')+`<p class="note">В расчётных вопросах числа можно вводить так: <span class="mx">2.88e5</span> или <span class="mx">2.88*10^5</span>. Ответ считается верным в пределах 3%.</p>`;
+  const upd=()=>{const s=topicStats(t);p.querySelector('#score').innerHTML=`Решено: базовые ${s.sb}/${s.b} · продвинутые ${s.sa}/${s.a}`};upd();
+  const n={b:0,a:0};
+  t.qs.forEach((q,qi)=>{const id=t.id+'-'+qi;n[q.l]++;const box=el(`<div class="q ${q.l==='a'?'adv':''}"><div class="qn"><span>${q.l==='a'?'продвинутая':'базовая'} ${n[q.l]}</span><span class="st ${solved[id]?'ok':''}">${solved[id]?'✓ решено':''}</span></div><p>${q.q}</p>${q.fig?FIG[q.fig]():''}</div>`);
+    const st=box.querySelector('.st');const good=()=>{markSolved(id);st.textContent='✓ решено';st.classList.add('ok');upd()};
+    const sol=el(`<div class="sol" hidden><b>Решение</b><p>${q.s}</p></div>`);
+    if(q.t==='mc'){const o=el('<div class="opts"></div>');const fb=el('<div class="fb" hidden></div>');q.o.forEach((txt,k)=>{const b=el(`<button class="opt">${txt}</button>`);b.onclick=()=>{o.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('ok')});if(k===q.a){fb.className='fb ok';fb.textContent='Верно.';good()}else{b.classList.add('no');fb.className='fb no';fb.textContent='Неверно. Правильный ответ отмечен зелёным.'}fb.hidden=false;sol.hidden=false};o.appendChild(b)});box.append(o,fb,sol)}
+    else{const fid='a'+id;const row=el(`<div class="ansrow"><label class="tip" for="${fid}">Ваш ответ:</label><input id="${fid}" inputmode="decimal" autocomplete="off"><span class="u">${q.u}</span><button class="btn sm pri">Проверить</button><button class="btn sm">Показать решение</button></div>`);const fb=el('<div class="fb" hidden></div>');const[inp]=row.querySelectorAll('input');const[chk,show]=row.querySelectorAll('button');
+      const check=()=>{const v=parseNum(inp.value);fb.hidden=false;if(isNaN(v)){fb.className='fb';fb.textContent='Не удалось прочитать число. Попробуйте, например, 4.5e5 или 0.54.';return}const ok=Math.abs(v-q.a)<=Math.abs(q.a)*.03+1e-12;if(ok){fb.className='fb ok';fb.innerHTML='Верно. ';good();sol.hidden=false}else{const sign=Math.sign(v)!==Math.sign(q.a)&&v!==0;fb.className='fb no';fb.textContent=sign?'Знак неверный. Проверьте знаки зарядов или направление движения.':Math.abs(Math.log10(Math.abs(v/q.a))%1)<.02&&(Math.abs(v/q.a)>5||Math.abs(v/q.a)<.2)?'Цифры верны, а порядок величины нет. Проверьте единицы (μC, cm, nC).':'Пока нет. Попробуйте ещё раз или откройте решение.'}};
+      chk.onclick=check;inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});show.onclick=()=>{sol.hidden=!sol.hidden};box.append(row,fb,sol)}
+    p.querySelector(`[data-l="${q.l}"]`).appendChild(box)});
+}
+function route(){killScenes();const h=location.hash.replace('#','');document.getElementById('nav-f').toggleAttribute('aria-current',h==='formulas');document.getElementById('nav-home').toggleAttribute('aria-current',!h);
+  if(T.some(t=>t.id===h))topic(h);else if(h==='formulas')formulas();else home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+</script>
+
+<script id="mx-js">
+/* Ссылки "из механики" открываются поверх страницы, с кнопкой возврата на то же место */
+(function(){
+  const BASE='',NAME='Электростатика';let box=null,pushed=false;
+  function close(fromPop){if(!box)return;box.remove();box=null;document.documentElement.style.overflow='';if(pushed&&!fromPop){pushed=false;history.back();}pushed=false;}
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a.mxl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const m=a.href.match(/^(.*\/)(\w+)_learning_unit\.html#concepts-([A-F])$/);if(!m)return;
+    e.preventDefault();close();
+    box=document.createElement('div');box.dir='ltr';box.setAttribute('role','dialog');box.setAttribute('aria-label',a.textContent);
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;font-family:Rubik,system-ui,sans-serif';
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#065f46;color:#fff;padding:9px 14px"><button type="button" style="font:800 16px Rubik,system-ui,sans-serif;background:#fde68a;color:#1d2433;border:0;border-radius:10px;padding:9px 18px;cursor:pointer">← Назад к'+NAME+'</button><b style="font-size:15px"></b><a target="_blank" rel="noopener" style="color:#d1fae5;font-size:13px;margin-inline-start:auto">К полному юниту ↗</a></div><iframe style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    box.querySelector('b').textContent=a.textContent.replace('🔗','').trim();box.querySelector('a').href=a.href;
+    const f=box.querySelector('iframe');f.title=a.textContent;
+    f.onload=()=>{const j=()=>{try{f.contentDocument.getElementById(m[3]).scrollIntoView();}catch(x){}};
+      try{const s=f.contentDocument.createElement('style');s.textContent='header a[href="index_ru.html"]{display:none!important}';f.contentDocument.head.appendChild(s);f.contentDocument.addEventListener('keydown',k=>{if(k.key==='Escape')close();});}catch(x){}
+      j();setTimeout(j,700);};
+    f.src=(BASE||m[1])+m[2]+'_concepts.html#'+m[3];
+    document.body.appendChild(box);document.documentElement.style.overflow='hidden';
+    try{history.pushState({mx:1},'');pushed=true;}catch(x){}
+    const b=box.querySelector('button');b.onclick=()=>close();b.focus();
+  });
+  window.addEventListener('popstate',()=>close(true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
+
+<!-- TRAINER -->
+<div class="trainer" id="trainer" data-parts="A,B,C"></div>
+<script src="trainer_bank_ru.js"></script>
+<script src="trainer_ru.js"></script>
+<!-- /TRAINER -->
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="electrostatics_field_potential.html" data-label="עב" defer></script>
+</body></html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Электрическое поле в трёх измерениях</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib3d/core.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>Электрическое поле</span> в 3D</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="field" class="on">Силовые линии и эквипотенциальные поверхности</button>
+    <button data-m="plates">Заряд между пластинами</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">Вид сбоку</button>
+    <button id="vTop">Вид сверху</button>
+    <button id="vSpin">Вращение</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">Управление</button>
+
+  <section data-p="field">
+    <h2>Поле точечных зарядов</h2>
+    <p class="lead">Силовые линии выходят из положительного заряда и входят в отрицательный. Эквипотенциальные поверхности всегда перпендикулярны силовым линиям.</p>
+    <div class="ctl"><div class="lab">Расположение зарядов</div>
+      <select class="sel" id="fCfg">
+        <option value="pos">Один положительный заряд</option>
+        <option value="neg">Один отрицательный заряд</option>
+        <option value="dip" selected>Диполь: положительный и отрицательный</option>
+        <option value="pp">Два положительных заряда</option>
+        <option value="big">Заряды +2q и −q</option>
+      </select></div>
+    <label class="chk"><input type="checkbox" id="fLines" checked> Силовые линии</label>
+    <label class="chk"><input type="checkbox" id="fEq" checked> Эквипотенциальные поверхности</label>
+    <label class="chk"><input type="checkbox" id="fCut"> Сечение посередине (как на рисунке в тетради)</label>
+    <div class="ctl"><div class="lab">Прозрачность поверхностей <span class="val" id="fOpv"></span></div>
+      <input type="range" id="fOp" min="0.08" max="0.6" step="0.02" value="0.22"></div>
+    <div class="hint" style="background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.4)">⚡ <b>Перетаскивайте пробный заряд</b> (зелёный шарик) и смотрите вектор поля и потенциал в каждой точке.</div>
+    <div class="hint">Красный = положительный потенциал, синий = отрицательный. Около точечного заряда поверхности — сферы.</div>
+  </section>
+
+  <section data-p="plates" hidden>
+    <h2>Движение заряда в однородном поле</h2>
+    <p class="lead">Между двумя заряженными пластинами поле однородно. Сила <span class="ltr sym">F = qE</span> постоянна, поэтому ускорение постоянно.</p>
+    <div class="ctl"><div class="lab">Частица</div>
+      <div class="seg" id="pPart"><button data-v="e" class="on">Электрон</button><button data-v="p">Протон</button></div></div>
+    <div class="ctl"><div class="lab">Направление влёта</div>
+      <div class="seg" id="pDir"><button data-v="perp" class="on">Перпендикулярно полю</button><button data-v="par">Из покоя, вдоль поля</button></div></div>
+    <div class="ctl"><div class="lab">Напряжение между пластинами <span class="val" id="pUv"></span></div>
+      <input type="range" id="pU" min="0" max="2000" step="50" value="600"></div>
+    <div class="ctl"><div class="lab">Расстояние между пластинами <span class="val" id="pDv"></span></div>
+      <input type="range" id="pD" min="2" max="8" step="0.5" value="4"></div>
+    <div class="ctl" id="pV0box"><div class="lab">Скорость влёта <span class="val" id="pV0v"></span></div>
+      <input type="range" id="pV0" min="1" max="6" step="0.1" value="3"></div>
+    <label class="chk"><input type="checkbox" id="pEq" checked> Эквипотенциальные поверхности</label>
+    <div class="btnrow"><button id="pGo">Запустить снова</button></div>
+    <div class="hint" id="pHint">В направлении, перпендикулярном полю, силы нет, и скорость постоянна. В направлении поля — постоянное ускорение. Поэтому траектория — парабола, как при горизонтальном броске.</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">Тяните, чтобы вращать · щипок или колесо для масштаба · двумя пальцами для перемещения</div>
+
+<script type="module">
+import { THREE, C, $, createApp, glowMat, makeArrow, setArrow, label, sci, seg, bindRange, read, glowBall, Trail, polyline, setPolyline } from '../../lib3d/core.js';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+
+const K = 9e9, QE = 1.602e-19, ME = 9.109e-31, MP = 1.673e-27;
+const UPV = new THREE.Vector3(0, 1, 0);
+
+/* =====================================================================
+   MODE 1: point charges – field lines, equipotential surfaces, probe
+   ===================================================================== */
+const F = { group: new THREE.Group(), cfg: 'dip', charges: [], lines: new THREE.Group(), eq: new THREE.Group(), heads: [], opacity: 0.22 };
+F.group.add(F.lines, F.eq);
+const CFG = {
+  pos: [[1, 0]], neg: [[-1, 0]], dip: [[1, -2], [-1, 2]], pp: [[1, -2], [1, 2]], big: [[2, -2], [-1, 2]],
+};
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+F.chargeMeshes = new THREE.Group(); F.group.add(F.chargeMeshes);
+F.probe = glowBall(0x4ade80, 0.16, 5); F.probe.position.set(0, 1.6, 0); F.group.add(F.probe);
+F.probeLbl = label('+q₀', '', '#bbf7d0'); F.probeLbl.element.style.fontSize = '15px'; F.probe.add(F.probeLbl); F.probeLbl.position.set(0.3, 0.3, 0);
+F.Earrow = makeArrow(C.E, 0.04, 0.12); F.group.add(F.Earrow);
+F.Elbl = label('E', '', '#facc15'); F.group.add(F.Elbl);
+
+function Efield(x, y, z) { // scene units, k = 1
+  let ex = 0, ey = 0, ez = 0;
+  for (const [q, cx] of F.charges) {
+    const dx = x - cx, r2 = dx * dx + y * y + z * z, r = Math.sqrt(r2), f = q / (r2 * r);
+    ex += f * dx; ey += f * y; ez += f * z;
+  }
+  return [ex, ey, ez];
+}
+function Vpot(x, y, z) { let v = 0; for (const [q, cx] of F.charges) v += q / Math.max(0.12, Math.hypot(x - cx, y, z)); return v; }
+
+function fibSphere(n) {
+  const pts = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), th = ga * i; pts.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
+  return pts;
+}
+function disposeGroup(g) { while (g.children.length) { const o = g.children.pop(); o.geometry?.dispose(); o.material?.dispose?.(); } }
+
+function buildField() {
+  F.charges = CFG[F.cfg];
+  disposeGroup(F.chargeMeshes); disposeGroup(F.lines); disposeGroup(F.eq); F.heads = [];
+  // charges
+  for (const [q, x] of F.charges) {
+    const m = glowBall(q > 0 ? C.pos : C.neg, 0.22 + 0.06 * Math.abs(q), 5.5); m.position.set(x, 0, 0);
+    const l = label((q > 0 ? '+' : '−') + (Math.abs(q) > 1 ? Math.abs(q) : '') + 'q', '', '#fff');
+    l.element.style.fontStyle = 'normal'; l.element.style.fontSize = '17px'; m.add(l);
+    F.chargeMeshes.add(m);
+  }
+  // field lines
+  const anyPos = F.charges.some(c => c[0] > 0);
+  const sources = F.charges.filter(c => anyPos ? c[0] > 0 : c[0] < 0);
+  const dirSign = anyPos ? 1 : -1;
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.85, clippingPlanes: F.cut ? [cutPlane] : [] });
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, clippingPlanes: F.cut ? [cutPlane] : [] });
+  const headGeo = new THREE.ConeGeometry(0.07, 0.22, 12);
+  for (const [q, cx] of sources) {
+    for (const [ux, uy, uz] of fibSphere(Math.round(16 * Math.abs(q)))) {
+      let p = [cx + ux * 0.3, uy * 0.3, uz * 0.3];
+      const pts = [new THREE.Vector3(...p)];
+      for (let k = 0; k < 500; k++) {
+        let e = Efield(...p), m = Math.hypot(...e); if (m < 1e-9) break;
+        const h = 0.07, s = dirSign * h / m;
+        const mid = [p[0] + s / 2 * e[0], p[1] + s / 2 * e[1], p[2] + s / 2 * e[2]];
+        e = Efield(...mid); m = Math.hypot(...e);
+        p = [p[0] + dirSign * h * e[0] / m, p[1] + dirSign * h * e[1] / m, p[2] + dirSign * h * e[2] / m];
+        pts.push(new THREE.Vector3(...p));
+        if (Math.hypot(...p) > 8.5) break;
+        if (k > 3 && F.charges.some(([qq, xx]) => Math.hypot(p[0] - xx, p[1], p[2]) < 0.2)) break;
+      }
+      if (pts.length < 4) continue;
+      if (dirSign < 0) pts.reverse();               // always ordered along E
+      const cv = new THREE.CatmullRomCurve3(pts);
+      F.lines.add(new THREE.Mesh(new THREE.TubeGeometry(cv, Math.min(260, pts.length), 0.012, 5, false), lineMat));
+      const len = cv.getLength(), nh = Math.max(1, Math.round(len / 2.4));
+      for (let i = 0; i < nh; i++) { const hd = new THREE.Mesh(headGeo, headMat); hd.userData = { cv, u: (i + 0.5) / nh, len }; F.lines.add(hd); F.heads.push(hd); }
+    }
+  }
+  // equipotential surfaces (marching cubes)
+  const res = innerWidth < 760 ? 36 : 46, half = res / 2, ext = 6.5;
+  const Vgrid = new Float32Array(res ** 3);
+  for (let z = 0; z < res; z++) for (let y = 0; y < res; y++) for (let x = 0; x < res; x++)
+    Vgrid[x + res * y + res * res * z] = Vpot((x - half) / half * ext, (y - half) / half * ext, (z - half) / half * ext);
+  const levels = [1.6, 0.8, 0.45, 0.28];
+  const posCol = [0xf87171, 0xfb7185, 0xfda4af, 0xfecdd3], negCol = [0x60a5fa, 0x7dd3fc, 0x93c5fd, 0xbfdbfe];
+  for (const sgn of [1, -1]) {
+    if (!F.charges.some(c => Math.sign(c[0]) === sgn)) continue;
+    levels.forEach((L, i) => {
+      const mat = new THREE.MeshStandardMaterial({ color: sgn > 0 ? posCol[i] : negCol[i], transparent: true, opacity: F.opacity, side: THREE.DoubleSide,
+        depthWrite: false, roughness: .4, metalness: 0, emissive: sgn > 0 ? 0x450a0a : 0x0c1a4a, clippingPlanes: F.cut ? [cutPlane] : [] });
+      const mc = new MarchingCubes(res, mat, false, false, 90000);
+      mc.isolation = L;
+      if (sgn > 0) mc.field.set(Vgrid); else for (let k = 0; k < Vgrid.length; k++) mc.field[k] = -Vgrid[k];
+      mc.update(); mc.scale.setScalar(ext); mc.frustumCulled = false;
+      F.eq.add(mc);
+    });
+  }
+  F.eq.visible = $('fEq').checked; F.lines.visible = $('fLines').checked;
+  probeUpdate();
+}
+function probeUpdate() {
+  const p = F.probe.position, e = Efield(p.x, p.y, p.z), m = Math.hypot(...e);
+  const dir = new THREE.Vector3(...e).normalize();
+  const len = Math.min(2.2, 0.35 + 0.55 * Math.log10(1 + m * 25));
+  setArrow(F.Earrow, p, dir.clone().multiplyScalar(len));
+  F.Elbl.position.copy(p).add(dir.multiplyScalar(len + 0.3));
+  // real units: charges of 1 nC, 1 scene unit = 1 cm
+  const Ereal = m * K * 1e-9 / 1e-4, Vreal = Vpot(p.x, p.y, p.z) * K * 1e-9 / 1e-2;
+  const names = { pos: 'q = +1 nC', neg: 'q = −1 nC', dip: '±1 nC, расстояние 4 cm', pp: 'два по +1 nC', big: '+2 nC и −1 nC' };
+  read([
+    ['Заряды', names[F.cfg]],
+    ['Поле в точке пробного заряда', `E = ${sci(Ereal)} N/C`],
+    ['Потенциал в точке', `V = ${sci(Vreal)} V`],
+  ], 'E = kq/r² ,  V = kq/r ,  векторная сумма для E, обычная сумма для V');
+}
+function fieldTick(dt) {
+  for (const hd of F.heads) {
+    const d = hd.userData; d.u += dt * 0.7 / d.len * 2; if (d.u > 1) d.u -= 1;
+    d.cv.getPointAt(d.u, hd.position); hd.quaternion.setFromUnitVectors(UPV, d.cv.getTangentAt(d.u));
+  }
+}
+
+/* =====================================================================
+   MODE 2: charge between parallel plates
+   ===================================================================== */
+const P = { group: new THREE.Group(), part: 'e', dir: 'perp', U: 600, d: 4, v0: 3, x: -9, t: 0, done: 0, eqOn: true };
+{
+  const plateGeo = new THREE.BoxGeometry(10, 0.14, 6);
+  P.top = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: .7, roughness: .3, emissive: 0x3f0a0a }));
+  P.bot = new THREE.Mesh(plateGeo, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: .7, roughness: .3, emissive: 0x0a1a3f }));
+  P.topL = label('+', '', '#fca5a5'); P.botL = label('−', '', '#93c5fd');
+  [P.topL, P.botL].forEach(l => { l.element.style.fontStyle = 'normal'; l.element.style.fontSize = '30px'; });
+  P.top.add(P.topL); P.bot.add(P.botL); P.topL.position.set(-5.6, 0, 0); P.botL.position.set(-5.6, 0, 0);
+  P.group.add(P.top, P.bot);
+  P.fieldArrows = new THREE.Group(); P.group.add(P.fieldArrows);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+    const a = makeArrow(C.E, 0.025, 0.09, new THREE.MeshBasicMaterial({ color: C.E, transparent: true, opacity: .55 }));
+    a.userData.xz = [-4 + i * 2, -2 + j * 2]; P.fieldArrows.add(a);
+  }
+  P.Elbl = label('E', '', '#facc15'); P.group.add(P.Elbl);
+  P.eqPlanes = new THREE.Group(); P.group.add(P.eqPlanes);
+  for (let i = 1; i <= 3; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), new THREE.MeshBasicMaterial({ color: 0xf0abfc, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; const l = label('', '', '#f5d0fe'); l.element.style.cssText += ';font-size:13px;font-style:normal;font-family:Rubik,sans-serif';
+    l.position.set(0, 0, 0); m.add(l); m.userData.l = l; m.userData.k = i / 4;
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(10, 6)), new THREE.LineBasicMaterial({ color: 0xf0abfc, transparent: true, opacity: .35 }));
+    m.add(edge); P.eqPlanes.add(m);
+  }
+  // electron gun and fluorescent screen
+  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.6, 24), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: .8, roughness: .3 }));
+  gun.rotation.z = Math.PI / 2; gun.position.set(-9.8, 0, 0); P.gun = gun; P.group.add(gun);
+  P.screen = new THREE.Mesh(new THREE.PlaneGeometry(7, 9), new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x052e16, transparent: true, opacity: .55, side: THREE.DoubleSide }));
+  P.screen.rotation.y = -Math.PI / 2; P.screen.position.set(13, 0, 0); P.group.add(P.screen);
+  P.spot = glowBall(0x86efac, 0.12, 7); P.spot.visible = false; P.group.add(P.spot);
+  P.ball = glowBall(0x60a5fa, 0.17); P.group.add(P.ball);
+  P.trail = new Trail(900, [.5, .8, 1]); P.group.add(P.trail.line);
+  P.path = polyline([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)], 0x94a3b8, true, .5); P.group.add(P.path);
+  P.vA = makeArrow(C.v); P.aA = makeArrow(C.F); P.vL = label('v', '', '#c084fc'); P.aL = label('F', '', '#fb7185');
+  P.group.add(P.vA, P.aA, P.vL, P.aL);
+}
+function plateCalc() {
+  const e = P.part === 'e', q = QE, m = e ? ME : MP, d = P.d / 100, E = P.U / d, a = q * E / m;  // a in m/s²
+  const sgn = e ? 1 : -1;            // electron goes toward + (up), proton toward − (down)
+  if (P.dir === 'perp') {
+    const v0 = P.v0 * (e ? 1e7 : 1e6), L = 0.1, tIn = L / v0;
+    const yExit = 0.5 * a * tIn * tIn, hitHalf = d / 2;
+    let hitX = null;
+    if (yExit >= hitHalf) hitX = v0 * Math.sqrt(2 * hitHalf / a);   // m from plate entrance
+    const vy = a * tIn;
+    return { e, m, E, a, sgn, v0, tIn, yExit, hitX, vy, ang: Math.atan2(vy, v0) * 180 / Math.PI };
+  }
+  const tAcc = Math.sqrt(2 * d / Math.max(a, 1e-30)), vF = Math.sqrt(2 * q * P.U / m);
+  return { e, m, E, a, sgn, tAcc, vF, W: q * P.U };
+}
+function yAt(c, x) {   // scene cm, x relative to scene, for perpendicular entry (plates span x -5..5)
+  const v0 = c.v0;
+  if (x <= -5) return 0;
+  const xin = Math.min(x, 5) + 5, t = (xin / 100) / v0;
+  let y = 0.5 * c.a * t * t * 100;              // cm
+  if (x > 5) y += (c.vy / v0) * (x - 5);
+  return c.sgn * y;
+}
+function plateLayout() {
+  const h = P.d / 2;
+  P.top.position.y = h + 0.07; P.bot.position.y = -h - 0.07;
+  P.fieldArrows.children.forEach(a => setArrow(a, new THREE.Vector3(a.userData.xz[0], h - 0.05, a.userData.xz[1]), new THREE.Vector3(0, -(P.d - 0.1), 0)));
+  P.fieldArrows.visible = P.U > 0;
+  P.Elbl.position.set(4.6, 0, 3.3);
+  P.eqPlanes.children.forEach(m => {
+    m.position.y = -h + m.userData.k * P.d;
+    m.userData.l.element.textContent = `V = ${Math.round(m.userData.k * P.U)} V`;
+    m.userData.l.position.set(5.9, 0, 0);
+  });
+  P.eqPlanes.visible = $('pEq').checked;
+  P.gun.visible = P.screen.visible = P.dir === 'perp';
+}
+function plateReset() {
+  plateLayout();
+  const c = P.c = plateCalc();
+  P.t = 0; P.done = 0; P.trail.reset(); P.spot.visible = false;
+  P.ball.material.color.set(c.e ? 0x60a5fa : 0xf87171); P.ball.material.emissive.set(c.e ? 0x60a5fa : 0xf87171);
+  P.ball.userData.halo.material.color.set(c.e ? 0x93c5fd : 0xfca5a5);
+  $('pV0box').style.display = P.dir === 'perp' ? '' : 'none';
+  $('pHint').innerHTML = P.dir === 'perp'
+    ? 'В направлении, перпендикулярном полю, силы нет, и скорость постоянна. В направлении поля — постоянное ускорение. Поэтому траектория — парабола, как при горизонтальном броске.'
+    : 'Частица выходит из покоя и ускоряется вдоль поля. Работа поля переходит в кинетическую энергию: <span class="ltr">qU = ½mv²</span>.';
+  if (P.dir === 'perp') {
+    const pts = [], xEnd = c.hitX !== null ? -5 + c.hitX * 100 : 13;
+    for (let x = -9.2; x <= xEnd + 1e-9; x += 0.1) pts.push(new THREE.Vector3(x, yAt(c, x), 0));
+    setPolyline(P.path, pts); P.xEnd = xEnd;
+    const yScreen = c.hitX === null ? yAt(c, 13) : null;
+    read([
+      ['поле', `E = U/d = ${sci(c.E)} V/m`],
+      ['Ускорение', `a = qE/m = ${sci(c.a)} m/s²`],
+      ['Время между пластинами', c.hitX === null ? `t = ${sci(c.tIn)} s` : '—'],
+      ['Отклонение на выходе', c.hitX === null ? `y = ${(c.yExit * 100).toFixed(2)} cm` : `<span class="warn">Удар о пластину</span>`],
+      ['Угол на выходе', c.hitX === null ? `${c.ang.toFixed(1)}°` : '—'],
+      ['На экране', yScreen === null ? '—' : `${Math.abs(yScreen).toFixed(1)} cm ${c.sgn > 0 ? 'выше' : 'ниже'} центра`],
+    ], 'x = v₀t ,  y = ½at² ,  a = qU/(md) ,  ℓ = 10 cm');
+  } else {
+    const h = P.d / 2, y0 = c.sgn > 0 ? -h + 0.2 : h - 0.2, y1 = -y0;
+    setPolyline(P.path, [new THREE.Vector3(0, y0, 0), new THREE.Vector3(0, y1, 0)]);
+    read([
+      ['поле', `E = U/d = ${sci(c.E)} V/m`],
+      ['Ускорение', `a = ${sci(c.a)} m/s²`],
+      ['Время пролёта', `t = ${sci(c.tAcc)} s`],
+      ['Конечная скорость', `v = ${sci(c.vF)} m/s`],
+      ['Кинетическая энергия', `${P.U} eV = ${sci(c.W)} J`],
+    ], 'qU = ½mv²  ⇒  v = √(2qU/m)');
+  }
+  P.path.visible = P.U > 0;
+}
+const tmpV = new THREE.Vector3();
+function plateTick(dt) {
+  const c = P.c; if (!c) return;
+  if (P.done) { P.done += dt; if (P.done > 1.6) plateReset(); return; }
+  const showVec = (pos, vel, acc) => {
+    setArrow(P.vA, pos, vel); P.vL.position.copy(pos).add(vel.clone().multiplyScalar(1.15));
+    P.aA.visible = P.aL.visible = acc.length() > 0.01;
+    if (P.aA.visible) { setArrow(P.aA, pos, acc); P.aL.position.copy(pos).add(acc.clone().multiplyScalar(1.25)); }
+  };
+  if (P.dir === 'perp') {
+    P.t += dt;
+    const x = -9.2 + P.t * 6;                     // 6 cm per screen-second
+    const xx = Math.min(x, P.xEnd);
+    const y = yAt(c, xx); tmpV.set(xx, y, 0);
+    P.ball.position.copy(tmpV); P.trail.push(tmpV);
+    const dy = (yAt(c, xx + 0.05) - yAt(c, xx - 0.05)) / 0.1;
+    const vel = new THREE.Vector3(1, dy, 0).normalize().multiplyScalar(1.6);
+    const inside = xx > -5 && xx < 5 && P.U > 0;
+    showVec(tmpV, vel, new THREE.Vector3(0, inside ? c.sgn * 1.1 : 0, 0));
+    if (x >= P.xEnd) {
+      P.done = 0.001;
+      if (c.hitX === null) { P.spot.visible = true; P.spot.position.set(12.95, y, 0); }
+    }
+  } else {
+    const h = P.d / 2, y0 = c.sgn > 0 ? -h + 0.2 : h - 0.2, span = P.d - 0.4;
+    P.t += dt; const T = 2.2, f = Math.min(1, P.t / T), s = f * f;   // s = ½at² in screen time
+    tmpV.set(0, y0 + c.sgn * span * s, 0); P.ball.position.copy(tmpV); P.trail.push(tmpV);
+    showVec(tmpV, new THREE.Vector3(0, c.sgn * (0.15 + 1.6 * f), 0), new THREE.Vector3(0, P.U > 0 ? c.sgn * 1.1 : 0, 0));
+    if (f >= 1 || P.U === 0) P.done = 0.001;
+  }
+}
+
+/* ---------------------------- app ---------------------------- */
+const app = createApp({
+  start: 'field',
+  modes: {
+    field: { group: F.group, grid: false, cam: { side: [5, 4, 12], top: [0.001, 14, 0.001], target: [0, 0, 0] }, tick: fieldTick, enter: probeUpdate },
+    plates: { group: P.group, cam: { side: [5, 7, 23], top: [2, 24, 0.001], target: [2, 0, 0] }, tick: plateTick, enter: plateReset },
+  },
+});
+app.addDrag('field', () => F.probe, () => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), p => {
+  p.x = Math.max(-7, Math.min(7, p.x)); p.y = Math.max(-5, Math.min(5, p.y));
+  if (F.charges.some(([q, x]) => Math.hypot(p.x - x, p.y) < 0.45)) return;
+  F.probe.position.set(p.x, p.y, 0); probeUpdate();
+});
+
+$('fCfg').onchange = e => { F.cfg = e.target.value; buildField(); };
+$('fLines').onchange = e => F.lines.visible = e.target.checked;
+$('fEq').onchange = e => F.eq.visible = e.target.checked;
+$('fCut').onchange = e => { F.cut = e.target.checked; buildField(); };
+bindRange('fOp', 'fOpv', v => Math.round(v * 100) + '%', v => { F.opacity = v; F.eq.children.forEach(m => m.material.opacity = v); });
+
+seg('pPart', v => { P.part = v; $('pV0v').textContent = P.v0.toFixed(1) + (v === 'e' ? '·10⁷' : '·10⁶') + ' m/s'; plateReset(); });
+seg('pDir', v => { P.dir = v; plateReset(); });
+bindRange('pU', 'pUv', v => v + ' V', v => { P.U = v; if (app.mode === 'plates') plateReset(); });
+bindRange('pD', 'pDv', v => v.toFixed(1) + ' cm', v => { P.d = v; if (app.mode === 'plates') plateReset(); });
+bindRange('pV0', 'pV0v', v => v.toFixed(1) + (P.part === 'e' ? '·10⁷' : '·10⁶') + ' m/s', v => { P.v0 = v; if (app.mode === 'plates') plateReset(); });
+$('pEq').onchange = e => P.eqPlanes.visible = e.target.checked;
+$('pGo').onclick = plateReset;
+
+buildField();
+app.run();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="electrostatics_3d.html" data-label="עב" defer></script>
+</body>
+</html>
