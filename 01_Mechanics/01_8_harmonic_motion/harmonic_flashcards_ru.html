@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: простое гармоническое движение</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Повторение простого гармонического движения</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "harmonic", "title": "Простое гармоническое движение", "back": "index_ru.html", "color": "#4F46E5", "sections": ["А. Периодическое движение и возвращающая сила", "Б. Координата, скорость и ускорение", "В. Груз на пружине", "Г. Математический маятник", "Д. Энергия", "Е. Опыты, графики и таблицы"], "cards": [{"s": 0, "k": "Понятие", "q": "Что такое период?", "a": "Время одного полного колебания: пока тело снова не окажется в той же точке, двигаясь в ту же сторону. Единица s."}, {"s": 0, "k": "Формула", "q": "Что такое частота и как она связана с периодом?", "a": "Число колебаний в секунду: <span class=\"eq\">f = 1/T<\/span>, в единицах Hz = 1/s."}, {"s": 0, "k": "Ловушка", "q": "Тело движется между двумя точками на расстоянии 30 cm. Чему равна амплитуда?", "a": "15 cm. Амплитуда — это расстояние от O до крайней точки, а не от края до края (расстояние между крайними точками 2A)."}, {"s": 0, "k": "Формула", "q": "Каково условие простого гармонического движения?", "a": "Равнодействующая пропорциональна смещению и всегда направлена к положению равновесия: <span class=\"eq\">ΣF = −C·x<\/span>, C положительная постоянная (для пружины <span class=\"eq\">C = k<\/span>)."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? В ПГД ускорение постоянно.", "a": "Неверно. <span class=\"eq\">a = −(C/m)·x<\/span>: оно пропорционально смещению, поэтому всё время меняется."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? В крайней точке скорость равна нулю, поэтому и ускорение равно нулю.", "a": "Неверно. В крайней точке сила и ускорение максимальны. В положении равновесия наоборот: сила равна нулю, а скорость максимальна."}, {"s": 0, "k": "Понятие", "q": "Мяч прыгает по вертикали на полу и каждый раз возвращается на ту же высоту. Это ПГД?", "a": "Нет. Движение периодическое, но в воздухе сила постоянна (mg) и не пропорциональна смещению."}, {"s": 0, "k": "Понятие", "q": "Колеблющееся тело находится правее положения равновесия и движется вправо. Куда направлено ускорение?", "a": "Влево, к O: ускорение определяется координатой, а не направлением движения. Тело замедляется."}, {"s": 0, "k": "Расчёт", "q": "Тело совершает 20 полных колебаний за 8 секунд. Чему равны период и частота?", "a": "<span class=\"eq\">T = 8/20 = 0.4 s<\/span>, <span class=\"eq\">f = 2.5 Hz<\/span>."}, {"s": 1, "k": "Формула", "q": "Каково уравнение координаты в ПГД?", "a": "<span class=\"eq\">x(t) = A·cos(ωt + φ)<\/span>: A амплитуда, <span class=\"eq\">ω = 2π/T = 2πf<\/span> циклическая частота (rad/s), φ — начальная фаза по состоянию при t = 0."}, {"s": 1, "k": "Понятие", "q": "Тело отпущено из покоя в крайней положительной точке при t = 0. Каково уравнение координаты?", "a": "<span class=\"eq\">x = A·cos(ωt)<\/span>. Если при t = 0 оно проходит O в положительную сторону: <span class=\"eq\">x = A·sin(ωt)<\/span>."}, {"s": 1, "k": "Формула", "q": "Чему равны максимальная скорость и максимальное ускорение в ПГД и где они достигаются?", "a": "<span class=\"eq\">v_max = A·ω<\/span> в положении равновесия; <span class=\"eq\">a_max = A·ω²<\/span> в крайних точках."}, {"s": 1, "k": "Формула", "q": "Чему равна скорость тела в ПГД при смещении x?", "a": "<span class=\"eq\">v = ±ω·√(A² − x²)<\/span>. Знак — по направлению движения, а не по координате."}, {"s": 1, "k": "Понятие", "q": "Сколько времени тело движется от крайней точки до O и от края до края?", "a": "От крайней точки до O: <span class=\"eq\">T/4<\/span>. От края до края: <span class=\"eq\">T/2<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Тело отпущено из покоя в крайней точке. Через какое время оно впервые окажется в<span class=\"eq\">x = A/2<\/span>? Это T/8?", "a": "Нет, <span class=\"eq\">T/6<\/span>: Около крайней точки тело медленное. От O до A/2 проходит <span class=\"eq\">T/12<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Можно ли пользоваться<span class=\"eq\">v² = v₀² + 2aΔx<\/span> внутри гармонического колебания?", "a": "Нет. Ускорение всё время меняется, и формулы постоянного ускорения не подходят."}, {"s": 1, "k": "Ловушка", "q": "Что обязательно проверить на калькуляторе, прежде чем подставлять ωt в cos или sin?", "a": "Что калькулятор в режиме радиан (RAD)."}, {"s": 1, "k": "График", "q": "Как связаны графики <span class=\"eq\">x(t)<\/span>, <span class=\"eq\">v(t)<\/span> и<span class=\"eq\">a(t)<\/span> в ПГД?", "a": "<span class=\"eq\">a(t)<\/span> — это зеркальное отражение <span class=\"eq\">x(t)<\/span> (противоположный знак), а<span class=\"eq\">v(t)<\/span> сдвинут на четверть периода. В максимуме x скорость равна нулю."}, {"s": 1, "k": "График", "q": "Как выглядит график a как функции x в ПГД?", "a": "прямая через начало координат с наклоном <span class=\"eq\">−ω²<\/span>, между −A и +A. Это отличительный признак ПГД."}, {"s": 1, "k": "Расчёт", "q": "Тело в ПГД с <span class=\"eq\">A = 0.1 m<\/span> и<span class=\"eq\">T = 0.2π s<\/span>. Чему равна <span class=\"eq\">v_max<\/span> и<span class=\"eq\">a_max<\/span>?", "a": "<span class=\"eq\">ω = 10 rad/s<\/span>, <span class=\"eq\">v_max = 1 m/s<\/span>, <span class=\"eq\">a_max = 10 m/s²<\/span>."}, {"s": 1, "k": "Расчёт", "q": "В том же движении (<span class=\"eq\">A = 0.1 m<\/span>, <span class=\"eq\">ω = 10 rad/s<\/span>), чему равен модуль скорости при x = 6 cm?", "a": "<span class=\"eq\">v = 10·√(0.1² − 0.06²) = 0.8 m/s<\/span>."}, {"s": 2, "k": "Формула", "q": "Чему равен период тела на пружине?", "a": "<span class=\"eq\">T = 2π·√(m/k)<\/span>: m масса (kg), k — жёсткость пружины (N/m). <span class=\"eq\">ω = √(k/m)<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? Если оттянуть тело на пружине в 2 раза дальше, период вырастет.", "a": "Неверно. T не зависит от амплитуды: путь вдвое больше, но и скорость вдвое больше."}, {"s": 2, "k": "Расчёт", "q": "Массу на пружине увеличивают в 4 раза. Что происходит с периодом? А если массу увеличить в 2 раза?", "a": "Масса в 4 раза: T в 2 раза. Масса в 2 раза: T в <span class=\"eq\">√2<\/span>."}, {"s": 2, "k": "Понятие", "q": "Где положение равновесия груза, висящего на вертикальной пружине?", "a": "При удлинении Δℓ, где <span class=\"eq\">k·Δℓ = m·g<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? У вертикальной пружины сила пружины является возвращающей силой.", "a": "Неверно. Сила пружины <span class=\"eq\">F_sp = k·(Δℓ + x)<\/span>, а равнодействующая <span class=\"eq\">ΣF = −k·x<\/span>, где x отсчитывают от положения равновесия, а не от недеформированной длины."}, {"s": 2, "k": "Формула", "q": "Как найти период вертикальной пружины только по удлинению в покое?", "a": "<span class=\"eq\">T = 2π·√(Δℓ/g)<\/span>, потому что <span class=\"eq\">Δℓ = mg/k<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Отличается ли период той же пружины с той же массой в вертикальном, горизонтальном положении или на Луне?", "a": "Нет. <span class=\"eq\">T = 2π√(m/k)<\/span> во всех случаях; тяжесть только сдвигает положение равновесия."}, {"s": 2, "k": "Понятие", "q": "Тележка ударяется о пружину и отталкивается назад. Сколько времени длится контакт и чему равно максимальное сжатие?", "a": "Половина периода: <span class=\"eq\">t = T/2 = π√(m/k)<\/span>. Наибольшее сжатие <span class=\"eq\">A = v/ω<\/span>."}, {"s": 2, "k": "Понятие", "q": "Что происходит с телом, оторвавшимся от пружины посреди колебания?", "a": "С этого момента оно в свободном падении (или брошено) со скоростью, которая была у него в момент отрыва."}, {"s": 2, "k": "Расчёт", "q": "Груз 0.4 kg на пружине с <span class=\"eq\">k = 40 N/m<\/span>. Чему равен период?", "a": "<span class=\"eq\">T = 2π√(0.4/40) = 0.2π ≈ 0.63 s<\/span>."}, {"s": 2, "k": "Расчёт", "q": "Груз висит на пружине, и пружина удлинена на 2.5 cm. Чему равен период?", "a": "<span class=\"eq\">T = 2π√(0.025/10) = 0.1π ≈ 0.31 s<\/span>, не зная m и k."}, {"s": 2, "k": "Расчёт", "q": "Амплитуду удваивают. Что происходит с T, с<span class=\"eq\">v_max<\/span> и с<span class=\"eq\">a_max<\/span>?", "a": "T не меняется; <span class=\"eq\">v_max<\/span> и<span class=\"eq\">a_max<\/span> растут в 2 раза."}, {"s": 3, "k": "Понятие", "q": "Почему математический маятник совершает ПГД только при малых углах?", "a": "Возвращающая сила <span class=\"eq\">−mg·sinθ<\/span>. только при малых углах (примерно до 10°) <span class=\"eq\">sinθ ≈ x/L<\/span>, и тогда <span class=\"eq\">F ≈ −(mg/L)·x<\/span>."}, {"s": 3, "k": "Формула", "q": "Чему равен период математического маятника?", "a": "<span class=\"eq\">T = 2π·√(L/g)<\/span>: L длина нити (m), g — ускорение свободного падения. Не зависит от массы и амплитуды."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? Более тяжёлый груз маятника колеблется быстрее.", "a": "Неверно. T зависит только от L и g. И более сильный толчок (при малом угле) не меняет T."}, {"s": 3, "k": "Расчёт", "q": "Что происходит с периодом маятника в 4 раза длиннее? А на Луне (g в 6 раз меньше)?", "a": "Длина в 4 раза: T в 2 раза. На Луне: T растёт в <span class=\"eq\">√6<\/span>."}, {"s": 3, "k": "Понятие", "q": "Чему равен период высоты груза маятника?", "a": "<span class=\"eq\">T/2<\/span>: Груз в нижней точке дважды за каждый период."}, {"s": 3, "k": "Расчёт", "q": "Чему равна длина маятника с периодом 2 s?", "a": "<span class=\"eq\">L = gT²/4π² = 10·4/39.5 ≈ 1.01 m<\/span>, Почти метр."}, {"s": 3, "k": "Расчёт", "q": "Груз заменяют в 3 раза более тяжёлым и укорачивают нить в 4 раза. Что происходит с T?", "a": "Масса не важна; длина меньше в 4 раза, поэтому T меньше в 2 раза."}, {"s": 4, "k": "Формула", "q": "Что такое сохранение энергии в ПГД груза на пружине?", "a": "<span class=\"eq\">½mv² + ½kx² = ½kA² = ½m·v_max²<\/span> (без трения)."}, {"s": 4, "k": "Понятие", "q": "Где вся энергия потенциальная, а где вся кинетическая?", "a": "В крайних точках вся потенциальная <span class=\"eq\">½kA²<\/span>; в положении равновесия вся кинетическая <span class=\"eq\">½m·v_max²<\/span>."}, {"s": 4, "k": "Понятие", "q": "Что происходит с полной энергией при удвоении амплитуды?", "a": "растёт в 4 раза: она пропорциональна<span class=\"eq\">A²<\/span>."}, {"s": 4, "k": "Понятие", "q": "От<span class=\"eq\">x = A/2<\/span>, Какая часть энергии потенциальная и какая кинетическая?", "a": "Потенциальная — четверть, кинетическая — три четверти."}, {"s": 4, "k": "Расчёт", "q": "В какой точке кинетическая энергия равна потенциальной?", "a": "<span class=\"eq\">½kx² = ¼kA²<\/span>, поэтому <span class=\"eq\">x = ±A/√2 ≈ ±0.71A<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Чему равен период кинетической энергии в ПГД? Это T?", "a": "Нет, <span class=\"eq\">T/2<\/span>: Кинетическая энергия всегда положительна и повторяется каждые полпериода."}, {"s": 4, "k": "График", "q": "Как выглядят графики энергий как функции x?", "a": "Потенциальная — парабола, кинетическая — перевёрнутая парабола, а сумма — горизонтальная прямая."}, {"s": 4, "k": "Расчёт", "q": "Пружина с <span class=\"eq\">k = 200 N/m<\/span>, Амплитуда 5 cm. Чему равна полная энергия?", "a": "<span class=\"eq\">E = ½·200·0.05² = 0.25 J<\/span>."}, {"s": 5, "k": "Понятие", "q": "Почему измеряют время 10 периодов, а не одного?", "a": "Время реакции с секундомером (0.1–0.2 s) входит только в начале и в конце. Деление на 10 делит на 10 и погрешность."}, {"s": 5, "k": "График", "q": "На графике <span class=\"eq\">T²<\/span> как функция m (пружина): чему равен наклон и как найти k?", "a": "Наклон <span class=\"eq\">4π²/k<\/span>, поэтому <span class=\"eq\">k = 4π²/Наклон<\/span>."}, {"s": 5, "k": "График", "q": "На графике <span class=\"eq\">T²<\/span> от m прямая пересекает ось <span class=\"eq\">T²<\/span> при положительном значении. Что это значит?", "a": "есть дополнительная масса, движущаяся вместе с телом (корзина или платформа). Точку пересечения делят на наклон и получают её."}, {"s": 5, "k": "График", "q": "На графике <span class=\"eq\">T²<\/span> как функция L (маятник): чему равен наклон и как найти g?", "a": "прямая через начало координат с наклоном <span class=\"eq\">4π²/g<\/span>, поэтому <span class=\"eq\">g = 4π²/Наклон<\/span>."}, {"s": 5, "k": "Понятие", "q": "Почему строят <span class=\"eq\">T²<\/span> а не T как функцию m?", "a": "<span class=\"eq\">T ∝ √m<\/span>, и график искривляется. Возведение в квадрат даёт прямую (линеаризация), наклон которой можно найти."}, {"s": 5, "k": "Ловушка", "q": "Вычисляя наклон по графику, берут ли две точки измерения из таблицы?", "a": "Нет. Берут две далёкие точки на проведённой прямой и проверяют единицы (g в kg, cm в m)."}, {"s": 5, "k": "Расчёт", "q": "На графике <span class=\"eq\">T²<\/span> от m наклон <span class=\"eq\">0.4 s²/kg<\/span>. Чему равна жёсткость пружины?", "a": "<span class=\"eq\">k = 4π²/0.4 ≈ 98.7 N/m<\/span>."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="harmonic_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>
