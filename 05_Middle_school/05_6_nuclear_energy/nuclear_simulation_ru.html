@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция: ядерная энергия</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#7C3AED}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 230px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pl span.lb{font-weight:700;color:#334155;margin-inline-end:4px}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl small{display:block;font-weight:500;color:var(--mute);font-size:.8rem}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}.pl button.on small{color:#ede9fe}
+.ctrl .chk{flex:0 0 auto;display:flex;gap:6px;align-items:center;font-weight:700}.ctrl .chk input{width:18px;height:18px;accent-color:var(--k)}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Rubik,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.08rem;min-height:48px}.gm{font-weight:700}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Игры: ядерная лаборатория</h1><a href="index_ru.html">← Назад к ядерной энергии</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">⏳ Лаборатория распада</button><button data-t="1">🧱 Стенд проникновения</button><button data-t="2">💥 цепная реакция</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="Виртуальная ядерная лаборатория" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">вопросов к симуляции</h2>
+ <p class="qi">Сначала угадайте и выберите ответ, потом нажмите "Попробовать в симуляции" и посмотрите, правы ли вы.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const fmt=x=>(+x.toFixed(x>=100?0:1)).toLocaleString('en-US');
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||14}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+let S={t:0};
+let raf=0,last=0;
+function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(S.t===0)decayStep(dt);else if(S.t===1)benchStep(dt);else chainStep(dt);draw();raf=requestAnimationFrame(loop);}
+function restart(){cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(loop);}
+
+/* ===== Вкладка 1: лаборатория распада ===== */
+const D={n:400,T:10,sp:1,run:false,t:0,alive:[],flash:[],hist:[],nextS:0};
+function decayReset(){const n=D.n;D.alive=new Array(n).fill(1);D.flash=new Array(n).fill(0);D.t=0;D.run=false;D.hist=[[0,n]];D.nextS=D.T/20;buildDecay();}
+function aliveN(){let c=0;for(const a of D.alive)c+=a;return c;}
+function decayStep(dt){
+  for(let i=0;i<D.n;i++)if(D.flash[i]>0)D.flash[i]-=dt;
+  if(!D.run)return;let left=dt*D.sp;
+  while(left>1e-9){const h=Math.min(left,.05),p=1-Math.pow(2,-h/D.T);left-=h;D.t+=h;
+    for(let i=0;i<D.n;i++)if(D.alive[i]&&Math.random()<p){D.alive[i]=0;D.flash[i]=.35;}
+    while(D.t>=D.nextS-1e-9){D.hist.push([D.nextS,aliveN()]);D.nextS+=D.T/20;}
+    if(D.t>=5*D.T||!aliveN()){D.run=false;break;}}
+  const pb=$('pd');if(pb&&!D.run)pb.textContent=D.t>=5*D.T||!aliveN()?'Конец ✓':'▶ Пуск';
+}
+let cells=[],GX={};
+function buildDecay(){
+  if(S.t!==0)return;const side=Math.round(Math.sqrt(D.n)),cs=340/side,g=cs*.82;
+  let s=`<rect width="760" height="400" fill="#f8fafc"/><rect x="14" y="36" width="352" height="352" rx="10" fill="#fff" stroke="#e2e8f0"/>`+T(190,24,`${D.n} радиоактивные ядра`,{s:15});
+  for(let i=0;i<D.n;i++){const r=Math.floor(i/side),c=i%side;s+=`<rect id="c${i}" x="${(20+c*cs+(cs-g)/2).toFixed(1)}" y="${(42+r*cs+(cs-g)/2).toFixed(1)}" width="${g.toFixed(1)}" height="${g.toFixed(1)}" rx="${(g*.3).toFixed(1)}" fill="#7c3aed"/>`;}
+  const x0=440,x1=740,y0=360,y1=50,X=t=>x0+(x1-x0)*t/(5*D.T),Y=v=>y0-(y0-y1)*v/D.n;GX={X,Y};
+  s+=`<rect x="384" y="36" width="370" height="352" rx="10" fill="#fff" stroke="#e2e8f0"/>`;
+  for(let k=1;k<=5;k++){const x=X(k*D.T);s+=`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y0}" stroke="#e5e7eb"/>`+T(x,y0+18,k+'T',{s:12,d:'ltr'});}
+  [1,.5,.25,.125].forEach(f=>{s+=`<line x1="${x0}" y1="${Y(f*D.n)}" x2="${x1}" y2="${Y(f*D.n)}" stroke="#e5e7eb"/>`+T(x0-6,Y(f*D.n)+4,fmt(f*D.n),{s:12,a:'end',w:500,d:'ltr'});});
+  s+=`<line x1="${x0}" y1="${y0}" x2="${x1+6}" y2="${y0}" stroke="#0f172a"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1-8}" stroke="#0f172a"/><polygon points="${x1+6+2},${y0} ${x1+6-8},${y0-4.5} ${x1+6-8},${y0+4.5}" fill="#0f172a"/><polygon points="${x0},${y1-8-2} ${x0-4.5},${y1-8+8} ${x0+4.5},${y1-8+8}" fill="#0f172a"/>`;
+  let q='';for(let i=0;i<=80;i++){const t=5*D.T*i/80;q+=(i?' ':'')+X(t).toFixed(1)+','+Y(D.n*Math.pow(2,-t/D.T)).toFixed(1);}
+  s+=`<polyline points="${q}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/><polyline id="hl" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linejoin="round"/><circle id="hd" r="5" fill="#7c3aed"/>`;
+  s+=T(x0+4,y1-14,'сколько ядер осталось',{s:13,a:'start'})+T(x1-2,y0+34,'время (s)',{s:13,a:'end'})+T(x1-80,y1+14,'- - - половина за каждый T',{s:12,f:'#64748b',w:500});
+  $('sv').innerHTML=s;cells=[];for(let i=0;i<D.n;i++)cells.push($('c'+i));
+}
+function drawDecay(){
+  for(let i=0;i<D.n;i++){const f=D.alive[i]?'#7c3aed':D.flash[i]>0?'#facc15':'#e2e8f0';if(cells[i]&&cells[i].getAttribute('fill')!==f)cells[i].setAttribute('fill',f);}
+  const pts=D.hist.concat([[D.t,aliveN()]]),hl=$('hl'),hd=$('hd');
+  if(hl){hl.setAttribute('points',pts.map(([t,v])=>GX.X(t).toFixed(1)+','+GX.Y(v).toFixed(1)).join(' '));hd.setAttribute('cx',GX.X(D.t));hd.setAttribute('cy',GX.Y(aliveN()));}
+  const a=aliveN();$('read').innerHTML=`<span class="eq">t = ${D.t.toFixed(1)} s</span> &nbsp;·&nbsp; Осталось <b>${a}</b> из ${D.n} (${Math.round(100*a/D.n)}%) &nbsp;·&nbsp; Прошло <span class="eq">${(D.t/D.T).toFixed(1)}</span> периодов полураспада`;
+}
+
+/* ===== Вкладка 2: стенд проникновения ===== */
+const B={src:'a',bar:'none',d:4,parts:[],acc:0};
+const SRC={a:['Альфа α','#dc2626',7500,190],b:['Бета β','#2563eb',25000,330],g:['Гамма γ','#16a34a',20000,560]};
+const BAR={none:['Без преграды',0,''],paper:['Лист бумаги',4,'#f1f5f9'],al:['Алюминий 5 мм',14,'#cbd5e1'],lead:['Свинец 2 см',26,'#475569']};
+const TR={a:{none:1,paper:0,al:0,lead:0},b:{none:1,paper:.95,al:0,lead:0},g:{none:1,paper:1,al:.9,lead:.3}};
+const PX=14,SX=150,BX=156;   /* 14 пикселей на см */
+function rate(){const tr=TR[B.src][B.bar];if(B.src==='a'&&B.d>5)return 0;return SRC[B.src][2]*tr/(B.d*B.d);}
+function benchStep(dt){
+  B.acc+=dt*(B.src==='a'?22:18);while(B.acc>=1){B.acc--;const tr=TR[B.src][B.bar];B.parts.push({x:SX,y:200+(Math.random()-.5)*70,pass:Math.random()<tr});}
+  const dx=SX+B.d*PX,v=SRC[B.src][3],bw=BAR[B.bar][1];
+  B.parts.forEach(p=>{let stop=760;if(!p.pass&&B.bar!=='none')stop=BX;if(B.src==='a')stop=Math.min(stop,SX+5*PX);
+    if(p.x<stop)p.x=Math.min(stop,p.x+v*dt);else p.dead=(p.dead||0)+dt;
+    if(p.x>=dx&&p.x<dx+40&&!p.hit){p.hit=1;}
+    if(p.x>=760)p.dead=1;});
+  B.parts=B.parts.filter(p=>!(p.dead>=.4)&&p.x<760);
+}
+function drawBench(){
+  const dx=SX+B.d*PX,c=SRC[B.src][1],bw=BAR[B.bar][1];
+  let s=`<rect width="760" height="400" fill="#f8fafc"/><rect x="0" y="290" width="760" height="110" fill="#e2e8f0"/>`;
+  for(let k=0;k<=40;k+=5){const x=SX+k*PX;if(x>745)break;s+=`<line x1="${x}" y1="292" x2="${x}" y2="${k%10?302:308}" stroke="#475569"/>`+(k%10?'':T(x,324,k,{s:12,w:500,d:'ltr'}));}
+  s+=T(700,346,'расстояние от источника (см)',{s:12,w:500});
+  s+=`<rect x="60" y="150" width="${SX-60}" height="100" rx="10" fill="#334155"/><circle cx="${SX-12}" cy="200" r="9" fill="${c}"/>`+T(105,140,'Источник '+SRC[B.src][0],{s:14});
+  B.parts.forEach(p=>{const o=p.dead?Math.max(0,1-p.dead/.4):1;
+    s+=B.src==='g'?`<path d="M${(p.x-10).toFixed(1)} ${p.y.toFixed(1)} q2.5 -5 5 0 t5 0" stroke="${c}" stroke-width="2.5" fill="none" opacity="${o}"/>`:`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${B.src==='a'?5:3}" fill="${c}" opacity="${o}"/>`;});
+  if(B.bar!=='none')s+=`<rect x="${BX}" y="130" width="${bw}" height="140" fill="${BAR[B.bar][2]}" stroke="#64748b"/>`+T(BX+bw/2,122,BAR[B.bar][0],{s:13});
+  s+=`<rect x="${dx}" y="168" width="70" height="64" rx="8" fill="#0f766e"/><rect x="${dx-6}" y="186" width="10" height="28" rx="3" fill="#134e4a"/>`+T(dx+35,205,'Датчик',{s:14,f:'#fff'});
+  const r=rate();s+=`<rect x="${Math.min(dx+80,600)}" y="40" width="150" height="62" rx="10" fill="#0f172a"/>`+T(Math.min(dx+80,600)+75,64,'скорость счёта',{s:12,f:'#cbd5e1',w:500})+T(Math.min(dx+80,600)+75,92,r<1?'0':Math.round(r).toLocaleString('en-US')+' /s',{s:20,f:'#4ade80',w:800,d:'ltr'});
+  if(B.src==='a')s+=`<line x1="${SX+5*PX}" y1="262" x2="${SX+5*PX}" y2="288" stroke="#dc2626" stroke-dasharray="3 3"/>`+T(SX+5*PX,280,'альфа останавливается в воздухе',{s:11,f:'#dc2626',w:500,a:'start',d:'rtl'});
+  $('sv').innerHTML=s;
+  $('read').innerHTML=r<1?`Датчик не улавливает излучение источника. Он показывает только <b>фонового излучения</b> малый естественный фон.`:`Датчик на расстоянии <b>${B.d}</b> см улавливает примерно <b>${Math.round(r).toLocaleString('en-US')}</b> частиц в секунду`+(B.bar!=='none'?` Через ${BAR[B.bar][0]}.`:'.');
+}
+
+/* ===== Вкладка 3: цепная реакция ===== */
+const C={rod:0,regen:true,nuc:[],neu:[],fis:0,abs:0,hist:[],ht:0,cap:false,boom:0};
+let SP=34,HR=196,CAP=100;const CX0=20,CX1=740,CY0=76,CY1=392,RODS=[164,308,452,596],RW=20,VN=200;
+function chainReset(){C.nuc=[];const sp=SP;let row=0;
+  for(let y=CY0+22;y<=CY1-18;y+=sp*.87,row++)for(let x=CX0+22+(row%2?sp/2:0);x<=CX1-18;x+=sp){if(RODS.some(r=>Math.abs(x-r)<RW/2+12))continue;C.nuc.push({x,y,st:'U',tm:0,a:Math.random()*Math.PI});}
+  C.neu=[];C.fis=0;C.abs=0;C.hist=[];C.ht=0;C.cap=false;C.boom=0;}
+function fire(n){for(let i=0;i<(n||1);i++){const a=(Math.random()-.5)*.5;C.neu.push({x:CX0+4,y:(CY0+CY1)/2+(Math.random()-.5)*120,vx:VN*Math.cos(a),vy:VN*Math.sin(a)});}}
+function rodBottom(){return CY0+(CY1-CY0)*C.rod/100;}
+function chainStep(dt){
+  const rb=rodBottom(),born=[];C.boom=Math.max(0,C.boom-dt);
+  C.nuc.forEach(n=>{n.tm+=dt;if(n.st==='F'&&n.tm>.8){n.st='E';n.tm=0;}else if(n.st==='E'&&C.regen&&n.tm>3){n.st='U';n.tm=0;}});
+  for(const p of C.neu){if(p.gone)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.x<CX0||p.x>CX1||p.y<CY0||p.y>CY1){p.gone=1;continue;}
+    if(p.y<rb&&RODS.some(r=>Math.abs(p.x-r)<RW/2)){p.gone=1;C.abs++;continue;}
+    for(const n of C.nuc){if(n.st!=='U')continue;const dx=p.x-n.x,dy=p.y-n.y;if(dx*dx+dy*dy<HR){
+      p.gone=1;n.st='F';n.tm=0;C.fis++;(C.rec=C.rec||[]).push(C.time||0);const k=Math.random()<.5?2:3;
+      for(let j=0;j<k;j++){const a=Math.random()*2*Math.PI;born.push({x:n.x+15*Math.cos(a),y:n.y+15*Math.sin(a),vx:VN*Math.cos(a),vy:VN*Math.sin(a)});}break;}}}
+  C.neu=C.neu.filter(p=>!p.gone);
+  for(const b of born){if(C.neu.length>=CAP){C.cap=true;C.boom=1.5;break;}C.neu.push(b);}
+  C.rec=(C.rec||[]).filter(x=>x>C.time-1);C.time=(C.time||0)+dt;C.ht+=dt;if(C.ht>=.1){C.ht=0;C.hist.push(C.neu.length);if(C.hist.length>200)C.hist.shift();}
+}
+function trend(){const h=C.hist,n=h.length;if(n<20)return '';const a=h.slice(n-10).reduce((x,y)=>x+y,0)/10,b=h.slice(n-20,n-10).reduce((x,y)=>x+y,0)/10;
+  if(a<.5&&b<.5)return 'Реакции нет';if(a>b*1.25+1)return 'Реакция усиливается';if(a<b*.75-1)return 'Реакция затухает';return 'Реакция примерно устойчива';}
+function drawChain(){
+  const rb=rodBottom();let s=`<rect width="760" height="400" fill="#0b1026"/><rect x="${CX0}" y="${CY0}" width="${CX1-CX0}" height="${CY1-CY0}" rx="10" fill="#10213f" stroke="#334155"/>`;
+  s+=`<rect x="${CX0}" y="6" width="${CX1-CX0}" height="60" rx="8" fill="#fff"/>`+T(CX0+8,22,'нейтронов в движении, за последние 20 секунд',{s:12,a:'start',w:500,d:'rtl'});
+  const mx=Math.max(20,...C.hist);if(C.hist.length>1)s+=`<polyline points="${C.hist.map((v,i)=>(CX1-6-(C.hist.length-1-i)*3.5).toFixed(1)+','+(62-48*v/mx).toFixed(1)).join(' ')}" fill="none" stroke="#7c3aed" stroke-width="2.5"/>`;
+  s+=T(CX1-8,22,'до '+mx,{s:11,a:'end',w:500,f:'#64748b',d:'rtl'});
+  C.nuc.forEach(n=>{if(n.st==='U')s+=`<circle cx="${n.x}" cy="${n.y}" r="9" fill="#7c3aed" stroke="#c4b5fd" stroke-width="1.5"/>`;
+    else if(n.st==='F'){const d=4+n.tm*18,o=Math.max(0,1-n.tm/.8),cx=Math.cos(n.a)*d,cy=Math.sin(n.a)*d;s+=`<circle cx="${n.x}" cy="${n.y}" r="${14+n.tm*20}" fill="#fde047" opacity="${(o*.45).toFixed(2)}"/><circle cx="${(n.x+cx).toFixed(1)}" cy="${(n.y+cy).toFixed(1)}" r="6" fill="#f97316" opacity="${o.toFixed(2)}"/><circle cx="${(n.x-cx).toFixed(1)}" cy="${(n.y-cy).toFixed(1)}" r="5.5" fill="#fb923c" opacity="${o.toFixed(2)}"/>`;}
+    else s+=`<circle cx="${n.x}" cy="${n.y}" r="8" fill="none" stroke="#475569" stroke-dasharray="2 3"/>`;});
+  C.neu.forEach(p=>{s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#7dd3fc"/>`;});
+  RODS.forEach(r=>{if(rb>CY0+1)s+=`<rect x="${r-RW/2}" y="${CY0}" width="${RW}" height="${(rb-CY0).toFixed(1)}" fill="#94a3b8" stroke="#e2e8f0"/>`;s+=`<rect x="${r-RW/2-3}" y="${CY0-8}" width="${RW+6}" height="8" fill="#e2e8f0"/>`;});
+  if(C.boom>0)s+=`<rect x="${CX0}" y="${CY0}" width="${CX1-CX0}" height="${CY1-CY0}" rx="10" fill="#fde047" opacity="${(C.boom*.15).toFixed(2)}"/>`+T(380,240,'Слишком много делений! Неуправляемая реакция',{s:22,f:'#fde047',w:800});
+  $('sv').innerHTML=s;const tr=trend();
+  $('read').innerHTML=`Деления: <b>${C.fis}</b> &nbsp;·&nbsp; Нейтроны в движении: <b>${C.neu.length}</b> &nbsp;·&nbsp; Поглощены стержнями: <b>${C.abs}</b>`+(tr?` &nbsp;·&nbsp; <span style="color:#7c3aed">${tr}</span>`:'');
+}
+
+function draw(){if(S.t===0)drawDecay();else if(S.t===1)drawBench();else drawChain();}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  if(S.t===0){$('ctrl').innerHTML=`<div class="pl"><span class="lb">Число ядер:</span>${[100,400,2500].map(n=>`<button data-n="${n}" class="${n===D.n?'on':''}">${n.toLocaleString('en-US')}</button>`).join('')}</div>
+    <label>Период полураспада: <b><span id="tv">${D.T}</span> секунды</b><input type="range" id="rt" min="2" max="20" value="${D.T}"></label>
+    <div class="pl"><span class="lb">Скорость:</span>${[1,2,5].map(v=>`<button data-sp="${v}" class="${v===D.sp?'on':''}">×${v}</button>`).join('')}</div>
+    <button class="b main" id="pd">${D.run?'⏸ Стоп':'▶ Пуск'}</button><button class="b" id="rs">Сброс ↺</button>`;
+    document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{D.n=+b.dataset.n;decayReset();ctrl();});
+    document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{D.sp=+b.dataset.sp;ctrl();});
+    $('rt').oninput=()=>{D.T=+$('rt').value;$('tv').textContent=D.T;decayReset();$('pd').textContent='▶ Пуск';};
+    $('pd').onclick=()=>{if(D.t>=5*D.T||!aliveN())decayReset();D.run=!D.run;$('pd').textContent=D.run?'⏸ Стоп':'▶ Пуск';};
+    $('rs').onclick=()=>{decayReset();ctrl();};}
+  if(S.t===1){$('ctrl').innerHTML=`<div class="pl"><span class="lb">Источник:</span>${Object.keys(SRC).map(k=>`<button data-s="${k}" class="${k===B.src?'on':''}">${SRC[k][0]}</button>`).join('')}</div>
+    <div class="pl"><span class="lb">Преграда:</span>${Object.keys(BAR).map(k=>`<button data-r="${k}" class="${k===B.bar?'on':''}">${BAR[k][0]}</button>`).join('')}</div>
+    <label>Расстояние датчика от источника: <b><span id="dv">${B.d}</span> см</b><input type="range" id="rd" min="2" max="40" value="${B.d}"></label>`;
+    document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{B.src=b.dataset.s;B.parts=[];ctrl();});
+    document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{B.bar=b.dataset.r;B.parts=[];ctrl();});
+    $('rd').oninput=()=>{B.d=+$('rd').value;$('dv').textContent=B.d;};}
+  if(S.t===2){$('ctrl').innerHTML=`<label>Управляющие стержни внутри: <b><span id="ov">${C.rod}</span>%</b><input type="range" id="ro" min="0" max="100" value="${C.rod}"></label>
+    <button class="b main" id="f1">⚡ Выстрел нейтроном</button><button class="b" id="f5">5 нейтроны</button><button class="b" id="nf">Новое топливо ↻</button>
+    <label class="chk"><input type="checkbox" id="rg" ${C.regen?'checked':''}>Топливо обновляется (как в реакторе)</label>`;
+    $('ro').oninput=()=>{C.rod=+$('ro').value;$('ov').textContent=C.rod;};
+    $('f1').onclick=()=>fire(1);$('f5').onclick=()=>fire(5);$('nf').onclick=()=>chainReset();$('rg').onchange=()=>{C.regen=$('rg').checked;};}
+}
+function tab(t){S.t=t;if(t===0)decayReset();if(t===2&&!C.nuc.length)chainReset();ctrl();draw();restart();}
+window.__preset=o=>{
+  if(o.t===0){Object.assign(D,{n:o.n||400,T:o.T||10,sp:o.sp||2});S.t=0;decayReset();ctrl();D.run=true;$('pd').textContent='⏸ Стоп';}
+  if(o.t===1){Object.assign(B,{src:o.src,bar:o.bar,d:o.d,parts:[]});S.t=1;ctrl();}
+  if(o.t===2){C.rod=o.rod;C.regen=true;S.t=2;chainReset();ctrl();fire(o.f||3);}
+  draw();restart();$('tabs').scrollIntoView({behavior:'smooth'});};
+window.__sim={setP:(a,b,c)=>{SP=a;HR=b;CAP=c;},D,B,C,decayStep,benchStep,chainStep,chainReset,fire,rate,aliveN,trend};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(+b.dataset.t));
+const Q=[
+{t:'400 ядер, период полураспада 10 секунд. Примерно сколько ядер останется через 10 секунд?',o:['около 100','около 200','около 300'],c:1,e:'Через один период полураспада остаётся примерно половина: около 200. Точное число чуть меняется при каждом запуске, потому что распад случаен.',s:{t:0,n:400,T:10,sp:2}},
+{t:'А примерно сколько останется через 30 секунд?',o:['0','около 50','около 133'],c:1,e:'30 секунд — это 3 периода полураспада: <span class="eq">400 → 200 → 100 → 50</span>. осталась восьмая часть.',s:{t:0,n:400,T:10,sp:5}},
+{t:'Запускают один раз со 100 ядрами и один раз с 2500. В каком запуске график ближе к пунктирной линии?',o:['Со 100','С 2500','Нет разницы'],c:1,e:'Когда ядер много, случайность "усредняется", и результат близок к половине за каждый T. При малом числе ядер график более «прыгающий».',s:{t:0,n:2500,T:6,sp:2}},
+{t:'Можно ли знать заранее, какой квадрат посереет первым?',o:['Да, тот, что в углу','Да, тот, что в центре','Нет, это лотерея'],c:2,e:'Распад — случайный процесс. Можно предсказать только, <b>Сколько</b> ядер распадётся примерно, но не <b>какое именно</b>.',s:{t:0,n:400,T:8,sp:1}},
+{t:'Источник бета, датчик на расстоянии 4 см. Какая преграда остановит излучение почти полностью?',o:['Лист бумаги','Алюминий 5 мм','Никакая преграда не остановит'],c:1,e:'Бумага почти не мешает бета, но несколько миллиметров алюминия её останавливают.',s:{t:1,src:'b',bar:'al',d:4}},
+{t:'Источник гамма за 2 см свинца. Что покажет датчик?',o:['Ноль','Меньше, чем без преграды, но не ноль','Больше, чем без преграды'],c:1,e:'Свинец сильно ослабляет гамма, но часть излучения проходит. Поэтому там, где есть гамма, используют очень толстые стены.',s:{t:1,src:'g',bar:'lead',d:4}},
+{t:'Источник альфа без всякой преграды, а датчик на расстоянии 8 см. Что покажет датчик?',o:['Много, потому что преграды нет','Только фоновое излучение','Ровно половину того, что на расстоянии 4 см'],c:1,e:'Альфа останавливается через несколько сантиметров воздуха. Поэтому на расстоянии 8 см она не доходит до датчика.',s:{t:1,src:'a',bar:'none',d:8}},
+{t:'Источник гамма без преграды. Датчик отодвигают с 10 до 20 см. Что происходит со скоростью счёта?',o:['Увеличится','Уменьшается примерно в 4 раза','Не меняется'],c:1,e:'200 в секунду превращаются в 50. Расстояние выросло в 2 раза, а излучение уменьшилось в 4 раза. Это правило «расстояния»" в защите от излучения.',s:{t:1,src:'g',bar:'none',d:20}},
+{t:'Вынимают все управляющие стержни (0%) и выстреливают несколькими нейтронами. Что произойдёт?',o:['Реакция затухнет','Число делений будет расти очень быстро','Ничего не произойдёт'],c:1,e:'Без стержней почти каждый нейтрон попадает в ядро, и каждое деление освобождает 2 или 3 новых нейтрона. Это неуправляемая реакция, как в бомбе.',s:{t:2,rod:0,f:3}},
+{t:'Опускают управляющие стержни до конца (100%). Что произойдёт с реакцией?',o:['Она затухнет','Она усилится','Она останется точно постоянной'],c:0,e:'Стержни поглощают много нейтронов, поэтому каждое деление вызывает в среднем меньше одного нового деления. Так глушат реактор.',s:{t:2,rod:100,f:5}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">Проверьте в симуляции ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>Верно.</b> '+q.e:'<b>Неточно.</b> Проверьте в симуляции и выберите снова.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+tab(0);
+</script>
+
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="nuclear_simulation.html" data-label="עב" defer></script>
+</body>
+</html>
