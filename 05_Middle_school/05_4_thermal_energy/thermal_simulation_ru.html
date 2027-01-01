@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция: тепловая энергия</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#DC2626}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 200px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.bt{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Rubik,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.05rem;min-height:48px}.read small{display:block;font-weight:500;color:var(--mute);font-size:.9rem}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Играем: лаборатория тепла</h1><a href="index_ru.html">← Назад к тепловой энергии</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">🧊 Изо льда в пар</button><button data-t="1">🥛 Калориметр: смешивание</button><button data-t="2">🔥 Кто нагревается быстрее?</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="Лаборатория тепла" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">вопросов к симуляции</h2>
+ <p class="qi">Сначала угадайте и выберите ответ, потом нажмите "Попробовать в симуляции" и смотрят, угадали ли. В симуляции нет потерь теплоты в окружающую среду.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const CI=2100,CW=4200,CS=2000,LF=336000,LV=2260000,T0=-10;
+const MAT=[['Вода',4200,'#2563eb'],['Масло',2000,'#ca8a04'],['Алюминий',900,'#64748b'],['Песок',800,'#d97706'],['Железо',450,'#7f1d1d']];
+let S={t:0,m:.5,P:1000,run:false,tt:0,m1:1,T1:80,m2:1,T2:20,k:0,mix:false,P2:500,t2:0,run2:false};
+const fmt=x=>{const a=Math.abs(x),d=a>=100?0:a>=10?1:2;return (+x.toFixed(d)).toLocaleString('en-US');};
+const big=x=>Math.round(x).toLocaleString('en-US');
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||15}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+/* ===== Вкладка 1: кривая нагревания ===== */
+const stQ=()=>{const m=S.m;return [m*CI*10,m*LF,m*CW*100,m*LV,m*CS*20];};
+const tot=()=>stQ().reduce((a,b)=>a+b,0)/S.P;
+const PH=['Лёд нагревается','Лёд тает','Вода нагревается','Вода кипит','Пар нагревается'];
+function stateAt(E){const q=stQ();let acc=0;for(let i=0;i<5;i++){if(E<acc+q[i]||i===4){const f=Math.max(0,Math.min(1,(E-acc)/q[i]));return {ph:i,f,T:[T0+10*f,0,100*f,100,100+20*f][i]};}acc+=q[i];}}
+function niceStep(x){const c=[5,10,20,50,100,200,500,1000,2000,5000];for(const s of c)if(x/s<=6)return s;return 10000;}
+function heatScene(now){
+  const st=stateAt(S.tt*S.P),N=24,tc=tot();let s='<rect width="760" height="400" fill="#f8fafc"/>';
+  /* Стакан и нагреватель */
+  s+=`<rect x="40" y="334" width="220" height="20" rx="6" fill="${S.run&&S.tt<tc?'#ef4444':'#94a3b8'}"/>`+T(150,376,`Нагреватель: ${big(S.P)} W`,{s:14});
+  s+=`<path d="M55 80 V320 Q55 330 65 330 H235 Q245 330 245 320 V80" fill="#fff" stroke="#334155" stroke-width="3"/>`;
+  let ns=0,nl=0,ng=0;if(st.ph===0)ns=N;else if(st.ph===1){nl=Math.round(st.f*N);ns=N-nl;}else if(st.ph===2)nl=N;else if(st.ph===3){ng=Math.round(st.f*N);nl=N-ng;}else ng=N;
+  const sp=1+Math.max(0,st.T)/80,amp=1.2+(st.T-T0)*.18;
+  for(let i=0;i<N;i++){let x,y,c;
+    if(i<ns){x=85+(i%6)*26+amp*Math.sin(13*now+i*1.7);y=305-Math.floor(i/6)*26+amp*Math.cos(11*now+i*2.3);c='#60a5fa';}
+    else if(i<ns+nl){x=150+76*Math.sin(sp*.8*now+i*1.3);y=286+24*Math.sin(sp*1.3*now+i*2.7);c='#0891b2';}
+    else{x=150+82*Math.sin(sp*2.1*now+i*1.9);y=200+108*Math.sin(sp*1.6*now+i*.8);c='#f87171';}
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;}
+  s+=T(150,60,PH[st.ph],{s:17,w:800,f:'#be123c'});
+  /* График температура-время */
+  const X=t=>320+t/tc*410,Y=v=>330-(v+20)/150*285;
+  s+=`<rect x="285" y="25" width="465" height="350" rx="12" fill="#fff" stroke="#e2e8f0"/>`;
+  [0,100].forEach(v=>{s+=`<line x1="320" y1="${Y(v)}" x2="735" y2="${Y(v)}" stroke="#e5e7eb" stroke-dasharray="5 4"/>`;});
+  [-10,0,50,100,120].forEach(v=>s+=T(312,Y(v)+5,String(v).replace('-','−'),{a:'end',s:12,w:500,d:'ltr'}));
+  const stp=niceStep(tc);for(let t=stp;t<=tc;t+=stp)s+=`<line x1="${X(t)}" y1="330" x2="${X(t)}" y2="336" stroke="#0f172a"/>`+T(X(t),350,big(t),{s:12,w:500,d:'ltr'});
+  s+=`<line x1="320" y1="330" x2="740" y2="330" stroke="#0f172a" stroke-width="1.5"/><line x1="320" y1="340" x2="320" y2="35" stroke="#0f172a" stroke-width="1.5"/><polygon points="744,330 734,325.5 734,334.5" fill="#0f172a"/><polygon points="320,31 315.5,41 324.5,41" fill="#0f172a"/>`;
+  s+=T(328,45,'T (°C)',{a:'start',s:13,d:'ltr'})+T(738,366,'t (s)',{a:'end',s:13,d:'ltr'});
+  const q=stQ();let acc=0,pts=[[0,T0]];const Tb=[0,0,100,100,120];
+  for(let i=0;i<5;i++){acc+=q[i];if(acc/S.P<=S.tt)pts.push([acc/S.P,Tb[i]]);else break;}
+  pts.push([S.tt,st.T]);
+  s+=`<polyline points="${pts.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${X(S.tt)}" cy="${Y(st.T)}" r="6" fill="#be123c"/>`;
+  const b1=q[0]/S.P,b2=(q[0]+q[1])/S.P,b3=(q[0]+q[1]+q[2])/S.P,b4=b3+q[3]/S.P;
+  if(S.tt>b1+.3*(b2-b1))s+=T(X((b1+b2)/2),Y(0)-8,'Плавление',{s:13,f:'#2563eb'});
+  if(S.tt>b3+.15*(b4-b3))s+=T(X((b3+b4)/2),Y(100)-8,'кипение',{s:13,f:'#be123c'});
+  $('sv').innerHTML=s;
+}
+function heatRead(){const st=stateAt(S.tt*S.P),q=stQ(),t=S.tt;
+  let h=`<span class="eq">t = ${fmt(t)} s</span> · <span class="eq">T = ${fmt(st.T)} °C</span> · Переданная энергия: <span class="eq">E = P · t = ${big(S.P)} · ${fmt(t)} ≈ ${big(S.P*t)} J</span>`;
+  if(st.ph===1)h+=` · растаяло ${Math.round(st.f*100)}% льда`;if(st.ph===3)h+=` · испарилось ${Math.round(st.f*100)}% воды`;
+  const nm=['Нагрев льда','Плавление','Нагрев воды','кипение','Нагрев пара'];let acc=0,done=[];
+  for(let i=0;i<5;i++){acc+=q[i];if(acc/S.P<=t+1e-9)done.push(`${nm[i]}: ${fmt(q[i]/S.P)} s`);}
+  if(done.length)h+=`<small>Время этапов: ${done.join(' · ')}</small>`;
+  $('read').innerHTML=h;}
+/* ===== Вкладка 2: калориметр ===== */
+function mixT(){return (S.m1*S.T1+S.m2*S.T2)/(S.m1+S.m2);}
+function mixScene(){const Tf=mixT(),k=S.k,Th=S.T1+(Tf-S.T1)*k,Tc=S.T2+(Tf-S.T2)*k;
+  const col=v=>{const r=Math.round(37+(220-37)*v/100),b=Math.round(235+(38-235)*v/100);return `rgb(${r},${Math.round(99-50*Math.abs(v-50)/50)},${b})`;};
+  let s='<rect width="760" height="400" fill="#f8fafc"/>';
+  s+=`<rect x="40" y="60" width="440" height="270" rx="18" fill="#e2e8f0" stroke="#475569" stroke-width="3"/><rect x="56" y="76" width="408" height="238" rx="10" fill="#fff"/>`;
+  s+=T(260,50,'Изолированный сосуд (калориметр)',{s:15});
+  const tot=S.m1+S.m2,wh=Math.round(400*S.m1/tot);
+  const lv=v=>314-Math.min(220,40+(v)*18);const top=lv(tot);
+  if(k<1){s+=`<rect x="60" y="${top}" width="${wh}" height="${314-top}" fill="${col(Th)}" opacity=".85"/><rect x="${60+wh}" y="${top}" width="${400-wh}" height="${314-top}" fill="${col(Tc)}" opacity=".85"/>`;
+    s+=`<rect x="${58+wh}" y="${top-16}" width="5" height="${330-top}" fill="#334155" opacity="${(1-k).toFixed(2)}"/>`;}
+  else s+=`<rect x="60" y="${top}" width="400" height="${314-top}" fill="${col(Tf)}" opacity=".85"/>`;
+  s+=T(60+wh/2,top+30,`${fmt(S.m1)} kg`,{s:15,f:'#fff',d:'ltr'})+T(60+wh+(400-wh)/2,top+30,`${fmt(S.m2)} kg`,{s:15,f:'#fff',d:'ltr'});
+  /* Термометры */
+  const th=(x,v,lab,c)=>{const y=v=>300-v*2.3;return `<rect x="${x-7}" y="60" width="14" height="245" rx="7" fill="#fff" stroke="#334155" stroke-width="2"/><circle cx="${x}" cy="312" r="13" fill="${c}"/><rect x="${x-4}" y="${y(v)}" width="8" height="${305-y(v)}" fill="${c}"/>`+T(x,345,lab,{s:14})+T(x,368,fmt(v)+' °C',{s:16,w:800,f:c,d:'ltr'});};
+  [0,50,100].forEach(v=>s+=T(548,300-v*2.3+4,String(v),{s:11,w:500,d:'ltr',a:'end'}));
+  s+=th(580,Th,'Горячая','#dc2626')+th(660,Tc,'Холодная','#2563eb');
+  /* Полоски теплоты */
+  const Qg=S.m1*CW*(S.T1-Th),Qr=S.m2*CW*(Tc-S.T2),Qmax=S.m1*CW*(S.T1-Tf)||1;
+  s+=`<rect x="40" y="342" width="${(200*Qg/Qmax).toFixed(1)}" height="14" rx="4" fill="#dc2626"/><rect x="40" y="364" width="${(200*Qr/Qmax).toFixed(1)}" height="14" rx="4" fill="#2563eb"/>`;
+  s+=T(470,354,`Отданная теплота: ${big(Qg)} J`,{a:'end',s:13,f:'#991b1b'})+T(470,376,`Полученная теплота: ${big(Qr)} J`,{a:'end',s:13,f:'#1e3a8a'});
+  $('sv').innerHTML=s;}
+function mixRead(){const Tf=mixT();
+  $('read').innerHTML=S.k<1?`Горячая вода: <span class="eq">${fmt(S.m1)} kg, ${S.T1} °C</span> · Холодная вода: <span class="eq">${fmt(S.m2)} kg, ${S.T2} °C</span>. Угадайте конечную температуру и нажмите "Смешиваем".`:
+  `<span class="eq">T = (${fmt(S.m1)}·${S.T1} + ${fmt(S.m2)}·${S.T2}) : (${fmt(S.m1)} + ${fmt(S.m2)}) = ${fmt(Tf)} °C</span><small>Горячая отдала <span class="eq">${fmt(S.m1)} · 4,200 · ${fmt(S.T1-Tf)} = ${big(S.m1*CW*(S.T1-Tf))} J</span>, а холодная получила ровно столько же.</small>`;}
+/* ===== Вкладка 3: кто нагревается быстрее ===== */
+function matScene(){let s='<rect width="760" height="400" fill="#f8fafc"/>';const y=v=>300-v*1.6;
+  [0,50,100,150].forEach(v=>{s+=`<line x1="70" y1="${y(v)}" x2="730" y2="${y(v)}" stroke="#e5e7eb" stroke-dasharray="4 4"/>`+T(62,y(v)+4,String(v),{s:12,w:500,d:'ltr',a:'end'});});
+  s+=T(40,40,'T (°C)',{a:'start',s:13,d:'ltr'});
+  MAT.forEach((mt,i)=>{const x=130+i*135,v=20+S.P2*S.t2/(1*mt[1]);
+    s+=`<rect x="${x-9}" y="${y(150)-6}" width="18" height="${y(0)-y(150)+10}" rx="9" fill="#fff" stroke="#334155" stroke-width="2"/><circle cx="${x}" cy="${y(0)+14}" r="15" fill="${mt[2]}"/><rect x="${x-5}" y="${y(Math.min(v,150))}" width="10" height="${y(0)-y(Math.min(v,150))+8}" fill="${mt[2]}"/>`;
+    s+=`<rect x="${x-34}" y="336" width="68" height="10" rx="4" fill="${S.run2&&S.t2<60?'#ef4444':'#94a3b8'}"/>`;
+    s+=T(x,362,mt[0],{s:15})+T(x,382,'c = '+mt[1].toLocaleString('en-US'),{s:12,w:500,d:'ltr'})+T(x,y(Math.min(v,150))-12,fmt(v)+' °C',{s:14,w:800,f:mt[2],d:'ltr'});});
+  s+=T(400,24,`Каждое тело: 1 kg, нагреватель ${big(S.P2)} W, Время: ${fmt(S.t2)} s`,{s:15});
+  $('sv').innerHTML=s;}
+function matRead(){$('read').innerHTML=`<span class="eq">ΔT = <span class="fr"><i>P · t</i><i>m · c</i></span> = <span class="fr"><i>${big(S.P2)} · ${fmt(S.t2)}</i><i>1 · c</i></span></span> · Все тела получили одну и ту же энергию: <span class="eq">${big(S.P2*S.t2)} J</span><small>Чем меньше c, тем быстрее растёт температура.</small>`;}
+/* ===== Цикл и элементы управления ===== */
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(S.t===0){if(S.run){const tc=tot();S.tt=Math.min(tc,S.tt+dt*tc/25);if(S.tt>=tc){S.run=false;btn();}}heatScene(now/1000);heatRead();}
+  else if(S.t===1){if(S.mix){S.k=Math.min(1,S.k+dt/2);if(S.k>=1)S.mix=false;mixScene();mixRead();}}
+  else{if(S.run2){S.t2=Math.min(60,S.t2+dt*60/8);if(S.t2>=60){S.run2=false;btn();}matScene();matRead();}}
+  requestAnimationFrame(loop);}
+function btn(){const b=$('go');if(b)b.textContent=(S.t===0?S.run:S.run2)?'⏸ Стоп':'▶ Пуск';}
+function draw(){if(S.t===0){heatScene(performance.now()/1000);heatRead();}else if(S.t===1){mixScene();mixRead();}else{matScene();matRead();}}
+function rng(id,lab,v,mn,mx,st,u){return `<label>${lab}: <b><span id="${id}v">${fmt(v)}</span> ${u}</b><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${v}"></label>`;}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  if(S.t===0)$('ctrl').innerHTML=rng('rm','Масса льда',S.m,.1,2,.1,'кг')+rng('rp','Мощность нагревателя',S.P,200,2000,100,'W')+'<div class="bt"><button class="b main" id="go"></button><button class="b" id="rs">↺ Сначала</button><button class="b" id="end">⏩ В конец</button></div>';
+  if(S.t===1)$('ctrl').innerHTML=rng('a1','Масса горячей воды',S.m1,.5,5,.5,'кг')+rng('b1','Её температура',S.T1,40,100,5,'°C')+rng('a2','Масса холодной воды',S.m2,.5,5,.5,'кг')+rng('b2','Её температура',S.T2,0,35,5,'°C')+'<div class="bt"><button class="b main" id="mx">Смешать ▶</button><button class="b" id="rs">↺ Заново</button></div>';
+  if(S.t===2)$('ctrl').innerHTML=rng('rq','Мощность каждого нагревателя',S.P2,100,800,50,'W')+'<div class="bt"><button class="b main" id="go"></button><button class="b" id="rs">↺ Сначала</button></div>';
+  btn();
+  const bind=(id,key,reset)=>{const r=$(id);if(r)r.oninput=()=>{S[key]=+r.value;$(id+'v').textContent=fmt(S[key]);reset();draw();};};
+  const r0=()=>{S.tt=0;S.run=false;btn();},r1=()=>{S.k=0;S.mix=false;},r2=()=>{S.t2=0;S.run2=false;btn();};
+  bind('rm','m',r0);bind('rp','P',r0);bind('a1','m1',r1);bind('b1','T1',r1);bind('a2','m2',r1);bind('b2','T2',r1);bind('rq','P2',r2);
+  const go=$('go');if(go)go.onclick=()=>{if(S.t===0){if(S.tt>=tot())S.tt=0;S.run=!S.run;}else{if(S.t2>=60)S.t2=0;S.run2=!S.run2;}btn();};
+  const rs=$('rs');rs.onclick=()=>{[r0,r1,r2][S.t]();draw();};
+  const en=$('end');if(en)en.onclick=()=>{S.tt=tot();S.run=false;btn();draw();};
+  const mx=$('mx');if(mx)mx.onclick=()=>{if(S.k>=1)S.k=0;S.mix=true;};
+  draw();
+}
+window.__preset=o=>{const e=o.end;o=Object.assign({},o);delete o.end;Object.assign(S,{run:false,run2:false,mix:false,tt:0,k:0,t2:0},o);if(e){if(S.t===0)S.tt=tot();if(S.t===1)S.k=1;if(S.t===2)S.t2=60;}ctrl();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.t=+b.dataset.t;ctrl();});
+const Q=[
+{t:'Лёд нагревают, пока он не превратится в пар. На каких этапах температура не меняется, хотя нагреватель работает всё время?',o:['Во время плавления и во время кипения','Только когда лёд нагревается','Никогда, она всё время растёт'],c:0,e:'На обоих плоских участках идёт изменение состояния. Энергия отдаляет частицы друг от друга, а не ускоряет их.',s:{t:0,m:.5,P:1000,end:1}},
+{t:'Какой этап длится дольше всего?',o:['Плавление','Нагрев воды от 0 до 100 градусов','Кипение'],c:2,e:'Удельная теплота парообразования очень велика: на полкилограмма нужно 1,130,000 джоулей против 168,000 на плавление и 210,000 на нагрев воды.',s:{t:0,m:.5,P:1000,end:1}},
+{t:'Мощность удваивают с 500 до 1000 ватт при той же массе льда. Что происходит со временем плавления?',o:['Уменьшится в 2 раза','Увеличится в 2 раза','Не меняется'],c:0,e:'Энергии нужно столько же, а нагреватель отдаёт в 2 раза больше джоулей в секунду. 336 секунд превращаются в 168.',s:{t:0,m:.5,P:500,end:1}},
+{t:'1 Килограмм льда и нагреватель мощностью 1000 ватт. Сколько длится плавление?',o:['около 34 секунд','336 секунды','3,360 секунды'],c:1,e:'<span class="eq">Q = 1 · 336,000 = 336,000 J</span>, и каждую секунду поступает 1000 джоулей: <span class="eq">336,000 : 1,000 = 336 s</span>.',s:{t:0,m:1,P:1000,end:1}},
+{t:'Смешивают 1 килограмм воды при 80 градусах и 1 килограмм воды при 20 градусах. Чему равна конечная температура?',o:['100 °C','60 °C','50 °C'],c:2,e:'При равных массах конечная температура — это среднее: <span class="eq">(80 + 20) : 2 = 50 °C</span>.',s:{t:1,m1:1,T1:80,m2:1,T2:20}},
+{t:'А теперь 1 килограмм при 80 градусах и 3 килограмма при 20 градусах?',o:['50 °C','35 °C','65 °C'],c:1,e:'<span class="eq">T = (80 + 3·20) : 4 = 35 °C</span>. Близко к 20, потому что холодной воды больше.',s:{t:1,m1:1,T1:80,m2:3,T2:20}},
+{t:'У пяти тел одинаковая масса, и каждое получает одну и ту же энергию в секунду. Кто нагреется быстрее всех?',o:['Вода','Железо','Песок'],c:1,e:'У железа самая маленькая удельная теплоёмкость в списке (450), поэтому каждый джоуль поднимает его температуру сильнее всего.',s:{t:2,P2:500}},
+{t:'Во сколько раз быстрее нагревается песок по сравнению с водой при той же массе и мощности?',o:['Примерно в 2 раза','Примерно в 5 раз','Примерно в 10 раз'],c:1,e:'<span class="eq">4,200 : 800 ≈ 5.3</span>. Поэтому песок на пляже раскалён, а море приятное.',s:{t:2,P2:500,end:1}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">Проверьте в симуляции ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>Верно.</b> '+q.e:'<b>Неточно.</b> Проверьте в симуляции и выберите снова.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+ctrl();requestAnimationFrame(loop);
+</script>
+
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="thermal_simulation.html" data-label="עב" defer></script>
+</body>
+</html>

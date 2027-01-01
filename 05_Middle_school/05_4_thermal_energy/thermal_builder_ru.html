@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Решаем вместе: тепловая энергия</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#DC2626}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Rubik}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>Решаем вместе: шаг за шагом</h1><a href="index_ru.html">← Назад к тепловой энергии</a></header>
+<div class="wrap">
+ <p class="intro">Выберите тип задачи и решайте её шаг за шагом. После каждого верного шага открывается следующий. Ошиблись? Получите объяснение и попробуйте снова. "Новая задача" Меняет числа.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">Новая задача ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const MAT=[['Вода',4200],['Алюминий',900],['Железо',450],['Медь',390],['Масло',2000]];
+const FL=['m · L','m · c · ΔT'];
+/* шаг: c = выбор (o ответы, первый верный, w объяснение к каждому неверному) ; n = число */
+const KINDS=[
+{n:'Сколько нужно теплоты?',f(){const mt=pick(MAT),c=mt[1],nm=mt[0];
+ if(Math.random()<.6){const gr=Math.random()<.4,mg=R(2,9)*100,m=gr?mg/1000:R(1,10)/2,T1=R(1,6)*5,dT=R(2,14)*5,T2=T1+dT,Q=m*c*dT,cmp=nm==='Вода'?['Железо',450]:['Вода',4200];
+  const s=[
+  {q:'Какой формулой пользуются?',o:[E('Q = m · c · ΔT'),E('Q = m · c · T'),E('Q = '+FR('m · ΔT','c'))],w:['','Нужно брать изменение <b>Изменение</b> температуры, а не конечную температуру.','Чем больше c, тем больше нужно теплоты, поэтому c стоит в числителе, а не в знаменателе.'],y:'Теплота зависит от массы, вещества и изменения температуры.'},
+  {q:'Чему равно изменение температуры ΔT?',a:dT,u:'°C',h:'Конечная температура минус начальная.',y:E(`ΔT = ${T2} − ${T1} = ${dT} °C`)}];
+  if(gr)s.push({q:'Чему равна масса в килограммах?',a:m,u:'kg',h:'Из граммов в килограммы делят на 1000.',y:E(`${mg} g = ${F(m)} kg`)});
+  s.push({q:'Вычислите теплоту.',a:Q,u:'J',h:`${F(m)} умножить на ${F(c)} умножить на ${dT}.`,y:E(`Q = ${F(m)} · ${F(c)} · ${dT} = ${F(Q)} J`)},
+  {q:`А если бы вместо ${nm} была такая же масса вещества ${cmp[0]}, то понадобилось бы…`,o:cmp[1]>c?['больше теплоты','меньше теплоты','столько же теплоты']:['меньше теплоты','больше теплоты','столько же теплоты'],w:['',`Сравните значения c: ${F(cmp[1])} и ${F(c)}.`,'У разных веществ разное c.'],y:`У вещества $ c равно{cmp[0]} (${F(cmp[1])}) ${cmp[1]>c?'больше':'Уменьшается'} а не тяжелее.`});
+  return{t:`Нагревают ${gr?mg+' грамм':F(m)+' килограмм'} ${nm} от ${T1} °C и ${T2} °C. Сколько нужно теплоты? (${E('c = '+F(c)+' J/(kg·°C)')})`,s};}
+ const liq=nm==='Вода'||nm==='Масло',m=R(1,8)/2,dT=R(2,nm==='Вода'?14:16)*5,T1=R(1,5)*5,T2=T1+dT,Q=m*c*dT;
+ return{t:liq?`В сосуде находится ${F(m)} килограммов вещества ${nm} (${E('c = '+F(c)+' J/(kg·°C)')}) со скоростью ${T1} °C. Они получили ${F(Q)} джоулей. Чему равна их конечная температура?`:`Кусок вещества ${F(m)} килограммов вещества ${nm} (${E('c = '+F(c)+' J/(kg·°C)')}) находится в ${T1} °C и получил ${F(Q)} джоулей. Чему равна его конечная температура?`,s:[
+  {q:'Как найти изменение температуры?',o:[E('ΔT = '+FR('Q','m · c')),E('ΔT = Q · m · c'),E('ΔT = '+FR('m · c','Q'))],w:['','Получилось огромное число. Теплоту делят на то, что нужно для нагрева на один градус.','Наоборот: теплота в числителе.'],y:'Преобразуем формулу Q = m · c · ΔT.'},
+  {q:'Сколько джоулей нужно, чтобы нагреть всё это количество на один градус?',a:m*c,u:'J/°C',h:'Масса, умноженная на c.',y:E(`m · c = ${F(m)} · ${F(c)} = ${F(m*c)} J/°C`)},
+  {q:'Вычислите ΔT.',a:dT,u:'°C',h:`${F(Q)} Разделить на ${F(m*c)}.`,y:E(`ΔT = ${F(Q)} : ${F(m*c)} = ${dT} °C`)},
+  {q:'Чему равна конечная температура?',a:T2,u:'°C',h:'К начальной температуре прибавляют ΔT.',y:E(`T = ${T1} + ${dT} = ${T2} °C`)}]};}},
+{n:'Конечная температура при смешивании',f(){let m1,m2,T1,T2,T,n=0;do{m1=R(1,8)/2;m2=R(1,8)/2;T1=R(10,18)*5;T2=R(1,6)*5;T=(m1*T1+m2*T2)/(m1+m2);n++;}while(!Number.isInteger(T)&&n<300);
+ const cl=m1>m2?[`${T1} (горячая вода)`,`${T2} (холодная вода)`,'Точно посередине']:m1<m2?[`${T2} (холодная вода)`,`${T1} (горячая вода)`,'Точно посередине']:['Точно посередине',`${T1} (горячая вода)`,`${T2} (холодная вода)`];
+ return{t:`В изолированном сосуде смешивают ${F(m1)} килограммов горячей воды при ${T1} °C при ${F(m2)} килограммов холодной воды при ${T2} °C. Чему равна конечная температура?`,s:[
+ {q:'Где окажется конечная температура?',o:[`Между ${T2} и ${T1} градусами и`,`${T1+T2} градусами, в сумме`,`над ${T1} градусами и`],w:['','Температуры не складывают. Горячая вода остывает, а холодная нагревается.','Теплота переходит от горячего к холодному, поэтому горячая вода только остывает.'],y:'Горячая остывает, холодная нагревается, и они встречаются при общей температуре.'},
+ {q:'Каким принципом пользуются?',o:['Отданная теплота равна полученной','Отданная температура равна полученной','Горячая масса равна холодной'],w:['','Температура не переходит от тела к телу. Переходит энергия.','Массы даны, и они не обязаны быть равными.'],y:'Сохранение энергии: что отдала горячая вода, то получила холодная.'},
+ {q:'У воды и воды одно и то же c, поэтому '+E('T = '+FR('m₁·T₁ + m₂·T₂','m₁ + m₂'))+'. Сначала вычислите числитель.',a:m1*T1+m2*T2,u:'kg·°C',h:`${F(m1)} · ${T1} плюс ${F(m2)} · ${T2}.`,y:E(`${F(m1)}·${T1} + ${F(m2)}·${T2} = ${F(m1*T1+m2*T2)}`)},
+ {q:'Разделите на общую массу. Чему равна конечная температура?',a:T,u:'°C',h:`делят на ${F(m1+m2)}.`,y:E(`T = ${F(m1*T1+m2*T2)} : ${F(m1+m2)} = ${T} °C`)},
+ {q:'Проверка: сколько теплоты отдала горячая вода?',a:m1*4200*(T1-T),u:'J',h:`${F(m1)} · 4,200 · (${T1} − ${T}).`,y:E(`Q = ${F(m1)} · 4,200 · ${T1-T} = ${F(m1*4200*(T1-T))} J`)+'. В точности эту теплоту получила холодная вода.'},
+ {q:'Конечная температура ближе к…',o:cl,w:['','Сравните массы: температуру притягивает большее количество.','Сравните массы: ровно посередине только при равных массах.'],y:m1===m2?'Массы равны, поэтому это среднее.':'Температура ближе к температуре большего количества.'}]};}},
+{n:'Плавление и кипение',f(){const m=R(1,8)/10;
+ const fo={q:'По какой формуле вычисляют теплоту для изменения состояния?',o:[E('Q = m · L'),E('Q = m · c · ΔT'),E('Q = '+FR('L','m'))],w:['','Во время изменения состояния ΔT = 0, и эта формула дала бы ноль.','Чем больше вещества, тем больше нужно теплоты, поэтому умножают на массу.'],y:''};
+ if(Math.random()<.6){const Tf=R(2,8)*5,Q1=m*336000,Q2=m*4200*Tf;
+  return{t:`${F(m)} килограммов льда при 0 °C тают, а затем вода нагревается до ${Tf} °C. Сколько теплоты нужно всего? (${E('L = 336,000 J/kg')})`,s:[
+  {q:'Что происходит с температурой, пока тает лёд?',o:['Остаётся 0 °C','Постепенно растёт','опускается'],w:['','Во время изменения состояния энергия отдаляет частицы друг от друга, а не ускоряет их.','Лёд получает теплоту, поэтому он не остывает.'],y:'Только после того как растает весь лёд, температура начинает расти.'},
+  Object.assign({},fo,{y:'L плавления льда: 336,000 джоулей на каждый килограмм.'}),
+  {q:'Вычислите теплоту плавления.',a:Q1,u:'J',h:`${F(m)} умножить на 336,000.`,y:E(`Q₁ = ${F(m)} · 336,000 = ${F(Q1)} J`)},
+  {q:`Сколько теплоты нужно, чтобы нагреть талую воду от 0 до ${Tf} °C?`,a:Q2,u:'J',h:E('Q = m · c · ΔT')+' с c воды, 4200.',y:E(`Q₂ = ${F(m)} · 4,200 · ${Tf} = ${F(Q2)} J`)},
+  {q:'Чему равна общая теплота?',a:Q1+Q2,u:'J',h:'Складываем обе части.',y:E(`Q = ${F(Q1)} + ${F(Q2)} = ${F(Q1+Q2)} J`)},
+  {q:'Какая часть потребовала больше энергии?',o:['Плавление','Нагревание'],w:['',`Сравните: ${F(Q1)} и ${F(Q2)}.`],y:'Плавление. Поэтому лёд охлаждает напиток гораздо лучше холодной воды.'}]};}
+ const T0=R(2,8)*5,Q1=m*4200*(100-T0),Q2=m*2260000;
+ return{t:`${F(m)} килограммов воды при ${T0} °C нагревают, пока вся она не превратится в пар. Сколько нужно теплоты? (${E('L = 2,260,000 J/kg')})`,s:[
+  {q:'До какой температуры нагревают воду, прежде чем она закипит?',a:100,u:'°C',h:'Температура кипения воды при нормальном давлении.',y:E('100 °C')},
+  {q:'Сколько теплоты нужно, чтобы нагреть воду до кипения?',a:Q1,u:'J',h:`${F(m)} · 4,200 · (100 − ${T0}).`,y:E(`Q₁ = ${F(m)} · 4,200 · ${100-T0} = ${F(Q1)} J`)},
+  Object.assign({},fo,{y:'L парообразования воды: 2,260,000 джоулей на каждый килограмм.'}),
+  {q:'Вычислите теплоту парообразования.',a:Q2,u:'J',h:`${F(m)} умножить на 2,260,000.`,y:E(`Q₂ = ${F(m)} · 2,260,000 = ${F(Q2)} J`)},
+  {q:'Чему равна общая теплота?',a:Q1+Q2,u:'J',h:'Складываем обе части.',y:E(`Q = ${F(Q1)} + ${F(Q2)} = ${F(Q1+Q2)} J`)},
+  {q:'Какая часть потребовала больше энергии?',o:['Парообразование','Нагревание до кипения'],w:['',`Сравните: ${F(Q2)} и ${F(Q1)}.`],y:'Парообразование, во много раз. Поэтому открытый чайник не выкипает быстро.'}]};}},
+{n:'Время нагрева',f(){const P=pick([500,800,1000,1200,1500,2000,2500]),m=pick([.5,1,1.5,2]),T1=R(2,5)*5,T2=pick([60,70,80,90,100]),dT=T2-T1,Q=m*4200*dT,t=Q/P;
+ return{t:`Нагревательный элемент мощностью ${F(P)} W нагревает ${F(m)} килограммов воды от ${T1} °C и ${T2} °C. Сколько времени это займёт, если вся энергия переходит в воду?`,s:[
+ {q:'Чему равно изменение температуры?',a:dT,u:'°C',h:'Конечная минус начальная.',y:E(`ΔT = ${T2} − ${T1} = ${dT} °C`)},
+ {q:'Сколько теплоты нужно воде?',a:Q,u:'J',h:E('Q = m · c · ΔT')+', и c воды 4200.',y:E(`Q = ${F(m)} · 4,200 · ${dT} = ${F(Q)} J`)},
+ {q:`Что означает ${F(P)} W?`,o:[`Каждую секунду нагреватель отдаёт ${F(P)} джоуль`,`Всего нагреватель отдаёт ${F(P)} джоуль`,`Нагреватель греет со скоростью ${F(P)} градусами и`],w:['','Мощность показывает, сколько энергии за каждую секунду. Чем дольше он работает, тем больше отдаёт.','Ватт — единица мощности, а не температуры.'],y:'Один ватт — это один джоуль в секунду.'},
+ {q:'Как найти время?',o:[E('t = '+FR('Q','P')),E('t = Q · P'),E('t = '+FR('P','Q'))],w:['','Произведение даст огромное число. Известно, сколько нужно энергии и сколько поступает за секунду, значит, делим.','Наоборот: энергия в числителе.'],y:'из '+E('E = P · t')+'.'},
+ {q:'Вычислите время в секундах.',a:t,u:'s',h:`${F(Q)} Разделить на ${F(P)}.`,y:E(`t = ${F(Q)} : ${F(P)} = ${F(+t.toFixed(1))} s`)},
+ {q:'А сколько это минут?',a:t/60,u:'min',h:'Делим на 60.',y:E(`${F(+t.toFixed(1))} : 60 ≈ ${F(+(t/60).toFixed(1))} min`)}]};}},
+{n:'КПД чайника',f(){let P,mi,m,T1,Q,En,n=0;do{P=pick([1500,1800,2000,2200,2400]);mi=pick([2,3,4,5,6]);m=pick([.5,1,1.5,2]);T1=pick([15,20,25]);Q=m*4200*(100-T1);En=P*mi*60;n++;}while(!(Q/En>.65&&Q/En<.95)&&n<500);
+ const eta=100*Q/En;
+ return{t:`Электрический чайник мощностью ${F(P)} W работает ${mi} минут и доводит ${F(m)} килограммов воды от ${T1} °C до кипения (100 °C). Чему равен КПД чайника?`,s:[
+ {q:'Чему равно время работы в секундах?',a:mi*60,u:'s',h:'В каждой минуте 60 секунд.',y:E(`${mi} · 60 = ${mi*60} s`)},
+ {q:'Сколько электрической энергии израсходовал чайник?',a:En,u:'J',h:E('E = P · t'),y:E(`E = ${F(P)} · ${mi*60} = ${F(En)} J`)},
+ {q:'Сколько теплоты получила вода?',a:Q,u:'J',h:E('Q = m · c · ΔT')+', с ΔT до 100.',y:E(`Q = ${F(m)} · 4,200 · ${100-T1} = ${F(Q)} J`)},
+ {q:'Как вычисляют КПД?',o:[E('η = '+FR('Q','E')+' · 100%'),E('η = '+FR('E','Q')+' · 100%'),E('η = E − Q')],w:['','Так получится КПД больше 100%, а это невозможно.','Разность — это потерянная энергия, а не КПД.'],y:'Полезная энергия (теплота, полученная водой), делённая на затраченную энергию.'},
+ {q:'Вычислите КПД в процентах.',a:eta,u:'%',h:`${F(Q)} Разделить на ${F(En)}, умножить на 100.`,y:E(`η = ${F(Q)} : ${F(En)} · 100% ≈ ${F(+eta.toFixed(1))}%`)},
+ {q:'Куда ушла остальная энергия?',o:['На нагрев корпуса чайника и воздуха','Она исчезла','Она превратилась в массу воды'],w:['','Энергия не исчезает и не возникает.','Нагревание не меняет массу воды.'],y:'Она перешла в теплоту, которая не попала в воду.'}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>Вы решили всю задачу! 🎉</b> <button class="b main" id="again">Ещё такая задача</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">Шаг ${i+1} из ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="Ответ"><span class="eq">${s.u}</span><button class="b main">Проверить</button><button class="b hb">Подсказка</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>Верно.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'Попробуйте ещё раз.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'Введите число.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'Цифры верные, но нули или запятая не на месте. '+s.h:'Пока нет. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="thermal_builder.html" data-label="עב" defer></script>
+</body>
+</html>
