@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Решаем вместе: масса и вес</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#047857}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Rubik}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>Решаем вместе: шаг за шагом</h1><a href="index_ru.html">← Назад к теме «Масса и вес»</a></header>
+<div class="wrap">
+ <p class="intro">Выберите тип задачи и решайте её шаг за шагом. После каждого верного шага открывается следующий. Ошиблись? Получите объяснение и попробуйте снова. "Новая задача" Меняет числа.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">Новая задача ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const PL=[['Марс',3.7],['Меркурий',3.8],['Венера',8.6],['Юпитер',23],['Нептун',11]];
+/* шаг: c = выбор (o ответы, первый верный, w объяснение к каждому неверному) ; n = число */
+const KINDS=[
+{n:'От массы к весу',f(){const [who,lo,hi]=pick([['Туристический рюкзак',4,14],['Собака',8,40],['Стол',9,28],['Ящик с книгами',12,30]]),m=R(lo,hi);return{t:`Масса ${who} равна ${m} килограммов. Чему равен вес на Земле и чему равен вес на Луне?`,s:[
+ {q:`${m} килограммов. Какая величина дана?`,o:['Масса','Вес','Объём'],w:['','килограмм не является единицей силы. Вес измеряют в ньютонах.','Объём измеряют в литрах.'],y:'килограмм — единица массы.'},
+ {q:'По какой формуле находят вес?',o:[E('W = m · g'),E('W = '+FR('m','g')),E('W = '+FR('g','m'))],w:['','Когда масса растёт, вес растёт во столько же раз, а здесь на g делят. Чем сильнее притягивает планета, тем меньше получался бы вес.','По этой формуле тяжёлое тело весило бы меньше.'],y:'Вес равен массе, умноженной на то, сколько ньютонов весит каждый килограмм.'},
+ {q:'Вычислите вес на Земле.',a:m*10,u:'N',h:'Каждый килограмм весит 10 ньютонов.',y:E(`W = ${m} · 10 = ${F(m*10)} N`)},
+ {q:'Что происходит с весом на Луне?',o:['Уменьшается в 6 раз','Не меняется','Становится нулём'],w:['','Не меняется только масса.','Луна притягивает тела, только слабее.'],y:'Луна притягивает в 6 раз слабее.'},
+ {q:'Вычислите вес на Луне.',a:m*10/6,u:'N',h:'Разделите вес на Земле на 6.',y:E(`W = ${F(m*10)} : 6 ≈ ${F(+(m*10/6).toFixed(1))} N`)}]};}},
+{n:'Граммы и тонны',f(){const big=Math.random()<.5,m=big?R(12,95)/10:R(12,95)*10,u=big?'тонны':'грамм',kg=big?m*1000:m/1000,w=big?pick(['Грузовик','лодка','Вагонетка']):pick(['Тетрадь','Перчатка','Щётка']);return{t:`Масса ${w} равна ${F(m)} ${u}. Чему равен вес на Земле?`,s:[
+ {q:'Что делают перед подстановкой в формулу?',o:['Переводят массу в килограммы','Сразу умножают на 10','Делят на 6'],w:['',`Если умножить ${u} на 10, ньютоны не получатся.`,'Деление на 6 подходит только для перехода на Луну.'],y:'В формуле масса всегда в килограммах.'},
+ {q:big?'Как переводят тонны в килограммы?':'Как переводят граммы в килограммы?',o:big?['Умножают на 1000','Делят на 1000','Умножают на 100']:['Делят на 1000','Умножают на 1000','Делят на 100'],w:['',big?'килограмм меньше тонны, поэтому число должно получиться больше.':'килограмм больше грамма, поэтому число должно получиться меньше.','Отношение между единицами равно 1000.'],y:big?'В каждой тонне 1000 килограммов.':'В каждом килограмме 1000 граммов.'},
+ {q:'Сколько килограммов получилось?',a:kg,u:'kg',h:big?`${F(m)} Умножить на 1000.`:`${F(m)} Разделить на 1000.`,y:E(F(kg)+' kg')},
+ {q:'Вычислите вес.',a:kg*10,u:'N',h:'$W = m · g$, и $g = 10$.'.replace(/\$([^$]*)\$/g,(_,x)=>E(x)),y:E(`W = ${F(kg)} · 10 = ${F(kg*10)} N`)}]};}},
+{n:'С планеты на планету',f(){const p=pick(PL),m=R(4,30)*5,W=+(m*p[1]).toFixed(1);return{t:`Исследовательский аппарат весит ${F(W)} ньютонов на ${p[0]} (Там ${E('g = '+p[1]+' N/kg')}). Сколько он весит на Земле?`,s:[
+ {q:'Какая величина одинакова в обоих местах?',o:['Масса','Вес','g'],w:['','Вес зависит от места.','У каждого небесного тела своё g.'],y:'Масса — это мостик между двумя местами.'},
+ {q:'Как найти массу?',o:[E('m = '+FR('W','g')),E('m = W · g'),E('m = '+FR('g','W'))],w:['','Произведение даст огромное число. Известно, сколько весит всё и сколько весит один килограмм, значит делим.','Наоборот: вес должен быть сверху.'],y:'Делят вес на вес одного килограмма.'},
+ {q:`Какое g используют здесь?`,o:[`${p[1]}, значение для ${p[0]}`,'10, Земли','1.67, Луны'],w:['',`Данный вес измерен на ${p[0]}, а не на Земле.`,'Луна в задаче не упоминается.'],y:'g должно соответствовать месту, где измерен вес.'},
+ {q:'Вычислите массу.',a:m,u:'kg',h:`${F(W)} Разделить на ${p[1]}.`,y:E(`m = ${F(W)} : ${p[1]} = ${m} kg`)},
+ {q:'А теперь вес на Земле.',a:m*10,u:'N',h:'Масса, умноженная на 10.',y:E(`W = ${m} · 10 = ${F(m*10)} N`)},
+ {q:'Проверка на здравый смысл: результат должен получиться…',o:p[1]<10?[`больше веса на ${p[0]}`,`меньше веса на ${p[0]}`]:[`меньше веса на ${p[0]}`,`больше веса на ${p[0]}`],w:['',`Сравните g: ${p[1]} и 10.`],y:`g Земли ${p[1]<10?'больше':'Уменьшается'} больше, поэтому и вес больше.`}]};}},
+{n:'На какой мы планете?',f(){const p=pick(PL),m=R(2,20),W=+(m*p[1]).toFixed(1),o=PL.filter(x=>x!==p&&Math.abs(x[1]-p[1])>1);return{t:`Тело массой ${m} килограммов подвешен к динамометру, и стрелка показывает ${F(W)} ньютонов. На какой планете находится лаборатория?`,s:[
+ {q:'Что нужно вычислить, чтобы определить планету?',o:['Сколько ньютонов весит один килограмм','Сколько килограммов весит ньютон','Массу на Земле'],w:['','Планеты в таблице сравнивают по числу ньютонов на килограмм.','Масса уже дана, и она одинакова всюду.'],y:'Это и есть g, и на разных планетах оно разное.'},
+ {q:'Какая формула подходит?',o:[E('g = '+FR('W','m')),E('g = W · m'),E('g = '+FR('m','W'))],w:['','Умножают, чтобы найти вес, а не g.','Единица — ньютон на килограмм, поэтому ньютоны сверху.'],y:'Вес, делённый на массу.'},
+ {q:'Вычислите g.',a:p[1],u:'N/kg',h:`${F(W)} Разделить на ${m}.`,y:E(`g = ${F(W)} : ${m} = ${p[1]} N/kg`)},
+ {q:'Сравните с таблицей. Что это за планета?',o:[p[0],o[0][0],o[1][0]],w:['',`На ${o[0][0]} килограмм весит ${o[0][1]} ньютонов.`,`На ${o[1][0]} килограмм весит ${o[1][1]} ньютонов.`],y:`На ${p[0]} каждый килограмм весит ${p[1]} ньютонов.`}]};}},
+{n:'Взлетаем с Луны',f(){const m=R(4,15)*300,Wm=m*10/6,ok=Math.random()<.6,Fm=Math.round((ok?Wm*1.3:Wm*.8)/100)*100;return{t:`Посадочный модуль массой ${F(m)} килограммов стоит на Луне. Сила его двигателя ${F(Fm)} ньютонов. Сможет ли он взлететь?`,s:[
+ {q:'Когда посадочный модуль взлетает?',o:['Когда сила двигателя больше веса','Когда сила двигателя больше массы','Всегда, потому что на Луне нет веса'],w:['','Нельзя сравнивать ньютоны с килограммами. Силу сравнивают с силой.','На Луне вес есть, в 6 раз меньший.'],y:'Сравниваем две силы: двигатель вверх, вес вниз.'},
+ {q:'Каким был его вес на Земле?',a:m*10,u:'N',h:'Масса, умноженная на 10.',y:E(`${F(m)} · 10 = ${F(m*10)} N`)},
+ {q:'А каков его вес на Луне?',a:Wm,u:'N',h:'В 6 раз меньше.',y:E(`${F(m*10)} : 6 = ${F(Wm)} N`)},
+ {q:'Так каков ответ?',o:Fm>Wm?['Да, сила двигателя больше веса','Нет, сила двигателя меньше веса']:['Нет, сила двигателя меньше веса','Да, сила двигателя больше веса'],w:['',`Сравните ещё раз: ${F(Fm)} и ${F(Wm)}.`],y:`${F(Fm)} ньютонов ${Fm>Wm?'больше':'Уменьшается'} от ${F(Wm)} ньютонов.`},
+ {q:'А поднял бы тот же двигатель его с Земли?',o:['не','Да'],w:['',`Там он весит ${F(m*10)} ньютонов.`],y:`Нет. Там вес ${F(m*10)} ньютонов, намного больше силы двигателя.`}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>Вы решили всю задачу! 🎉</b> <button class="b main" id="again">Ещё такая задача</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">Шаг ${i+1} из ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="Ответ"><span class="eq">${s.u}</span><button class="b main">Проверить</button><button class="b hb">Подсказка</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>Верно.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'Попробуйте ещё раз.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'Введите число.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'Цифры верные, но нули или запятая не на месте. '+s.h:'Пока нет. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="mass_builder.html" data-label="עב" defer></script>
+</body>
+</html>
