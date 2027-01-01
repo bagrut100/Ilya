@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тяготение и спутники</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* layout: a gravitation bench page. sticky bar, one reading column, an orbit or a radial plot at the centre of each topic. blue = the central body, red = the satellite and its curves, copper = gravity force and UI accent. */
+:root{
+  --bg:#f2f4f7; --paper:#ffffff; --soft:#eef1f5; --ink:#17202c; --mut:#5a6576; --line:#d8dee7; --grid:#e9edf3;
+  --pos:#cf3328; --neg:#2860c4; --acc:#a85a14; --acc-ink:#ffffff; --fieldln:#3a4557;
+  --ok:#14713f; --ok-bg:#e2f3e9; --no:#b3261e; --no-bg:#fbe7e5; --warn:#7a4a00; --warn-bg:#fff2d6;
+  --shadow:0 1px 2px rgba(23,32,44,.05),0 8px 24px rgba(23,32,44,.07);
+  --fd:"Secular One","Assistant",system-ui,sans-serif;
+  --fb:"Assistant","Arial Hebrew",system-ui,sans-serif;
+  --fm:"STIX Two Text","Cambria Math","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.7 var(--fb);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-left:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{text-decoration:none;margin-inline-end:auto;display:flex;align-items:center;gap:10px;font:400 1.3rem/1 var(--fd)}
+.brand i{display:inline-flex;gap:3px}
+.brand i b{width:12px;height:12px;border-radius:50%;display:block}
+.nl{font-weight:700;font-size:.95rem;text-decoration:none;padding:8px 12px;border-radius:999px}
+.nl:hover,.nl[aria-current]{background:var(--soft)}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700;font-size:.95rem;line-height:1.3;display:inline-flex;align-items:center;gap:6px;min-height:40px;text-decoration:none}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:.88rem}
+.btn.pos{color:var(--pos)} .btn.neg{color:var(--neg)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:32px;align-items:center;padding-block:34px 20px}
+.eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--acc)}
+.hero h1{font-size:clamp(2.3rem,6vw,3.6rem);margin-block:6px 12px}
+.hero h1 .p{color:var(--pos)} .hero h1 .n{color:var(--neg)}
+.lead{font-size:1.1rem;color:var(--mut);max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hfig{margin:0;min-width:0}
+.hfig .stage canvas{height:300px}
+.hfig figcaption{font-size:.86rem;color:var(--mut);margin-top:8px}
+.secth{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-top:22px;flex-wrap:wrap}
+.secth h2{font-size:1.6rem}
+.secth span{color:var(--mut);font-size:.92rem}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-content:start;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;transition:border-color .15s,transform .15s}
+.tc:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tn{font:400 1.5rem/1.1 var(--fd);color:var(--acc);font-variant-numeric:tabular-nums}
+.tc b{font-size:1.08rem;line-height:1.35}
+.tc .ts{grid-column:2;color:var(--mut);font-size:.9rem;line-height:1.45}
+.tc .pg{grid-column:2;margin-top:8px;font-size:.8rem;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.pg em{font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* topic */
+.th{padding-block:24px 12px}
+.crumb{font-size:.88rem;font-weight:700;color:var(--acc);text-decoration:none}
+.th h1{font-size:clamp(1.9rem,5vw,2.7rem);margin-block:4px 4px}
+.th p{color:var(--mut);font-size:1.05rem}
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:5;background:var(--bg);display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px 16px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;flex:1 0 auto;min-height:46px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.panel{padding-block:22px 8px;display:grid;gap:22px;min-width:0}
+.prose{max-width:66ch;display:grid;gap:12px;font-size:1.05rem}
+.prose p,.ex p,.q p,.sol p,.trap p{min-width:0;overflow-wrap:anywhere}
+.panel h2{font-size:1.3rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.fc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;text-align:center;min-width:0;display:grid;gap:4px;align-content:center}
+.fc small{color:var(--mut);font-size:.86rem;line-height:1.45}
+.trap{background:var(--warn-bg);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:6px}
+.trap h2{font-size:1.1rem;color:var(--warn)}
+.tips{background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:8px}
+.tips h2{font-size:1.1rem;color:var(--acc)}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tips li{position:relative;padding-inline-start:22px;min-width:0;overflow-wrap:anywhere}
+.tips li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}
+
+/* lab */
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow)}
+.stage canvas{display:block;width:100%;height:380px;touch-action:none;cursor:grab}
+.stage canvas.g{height:190px;cursor:default;border-top:1px solid var(--line)}
+.hint{position:absolute;inset-inline-end:10px;top:8px;font-size:.78rem;color:var(--mut);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 10px;pointer-events:none;max-width:calc(100% - 20px)}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simbar .lab{font-size:.88rem;color:var(--mut);font-weight:600}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper);cursor:pointer}
+.tgl input{accent-color:var(--acc);margin:0}
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 26px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;min-width:0}
+.ctl .cl{font-size:.95rem;font-weight:600}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);direction:ltr;unicode-bidi:isolate}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.outs{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.outs div{background:var(--soft);border-radius:10px;padding:8px 12px;min-width:0}
+.outs dt{font-size:.82rem;color:var(--mut);line-height:1.4}
+.outs dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.02rem;direction:ltr;text-align:right;font-family:var(--fm)}
+.note{font-size:.9rem;color:var(--mut);max-width:72ch}
+
+/* example */
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;max-width:80ch}
+.ex h3,.qn{font:700 .82rem/1.3 var(--fb);letter-spacing:.06em;color:var(--acc)}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gf>div{background:var(--soft);border-radius:10px;padding:10px 14px;min-width:0;display:grid;gap:4px}
+.steps{margin:0;padding-inline-start:1.4em;display:grid;gap:12px}
+.steps li{min-width:0}
+.steps li::marker{font-family:var(--fd);color:var(--acc)}
+.chk{background:var(--ok-bg);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.chk h3{color:var(--ok)}
+
+/* practice */
+.lvl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lvl h2{font-size:1.25rem}
+.lvl span{color:var(--mut);font-size:.9rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;max-width:80ch}
+.q.adv{border-inline-start:4px solid var(--acc)}
+.qn{display:flex;justify-content:space-between;gap:8px}
+.qn .st{letter-spacing:0;font-weight:700}
+.qn .st.ok{color:var(--ok)}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:start;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);line-height:1.5}
+.opt:hover:not([disabled]){border-color:var(--acc)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg);font-weight:700}
+.opt.no{border-color:var(--no);background:var(--no-bg);color:var(--mut)}
+.fb{font-size:.97rem;padding:10px 14px;border-radius:10px;background:var(--soft)}
+.fb.ok{background:var(--ok-bg)} .fb.no{background:var(--no-bg)}
+.ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ansrow input{width:10em;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:1rem;direction:ltr;text-align:left}
+.ansrow .u{color:var(--mut);font-weight:600;direction:ltr;unicode-bidi:isolate}
+.tip{font-size:.84rem;color:var(--mut)}
+.sol{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.98rem;display:grid;gap:8px}
+.fig{max-width:360px;width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.score{font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-block:18px;margin-top:10px}
+
+/* formulas */
+.ftab{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ftab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ftab td.fx{text-align:center;width:46%}
+.ftab small{display:block;color:var(--mut);font-size:.85rem}
+.ftab a{font-size:.84rem;font-weight:700;color:var(--acc);text-decoration:none}
+.tscroll{overflow-x:auto}
+.foot{color:var(--mut);font-size:.86rem;padding-block:24px 34px;border-top:1px solid var(--line);margin-top:30px}
+
+/* math */
+.mx{font-family:var(--fm);font-size:1.08em;direction:ltr;unicode-bidi:isolate;display:inline-block;line-height:1.3;white-space:nowrap}
+.mx i{font-style:italic}
+.mx.fx{display:block;text-align:center;font-size:1.3rem;overflow-x:auto;overflow-y:hidden;padding:6px 2px;max-width:100%}
+.mx sup,.mx sub{font-size:.68em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.95em}
+.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 .25em .08em}
+.fr>span:last-child{padding:.08em .25em 0}
+.pq{color:var(--pos);font-weight:700} .nq{color:var(--neg);font-weight:700}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:18px;padding-block:22px 10px}
+  .gf{grid-template-columns:1fr}
+  .stage canvas{height:320px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+html,body{margin:0;padding:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+.stage canvas.trk{height:150px;cursor:default}
+.stage canvas.trk.tall{height:230px}
+.stage canvas.g{height:230px}
+.hint{font-size:.76rem}
+.vc{position:relative;display:inline-block}
+.vc::after{content:"→";position:absolute;left:0;right:0;top:-.58em;text-align:center;font-size:.62em;font-style:normal;line-height:1}
+.ftab .mx.fx{padding-top:14px}
+.btn.sm.pri .mx{color:inherit}
+</style></head><body>
+<div dir="ltr" lang="ru">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#"><i aria-hidden="true"><b style="background:var(--pos)"></b><b style="background:var(--neg)"></b></i>Тяготение и спутники</a>
+  <a class="nl" href="#" id="nav-home">Темы</a>
+  <a class="nl" href="#formulas" id="nav-f">Формулы</a>
+</div></header>
+<main id="app"></main>
+<footer class="wrap foot">Учебный юнит по тяготению, физика 5 ед. Обозначения и данные по листу "Формулы и данные по физике". В расчётах: <span class="mx"><i>G</i> = 6.67·10<sup>−11</sup> N·m<sup>2</sup>/kg<sup>2</sup></span>, <span class="mx"><i>M</i><sub>E</sub> = 5.97·10<sup>24</sup> kg</span>, <span class="mx"><i>R</i><sub>E</sub> = 6.38·10<sup>6</sup> m</span>.</footer>
+</div>
+<script>
+document.documentElement.lang='ru';document.documentElement.dir='ltr';
+const G=10;
+const m=s=>`<span class="mx">${s}</span>`;
+const M=s=>`<div class="mx fx">${s}</div>`;
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const ov=s=>`<span style="text-decoration:overline">${s}</span>`;
+const mus='<i>μ</i><sub>s</sub>',muk='<i>μ</i><sub>k</sub>',SF='Σ<i>F</i>',Fsp='<i>F</i><sub>sp</sub>',dl='Δ<i>ℓ</i>',th='<i>θ</i>',vec=x=>`<span class="vc"><i>${x}</i></span>`;
+const v0='<i>v</i><sub>0</sub>', x0='<i>x</i><sub>0</sub>', y0='<i>y</i><sub>0</sub>', half=fr('1','2');
+const sq=s=>`${s}<sup>2</sup>`;
+
+/* ---------- number formatting ---------- */
+function fmt(x,d=3){
+  if(!isFinite(x))return '—'; if(Math.abs(x)<1e-30)return '0';
+  const a=Math.abs(x);
+  if(a>=1e4||a<1e-2){let e=Math.floor(Math.log10(a));let mn=+(x/10**e).toPrecision(d);if(Math.abs(mn)>=10){mn=+(mn/10).toPrecision(d);e++}return (String(mn)+'·10<sup>'+e+'</sup>').replace(/-/g,'−')}
+  return String(+x.toPrecision(d)).replace('-','−');
+}
+function parseNum(s){
+  if(!s)return NaN; s=s.trim().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/,/g,'.');
+  s=s.replace(/(?:\*|x|×|·)10\^?\(?(-?\d+)\)?/i,'e$1').replace(/^10\^\(?(-?\d+)\)?$/,'1e$1');
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN;
+}
+/* ---------- storage ---------- */
+let solved={};
+try{solved=JSON.parse(localStorage.getItem('grav-solved')||'{}')||{}}catch(e){solved={}}
+function markSolved(id){solved[id]=1;try{localStorage.setItem('grav-solved',JSON.stringify(solved))}catch(e){}}
+
+/* ---------- canvas helpers ---------- */
+function tok(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();return{paper:g('--paper'),ink:g('--ink'),mut:g('--mut'),line:g('--line'),grid:g('--grid'),pos:g('--pos'),neg:g('--neg'),acc:g('--acc'),fl:g('--fieldln'),ok:g('--ok'),soft:g('--soft')}}
+function arrow(ctx,x1,y1,x2,y2,col,w=2,head=8){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*head*.6,y2-Math.sin(a)*head*.6);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-head*Math.cos(a-.42),y2-head*Math.sin(a-.42));ctx.lineTo(x2-head*Math.cos(a+.42),y2-head*Math.sin(a+.42));ctx.closePath();ctx.fill()}
+function font(ctx,sz,w=700){ctx.font=`${w} ${sz}px Assistant, system-ui, sans-serif`}
+const nf=v=>String(+(+v).toFixed(6)).replace('-','−');
+const sg=(v,d=3)=>(v>0?'+':'')+fmt(v,d);
+function niceStep(r,n){const raw=r/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+
+let scenes=[],anims=[];
+function killScenes(){scenes.forEach(s=>s.ro&&s.ro.disconnect());scenes=[];anims.forEach(a=>a.stop());anims=[]}
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+const redrawAll=()=>scenes.forEach(s=>s.draw());
+themeMQ.addEventListener&&themeMQ.addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function Canvas(cv,drawFn){
+  const o={cv,ctx:cv.getContext('2d'),W:0,H:0,draw(){if(!o.W)return;const c=o.ctx;c.setTransform(o.dpr,0,0,o.dpr,0,0);c.direction='ltr';const t=tok();c.fillStyle=t.paper;c.fillRect(0,0,o.W,o.H);drawFn(c,t,o)}};
+  o.resize=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;o.dpr=Math.min(2,devicePixelRatio||1);o.W=r.width;o.H=r.height;cv.width=Math.round(r.width*o.dpr);cv.height=Math.round(r.height*o.dpr);o.onResize&&o.onResize();o.draw()};
+  o.ro=new ResizeObserver(o.resize);o.ro.observe(cv);scenes.push(o);return o;
+}
+
+/* ---------- DOM builders ---------- */
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+let uid=0;
+function slider(host,label,min,max,step,val,show,on){const id='s'+(++uid);const n=el(`<div class="ctl"><label class="cl" for="${id}">${label}</label><output for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`);const inp=n.querySelector('input'),out=n.querySelector('output');const f=()=>{out.innerHTML=show(+inp.value);on(+inp.value)};inp.addEventListener('input',f);out.innerHTML=show(val);host.appendChild(n);return{set(v){inp.value=v;out.innerHTML=show(v)},el:inp}}
+function outs(host,items){const dl=el(`<dl class="outs"></dl>`);const ref={};for(const[k,lab]of items){const d=el(`<div><dt>${lab}</dt><dd>—</dd></div>`);dl.appendChild(d);ref[k]=d.querySelector('dd')}host.appendChild(dl);return(k,v)=>{ref[k].innerHTML=v}}
+function toggle(host,label,val,on){const id='t'+(++uid);const n=el(`<label class="tgl" for="${id}"><input type="checkbox" id="${id}" ${val?'checked':''}>${label}</label>`);n.querySelector('input').addEventListener('change',e=>on(e.target.checked));host.appendChild(n);return n.querySelector('input')}
+
+
+/* ---------- constants (from the formula sheet) ---------- */
+const GC=6.67e-11,ME=5.97e24,RE=6.38e6,GM=GC*ME,TAU=2*Math.PI;
+const exBtn=(host,txt,fn,preset)=>{const b=el(`<div class="simbar"><button class="btn sm">${txt}</button></div>`);b.firstElementChild.onclick=fn;host.appendChild(b);if(preset)fn()};
+const note=(host,h)=>host.appendChild(el(`<p class="note">${h}</p>`));
+const u=h=>`<bdi dir="ltr">${h}</bdi>`,rt=h=>`<bdi dir="ltr">${h}</bdi>`;
+
+/* play / pause / scrub. o:{unit,rate(),loop} */
+function Runner(host,tmaxFn,onT,o={}){
+  const bar=el(`<div class="simbar"><button class="btn sm pri" data-a="play">▶ Пуск</button><button class="btn sm" data-a="reset">⟲ Вернуться в начало</button></div>`);
+  const ctl=el('<div class="ctls"></div>');host.append(bar,ctl);
+  const R={t:0,playing:false,raf:0,last:0,bar};const pb=bar.querySelector('[data-a=play]');
+  const sl=slider(ctl,'Время t (можно перетаскивать)',0,1000,1,0,v=>fmt(v/1000*tmaxFn(),3)+(o.unit||' s'),v=>{R.pause();R.t=v/1000*tmaxFn();onT()});
+  R.sync=()=>{const tm=tmaxFn();if(R.t>tm)R.t=tm;sl.set(Math.round(R.t/tm*1000))};
+  R.pause=()=>{R.playing=false;cancelAnimationFrame(R.raf);pb.textContent='▶ Пуск'};R.stop=R.pause;
+  const step=ts=>{if(!R.playing)return;if(!document.body.contains(bar)){R.pause();return}const dt=Math.min(.05,(ts-R.last)/1000);R.last=ts;const tm=tmaxFn();R.t+=dt*(o.rate?o.rate():tm/8);if(R.t>=tm){if(o.loop)R.t-=tm;else{R.t=tm;onT();R.pause();return}}onT();R.raf=requestAnimationFrame(step)};
+  R.play=()=>{if(R.t>=tmaxFn()-1e-9)R.t=0;R.playing=true;R.last=performance.now();pb.textContent='⏸ Стоп';R.raf=requestAnimationFrame(step)};
+  pb.onclick=()=>{if(R.playing){R.pause();onT()}else R.play()};
+  bar.querySelector('[data-a=reset]').onclick=()=>{R.pause();R.t=0;onT()};
+  anims.push(R);return R;
+}
+
+/* plot of y(x) inside rectangle R. o:{x0,x1,xl,name,series:[{f,col,dash,lab}],mark,rings,vline,ymin,ymax,fix} */
+function plot(ctx,t,R,o){
+  const l=R.x+46,r=R.x+R.w-14,top=R.y+28,bot=R.y+R.h-24,N=260;let lo=0,hi=0;
+  if(o.ymin!==undefined){lo=o.ymin;hi=o.ymax}
+  if(!o.fix)for(const s of o.series)for(let i=0;i<=N;i++){const v=s.f(o.x0+(o.x1-o.x0)*i/N);if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}}
+  if(hi-lo<1e-12)hi=lo+1;const stp=niceStep(hi-lo,R.h<210?3:5);lo=Math.floor(lo/stp+1e-9)*stp;hi=Math.ceil(hi/stp-1e-9)*stp;
+  const X=x=>l+(x-o.x0)/(o.x1-o.x0)*(r-l),Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+  font(ctx,11,600);ctx.lineWidth=1;ctx.textAlign='right';
+  for(let v=lo;v<=hi+stp/2;v+=stp){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(l,Y(v));ctx.lineTo(r,Y(v));ctx.stroke();ctx.fillStyle=t.mut;ctx.fillText(nf(v),l-5,Y(v)+4)}
+  const xs=niceStep(o.x1-o.x0,(r-l)<260?4:7);ctx.textAlign='center';
+  for(let v=Math.ceil(o.x0/xs-1e-9)*xs;v<=o.x1+1e-9;v+=xs){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(X(v),top);ctx.lineTo(X(v),bot);ctx.stroke();if(X(v)>l+8&&X(v)<r-58){ctx.fillStyle=t.mut;ctx.fillText(nf(v),X(v),bot+16)}}
+  ctx.strokeStyle=t.mut;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(l,top-8);ctx.lineTo(l,bot);ctx.moveTo(l,Y(0));ctx.lineTo(r,Y(0));ctx.stroke();
+  if(o.vline!==undefined){ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(o.vline),top-6);ctx.lineTo(X(o.vline),bot);ctx.stroke();ctx.setLineDash([])}
+  font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText(o.name,l+6,R.y+15);ctx.textAlign='right';ctx.fillStyle=t.mut;ctx.fillText(o.xl,r,bot+16);
+  ctx.save();ctx.beginPath();ctx.rect(l-1,top-10,r-l+3,bot-top+20);ctx.clip();
+  for(const s of o.series){ctx.strokeStyle=t[s.col];ctx.lineWidth=s.dash?1.6:2.6;ctx.setLineDash(s.dash?[6,5]:[]);ctx.beginPath();let pen=false;for(let i=0;i<=N;i++){const x=o.x0+(o.x1-o.x0)*i/N,v=s.f(x);if(!isFinite(v)){pen=false;continue}pen?ctx.lineTo(X(x),Y(v)):ctx.moveTo(X(x),Y(v));pen=true}ctx.stroke();ctx.setLineDash([]);
+    if(s.lab){const xe=o.x0+(o.x1-o.x0)*(s.at||.93),v=s.f(xe);if(isFinite(v)){font(ctx,12,800);ctx.fillStyle=t[s.col];ctx.textAlign='center';ctx.fillText(s.lab,X(xe),Y(v)+(s.below?16:-8))}}}
+  ctx.restore();
+  if(o.rings)for(const x of o.rings)for(const s of o.series){if(s.dash)continue;const v=s.f(x);if(!isFinite(v))continue;ctx.strokeStyle=t[s.col];ctx.lineWidth=2;ctx.fillStyle=t.paper;ctx.beginPath();ctx.arc(X(x),Y(v),5,0,7);ctx.fill();ctx.stroke()}
+  if(o.mark!==undefined)for(const s of o.series){if(s.dash)continue;const v=s.f(o.mark);if(!isFinite(v))continue;ctx.fillStyle=t[s.col];ctx.strokeStyle=t.paper;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(o.mark),Y(v),5.5,0,7);ctx.fill();ctx.stroke()}
+  return{X,Y,l,r,top,bot};
+}
+
+/* planet at the left edge, radial axis to the right, aligned with plot() below. o:{rp,arrow,alab,path,plab} */
+function radial(ctx,t,cv,x1,o){
+  const l=46,r=cv.W-14,X=x=>l+x/x1*(r-l),cy=cv.H/2,Rp=X(1)-X(0);
+  ctx.fillStyle=t.soft;ctx.strokeStyle=t.neg;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(0),cy,Rp,0,7);ctx.fill();ctx.stroke();
+  ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(0),cy);ctx.lineTo(r,cy);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=t.mut;ctx.beginPath();ctx.arc(X(0),cy,3,0,7);ctx.fill();font(ctx,12,800);ctx.textAlign='center';ctx.fillText(o.plab||'M',X(0)+Math.min(Rp*.45,60),cy-12);
+  if(o.path){ctx.strokeStyle=t.pos;ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(X(o.path[0]),cy);ctx.lineTo(X(Math.min(o.path[1],x1*1.05)),cy);ctx.stroke()}
+  const px=X(o.rp);
+  if(o.rp>1.02){const yb=cy+30;ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(1),yb-5);ctx.lineTo(X(1),yb+5);ctx.moveTo(X(1),yb);ctx.lineTo(px,yb);ctx.moveTo(px,yb-5);ctx.lineTo(px,yb+5);ctx.stroke();if(px-X(1)>20){ctx.fillStyle=t.mut;ctx.fillText('h',(X(1)+px)/2,yb+16)}}
+  const yt=cy-30;ctx.strokeStyle=t.mut;ctx.beginPath();ctx.moveTo(X(0),yt-5);ctx.lineTo(X(0),yt+5);ctx.moveTo(X(0),yt);ctx.lineTo(px,yt);ctx.moveTo(px,yt-5);ctx.lineTo(px,yt+5);ctx.stroke();ctx.fillStyle=t.mut;ctx.fillText('r',(X(0)+px)/2,yt-7);
+  if(o.arrow>3){arrow(ctx,px-11,cy,px-11-o.arrow,cy,t.pos,3,10);if(o.alab){ctx.fillStyle=t.pos;ctx.fillText(o.alab,px-11-o.arrow/2,cy+18)}}
+  ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(px,cy,8,0,7);ctx.fill();
+  return X}
+function dragR(cv,x1,lo,on){let d=false;const mv=e=>{const r=cv.getBoundingClientRect();on(Math.max(lo,Math.min(x1,(e.clientX-r.left-46)/(r.width-60)*x1)))};
+  cv.addEventListener('pointerdown',e=>{d=true;cv.setPointerCapture(e.pointerId);mv(e);e.preventDefault()});cv.addEventListener('pointermove',e=>d&&mv(e));cv.addEventListener('pointerup',()=>d=false);cv.addEventListener('pointercancel',()=>d=false)}
+
+/* central body with circular orbits. sats:[{r (in R_E), ang, col, lab}] */
+function orbDraw(ctx,t,cv,sats,rmax,vec){
+  const cx=cv.W/2,cy=cv.H/2,sc=(Math.min(cv.W,cv.H)/2-26)/rmax;
+  ctx.fillStyle=t.soft;ctx.strokeStyle=t.neg;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,sc,0,7);ctx.fill();ctx.stroke();
+  for(const s of sats){ctx.setLineDash([4,5]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,s.r*sc,0,7);ctx.stroke();ctx.setLineDash([]);
+    const x=cx+Math.cos(s.ang)*s.r*sc,y=cy-Math.sin(s.ang)*s.r*sc;
+    if(vec){const Lv=22+50/Math.sqrt(s.r),Lf=Math.max(12,70/(s.r*s.r)+10);arrow(ctx,x,y,x-Math.sin(s.ang)*Lv,y-Math.cos(s.ang)*Lv,t[s.col],2.6,8);arrow(ctx,x,y,x-Math.cos(s.ang)*Lf,y+Math.sin(s.ang)*Lf,t.acc,2.6,8)}
+    ctx.fillStyle=t[s.col];ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();if(s.lab){font(ctx,12,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText(s.lab,x+Math.cos(s.ang)*16,y-Math.sin(s.ang)*16+4)}}
+}
+const Th=r=>TAU*Math.sqrt((r*RE)**3/GM)/3600, vc=r=>Math.sqrt(GM/(r*RE));
+const hm=h=>{const m=Math.round(h*60);return m<120?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+
+/* ---------- simulations ---------- */
+const SIMS={
+kepler(host,preset){
+  const st={a:1.52,e:.5,sec:true};
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default" aria-label="Планета на эллиптической орбите вокруг Солнца"></canvas><span class="hint">Стрелка: скорость планеты</span></div>`;
+  const T=()=>Math.pow(st.a,1.5),b=()=>st.a*Math.sqrt(1-st.e*st.e);
+  const pos=tt=>{const M=TAU*tt/T();let E=M;for(let i=0;i<8;i++)E-=(E-st.e*Math.sin(E)-M)/(1-st.e*Math.cos(E));return[st.a*(Math.cos(E)-st.e),b()*Math.sin(E)]};
+  let top;const run=Runner(host,T,()=>{run.sync();top.draw()},{unit:' Годы',loop:true});
+  const ctls=el('<div class="ctls"></div>');host.appendChild(ctls);
+  const set=outs(host,[['T','Период T'],['r','Расстояние от Солнца сейчас'],['v','Скорость сейчас'],['m','Наименьшее расстояние | наибольшее'],['k',u('T² / r³')+' (в годах и AU)']]);
+  top=Canvas(host.querySelector('canvas'),(ctx,t,cv)=>{const sc=Math.min((cv.W-70)/(2*st.a),(cv.H-80)/(2*b())),cx=cv.W/2,cy=cv.H/2+6,sx=cx+st.a*st.e*sc,P=p=>[sx+p[0]*sc,cy-p[1]*sc];
+    if(st.sec){const n=12;for(let k=0;k<n;k+=2){ctx.fillStyle=t.acc;ctx.globalAlpha=.2;ctx.beginPath();ctx.moveTo(sx,cy);for(let i=0;i<=24;i++){const q=P(pos(T()*(k+i/24)/n));ctx.lineTo(q[0],q[1])}ctx.closePath();ctx.fill()}ctx.globalAlpha=1}
+    ctx.strokeStyle=t.mut;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(cx,cy,st.a*sc,b()*sc,0,0,7);ctx.stroke();
+    const p=pos(run.t),q=P(p),h=T()/4000,p2=pos(run.t+h),r=Math.hypot(p[0],p[1]),v=29.78*Math.sqrt(2/r-1/st.a),d=Math.hypot(p2[0]-p[0],p2[1]-p[1]),L=18+v*1.6*Math.min(1,Math.sqrt(st.a));
+    ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(sx,cy);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=t.acc;ctx.beginPath();ctx.arc(sx,cy,11,0,7);ctx.fill();
+    arrow(ctx,q[0],q[1],q[0]+(p2[0]-p[0])/d*L,q[1]-(p2[1]-p[1])/d*L,t.pos,2.6,8);ctx.fillStyle=t.neg;ctx.beginPath();ctx.arc(q[0],q[1],7,0,7);ctx.fill();
+    font(ctx,11,600);ctx.fillStyle=t.mut;ctx.strokeStyle=t.mut;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(14,cv.H-14);ctx.lineTo(14+sc,cv.H-14);ctx.moveTo(14,cv.H-18);ctx.lineTo(14,cv.H-10);ctx.moveTo(14+sc,cv.H-18);ctx.lineTo(14+sc,cv.H-10);ctx.stroke();ctx.textAlign='left';ctx.fillText('1 AU',14,cv.H-22);
+    set('T',fmt(T())+' Годы');set('r',fmt(r)+' AU');set('v',fmt(v)+' km/s');set('m',fmt(st.a*(1-st.e))+' AU | '+fmt(st.a*(1+st.e))+' AU');set('k',fmt(T()*T()/st.a**3))});
+  const rd=()=>{run.sync();top.draw()};
+  const tg=toggle(run.bar,'Равные площади за равное время',true,v=>{st.sec=v;top.draw()});
+  const s=[slider(ctls,'Средний радиус орбиты r (большая полуось)',.4,5.2,.01,st.a,v=>fmt(v)+' AU',v=>{st.a=v;rd()}),slider(ctls,'Сплюснутость эллипса (эксцентриситет)',0,.85,.01,st.e,v=>fmt(v),v=>{st.e=v;rd()})];
+  const load=(a,e)=>{st.a=a;st.e=e;s[0].set(a);s[1].set(e);run.pause();run.t=0;rd()};
+  [['Земля',1,.017],['Марс',1.52,.093],['Юпитер',5.2,.049],['Комета',3,.8]].forEach(([n,a,e])=>{const bt=el(`<button class="btn sm">${n}</button>`);bt.onclick=()=>load(a,e);run.bar.appendChild(bt)});
+  exBtn(host,`Загружен пример: Марс, ${u('r = 1.52 AU')}`,()=>load(1.52,.093),preset);
+  note(host,'Астрономическая единица (AU) — средний радиус орбиты Земли вокруг Солнца, '+u('149.6·10⁹ m')+'. Каждый закрашенный сектор заметается за одно и то же время, поэтому площадь у всех одинаковая: вблизи Солнца сектор короткий и широкий, и планета движется быстро. Измените эксцентриситет: период не меняется, потому что зависит только от среднего радиуса.');
+},
+newton(host,preset){
+  const st={m1:6,m2:7.4,r:3.8},F=()=>GC*st.m1*1e24*st.m2*1e22/(st.r*1e8)**2;
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default;height:210px" aria-label="Два тела, притягивающие друг друга силой тяготения"></canvas><canvas class="g" aria-label="График силы тяготения как функции расстояния"></canvas><span class="hint">Длина стрелок в логарифмическом масштабе</span></div><div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas'),ctls=host.querySelector('.ctls');let g;
+  const set=outs(host,[['f','Модуль силы тяготения F'],['a1','Ускорение большого тела'],['a2','Ускорение малого тела'],['f2','F Если расстояние удвоить']]);
+  const top=Canvas(c1,(ctx,t,cv)=>{const cx=cv.W/2,cy=cv.H/2+8,hs=st.r/10*(cv.W/2-56),x1=cx-hs,x2=cx+hs,r1=10+Math.cbrt(st.m1)*7,r2=6+Math.cbrt(st.m2)*3.2,L=Math.min(hs*2-r1-r2-6,Math.max(12,26+22*Math.log10(F()/1e19)));
+    ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x1,cy+r1+16);ctx.lineTo(x2,cy+r1+16);ctx.stroke();ctx.setLineDash([]);font(ctx,12,800);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('r',cx,cy+r1+32);
+    ctx.fillStyle=t.neg;ctx.beginPath();ctx.arc(x1,cy,r1,0,7);ctx.fill();ctx.fillStyle=t.mut;ctx.beginPath();ctx.arc(x2,cy,r2,0,7);ctx.fill();
+    if(L>4){arrow(ctx,x1+r1+2,cy,x1+r1+2+L/2,cy,t.pos,3,9);arrow(ctx,x2-r2-2,cy,x2-r2-2-L/2,cy,t.pos,3,9)}
+    ctx.fillStyle=t.ink;ctx.fillText('m₁',x1,cy-r1-8);ctx.fillText('m₂',x2,cy-r2-8);
+    set('f',fmt(F())+' N');set('a1',fmt(F()/(st.m1*1e24))+' m/s²');set('a2',fmt(F()/(st.m2*1e22))+' m/s²');set('f2',fmt(F()/4)+' N');g&&g.draw()});
+  g=Canvas(c2,(ctx,t,cv)=>plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:10,xl:'r (10⁸ m)',name:'F (10²⁰ N)',series:[{f:x=>x<1?NaN:.667*st.m1*st.m2/(x*x),col:'pos'}],mark:st.r}));
+  const s=[slider(ctls,'Масса большого тела m₁',1,10,.1,st.m1,v=>fmt(v)+'·10²⁴ kg',v=>{st.m1=v;top.draw()}),slider(ctls,'Масса малого тела m₂',1,10,.1,st.m2,v=>fmt(v)+'·10²² kg',v=>{st.m2=v;top.draw()}),slider(ctls,'Расстояние между центрами r',1,10,.1,st.r,v=>fmt(v)+'·10⁸ m',v=>{st.r=v;top.draw()})];
+  exBtn(host,'Загружен пример: Земля и Луна',()=>{Object.assign(st,{m1:5.97,m2:7.35,r:3.84});[5.97,7.35,3.84].forEach((v,i)=>s[i].set(v));top.draw()},preset);
+  note(host,'Обе стрелки всегда одинаковой длины: сила, с которой большое тело действует на малое, равна по модулю силе, с которой малое действует на большое. Ускорения очень разные, потому что массы разные. На графике видна зависимость 1/r²: удвоение расстояния уменьшает силу в 4 раза.');
+},
+field(host,preset){
+  const st={M:1,R:1,x:1.06},X1=6,g0=()=>GC*st.M*ME/(st.R*RE)**2;
+  host.innerHTML=`<div class="stage"><canvas style="height:230px;cursor:ew-resize" aria-label="Небесное тело и точка на расстоянии r от его центра"></canvas><canvas class="g" aria-label="График напряжённости поля тяготения как функции расстояния от центра"></canvas><span class="hint">Перетащите точку · стрелка: напряжённость поля</span></div><div class="simbar"><span class="lab">Небесное тело:</span></div><div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas'),bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');let g,s;
+  const set=outs(host,[['g0','Напряжённость поля на поверхности'],['r','Расстояние от центра r'],['h','Высота над поверхностью h'],['g','Напряжённость поля в точке '+u('g*')],['q','Отношение '+u('g*')+' к напряжённости на поверхности']]);
+  const top=Canvas(c1,(ctx,t,cv)=>{radial(ctx,t,cv,X1,{rp:st.x,arrow:8+72/(st.x*st.x),alab:'g*'});
+    set('g0',fmt(g0())+' N/kg');set('r',fmt(st.x*st.R*RE)+' m');set('h',fmt((st.x-1)*st.R*RE)+' m');set('g',fmt(g0()/(st.x*st.x))+' N/kg');set('q',fmt(1/(st.x*st.x)));g&&g.draw()});
+  g=Canvas(c2,(ctx,t,cv)=>plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:X1,xl:'r / R',name:'g* (N/kg)',series:[{f:x=>x<1?NaN:g0()/(x*x),col:'pos'}],mark:st.x,vline:1}));
+  s=[slider(ctls,'Масса небесного тела (в массах Земли)',.1,5,.1,st.M,v=>fmt(v),v=>{st.M=v;top.draw()}),slider(ctls,'Радиус небесного тела (в радиусах Земли)',.3,3,.1,st.R,v=>fmt(v),v=>{st.R=v;top.draw()}),slider(ctls,'Расстояние от центра r (в радиусах тела)',1,X1,.01,st.x,v=>fmt(v)+' R',v=>{st.x=v;top.draw()})];
+  dragR(c1,X1,1,x=>{st.x=+x.toFixed(2);s[2].set(st.x);top.draw()});
+  [['Земля',1,1],['Луна',7.35e22/ME,1.74e6/RE],['Марс',6.417e23/ME,3.396e6/RE]].forEach(([n,M,R])=>{const b=el(`<button class="btn sm">${n}</button>`);b.onclick=()=>{st.M=M;st.R=R;s[0].set(M);s[1].set(R);top.draw()};bar.appendChild(b)});
+  exBtn(host,`Загружен пример: Земля, высота ${u('400 km')}`,()=>{st.M=1;st.R=1;st.x=+(1+4e5/RE).toFixed(3);s[0].set(1);s[1].set(1);s[2].set(st.x);top.draw()},preset);
+  note(host,'Расстояние r измеряется от центра небесного тела, а не от поверхности. Пунктир на графике отмечает поверхность, r = R. На расстоянии 2R напряжённость равна четверти значения на поверхности, а на расстоянии 3R — девятой части.');
+},
+orbit(host,preset){orbSim(host,preset,false)},
+period(host,preset){orbSim(host,preset,true)},
+energy(host,preset){
+  const st={m:1000,x:2},X1=6,A=()=>GM*st.m/RE/1e9,g0=GM/RE/RE;
+  host.innerHTML=`<div class="stage"><canvas style="height:220px;cursor:ew-resize" aria-label="Земля и тело на расстоянии r от её центра"></canvas><canvas class="g" style="height:260px" aria-label="График потенциальной энергии тяготения как функции расстояния"></canvas><span class="hint">Перетащите тело</span></div><div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas'),ctls=host.querySelector('.ctls');let g,s;
+  const set=outs(host,[['u0','U На поверхности Земли'],['u','U в точке'],['du','ΔU Относительно поверхности (точно)'],['mgh','Приближение mgh'],['e','Отклонение приближения']]);
+  const top=Canvas(c1,(ctx,t,cv)=>{radial(ctx,t,cv,X1,{rp:st.x,arrow:0,plab:'M'});const du=A()*(1-1/st.x)*1e9,mgh=st.m*g0*(st.x-1)*RE;
+    set('u0',fmt(-A()*1e9)+' J');set('u',fmt(-A()/st.x*1e9)+' J');set('du',st.x>1?fmt(du)+' J':'0');set('mgh',st.x>1?fmt(mgh)+' J':'0');set('e',st.x>1?'+'+fmt((mgh/du-1)*100,2)+'%':'—');g&&g.draw()});
+  g=Canvas(c2,(ctx,t,cv)=>plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:X1,xl:'r / R',name:'U (10⁹ J)',series:[{f:x=>x<1?NaN:-A()/x,col:'pos'},{f:x=>x<1?NaN:-A()+A()*(x-1),col:'mut',dash:true,lab:'mgh',at:.3}],mark:st.x,vline:1,ymin:-A()*1.05,ymax:0,fix:true}));
+  s=[slider(ctls,'Масса тела m',100,2000,100,st.m,v=>v+' kg',v=>{st.m=v;top.draw()}),slider(ctls,'Расстояние от центра Земли r',1,X1,.01,st.x,v=>fmt(v)+' R',v=>{st.x=v;top.draw()})];
+  dragR(c1,X1,1,x=>{st.x=+x.toFixed(2);s[1].set(st.x);top.draw()});
+  exBtn(host,`Загрузка примера: ${u('m = 1000 kg')}, ${u('r = 2R')}`,()=>{st.m=1000;st.x=2;s[0].set(1000);s[1].set(2);top.draw()},preset);
+  note(host,'Потенциальная энергия везде отрицательна и приближается к нулю при удалении. Пунктир — приближение mgh, которое считает g постоянным: вблизи поверхности оно совпадает с кривой, а вдали сильно завышает. Приблизьте тело к r = 1.06R (высота 400 km) и убедитесь, что там отклонение мало.');
+},
+satenergy(host,preset){
+  const st={m:1000,r1:1.1,r2:6.62},A=()=>GM*st.m/RE/1e9,X1=8;
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default" aria-label="Графики кинетической, потенциальной и полной энергии спутника как функций радиуса орбиты"></canvas></div><div class="ctls"></div>`;
+  const ctls=host.querySelector('.ctls');
+  const set=outs(host,[['v','Скорость на орбите 1'],['k','Кинетическая энергия на орбите 1'],['u','Потенциальная энергия на орбите 1'],['e','Полная энергия на орбите 1'],['e2','Полная энергия на орбите 2'],['d','ΔE: Энергия для перехода с 1 на 2']]);
+  const top=Canvas(host.querySelector('canvas'),(ctx,t,cv)=>{plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:1,x1:X1,xl:'r / R',name:'Энергия (10⁹ J)',series:[{f:x=>A()/(2*x),col:'pos',lab:'Ek',at:.5},{f:x=>-A()/x,col:'neg',lab:'U',at:.5,below:true},{f:x=>-A()/(2*x),col:'ink',lab:'E',at:.5}],mark:st.r1,rings:[st.r2]});
+    const E=r=>-A()/(2*r)*1e9;set('v',fmt(vc(st.r1))+' m/s');set('k',fmt(-E(st.r1))+' J');set('u',fmt(2*E(st.r1))+' J');set('e',fmt(E(st.r1))+' J');set('e2',fmt(E(st.r2))+' J');const d=E(st.r2)-E(st.r1);set('d',Math.abs(d)<1?'0':(d>0?'+':'')+fmt(d)+' J')});
+  const s=[slider(ctls,'Масса спутника m',100,2000,100,st.m,v=>v+' kg',v=>{st.m=v;top.draw()}),slider(ctls,'Радиус орбиты 1',1,X1,.01,st.r1,v=>fmt(v)+' R',v=>{st.r1=v;top.draw()}),slider(ctls,'Радиус орбиты 2',1,X1,.01,st.r2,v=>fmt(v)+' R',v=>{st.r2=v;top.draw()})];
+  exBtn(host,`Загрузка примера: ${u('m = 1000 kg')}, с ${u('r = 7·10⁶ m')} на ${u('r = 4.22·10⁷ m')}`,()=>{Object.assign(st,{m:1000,r1:+(7e6/RE).toFixed(3),r2:+(4.22e7/RE).toFixed(3)});[st.m,st.r1,st.r2].forEach((v,i)=>s[i].set(v));top.draw()},preset);
+  note(host,'R — радиус Земли. Закрашенные точки отмечают орбиту 1, а пустые кружки — орбиту 2. При любом радиусе кинетическая энергия равна половине модуля потенциальной, поэтому полная энергия — зеркальное отражение кинетической. На более высокой орбите спутник медленнее, и всё же его полная энергия больше.');
+},
+escape(host,preset){
+  const st={v:8,M:1,R:1},X1=10,P=()=>GC*st.M*ME/(st.R*RE),ve=()=>Math.sqrt(2*P()),xm=()=>{const q=1-(st.v*1e3)**2/(2*P());return q<=1e-9?Infinity:1/q};
+  host.innerHTML=`<div class="stage"><canvas style="height:210px;cursor:default" aria-label="Тело, запущенное вертикально с поверхности небесного тела, и наибольшее расстояние, которого оно достигает"></canvas><canvas class="g" aria-label="График скорости тела как функции расстояния от центра"></canvas><span class="hint">Красная линия: путь до самой дальней точки</span></div><div class="simbar"><span class="lab">Небесное тело:</span></div><div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas'),bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');let g;
+  const set=outs(host,[['ve','Скорость убегания с поверхности'],['e','Полная энергия'],['r','Наибольшее расстояние от центра'],['h','Наибольшая высота над поверхностью'],['s','Что произойдёт']]);
+  const top=Canvas(c1,(ctx,t,cv)=>{const x=xm(),esc=!isFinite(x);radial(ctx,t,cv,X1,{rp:esc?X1:Math.min(x,X1),arrow:0,path:[1,esc?X1*1.05:x]});
+    set('ve',fmt(ve()/1e3)+' km/s');set('e',rt(esc?(st.v*1e3>ve()*1.0001?'Положительную':'Ноль'):'отрицательна: тело связано'));set('r',esc?'∞':fmt(x*st.R*RE)+' m');set('h',esc?'∞':fmt((x-1)*st.R*RE)+' m');
+    set('s',rt(esc?'уходит, и его скорость очень далеко '+u(fmt(Math.sqrt(Math.max(0,(st.v*1e3)**2-ve()**2))/1e3)+' km/s'):'на миг останавливается и возвращается'));g&&g.draw()});
+  g=Canvas(c2,(ctx,t,cv)=>plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:X1,xl:'r / R',name:'v (km/s)',series:[{f:x=>{if(x<1)return NaN;const q=(st.v*1e3)**2-2*P()*(1-1/x);return q<0?NaN:Math.sqrt(q)/1e3},col:'pos'}],vline:1,ymin:0,ymax:14}));
+  const s=[slider(ctls,'Начальная скорость v₀',.5,14,.1,st.v,v=>fmt(v)+' km/s',v=>{st.v=v;top.draw()})];
+  [['Земля',1,1],['Луна',7.35e22/ME,1.74e6/RE],['Марс',6.417e23/ME,3.396e6/RE]].forEach(([n,M,R])=>{const b=el(`<button class="btn sm">${n}</button>`);b.onclick=()=>{st.M=M;st.R=R;top.draw()};bar.appendChild(b)});
+  exBtn(host,`Загружен пример: пуск с Земли со скоростью ${u('8 km/s')}`,()=>{st.M=1;st.R=1;st.v=8;s[0].set(8);top.draw()},preset);
+  note(host,'Тело запускают вертикально с поверхности, без сопротивления воздуха и без двигателя. Горизонтальная ось в единицах радиуса небесного тела. Постепенно увеличивайте начальную скорость: самая дальняя точка отодвигается всё быстрее, а при скорости убегания она "уходит на бесконечность.". Выше скорости убегания у тела остаётся скорость и очень далеко.');
+}
+};
+function orbSim(host,preset,two){
+  const st={r1:1.063,r2:6.62,vec:true},RM=8;
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default" aria-label="${two?'Два спутника на круговых орбитах вокруг Земли':'Спутник на круговой орбите вокруг Земли'}"></canvas><span class="hint">${two?'Красный: спутник 1 · тёмный: спутник 2':'Красный: скорость · оранжевый: сила тяготения'}</span></div>`;
+  let top;const Tm=()=>two?Math.max(Th(st.r1),Th(st.r2)):Th(st.r1);
+  const run=Runner(host,Tm,()=>{run.sync();top.draw()},{unit:' h',loop:true,rate:()=>Tm()/(two?12:8)});
+  const ctls=el('<div class="ctls"></div>');host.appendChild(ctls);
+  const set=outs(host,two?[['t1','Период T₁'],['t2','Период T₂'],['rr',u('(r₂ / r₁)³')],['tt',u('(T₂ / T₁)²')],['v1','Скорость спутника 1'],['v2','Скорость спутника 2']]:[['r','Радиус орбиты r'],['h','Высота над поверхностью Земли'],['v','Скорость спутника'],['T','Период'],['a','Центростремительное ускорение, равное'+u('g*')+' на орбите']]);
+  top=Canvas(host.querySelector('canvas'),(ctx,t,cv)=>{const sats=[{r:st.r1,ang:TAU*run.t/Th(st.r1)+Math.PI/2,col:'pos',lab:two?'1':''}];if(two)sats.push({r:st.r2,ang:TAU*run.t/Th(st.r2)+Math.PI/2,col:'ink',lab:'2'});
+    orbDraw(ctx,t,cv,sats,two?Math.max(st.r1,st.r2)*1.18:Math.max(2.2,st.r1*1.3),!two&&st.vec);
+    if(two){set('t1',hm(Th(st.r1)));set('t2',hm(Th(st.r2)));set('rr',fmt((st.r2/st.r1)**3,4));set('tt',fmt((Th(st.r2)/Th(st.r1))**2,4));set('v1',fmt(vc(st.r1))+' m/s');set('v2',fmt(vc(st.r2))+' m/s')}
+    else{set('r',fmt(st.r1*RE)+' m');set('h',fmt((st.r1-1)*RE/1e3)+' km');set('v',fmt(vc(st.r1))+' m/s');set('T',hm(Th(st.r1)));set('a',fmt(GM/(st.r1*RE)**2)+' m/s²')}});
+  const rd=()=>{run.sync();top.draw()};
+  const s=[slider(ctls,two?'Радиус орбиты спутника 1':'Радиус орбиты r',1.02,RM,.01,st.r1,v=>fmt(v)+' R',v=>{st.r1=v;rd()})];
+  if(two)s.push(slider(ctls,'Радиус орбиты спутника 2',1.02,RM,.01,st.r2,v=>fmt(v)+' R',v=>{st.r2=v;rd()}));
+  else{toggle(run.bar,'Половина скорости и силы',true,v=>{st.vec=v;top.draw()});[['Космическая станция (высота 400 km)',1.063],['Геостационарный спутник',6.62]].forEach(([n,r])=>{const b=el(`<button class="btn sm">${n}</button>`);b.onclick=()=>{st.r1=r;s[0].set(r);rd()};run.bar.appendChild(b)})}
+  if(two)exBtn(host,'Загружен пример: космическая станция и геостационарный спутник',()=>{st.r1=1.063;st.r2=6.62;s[0].set(1.063);s[1].set(6.62);run.pause();run.t=0;rd()},preset);
+  else exBtn(host,`Загружен пример: космическая станция, высота ${u('400 km')}`,()=>{st.r1=1.063;s[0].set(1.063);run.pause();run.t=0;rd()},preset);
+  note(host,two?'R — радиус Земли. Оба спутника движутся по одним часам, так что видно, сколько оборотов делает низкий спутник, пока высокий делает один. Два числа, '+u('(r₂/r₁)³')+' и'+u('(T₂/T₁)²')+', всегда равны: это третий закон Кеплера.':'R — радиус Земли, и рисунок в масштабе. Сила тяготения всегда направлена к центру Земли и перпендикулярна скорости, поэтому меняет только направление скорости, а не модуль. Чем выше орбита, тем спутник медленнее и тем больше период.');
+}
+
+
+/* ---------- content ---------- */
+const GMm=`<i>GMm</i>`,r2=`<i>r</i><sup>2</sup>`,UG='<i>U</i><sub>G</sub>',Ek='<i>E</i><sub>k</sub>',gs='<i>g</i>*';
+const e10=(a,e)=>`${a}·10<sup>${String(e).replace('-','−')}</sup>`;
+const cG=m(`<i>G</i> = ${e10('6.67',-11)} N·m<sup>2</sup>/kg<sup>2</sup>`),cM=m(`<i>M</i><sub>E</sub> = ${e10('5.97',24)} kg`),cR=m(`<i>R</i><sub>E</sub> = ${e10('6.38',6)} m`);
+const T=[
+{id:'kepler',title:'Законы Кеплера',sub:'Как планеты движутся вокруг Солнца',
+ intro:[
+ `Иоганн Кеплер сформулировал три закона, описывающие движение планет. Он нашёл их из наблюдений за десятки лет до того, как Ньютон объяснил, <b>почему</b> они верны.`,
+ `<b>Первый закон:</b> Каждая планета движется по эллиптической орбите, и Солнце находится в одном из двух фокусов эллипса. Орбиты большинства планет очень близки к окружности, поэтому в задачах их обычно считают круговыми.`,
+ `<b>Второй закон:</b> Линия, соединяющая Солнце с планетой, заметает равные площади за равные промежутки времени. Отсюда планета движется быстро, когда близка к Солнцу, и медленно, когда далека от него.`,
+ `<b>Третий закон:</b> ${m(`${fr('<i>r</i><sub>1</sub>','<i>r</i><sub>2</sub>')}<sup>3</sup> = ${fr('<i>T</i><sub>1</sub>','<i>T</i><sub>2</sub>')}<sup>2</sup>`)}, Когда ${m('<i>r</i>')} — средний радиус орбиты, а ${m('<i>T</i>')} — период. Другими словами, отношение ${m(`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')}`)} одинаково для всех тел, обращающихся вокруг <b>одного центрального тела,</b>.`,
+ `Законы верны для любой системы тел, обращающихся вокруг центрального тела: планет вокруг Солнца, Луны и спутников вокруг Земли, спутников Юпитера вокруг Юпитера.`],
+ formulas:[[`${fr('<i>r</i><sub>1</sub>','<i>r</i><sub>2</sub>')}<sup>3</sup> = ${fr('<i>T</i><sub>1</sub>','<i>T</i><sub>2</sub>')}<sup>2</sup>`,'Третий закон Кеплера'],[`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')} = Постоянен`,'для всех тел, обращающихся вокруг одного центрального тела'],[`<i>T</i><sub>2</sub> = <i>T</i><sub>1</sub>${fr('<i>r</i><sub>2</sub>','<i>r</i><sub>1</sub>')}<sup>3/2</sup>`,'Период из отношения радиусов']],
+ trap:[`Можно ли сравнивать Луну с Марсом?`,`Нет. Третий закон сравнивает только тела, обращающиеся вокруг <b>одного центрального тела,</b>. Луна обращается вокруг Земли, а Марс вокруг Солнца, поэтому отношение ${m(`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')}`)} у них совсем разное. Можно сравнивать Луну со спутником связи или Марс с Землёй.`],
+ ex:{given:[`Средний радиус орбиты Земли: ${m(e10('149.6',9)+' m')}, а её период один год`,`Средний радиус орбиты Марса: ${m(e10('227.94',9)+' m')}`],ask:[`а. Чему равен период Марса в годах?`,`б. Воображаемая планета обходит Солнце раз в 8 лет. Чему равен радиус её орбиты?`,`в. Где на эллиптической орбите планета движется с наибольшей скоростью?`],
+  steps:[
+  `<b>Пункт а.</b> Отношение радиусов: ${m(`${fr('227.94','149.6')} = 1.524`)}. По третьему закону: ${M(`<i>T</i> = 1·1.524<sup>3/2</sup> = √(1.524<sup>3</sup>) = 1.88 Годы`)}`,
+  `<b>Пункт б.</b> ${M(`${fr('<i>r</i>','<i>r</i><sub>E</sub>')}<sup>3</sup> = ${fr('8','1')}<sup>2</sup> = 64 &nbsp;⟹&nbsp; ${fr('<i>r</i>','<i>r</i><sub>E</sub>')} = 4`)} ${m(`<i>r</i> = 4·${e10('149.6',9)} ≈ ${e10('5.98',11)} m`)}.`,
+  `<b>Пункт в.</b> По второму закону, чтобы замести ту же площадь за то же время, когда расстояние до Солнца мало, планета должна пройти более длинную дугу. Поэтому наибольшая скорость — в ближайшей к Солнцу точке.`],
+  check:`Результат пункта а совпадает со значением из листа данных, 1.881 года. В пункте б: радиус в 4 раза больше даёт период, больший в ${m('4<sup>3/2</sup> = 8')}.`},
+ qs:[
+ {l:'b',t:'mc',q:`По первому закону Кеплера, где находится Солнце относительно орбиты планеты?`,o:['В центре эллипса','В одном из фокусов эллипса','На самом эллипсе','В самой далёкой от планеты точке'],a:1,s:`Орбита — эллипс, и Солнце находится в одном из двух его фокусов, а не в центре.`},
+ {l:'b',t:'mc',q:`Комета движется вокруг Солнца по вытянутой эллиптической орбите. Где её скорость наибольшая?`,o:['В самой далёкой от Солнца точке','В ближайшей к Солнцу точке','Скорость постоянна на всей орбите','Посередине между этими двумя точками'],a:1,s:`По второму закону линия от Солнца к комете заметает равные площади за равное время. Вблизи Солнца линия короткая, поэтому комета должна двигаться быстрее.`},
+ {l:'b',t:'num',q:`Радиус орбиты одного спутника в 4 раза больше радиуса орбиты другого, и оба обращаются вокруг одной планеты. Во сколько раз больше его период?`,a:8,u:'',s:`${m(`${fr('<i>T</i><sub>2</sub>','<i>T</i><sub>1</sub>')}<sup>2</sup> = 4<sup>3</sup> = 64`)}, поэтому ${m(`${fr('<i>T</i><sub>2</sub>','<i>T</i><sub>1</sub>')} = 8`)}.`},
+ {l:'b',t:'num',q:`Радиус орбиты Юпитера в ${m('5.2')} раза больше радиуса орбиты Земли. Чему равен период Юпитера в годах?`,a:11.9,u:'Годы',s:`${m('<i>T</i> = 1·5.2<sup>3/2</sup> = √(5.2<sup>3</sup>) = √140.6 ≈ 11.9')} лет.`},
+ {l:'a',t:'num',q:`Период Сатурна равен ${m('29.45')} лет. Во сколько раз радиус его орбиты больше радиуса орбиты Земли?`,a:9.54,u:'',s:`${m(`${fr('<i>r</i>','<i>r</i><sub>E</sub>')}<sup>3</sup> = 29.45<sup>2</sup> = 867.3`)}, поэтому ${m(`${fr('<i>r</i>','<i>r</i><sub>E</sub>')} = 867.3<sup>1/3</sup> ≈ 9.54`)}.`},
+ {l:'a',t:'num',q:`Спутник обращается вокруг Земли по круговой орбите радиуса ${m('<i>r</i>')}, с периодом два часа. Чему равен период спутника на орбите радиуса ${m('4<i>r</i>')}? (в часах)`,a:16,u:'h',s:`${m('<i>T</i><sub>2</sub> = 2·4<sup>3/2</sup> = 2·8 = 16')} часов.`},
+ {l:'a',t:'num',q:`Луна обращается вокруг Земли по орбите радиуса ${m(e10('3.84',8)+' m')}, с периодом ${m('27.3')} суток. Чему равен радиус орбиты спутника с периодом одни сутки?`,a:4.24e7,u:'m',s:`Оба тела обращаются вокруг Земли: ${m(`${fr('<i>r</i>',e10('3.84',8))}<sup>3</sup> = ${fr('1','27.3')}<sup>2</sup>`)}.<br>${m(`<i>r</i> = ${e10('3.84',8)}·27.3<sup>−2/3</sup> = ${fr(e10('3.84',8),'9.07')} ≈ ${e10('4.24',7)} m`)}. Это геостационарный спутник.`},
+ {l:'a',t:'mc',q:`Вычисляют отношение ${m(`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')}`)} для Луны, а затем для Марса. Что ожидается получить?`,o:['Одно значение, потому что третий закон верен для любого тела','Разные значения, потому что они обращаются вокруг разных центральных тел','Одно значение, потому что оба в Солнечной системе','Разные значения, потому что у них разные массы'],a:1,s:`Отношение постоянно только для тел, обращающихся вокруг одного центрального тела. Оно зависит от массы центрального тела, поэтому различно для Земли и Солнца. Масса обращающегося тела не влияет.`}
+ ]},
+{id:'newton',title:'Закон всемирного тяготения',sub:'Любые два тела притягивают друг друга',
+ intro:[
+ `<b>Закон всемирного тяготения Ньютона:</b> любые два тела, имеющие массу, притягивают друг друга. Модуль силы равен ${m(`<i>F</i> = <i>G</i>${fr('<i>m</i><sub>1</sub><i>m</i><sub>2</sub>',r2)}`)}.`,
+ `Сила пропорциональна произведению масс и обратно пропорциональна квадрату расстояния. Расстояние в 2 раза больше даёт силу в 4 раза меньше, а в 3 раза больше — в 9 раз меньше.`,
+ `${m('<i>r</i>')} — это расстояние между <b>центрами</b> тел. Для шарообразного тела, например планеты, считают, что вся масса сосредоточена в центре шара.`,
+ `${m('<i>G</i>')} — гравитационная постоянная, ${m(`${e10('6.67',-11)} N·m<sup>2</sup>/kg<sup>2</sup>`)}. Она очень мала, поэтому силу тяготения ощущают, только когда хотя бы одно из тел — небесное.`,
+ `Сила тяготения всегда является силой притяжения и действует вдоль линии, соединяющей центры. Две силы — это пара третьего закона Ньютона: они равны по модулю, даже когда массы сильно различаются.`],
+ formulas:[[`<i>F</i> = <i>G</i>${fr('<i>m</i><sub>1</sub><i>m</i><sub>2</sub>',r2)}`,'Модуль силы тяготения между двумя телами'],[`<i>G</i> = ${e10('6.67',-11)} ${fr('N·m<sup>2</sup>','kg<sup>2</sup>')}`,'гравитационная постоянная']],
+ trap:[`Земля притягивает Луну сильнее, чем Луна Землю?`,`Нет. Две силы в точности равны, потому что в формуле стоит произведение двух масс и потому что это пара сил третьего закона. Различие в ускорениях: у Луны масса меньше в 81 раз, поэтому та же сила даёт ей ускорение в 81 раз больше.`],
+ ex:{given:[`Масса Земли ${m(e10('5.97',24)+' kg')}, Масса Луны ${m(e10('7.35',22)+' kg')}`,`расстояние между центрами ${m(e10('3.84',8)+' m')}`],ask:[`а. Чему равен модуль силы тяготения между Землёй и Луной?`,`б. Чему равно ускорение Луны?`,`в. Чему равно ускорение Земли?`,`г. Какой была бы сила, если бы расстояние было в 2 раза больше?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>F</i> = ${e10('6.67',-11)}·${fr(`${e10('5.97',24)}·${e10('7.35',22)}`,`(${e10('3.84',8)})<sup>2</sup>`)} = ${fr(e10('2.93',37),e10('1.47',17))} ≈ ${e10('1.98',20)} N`)}`,
+  `<b>Пункт б.</b> ${M(`<i>a</i> = ${fr('<i>F</i>','<i>m</i>')} = ${fr(e10('1.98',20),e10('7.35',22))} ≈ ${e10('2.7',-3)} m/s<sup>2</sup>`)}`,
+  `<b>Пункт в.</b> Та же сила, другая масса: ${M(`<i>a</i> = ${fr(e10('1.98',20),e10('5.97',24))} ≈ ${e10('3.3',-5)} m/s<sup>2</sup>`)}`,
+  `<b>Пункт г.</b> Сила обратно пропорциональна квадрату расстояния, поэтому она в 4 раза меньше: ${m(`${fr(e10('1.98',20),'4')} ≈ ${e10('5',19)} N`)}.`],
+  check:`Отношение ускорений ${m(`${fr(e10('2.7',-3),e10('3.3',-5))} ≈ 81`)} равно отношению масс ${m(`${fr(e10('5.97',24),e10('7.35',22))} ≈ 81`)}, как и ожидается от двух равных сил.`},
+ qs:[
+ {l:'b',t:'mc',q:`Расстояние между двумя телами увеличилось в 3 раза. Что происходит с силой тяготения между ними?`,o:['Уменьшается в 3 раза','Уменьшается в 9 раз','Увеличивается в 9 раз','Не меняется'],a:1,s:`Сила обратно пропорциональна квадрату расстояния: ${m('3<sup>2</sup> = 9')}.`},
+ {l:'b',t:'mc',q:`Массу каждого из двух тел удваивают и расстояние между ними тоже удваивают. Что происходит с силой тяготения?`,o:['Увеличится в 4 раза','Увеличится в 2 раза','Не меняется','Уменьшится в 2 раза'],a:2,s:`Числитель растёт в ${m('2·2 = 4')}, а знаменатель растёт в ${m('2<sup>2</sup> = 4')}. Сила не меняется.`},
+ {l:'b',t:'num',q:`Два шара массами ${m('100 kg')} и ${m('50 kg')}, находятся на расстоянии ${m('2 m')} друг от друга (между центрами). Чему равен модуль силы тяготения между ними? (${cG})`,a:8.34e-8,u:'N',s:`${m(`<i>F</i> = ${e10('6.67',-11)}·${fr('100·50','2<sup>2</sup>')} = ${e10('8.34',-8)} N`)}. Крошечная сила: поэтому тяготение между обычными телами не ощущается.`},
+ {l:'b',t:'num',q:`Чему равен модуль силы тяготения, с которой Земля действует на человека массой ${m('70 kg')} стоящего на поверхности Земли? (${cG}, ${cM}, ${cR})`,a:685,u:'N',s:`${m(`<i>F</i> = ${e10('6.67',-11)}·${fr(`${e10('5.97',24)}·70`,`(${e10('6.38',6)})<sup>2</sup>`)} ≈ 685 N`)}. Это в точности ${m('<i>mg</i>')} при ${m('<i>g</i> = 9.78 m/s<sup>2</sup>')}.`},
+ {l:'a',t:'num',q:`Спутник массой ${m('500 kg')} находится на высоте над поверхностью Земли, равной радиусу Земли. Чему равен модуль действующей на него силы тяготения? (на поверхности Земли ${m('<i>g</i> = 9.78 m/s<sup>2</sup>')})`,a:1223,u:'N',s:`Расстояние от центра равно ${m('2<i>R</i>')}, в 2 раза больше, чем на поверхности. Поэтому сила в 4 раза меньше: ${m(`${fr('500·9.78','4')} ≈ 1223 N`)}.`},
+ {l:'a',t:'num',q:`На каком расстоянии от центра Земли по линии к Луне силы тяготения Земли и Луны на корабль уравновешивают друг друга? (расстояние между центрами ${m(e10('3.84',8)+' m')}, а масса Земли в ${m('81.2')} раза больше массы Луны)`,a:3.46e8,u:'m',s:`Обозначим расстояние от Земли через ${m('<i>d</i>')}: ${m(`${fr('<i>M</i><sub>E</sub>','<i>d</i><sup>2</sup>')} = ${fr('<i>M</i><sub>m</sub>','(<i>D</i> − <i>d</i>)<sup>2</sup>')}`)}. Масса корабля и ${m('<i>G</i>')} сокращаются.<br>Извлекаем корень: ${m(`${fr('<i>d</i>','<i>D</i> − <i>d</i>')} = √81.2 = 9.01`)}.<br>${m(`<i>d</i> = ${fr('9.01','10.01')}·${e10('3.84',8)} ≈ ${e10('3.46',8)} m`)}. Точка очень близко к Луне.`},
+ {l:'a',t:'num',q:`Человек весит ${m('800 N')} на поверхности Земли. Сколько он будет весить на поверхности планеты, масса которой в 2 раза больше массы Земли, а радиус в 2 раза больше?`,a:400,u:'N',s:`${m(`<i>F</i> ∝ ${fr('<i>M</i>','<i>R</i><sup>2</sup>')}`)}: Масса увеличивает в 2 раза, а радиус уменьшает в 4 раза. В сумме сила меньше в 2 раза: ${m('400 N')}.`}
+ ]},
+{id:'field',title:'Поле тяготения',sub:'Напряжённость поля g*: сила тяготения на каждый килограмм',
+ intro:[
+ `Вокруг каждого небесного тела есть <b>поле тяготения.</b>. <b>Напряжённость поля</b> в некоторой точке — это сила тяготения, действующая там на каждый килограмм: ${m(`${gs} = ${fr('<i>F</i>','<i>m</i>')}`)}.`,
+ `Из закона тяготения получают ${m(`${gs} = ${fr('<i>GM</i>',r2)}`)}. Напряжённость зависит только от массы небесного тела ${m('<i>M</i>')} и от расстояния ${m('<i>r</i>')} до его центра. Она не зависит от массы тела, находящегося в поле.`,
+ `Единицы — ${m('N/kg')}, и это то же, что ${m('m/s<sup>2</sup>')}. Напряжённость поля в точке равна ускорению свободного падения в этой точке.`,
+ `На поверхности небесного тела радиусом ${m('<i>R</i>')}: ${m(`<i>g</i> = ${fr('<i>GM</i>','<i>R</i><sup>2</sup>')}`)}. Для Земли получается ${m('9.8 N/kg')} примерно. На высоте ${m('<i>h</i>')} над поверхностью расстояние от центра равно ${m('<i>r</i> = <i>R</i> + <i>h</i>')}.`,
+ `Формула ${m('<i>F</i> = <i>mg</i>')} при ${m('<i>g</i>')} постоянно, верно только вблизи поверхности, когда высота много меньше радиуса. Дальше пользуются ${m(`<i>F</i> = <i>m</i>${gs}`)}.`],
+ formulas:[[`${gs} = ${fr('<i>GM</i>',r2)}`,'Напряжённость поля тяготения небесного тела'],[`<i>g</i> = ${fr('<i>GM</i>','<i>R</i><sup>2</sup>')}`,'На поверхности небесного тела'],[`${gs} = ${fr('<i>GM</i>','(<i>R</i> + <i>h</i>)<sup>2</sup>')}`,'на высоте <i>h</i> над поверхностью'],[`<i>F</i> = <i>m</i>${gs}`,'Сила тяготения на тело массой <i>m</i>']],
+ trap:[`Подставляете высоту вместо r?`,`Это самая частая ошибка в теме. ${m('<i>r</i>')} — это расстояние <b>от центра</b> небесного тела, а не высота над поверхностью. Спутник на высоте ${m('400 km')} находится на расстоянии ${m(`<i>r</i> = ${e10('6.38',6)} + ${e10('0.4',6)} = ${e10('6.78',6)} m`)} от центра Земли, и там напряжённость поля всё ещё ${m('8.7 N/kg')}.`],
+ ex:{given:[cG,`${cM}, ${cR}`,`Масса Луны ${m(e10('7.35',22)+' kg')}, радиус Луны ${m(e10('1.74',6)+' m')}`],ask:[`а. Чему равна напряжённость поля тяготения на поверхности Земли?`,`б. Чему равна напряжённость на высоте ${m('400 km')}, высоте космической станции?`,`в. На какой высоте напряжённость равна четверти значения на поверхности?`,`г. Чему равна напряжённость на поверхности Луны?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>g</i> = ${fr(`${e10('6.67',-11)}·${e10('5.97',24)}`,`(${e10('6.38',6)})<sup>2</sup>`)} = ${fr(e10('3.98',14),e10('4.07',13))} ≈ 9.78 N/kg`)}`,
+  `<b>Пункт б.</b> ${m(`<i>r</i> = ${e10('6.38',6)} + ${e10('0.4',6)} = ${e10('6.78',6)} m`)}: ${M(`${gs} = ${fr(e10('3.98',14),`(${e10('6.78',6)})<sup>2</sup>`)} ≈ 8.66 N/kg`)}`,
+  `<b>Пункт в.</b> Напряжённость пропорциональна ${m(`${fr('1',r2)}`)}. Четверть напряжённости получается на вдвое большем расстоянии от центра, ${m('<i>r</i> = 2<i>R</i>')}, то есть на высоте ${m(`<i>h</i> = <i>R</i> = ${e10('6.38',6)} m`)}.`,
+  `<b>Пункт г.</b> ${M(`<i>g</i> = ${fr(`${e10('6.67',-11)}·${e10('7.35',22)}`,`(${e10('1.74',6)})<sup>2</sup>`)} ≈ 1.62 N/kg`)}`],
+  check:`На высоте космической станции напряжённость составляет ${m('89%')} от значения на поверхности Земли: космонавты очень далеки от «нулевой гравитации»". Напряжённость на Луне примерно в шесть раз меньше, чем на Земле.`},
+ qs:[
+ {l:'b',t:'num',q:`Масса Марса ${m(e10('6.417',23)+' kg')}, а его радиус ${m(e10('3.396',6)+' m')}. Чему равна напряжённость поля тяготения на поверхности Марса? (${cG})`,a:3.71,u:'N/kg',s:`${m(`<i>g</i> = ${fr(`${e10('6.67',-11)}·${e10('6.417',23)}`,`(${e10('3.396',6)})<sup>2</sup>`)} ≈ 3.71 N/kg`)}.`},
+ {l:'b',t:'mc',q:`Напряжённость поля тяготения на поверхности планеты равна ${m('<i>g</i>')}. Чему равна напряжённость на расстоянии ${m('3<i>R</i>')} от центра планеты?`,o:[m(`${fr('<i>g</i>','3')}`),m(`${fr('<i>g</i>','9')}`),m(`${fr('<i>g</i>','4')}`),m(`${fr('<i>g</i>','16')}`)],a:1,s:`Расстояние от центра выросло в 3 раза, поэтому напряжённость уменьшается в ${m('3<sup>2</sup> = 9')}.`},
+ {l:'b',t:'mc',q:`От чего зависит напряжённость поля тяготения в точке вблизи планеты?`,o:['От массы тела, находящегося в точке','От массы планеты и расстояния до её центра','Только от радиуса планеты','От скорости тела, находящегося в точке'],a:1,s:`${m(`${gs} = ${fr('<i>GM</i>',r2)}`)}. Масса тела, находящегося в поле, в формулу не входит.`},
+ {l:'b',t:'num',q:`Напряжённость поля тяготения на поверхности Луны ${m('1.62 N/kg')}. Чему равен модуль силы тяготения, действующей там на тело массой ${m('10 kg')}?`,a:16.2,u:'N',s:`${m(`<i>F</i> = <i>m</i>${gs} = 10·1.62 = 16.2 N`)}. На Земле то же тело весит ${m('98 N')} примерно.`},
+ {l:'a',t:'num',q:`На какой высоте над Землёй напряжённость поля тяготения равна ${m('2.45 N/kg')}? (На поверхности Земли ${m('9.8 N/kg')}, ${cR})`,a:6.38e6,u:'m',s:`${m('2.45')} — это четверть от ${m('9.8')}, и поэтому расстояние от центра вдвое больше: ${m('<i>r</i> = 2<i>R</i>')}.<br>Высота: ${m(`<i>h</i> = <i>r</i> − <i>R</i> = <i>R</i> = ${e10('6.38',6)} m`)}.`},
+ {l:'a',t:'num',q:`Планета состоит из вещества с той же плотностью, что у Земли, а её радиус в 2 раза больше земного. Чему равна напряжённость поля тяготения на её поверхности? (на поверхности Земли ${m('9.8 N/kg')})`,a:19.6,u:'N/kg',s:`Масса пропорциональна объёму: ${m('<i>M</i> ∝ <i>R</i><sup>3</sup>')}, и поэтому она больше в 8 раз.<br>${m(`<i>g</i> ∝ ${fr('<i>M</i>','<i>R</i><sup>2</sup>')}`)}: в ${m(`${fr('8','4')} = 2`)}, то есть ${m('19.6 N/kg')}.`},
+ {l:'a',t:'num',q:`Геостационарный спутник находится на расстоянии ${m(e10('4.22',7)+' m')} от центра Земли. Чему равна напряжённость поля тяготения там? (${cG}, ${cM})`,a:.224,u:'N/kg',s:`${m(`${gs} = ${fr(e10('3.98',14),`(${e10('4.22',7)})<sup>2</sup>`)} ≈ 0.224 N/kg`)}. Это же и центростремительное ускорение спутника.`},
+ {l:'a',t:'mc',q:`Космонавты на космической станции на высоте ${m('400 km')}, парят внутри станции. Каково объяснение?`,o:['На этой высоте тяготения уже нет','Напряжённость поля там близка к 9 N/kg, но они и станция вместе находятся в свободном падении','Станция вращается вокруг себя и отменяет тяготение','Сила тяготения Луны уравновешивает силу Земли'],a:1,s:`Напряжённость поля там ${m('8.7 N/kg')}. Космонавты и станция движутся с одним ускорением, поэтому пол не действует на них силой реакции. Это ощущение невесомости, как в свободно падающем лифте.`}
+ ]},
+{id:'orbit',title:'Спутник на круговой орбите',sub:'Сила тяготения — это центростремительная сила',
+ intro:[
+ `Спутник, обращающийся вокруг небесного тела по круговой орбите, движется равномерно по окружности. Единственная действующая на него сила — сила тяготения, и она направлена к центру окружности.`,
+ `Поэтому именно сила тяготения создаёт центростремительное ускорение. Из второго закона Ньютона: ${m(`${fr(GMm,r2)} = ${fr('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}.`,
+ `Масса спутника сокращается, и получаем его скорость: ${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}. Каждому радиусу соответствует одна-единственная скорость, подходящая для круговой орбиты.`,
+ `Два вывода: скорость <b>не зависит от массы спутника</b>, и<b>чем выше орбита, тем спутник медленнее</b>.`,
+ `Спутнику не нужен двигатель, чтобы оставаться на орбите. Сила тяготения перпендикулярна скорости и потому меняет только её направление. Можно сказать, что спутник "падает" всё время вокруг Земли, не приближаясь к ней.`],
+ formulas:[[`${fr(GMm,r2)} = ${fr('<i>mv</i><sup>2</sup>','<i>r</i>')}`,'Второй закон для спутника на круговой орбите'],[`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`,'Скорость спутника'],[`<i>a</i><sub>R</sub> = ${fr('<i>v</i><sup>2</sup>','<i>r</i>')} = ${fr('<i>GM</i>',r2)}`,'Центростремительное ускорение равно g* на орбите'],[`<i>v</i> = ${fr('2π<i>r</i>','<i>T</i>')}`,'Связь между скоростью и периодом']],
+ trap:[`На спутник не действует тяготение?`,`Действует, и это единственная сила, удерживающая его на орбите. Без тяготения спутник полетел бы по прямой и удалился. Космонавты чувствуют невесомость, потому что они и спутник находятся в одном свободном падении, а не потому, что тяготение исчезло.`],
+ ex:{given:[`Космическая станция обращается вокруг Земли по круговой орбите на высоте ${m('400 km')}`,`${cG}, ${cM}, ${cR}`],ask:[`а. Чему равна скорость станции?`,`б. Чему равен её период?`,`в. Чему равно её центростремительное ускорение?`,`г. Сколько оборотов она делает за сутки?`],
+  steps:[
+  `<b>Радиус орбиты.</b> ${m(`<i>r</i> = <i>R</i> + <i>h</i> = ${e10('6.38',6)} + ${e10('0.4',6)} = ${e10('6.78',6)} m`)}.`,
+  `<b>Пункт а.</b> ${M(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')}) = √(${fr(e10('3.98',14),e10('6.78',6))}) = √(${e10('5.87',7)}) ≈ 7660 m/s`)}`,
+  `<b>Пункт б.</b> ${M(`<i>T</i> = ${fr('2π<i>r</i>','<i>v</i>')} = ${fr(`2π·${e10('6.78',6)}`,'7660')} ≈ 5560 s ≈ 93 min`)}`,
+  `<b>Пункт в.</b> ${M(`<i>a</i><sub>R</sub> = ${fr('<i>v</i><sup>2</sup>','<i>r</i>')} = ${fr(e10('5.87',7),e10('6.78',6))} ≈ 8.66 m/s<sup>2</sup>`)}`,
+  `<b>Пункт г.</b> В сутках ${m('86400 s')}: ${m(`${fr('86400','5560')} ≈ 15.5`)} оборотов.`],
+  check:`Полученное центростремительное ускорение равно напряжённости поля тяготения на высоте ${m('400 km')} (${m('8.66 N/kg')}), как и должно быть.`},
+ qs:[
+ {l:'b',t:'mc',q:`Какая сила служит центростремительной для спутника, обращающегося вокруг Земли?`,o:['Сила двигателя спутника','Сила тяготения, с которой на него действует Земля','центробежной силы,','Сопротивление воздуха'],a:1,s:`Сила тяготения — единственная сила, действующая на спутник, и она направлена к центру орбиты.`},
+ {l:'b',t:'mc',q:`Два спутника движутся по одной круговой орбите вокруг Земли. Масса одного в 10 раз больше массы другого. Что верно об их скоростях?`,o:['Тяжёлый быстрее','Лёгкий быстрее','Скорости равны','Зависит от формы спутников'],a:2,s:`${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}. Масса спутника сократилась, поэтому на одном радиусе скорость одна и та же.`},
+ {l:'b',t:'num',q:`Какова скорость спутника на круговой орбите вплотную к поверхности Земли, ${m('<i>r</i> ≈ <i>R</i><sub>E</sub>')}? (${cG}, ${cM}, ${cR})`,a:7900,u:'m/s',s:`${m(`<i>v</i> = √(${fr(e10('3.98',14),e10('6.38',6))}) = √(${e10('6.24',7)}) ≈ 7900 m/s`)}, почти ${m('8 km/s')}.`},
+ {l:'b',t:'mc',q:`Спутник переходит на круговую орбиту радиусом в 4 раза больше. Что происходит с его скоростью?`,o:['Увеличивается в 2 раза','Уменьшается в 2 раза','В 4 раза меньше','Не меняется'],a:1,s:`${m(`<i>v</i> ∝ ${fr('1','√<i>r</i>')}`)}: Радиус в 4 раза больше даёт скорость меньше в ${m('√4 = 2')}.`},
+ {l:'a',t:'num',q:`Луна обращается вокруг Земли по орбите радиуса ${m(e10('3.84',8)+' m')}, с периодом ${m('27.3')} суток. Какова скорость Луны на орбите?`,a:1023,u:'m/s',s:`${m(`<i>T</i> = 27.3·86400 = ${e10('2.36',6)} s`)}.<br>${m(`<i>v</i> = ${fr('2π<i>r</i>','<i>T</i>')} = ${fr(`2π·${e10('3.84',8)}`,e10('2.36',6))} ≈ 1023 m/s`)}.`},
+ {l:'a',t:'num',q:`Чему равен радиус круговой орбиты вокруг Земли, на которой скорость спутника равна ${m('5000 m/s')}? (${cG}, ${cM})`,a:1.59e7,u:'m',s:`${m(`<i>v</i><sup>2</sup> = ${fr('<i>GM</i>','<i>r</i>')}`)}, поэтому ${m(`<i>r</i> = ${fr('<i>GM</i>','<i>v</i><sup>2</sup>')} = ${fr(e10('3.98',14),e10('2.5',7))} ≈ ${e10('1.59',7)} m`)}.`},
+ {l:'a',t:'num',q:`Спутник обращается вокруг Марса по круговой орбите на высоте ${m('400 km')} над его поверхностью. Какова его скорость? (масса Марса ${m(e10('6.417',23)+' kg')}, радиус Марса ${m(e10('3.396',6)+' m')}, ${cG})`,a:3358,u:'m/s',s:`${m(`<i>r</i> = ${e10('3.396',6)} + ${e10('0.4',6)} = ${e10('3.796',6)} m`)}.<br>${m(`<i>v</i> = √(${fr(`${e10('6.67',-11)}·${e10('6.417',23)}`,e10('3.796',6))}) ≈ 3360 m/s`)}.`},
+ {l:'a',t:'mc',q:`Спутник переходит с высокой круговой орбиты на более низкую круговую и остаётся на ней. Как его скорость на низкой орбите соотносится со скоростью на высокой?`,o:['Меньше','Такой же','Больше','Без массы узнать нельзя'],a:2,s:`${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}: Меньший радиус означает большую скорость. Ближе к Земле тяготение сильнее, и нужна большая скорость, чтобы остаться на орбите.`}
+ ]},
+{id:'period',title:'Период и третий закон Кеплера',sub:'От Ньютона к Кеплеру, геостационарный спутник и взвешивание небесных тел',
+ intro:[
+ `Подставляют ${m(`<i>v</i> = ${fr('2π<i>r</i>','<i>T</i>')}`)} в уравнение спутника ${m(`${fr(GMm,r2)} = ${fr('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}, и получают ${m(`<i>T</i><sup>2</sup> = ${fr('4π<sup>2</sup>','<i>GM</i>')}<i>r</i><sup>3</sup>`)}.`,
+ `Это в точности <b>Третий закон Кеплера</b>, и теперь ясно, чему равна постоянная: ${m(`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')} = ${fr('<i>GM</i>','4π<sup>2</sup>')}`)}. Она зависит только от массы центрального тела ${m('<i>M</i>')}.`,
+ `Период <b>не зависит от массы спутника</b>: ${m(`<i>T</i> = 2π√(${fr('<i>r</i><sup>3</sup>','<i>GM</i>')})`)}. Все тела, движущиеся по одной орбите, делают оборот за одно и то же время.`,
+ `<b>Геостационарный спутник</b> — это спутник с периодом одни сутки, движущийся над экватором в направлении вращения Земли. С земли он кажется висящим над одной точкой. Этому подходит только один радиус: ${m(e10('4.22',7)+' m')} от центра Земли.`,
+ `Та же формула позволяет <b>"взвесить" небесное тело:</b>: измерив радиус и период обращающегося вокруг него тела, получают ${m(`<i>M</i> = ${fr('4π<sup>2</sup><i>r</i><sup>3</sup>','<i>GT</i><sup>2</sup>')}`)}.`],
+ formulas:[[`<i>T</i> = 2π√(${fr('<i>r</i><sup>3</sup>','<i>GM</i>')})`,'период спутника на круговой орбите'],[`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')} = ${fr('<i>GM</i>','4π<sup>2</sup>')}`,'постоянная в третьем законе Кеплера'],[`<i>M</i> = ${fr('4π<sup>2</sup><i>r</i><sup>3</sup>','<i>GT</i><sup>2</sup>')}`,'масса центрального тела по данным орбиты']],
+ trap:[`Тяжёлый спутник обращается медленнее?`,`Нет. Масса спутника сокращается из уравнения, поэтому период зависит только от радиуса орбиты и массы центрального тела. Космонавт, вышедший из станции, продолжает обращаться вокруг Земли вместе с ней, по той же орбите и с тем же периодом, хотя его масса в тысячи раз меньше.`],
+ ex:{given:[`Геостационарный спутник обходит Землю раз в сутки: ${m('<i>T</i> = 86400 s')}`,`${cG}, ${cM}, ${cR}`],ask:[`а. Чему равен радиус орбиты спутника?`,`б. Чему равна его высота над поверхностью Земли?`,`в. Чему равна его скорость?`],
+  steps:[
+  `<b>Пункт а.</b> Выражают ${m('<i>r</i>')} из формулы периода: ${M(`<i>r</i><sup>3</sup> = ${fr('<i>GMT</i><sup>2</sup>','4π<sup>2</sup>')} = ${fr(`${e10('3.98',14)}·86400<sup>2</sup>`,'4π<sup>2</sup>')} ≈ ${e10('7.53',22)} m<sup>3</sup>`)} ${m(`<i>r</i> = (${e10('7.53',22)})<sup>1/3</sup> ≈ ${e10('4.22',7)} m`)}.`,
+  `<b>Пункт б.</b> ${M(`<i>h</i> = <i>r</i> − <i>R</i> = ${e10('4.22',7)} − ${e10('0.64',7)} ≈ ${e10('3.58',7)} m`)} почти ${m('36,000 km')}.`,
+  `<b>Пункт в.</b> ${M(`<i>v</i> = ${fr('2π<i>r</i>','<i>T</i>')} = ${fr(`2π·${e10('4.22',7)}`,'86400')} ≈ 3070 m/s`)}`],
+  check:`По ${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}: ${m(`√(${fr(e10('3.98',14),e10('4.22',7))}) ≈ 3070 m/s`)}. Высокий спутник намного медленнее космической станции (${m('7660 m/s')}).`},
+ qs:[
+ {l:'b',t:'mc',q:`От чего зависит период спутника на круговой орбите?`,o:['От массы спутника и радиуса орбиты','От массы центрального тела и радиуса орбиты','Только от массы спутника','От массы спутника и массы центрального тела'],a:1,s:`${m(`<i>T</i> = 2π√(${fr('<i>r</i><sup>3</sup>','<i>GM</i>')})`)}. Масса спутника не входит в формулу.`},
+ {l:'b',t:'num',q:`Чему равен период спутника на круговой орбите вплотную к поверхности Земли, ${m('<i>r</i> ≈ <i>R</i><sub>E</sub>')}? (${cG}, ${cM}, ${cR})`,a:5074,u:'s',s:`${m(`<i>T</i> = 2π√(${fr(`(${e10('6.38',6)})<sup>3</sup>`,e10('3.98',14))}) = 2π·808 ≈ 5070 s`)}, около 85 минут. Это самый короткий возможный период вокруг Земли.`},
+ {l:'b',t:'mc',q:`Как выглядит геостационарный спутник для наблюдателя на земле?`,o:['Пролетает по небу раз в сутки','Стоит на месте, над одной точкой','Пролетает по небу раз в полтора часа','Быстро движется с запада на восток'],a:1,s:`Период спутника равен периоду вращения Земли вокруг оси, и он движется в ту же сторону. Поэтому он остаётся над одной точкой. Из-за этого на него можно навести неподвижную спутниковую тарелку.`},
+ {l:'b',t:'num',q:`Радиус орбиты спутника увеличился в 9 раз. Во сколько раз увеличился его период?`,a:27,u:'',s:`${m('<i>T</i> ∝ <i>r</i><sup>3/2</sup>')}: ${m('9<sup>3/2</sup> = 27')}.`},
+ {l:'a',t:'num',q:`Земля обращается вокруг Солнца по орбите радиуса ${m(e10('1.496',11)+' m')}, с периодом один год, ${m(e10('3.156',7)+' s')}. Чему равна масса Солнца? (${cG})`,a:1.99e30,u:'kg',s:`${m(`<i>M</i> = ${fr('4π<sup>2</sup><i>r</i><sup>3</sup>','<i>GT</i><sup>2</sup>')} = ${fr(`4π<sup>2</sup>·(${e10('1.496',11)})<sup>3</sup>`,`${e10('6.67',-11)}·(${e10('3.156',7)})<sup>2</sup>`)} ≈ ${e10('1.99',30)} kg`)}, как в листе данных.`},
+ {l:'a',t:'num',q:`Луна обращается вокруг Земли по орбите радиуса ${m(e10('3.84',8)+' m')}, с периодом ${m('27.3')} суток (${m(e10('2.36',6)+' s')}). Чему равна масса Земли по этим данным? (${cG})`,a:6.02e24,u:'kg',s:`${m(`<i>M</i> = ${fr(`4π<sup>2</sup>·(${e10('3.84',8)})<sup>3</sup>`,`${e10('6.67',-11)}·(${e10('2.36',6)})<sup>2</sup>`)} ≈ ${e10('6.02',24)} kg`)}. Очень близко к значению из листа данных.`},
+ {l:'a',t:'num',q:`Корабль обращается вокруг Луны по круговой орбите вплотную к поверхности. Чему равен его период? (масса Луны ${m(e10('7.35',22)+' kg')}, радиус Луны ${m(e10('1.74',6)+' m')}, ${cG})`,a:6513,u:'s',s:`${m(`<i>GM</i> = ${e10('6.67',-11)}·${e10('7.35',22)} = ${e10('4.90',12)}`)}.<br>${m(`<i>T</i> = 2π√(${fr(`(${e10('1.74',6)})<sup>3</sup>`,e10('4.90',12))}) ≈ 6510 s`)}, около 109 минут.`},
+ {l:'a',t:'mc',q:`У планеты X есть спутник на орбите того же радиуса, что у нашей Луны, но его период вдвое меньше. Чему равна масса планеты X?`,o:['В 2 раза больше массы Земли','В 4 раза больше массы Земли','Половина массы Земли','Четверть массы Земли'],a:1,s:`${m(`<i>M</i> = ${fr('4π<sup>2</sup><i>r</i><sup>3</sup>','<i>GT</i><sup>2</sup>')}`)}. При том же радиусе ${m(`<i>M</i> ∝ ${fr('1','<i>T</i><sup>2</sup>')}`)}: период вдвое меньше означает массу в 4 раза больше.`}
+ ]},
+{id:'energy',title:'Потенциальная энергия тяжести',sub:'Общая формула и ноль на бесконечности',
+ intro:[
+ `Формула ${m('<i>U</i> = <i>mgh</i>')} предполагает, что сила тяжести постоянна. Это верно только вблизи поверхности Земли. При удалении на расстояния, сравнимые с радиусом Земли, сила ослабевает, и нужна общая формула.`,
+ `<b>Потенциальная энергия тяготения</b> тела массой ${m('<i>m</i>')}, на расстоянии ${m('<i>r</i>')} от центра небесного тела массой ${m('<i>M</i>')}: ${m(`${UG} = −${fr(GMm,'<i>r</i>')}`)}.`,
+ `Нулевой уровень выбран <b>на бесконечности:</b>: когда тела очень далеко друг от друга, ${m(`${UG} = 0`)}. Поэтому на любом конечном расстоянии энергия <b>Отрицательную</b>.`,
+ `При удалении от небесного тела потенциальная энергия <b>Увеличивается</b>: Она становится менее отрицательной и приближается к нулю. Это согласуется с привычным: чтобы поднять тело, нужно затратить работу.`,
+ `В расчётах важно только <b>Изменение</b>: ${m(`Δ${UG} = ${GMm}(${fr('1','<i>r</i><sub>1</sub>')} − ${fr('1','<i>r</i><sub>2</sub>')})`)}. Вблизи поверхности это выражение приближённо равно ${m('<i>mgh</i>')}.`],
+ formulas:[[`${UG} = −${fr(GMm,'<i>r</i>')}`,'потенциальная энергия тяготения, (U<sub>G</sub> = 0 при r → ∞)'],[`Δ${UG} = ${GMm}(${fr('1','<i>r</i><sub>1</sub>')} − ${fr('1','<i>r</i><sub>2</sub>')})`,'Изменение при переходе с<i>r</i><sub>1</sub> на<i>r</i><sub>2</sub>'],[`<i>W</i> = −Δ${UG}`,'Работа силы тяготения'],[`Δ${UG} ≈ <i>mgh</i>`,'Приближение, верное только когда <i>h</i> много меньше, чем<i>R</i>']],
+ trap:[`Отрицательная энергия? Это возможно?`,`Да. Знак следует только из выбора нулевого уровня на бесконечности. Отрицательная потенциальная энергия означает, что тело "связано" с небесным телом: чтобы удалить его на бесконечность, нужно затратить энергию. Физически важно изменение энергии, а оно не зависит от выбора нулевого уровня.`],
+ ex:{given:[`Спутник массой ${m('1000 kg')}`,`${cG}, ${cM}, ${cR}`],ask:[`а. Чему равна его потенциальная энергия на поверхности Земли?`,`б. Чему равна его потенциальная энергия на расстоянии ${m('2<i>R</i><sub>E</sub>')} от центра Земли?`,`в. На сколько изменилась потенциальная энергия?`,`г. Что дал бы расчёт ${m('<i>mgh</i>')} для того же подъёма?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`${UG} = −${fr(`${e10('3.98',14)}·1000`,e10('6.38',6))} ≈ −${e10('6.24',10)} J`)}`,
+  `<b>Пункт б.</b> Расстояние вдвое больше, поэтому модуль энергии в 2 раза меньше: ${M(`${UG} ≈ −${e10('3.12',10)} J`)}`,
+  `<b>Пункт в.</b> ${M(`Δ${UG} = −${e10('3.12',10)} − (−${e10('6.24',10)}) = +${e10('3.12',10)} J`)} Энергия увеличилась.`,
+  `<b>Пункт г.</b> Высота равна ${m(`<i>h</i> = <i>R</i><sub>E</sub>`)}: ${M(`<i>mgh</i> = 1000·9.78·${e10('6.38',6)} ≈ ${e10('6.24',10)} J`)} в 2 раза больше правильного ответа.`],
+  check:`Приближение ${m('<i>mgh</i>')} завышает, потому что считает, что сила тяжести остаётся большой на всём пути. На самом деле сила ослабевает с высотой, поэтому нужная работа меньше.`},
+ qs:[
+ {l:'b',t:'mc',q:`Тело удаляется от Земли. Что происходит с его потенциальной энергией тяготения?`,o:['Растёт: становится менее отрицательной','Уменьшается: становится более отрицательной','Не меняется','Сразу обращается в ноль'],a:0,s:`${m(`${UG} = −${fr(GMm,'<i>r</i>')}`)}. Когда ${m('<i>r</i>')} растёт, модуль уменьшается, и отрицательное число приближается к нулю, то есть увеличивается.`},
+ {l:'b',t:'num',q:`Чему равна потенциальная энергия тяготения тела массой ${m('1 kg')} находящегося на поверхности Земли? (${cG}, ${cM}, ${cR})`,a:-6.24e7,u:'J',s:`${m(`${UG} = −${fr(`${e10('3.98',14)}·1`,e10('6.38',6))} ≈ −${e10('6.24',7)} J`)}.`},
+ {l:'b',t:'mc',q:`Где потенциальная энергия тяготения по формуле ${m(`${UG} = −${fr(GMm,'<i>r</i>')}`)}, равна нулю?`,o:['На поверхности Земли','В центре Земли','На бесконечном расстоянии','На высоте геостационарного спутника'],a:2,s:`Нулевой уровень выбран на бесконечности. На любом конечном расстоянии энергия отрицательна.`},
+ {l:'b',t:'num',q:`Спутник массой ${m('200 kg')} находится на расстоянии ${m(e10('2',7)+' m')} от центра Земли. Чему равна его потенциальная энергия тяготения? (${cG}, ${cM})`,a:-3.98e9,u:'J',s:`${m(`${UG} = −${fr(`${e10('3.98',14)}·200`,e10('2',7))} ≈ −${e10('3.98',9)} J`)}.`},
+ {l:'a',t:'num',q:`Какова минимальная работа, чтобы поднять тело массой ${m('500 kg')} с поверхности Земли на высоту, равную радиусу Земли, так чтобы оно там покоилось? (${cG}, ${cM}, ${cR})`,a:1.56e10,u:'J',s:`Работа равна изменению потенциальной энергии: ${m(`Δ${UG} = ${GMm}(${fr('1','<i>R</i>')} − ${fr('1','2<i>R</i>')}) = ${fr(GMm,'2<i>R</i>')}`)}.<br>${m(`${fr(`${e10('3.98',14)}·500`,`2·${e10('6.38',6)}`)} ≈ ${e10('1.56',10)} J`)}.`},
+ {l:'a',t:'num',q:`Тело отпущено из покоя на высоте над поверхностью Земли, равной радиусу Земли. С какой скоростью оно ударится о землю? (Сопротивлением воздуха пренебречь. ${cG}, ${cM}, ${cR})`,a:7900,u:'m/s',s:`Сохранение энергии: ${m(`−${fr(GMm,'2<i>R</i>')} = ${half}<i>mv</i><sup>2</sup> − ${fr(GMm,'<i>R</i>')}`)}.<br>${m(`<i>v</i><sup>2</sup> = ${fr('<i>GM</i>','<i>R</i>')} = ${e10('6.24',7)}`)}, поэтому ${m('<i>v</i> ≈ 7900 m/s')}. Расчёт с ${m('<i>g</i>')} постоянным дал бы ${m('11,200 m/s')}, а это большая ошибка.`},
+ {l:'a',t:'num',q:`На сколько увеличится потенциальная энергия тела массой ${m('1 kg')} когда оно поднимается с поверхности Земли на высоту ${m('400 km')}? Вычислите по точной формуле. (${cG}, ${cM}, ${cR})`,a:3.68e6,u:'J',s:`${m(`Δ${UG} = ${e10('3.98',14)}·(${fr('1',e10('6.38',6))} − ${fr('1',e10('6.78',6))}) ≈ ${e10('3.68',6)} J`)}.<br>Приближение ${m(`<i>mgh</i> = 1·9.78·${e10('4',5)} = ${e10('3.91',6)} J`)} больше примерно на 6%.`},
+ {l:'a',t:'mc',q:`Космический корабль удаляется от Земли с выключенными двигателями. Что верно о работе силы тяготения и о потенциальной энергии?`,o:['Работа положительна, и потенциальная энергия растёт','Работа отрицательна, и потенциальная энергия растёт','Работа отрицательна, и потенциальная энергия уменьшается','Работа равна нулю'],a:1,s:`Сила тяготения направлена к Земле, против движения, поэтому её работа отрицательна. ${m(`<i>W</i> = −Δ${UG}`)}, и поэтому потенциальная энергия растёт. Кинетическая энергия корабля уменьшается на столько же.`}
+ ]},
+{id:'satenergy',title:'Энергия спутника',sub:'Кинетическая, потенциальная и полная энергия на круговой орбите',
+ intro:[
+ `У спутника на круговой орбите есть кинетическая энергия и потенциальная энергия тяготения. Из уравнения ${m(`${fr(GMm,r2)} = ${fr('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} получают ${m(`<i>mv</i><sup>2</sup> = ${fr(GMm,'<i>r</i>')}`)}.`,
+ `<b>Кинетическая энергия:</b> ${m(`${Ek} = ${half}<i>mv</i><sup>2</sup> = ${fr(GMm,'2<i>r</i>')} = −${fr(UG,'2')}`)}. она всегда равна половине модуля потенциальной.`,
+ `<b>Полная энергия:</b> ${m(`<i>E</i> = ${Ek} + ${UG} = −${fr(GMm,'2<i>r</i>')}`)}. она отрицательна, и это признак того, что спутник связан с Землёй.`,
+ `на орбите <b>выше</b> дальше: кинетическая энергия уменьшается, потенциальная растёт, и полная растёт. Рост потенциальной энергии вдвое больше убыли кинетической.`,
+ `Чтобы перевести спутник на более высокую орбиту, нужно затратить энергию: ${m('Δ<i>E</i> = <i>E</i><sub>2</sub> − <i>E</i><sub>1</sub>')}, и она положительна. Эту энергию дают двигатели.`],
+ formulas:[[`${Ek} = ${fr(GMm,'2<i>r</i>')} = −${fr(UG,'2')}`,'Кинетическая энергия спутника на круговой орбите'],[`<i>E</i> = −${fr(GMm,'2<i>r</i>')}`,'Полная энергия'],[`Δ<i>E</i> = ${fr(GMm,'2')}(${fr('1','<i>r</i><sub>1</sub>')} − ${fr('1','<i>r</i><sub>2</sub>')})`,'Энергия, нужная для перехода с орбиты 1 на орбиту 2']],
+ trap:[`Спутник, теряющий энергию, замедляется?`,`Наоборот. Спутник на низкой орбите трётся о разреженную атмосферу и теряет энергию. Полная энергия ${m(`−${fr(GMm,'2<i>r</i>')}`)} уменьшается, поэтому радиус орбиты уменьшается. На более низкой орбите скорость <b>большее</b> больше. Спутник теряет энергию и всё же разгоняется, потому что его потенциальная энергия убывает в 2 раза сильнее, чем растёт кинетическая.`],
+ ex:{given:[`Спутник массой ${m('1000 kg')} движется по круговой орбите радиуса ${m(e10('7',6)+' m')}`,`Его переводят на геостационарную орбиту радиуса ${m(e10('4.22',7)+' m')}`,`${cG}, ${cM}`],ask:[`а. Чему равны кинетическая, потенциальная и полная энергии на низкой орбите?`,`б. Чему равна полная энергия на высокой орбите?`,`в. Сколько энергии нужно затратить на переход?`,`г. Что произошло со скоростью спутника?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`${Ek} = ${fr(GMm,'2<i>r</i>')} = ${fr(`${e10('3.98',14)}·1000`,`2·${e10('7',6)}`)} ≈ ${e10('2.84',10)} J`)} ${m(`${UG} = −2${Ek} = −${e10('5.69',10)} J`)}, и ${m(`<i>E</i> = −${Ek} = −${e10('2.84',10)} J`)}.`,
+  `<b>Пункт б.</b> ${M(`<i>E</i><sub>2</sub> = −${fr(`${e10('3.98',14)}·1000`,`2·${e10('4.22',7)}`)} ≈ −${e10('4.72',9)} J`)}`,
+  `<b>Пункт в.</b> ${M(`Δ<i>E</i> = −${e10('4.72',9)} − (−${e10('2.84',10)}) ≈ +${e10('2.37',10)} J`)}`,
+  `<b>Пункт г.</b> ${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}: На низкой орбите ${m('7540 m/s')}, а на высокой ${m('3070 m/s')}. Скорость уменьшилась, хотя мы затратили энергию.`],
+  check:`Кинетическая энергия уменьшилась с ${m(e10('2.84',10))} У силы ${m(e10('0.47',10)+' J')}, то есть на ${m(e10('2.37',10)+' J')}. Потенциальная энергия выросла на ${m(e10('4.74',10)+' J')}, ровно в 2 раза больше. Разность и есть затраченная энергия.`},
+ qs:[
+ {l:'b',t:'mc',q:`Каков знак полной энергии спутника на круговой орбите?`,o:['Положительный','Отрицательный','Ноль','Зависит от направления движения'],a:1,s:`${m(`<i>E</i> = −${fr(GMm,'2<i>r</i>')}`)}. Энергия отрицательна, потому что спутник связан с небесным телом.`},
+ {l:'b',t:'num',q:`Кинетическая энергия спутника на круговой орбите равна ${m(e10('3',9)+' J')}. Чему равна его потенциальная энергия тяготения?`,a:-6e9,u:'J',s:`${m(`${Ek} = −${fr(UG,'2')}`)}, поэтому ${m(`${UG} = −2${Ek} = −${e10('6',9)} J`)}.`},
+ {l:'b',t:'num',q:`Продолжение предыдущего вопроса: чему равна полная энергия спутника?`,a:-3e9,u:'J',s:`${m(`<i>E</i> = ${Ek} + ${UG} = ${e10('3',9)} − ${e10('6',9)} = −${e10('3',9)} J`)}. Полная энергия равна минус кинетической.`},
+ {l:'b',t:'mc',q:`Спутник переводят с низкой круговой орбиты на высокую. Что происходит с его энергиями?`,o:['Кинетическая растёт, потенциальная растёт, полная растёт','Кинетическая уменьшается, потенциальная растёт, полная растёт','Кинетическая уменьшается, потенциальная уменьшается, полная уменьшается','Кинетическая уменьшается, потенциальная растёт, полная не меняется'],a:1,s:`Когда ${m('<i>r</i>')} растёт: ${m(`${Ek} = ${fr(GMm,'2<i>r</i>')}`)} уменьшается, ${m(`${UG} = −${fr(GMm,'<i>r</i>')}`)} растёт (менее отрицательна), и ${m(`<i>E</i> = −${fr(GMm,'2<i>r</i>')}`)} растёт.`},
+ {l:'a',t:'num',q:`Спутник массой ${m('500 kg')} движется по круговой орбите радиуса ${m(e10('8',6)+' m')} вокруг Земли. Чему равна его полная энергия? (${cG}, ${cM})`,a:-1.24e10,u:'J',s:`${m(`<i>E</i> = −${fr(GMm,'2<i>r</i>')} = −${fr(`${e10('3.98',14)}·500`,`2·${e10('8',6)}`)} ≈ −${e10('1.24',10)} J`)}.`},
+ {l:'a',t:'num',q:`Сколько энергии нужно затратить, чтобы перевести спутник массой ${m('200 kg')} с круговой орбиты радиуса ${m(e10('7',6)+' m')} на круговую орбиту радиуса ${m(e10('1.4',7)+' m')}? (${cG}, ${cM})`,a:2.84e9,u:'J',s:`${m(`Δ<i>E</i> = ${fr(GMm,'2')}(${fr('1','<i>r</i><sub>1</sub>')} − ${fr('1','<i>r</i><sub>2</sub>')}) = ${fr(`${e10('3.98',14)}·200`,'2')}·(${fr('1',e10('7',6))} − ${fr('1',e10('1.4',7))}) ≈ ${e10('2.84',9)} J`)}.`},
+ {l:'a',t:'num',q:`Какая минимальная энергия нужна, чтобы перевести спутник массой ${m('1000 kg')}, покоящийся на поверхности Земли, на круговую орбиту радиуса ${m(e10('7',6)+' m')}? (Вращением Земли пренебречь. ${cG}, ${cM}, ${cR})`,a:3.4e10,u:'J',s:`<b>В начале:</b> только потенциальная энергия, ${m(`−${fr(GMm,'<i>R</i>')} = −${e10('6.24',10)} J`)}.<br><b>В конце:</b> Полная энергия на орбите, ${m(`−${fr(GMm,'2<i>r</i>')} = −${e10('2.84',10)} J`)}.<br>${m(`Δ<i>E</i> = −${e10('2.84',10)} + ${e10('6.24',10)} ≈ ${e10('3.4',10)} J`)}.`},
+ {l:'a',t:'mc',q:`Спутник на низкой орбите постепенно теряет энергию из-за трения о верхние слои атмосферы. Что с ним происходит?`,o:['Радиус орбиты растёт, а скорость уменьшается','Радиус орбиты уменьшается, и скорость уменьшается','Радиус орбиты уменьшается, а скорость растёт','Радиус орбиты не меняется, а скорость уменьшается'],a:2,s:`Полная энергия ${m(`−${fr(GMm,'2<i>r</i>')}`)} уменьшается, поэтому ${m('<i>r</i>')} уменьшается. На более низкой орбите ${m(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)} больше.`}
+ ]},
+{id:'escape',title:'Скорость убегания и сохранение энергии',sub:'Когда тело возвращается, а когда уходит навсегда',
+ intro:[
+ `На тело, движущееся в космосе с выключенными двигателями и без сопротивления воздуха, действует только сила тяготения. Тяготение — консервативная сила, поэтому <b>Механическая энергия сохраняется</b>: ${m(`${half}<i>mv</i><sup>2</sup> − ${fr(GMm,'<i>r</i>')}`)} постоянна на всём движении.`,
+ `Сохранение энергии позволяет связать скорость с расстоянием, не зная времени. Например, тело, запущенное вертикально с поверхности со скоростью ${m(v0)} на миг останавливается на расстоянии ${m('<i>r</i><sub>max</sub>')}, там вся энергия потенциальная.`,
+ `Знак полной энергии определяет судьбу тела. Энергия <b>Отрицательную</b>: тело связано и вернётся. Энергия <b>ноль или положительная:</b>: тело уходит навсегда.`,
+ `<b>Скорость убегания</b> — это минимальная скорость, с которой нужно запустить тело с поверхности небесного тела, чтобы оно не вернулось. При такой скорости полная энергия точно равна нулю: ${m(`${half}<i>mv</i><sup>2</sup> − ${fr(GMm,'<i>R</i>')} = 0`)}, и отсюда ${m(`<i>v</i> = √(${fr('2<i>GM</i>','<i>R</i>')})`)}.`,
+ `Скорость убегания не зависит от массы тела и направления пуска. Она в ${m('√2')} раза больше скорости спутника на круговой орбите того же радиуса. Для Земли она ${m('11.2 km/s')}.`],
+ formulas:[[`${half}<i>mv</i><sub>1</sub><sup>2</sup> − ${fr(GMm,'<i>r</i><sub>1</sub>')} = ${half}<i>mv</i><sub>2</sub><sup>2</sup> − ${fr(GMm,'<i>r</i><sub>2</sub>')}`,'сохранение механической энергии'],[`<i>v</i><sub>убегания</sub> = √(${fr('2<i>GM</i>','<i>R</i>')})`,'Скорость убегания с небесного тела'],[`<i>v</i><sub>убегания</sub> = √2·<i>v</i><sub>круговая</sub>`,'По отношению к скорости на круговой орбите того же радиуса']],
+ trap:[`После того как превышена скорость убегания, тяготение перестаёт действовать?`,`Нет. Сила тяготения действует на тело на любом расстоянии и всё время его тормозит. Скорость убегания — это просто скорость, при которой кинетической энергии хватает, чтобы это торможение никогда его не остановило. Тело, запущенное точно со скоростью убегания, будет всё замедляться, и скорость приблизится к нулю лишь на бесконечности.`],
+ ex:{given:[`Тело запускают вертикально с Земли, сопротивлением воздуха пренебрегают`,`${cG}, ${cM}, ${cR}`],ask:[`а. Чему равна скорость убегания с Земли?`,`б. Какой наибольшей высоты достигнет тело, запущенное со скоростью ${m('8000 m/s')}?`,`в. Тело запущено со скоростью ${m('12,000 m/s')}. Какой будет его скорость, когда оно окажется очень далеко от Земли?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>v</i> = √(${fr('2<i>GM</i>','<i>R</i>')}) = √(${fr(`2·${e10('3.98',14)}`,e10('6.38',6))}) = √(${e10('1.25',8)}) ≈ 11,200 m/s`)}`,
+  `<b>Пункт б.</b> ${m('8000 m/s')} меньше скорости убегания, поэтому тело остановится. Сохранение энергии между поверхностью и самой высокой точкой, после сокращения ${m('<i>m</i>')}: ${M(`${half}${v0}<sup>2</sup> − ${fr('<i>GM</i>','<i>R</i>')} = −${fr('<i>GM</i>','<i>r</i><sub>max</sub>')}`)} ${M(`${fr('1','<i>r</i><sub>max</sub>')} = ${fr('1','<i>R</i>')} − ${fr(`${v0}<sup>2</sup>`,'2<i>GM</i>')} = ${e10('1.567',-7)} − ${e10('0.804',-7)} = ${e10('7.64',-8)} m<sup>−1</sup>`)} ${m(`<i>r</i><sub>max</sub> ≈ ${e10('1.31',7)} m`)}, и высота ${m(`<i>h</i> = ${e10('1.31',7)} − ${e10('0.64',7)} ≈ ${e10('6.7',6)} m`)}.`,
+  `<b>Пункт в.</b> очень далеко потенциальная энергия равна нулю: ${M(`${half}${v0}<sup>2</sup> − ${fr('<i>GM</i>','<i>R</i>')} = ${half}<i>v</i><sub>∞</sub><sup>2</sup>`)} ${m(`<i>v</i><sub>∞</sub><sup>2</sup> = 12000<sup>2</sup> − 11200<sup>2</sup> ≈ ${e10('1.92',7)}`)}, поэтому ${m('<i>v</i><sub>∞</sub> ≈ 4400 m/s')}.`],
+  check:`В пункте б расчёт с ${m('<i>g</i>')} постоянным дал бы ${m(`${fr(`${v0}<sup>2</sup>`,'2<i>g</i>')} ≈ ${e10('3.3',6)} m`)}, всего половина настоящей высоты. В пункте в обратите внимание, что вычитают квадраты скоростей, а не скорости.`},
+ qs:[
+ {l:'b',t:'mc',q:`От чего зависит скорость убегания с планеты?`,o:['От массы запускаемого тела','От массы и радиуса планеты','От направления пуска','От формы запускаемого тела'],a:1,s:`${m(`<i>v</i> = √(${fr('2<i>GM</i>','<i>R</i>')})`)}. Масса запускаемого тела сокращается, а направление не влияет, потому что это энергетическое рассуждение.`},
+ {l:'b',t:'num',q:`Чему равна скорость убегания с Луны? (масса Луны ${m(e10('7.35',22)+' kg')}, радиус Луны ${m(e10('1.74',6)+' m')}, ${cG})`,a:2374,u:'m/s',s:`${m(`<i>v</i> = √(${fr(`2·${e10('6.67',-11)}·${e10('7.35',22)}`,e10('1.74',6))}) ≈ 2370 m/s`)}. намного меньше земной, поэтому Луна не удерживает атмосферу.`},
+ {l:'b',t:'mc',q:`Полная механическая энергия тела, движущегося около планеты, отрицательна. Что с ним будет?`,o:['Оно уйдёт на бесконечность','Оно останется связанным с планетой','Оно сразу остановится','Определить невозможно'],a:1,s:`Отрицательная полная энергия означает, что у тела не хватает кинетической энергии, чтобы достичь бесконечности, где потенциальная энергия равна нулю. Оно останется связанным: будет обращаться вокруг планеты или вернётся к ней.`},
+ {l:'b',t:'num',q:`Скорость спутника на круговой орбите вплотную к поверхности планеты равна ${m('5000 m/s')}. Чему равна скорость убегания с этой планеты?`,a:7071,u:'m/s',s:`${m('<i>v</i><sub>убегания</sub> = √2·<i>v</i><sub>круговая</sub> = 1.414·5000 ≈ 7070 m/s')}.`},
+ {l:'a',t:'num',q:`Чему равна скорость убегания с Марса? (масса Марса ${m(e10('6.417',23)+' kg')}, радиус Марса ${m(e10('3.396',6)+' m')}, ${cG})`,a:5021,u:'m/s',s:`${m(`<i>v</i> = √(${fr(`2·${e10('6.67',-11)}·${e10('6.417',23)}`,e10('3.396',6))}) = √(${e10('2.52',7)}) ≈ 5020 m/s`)}.`},
+ {l:'a',t:'num',q:`Тело запускают вертикально с Земли со скоростью ${m('5000 m/s')}. Какой наибольшей высоты над Землёй оно достигнет? (Сопротивлением воздуха пренебречь. ${cG}, ${cM}, ${cR})`,a:1.6e6,u:'m',s:`${m(`${fr('1','<i>r</i><sub>max</sub>')} = ${fr('1','<i>R</i>')} − ${fr(`${v0}<sup>2</sup>`,'2<i>GM</i>')} = ${e10('1.567',-7)} − ${e10('0.314',-7)} = ${e10('1.253',-7)} m<sup>−1</sup>`)}.<br>${m(`<i>r</i><sub>max</sub> ≈ ${e10('7.98',6)} m`)}, поэтому ${m(`<i>h</i> ≈ ${e10('1.6',6)} m`)}. Расчёт с ${m('<i>g</i>')} постоянное дало бы только ${m(e10('1.28',6)+' m')}.`},
+ {l:'a',t:'num',q:`Спутник находится на расстоянии ${m(e10('7',6)+' m')} от центра Земли. Какую скорость он должен иметь в этой точке, чтобы уйти от Земли? (${cG}, ${cM})`,a:10670,u:'m/s',s:`Нулевая полная энергия на расстоянии ${m('<i>r</i>')}: ${m(`<i>v</i> = √(${fr('2<i>GM</i>','<i>r</i>')}) = √(${fr(`2·${e10('3.98',14)}`,e10('7',6))}) ≈ 10,670 m/s`)}. Его скорость на круговой орбите там ${m('7540 m/s')}, меньше в ${m('√2')}.`},
+ {l:'a',t:'num',q:`Астероид покоится очень далеко от Земли и начинает падать на неё. С какой скоростью он ударится о поверхность Земли? (Атмосферой и влиянием Солнца пренебречь. ${cG}, ${cM}, ${cR})`,a:11170,u:'m/s',s:`Начальная энергия равна нулю: ${m(`0 = ${half}<i>mv</i><sup>2</sup> − ${fr(GMm,'<i>R</i>')}`)}.<br>${m(`<i>v</i> = √(${fr('2<i>GM</i>','<i>R</i>')}) ≈ 11,200 m/s`)}. Это в точности скорость убегания: падение из бесконечности — процесс, обратный убеганию.`}
+ ]}
+];
+
+/* ---------- solving tips per topic ---------- */
+const TIPS={
+kepler:[
+ `<b>Сначала проверяют, что тела обращаются вокруг одного центрального тела.</b> Только тогда можно пользоваться третьим законом.`,
+ `<b>Работают с отношениями.</b> Единицы переводить не нужно: если радиусы в одних единицах и времена в одних, отношения верны.`,
+ `<b>Планеты удобно сравнивать с Землёй:</b> ${m('<i>T</i> = 1')} год, и радиус её орбиты — единица расстояния.`,
+ `<b>Степени:</b> ${m('<i>T</i> ∝ <i>r</i><sup>3/2</sup>')} и ${m('<i>r</i> ∝ <i>T</i><sup>2/3</sup>')}. на калькуляторе: возводят в третью степень, затем извлекают корень, или наоборот.`,
+ `<b>Качественные вопросы об эллиптической орбите:</b> близко к Солнцу означает быстро, далеко от Солнца — медленно.`],
+newton:[
+ `<b>Расстояние берётся между центрами.</b> Для тела на высоте ${m('<i>h</i>')} над поверхностью планеты: ${m('<i>r</i> = <i>R</i> + <i>h</i>')}.`,
+ `<b>Единицы:</b> массы в килограммах, расстояния в метрах. Километры переводят перед подстановкой.`,
+ `<b>Степени числа 10 считают отдельно:</b> числа перемножают отдельно, а показатели отдельно складывают и вычитают.`,
+ `<b>Вопросы "«во сколько раз»"</b> решают через отношения, не подставляя ${m('<i>G</i>')}.`,
+ `<b>Точка равновесия между двумя небесными телами:</b> приравнивают две силы, сокращают и извлекают корень перед решением.`,
+ `<b>Две силы всегда равны.</b> Если спрашивают об ускорениях, одну и ту же силу делят на массу каждого тела.`],
+field:[
+ `<b>${m('<i>r</i>')} измеряется от центра.</b> Если дана высота, к ней прибавляют радиус.`,
+ `<b>Вопросы о высоте, где напряжённость меньше в n раз:</b> расстояние от центра растёт в ${m('√<i>n</i>')}. Затем вычитают радиус, чтобы получить высоту.`,
+ `<b>Сравнение планет:</b> ${m(`<i>g</i> ∝ ${fr('<i>M</i>','<i>R</i><sup>2</sup>')}`)}. записывают отношение и сокращают.`,
+ `<b>Если дана плотность:</b> ${m('<i>M</i> = <i>ρV</i>')}, а объём пропорционален ${m('<i>R</i><sup>3</sup>')}. откуда ${m('<i>g</i> ∝ <i>ρR</i>')}.`,
+ `<b>${m(gs)} — это и ускорение свободного падения,</b> и центростремительное ускорение спутника в том же месте.`],
+orbit:[
+ `<b>Отправная точка любой задачи о спутнике:</b> сила тяготения равна массе, умноженной на центростремительное ускорение.`,
+ `<b>Радиус орбиты — это ${m('<i>R</i> + <i>h</i>')},</b> а не высота.`,
+ `<b>Масса спутника сокращается.</b> Если она не дана, то, вероятно, и не нужна.`,
+ `<b>Когда дано ${m('<i>g</i>')} на поверхности,</b> а масса не дана: ${m('<i>GM</i> = <i>gR</i><sup>2</sup>')}.`,
+ `<b>Выше — значит медленнее.</b> Этим проверяют каждый ответ.`,
+ `<b>Получают период в секундах.</b> В минуты или часы переводят только в конце.`],
+period:[
+ `<b>Единицы:</b> Период в секундах. Сутки — это ${m('86400 s')}, а год — это ${m(e10('3.156',7)+' s')}.`,
+ `<b>Чтобы найти радиус,</b> Выражают ${m('<i>r</i><sup>3</sup>')}, и только в конце извлекают кубический корень.`,
+ `<b>"«Геостационарный»"</b> переводится как ${m('<i>T</i> = 24 h')}.`,
+ `<b>Чтобы "взвесить" небесное тело:</b> нужны радиус и период тела, обращающегося вокруг <b>него,</b>, а не самого тела.`,
+ `<b>Когда есть два тела вокруг одного центра,</b> закон Кеплера в отношениях быстрее полной подстановки.`,
+ `<b>Проверка:</b> Спутник вблизи Земли обходит её примерно за полтора часа, а Луна примерно за месяц.`],
+energy:[
+ `<b>Не забывают минус.</b> Потенциальная энергия тяготения отрицательна на любом конечном расстоянии.`,
+ `<b>Изменение — это всегда "конечное минус начальное:".</b> при удалении результат положителен.`,
+ `<b>Когда можно ${m('<i>mgh</i>')}?</b> Только когда высота очень мала по сравнению с радиусом. Если дана высота в сотни километров и больше, используют общую формулу.`,
+ `<b>Вопросы о скорости и расстоянии без времени:</b> сохранение энергии, ${m(`${half}<i>mv</i><sup>2</sup> − ${fr(GMm,'<i>r</i>')}`)} постоянным.`,
+ `<b>Масса ${m('<i>m</i>')} сокращается</b> в сохранении энергии, когда нет других сил.`],
+satenergy:[
+ `<b>Три выражения, которые стоит помнить вместе:</b> ${m(`${Ek} = ${fr(GMm,'2<i>r</i>')}`)}, ${m(`${UG} = −${fr(GMm,'<i>r</i>')}`)}, ${m(`<i>E</i> = −${fr(GMm,'2<i>r</i>')}`)}.`,
+ `<b>Достаточно вычислить одно из них:</b> ${m(`${UG} = −2${Ek}`)} и ${m(`<i>E</i> = −${Ek}`)}.`,
+ `<b>Эти формулы верны только для круговой орбиты.</b> Для тела, движущегося вертикально или по другой траектории, используют обычное сохранение энергии.`,
+ `<b>Переход между орбитами:</b> нужная энергия — это разность полных энергий, конечная минус начальная.`,
+ `<b>Запуск с земли на орбиту:</b> в начале только потенциальная энергия на поверхности, а в конце полная энергия на орбите.`],
+escape:[
+ `<b>Записывают сохранение энергии между двумя точками:</b> начальной и той, о которой спрашивают.`,
+ `<b>"«Наибольшая высота»"</b> переводится как нулевая скорость. <b>"«Очень далеко»"</b> переводится как нулевая потенциальная энергия.`,
+ `<b>Сначала сравнивают скорость со скоростью убегания.</b> Если она меньше, тело остановится и вернётся.`,
+ `<b>Вычитают квадраты скоростей,</b> а не скорости.`,
+ `<b>Скорость убегания с расстояния ${m('<i>r</i>')}</b> которое не является поверхностью: подставляют ${m('<i>r</i>')} вместо ${m('<i>R</i>')}.`,
+ `<b>Быстрая связь:</b> скорость убегания в ${m('√2')} раза больше скорости на круговой орбите того же радиуса.`]
+};
+
+/* ---------- rendering ---------- */
+const app=document.getElementById('app');
+function topicStats(t){const b=t.qs.filter(q=>q.l==='b'),a=t.qs.filter(q=>q.l==='a');const s=l=>l.filter(q=>solved[t.id+'-'+t.qs.indexOf(q)]).length;return{b:b.length,a:a.length,sb:s(b),sa:s(a)}}
+function home(){
+  app.innerHTML=`<div class="wrap"><section class="hero"><div><div class="eyebrow">Физика 5 ед. · механика · тяготение</div><h1>Тяготение <span class="p">и спутники</span></h1><p class="lead">Учебный юнит по тяготению: законы Кеплера, закон всемирного тяготения, поле тяготения, спутники на круговой орбите, потенциальная энергия тяготения и скорость убегания. В каждой теме краткое объяснение, симуляция, разобранный по шагам пример и вопросы двух уровней: базового и повышенного.</p><div class="cta"><a class="btn pri" href="#kepler">Начать с законов Кеплера</a><a class="btn" href="#formulas">Лист формул</a></div></div>
+  <figure class="hfig"><div class="stage"><canvas style="cursor:default" aria-label="Два спутника на круговых орбитах вокруг Земли"></canvas></div><figcaption>Два спутника вокруг Земли. Красная стрелка — скорость, оранжевая — сила тяготения, всегда направленная к центру. Высокий спутник медленнее, и сила на него слабее.</figcaption></figure></section>
+  <div class="secth"><h2>Темы в порядке изучения</h2><span>Прогресс сохраняется в этом браузере</span></div>
+  <div class="tg">${T.map((t,i)=>{const s=topicStats(t);return `<a class="tc" href="#${t.id}"><span class="tn">${i+1}</span><b>${t.title}</b><span class="ts">${t.sub}</span><span class="pg"><span>базовые <em>${s.sb}/${s.b}</em></span><span>продвинутые <em>${s.sa}/${s.a}</em></span></span></a>`}).join('')}</div></div>`;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let tn=still?.6:0,raf=0,last=0,on=!still;const ra=2,rb=4.4,k=1/Math.pow(ra,1.5);
+  const c=Canvas(app.querySelector('canvas'),(ctx,t,cv)=>orbDraw(ctx,t,cv,[{r:ra,ang:tn+Math.PI/2,col:'pos'},{r:rb,ang:tn*Math.pow(ra/rb,1.5)+2.4,col:'pos'}],5,true));
+  const step=ts=>{if(!on)return;if(!document.body.contains(c.cv)){on=false;return}const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;tn+=dt*.9;c.draw();raf=requestAnimationFrame(step)};
+  if(on)raf=requestAnimationFrame(step);anims.push({stop(){on=false;cancelAnimationFrame(raf)}});
+}
+function formulas(){
+  const rows=[
+  ['Третий закон Кеплера',`${fr('<i>r</i><sub>1</sub>','<i>r</i><sub>2</sub>')}<sup>3</sup> = ${fr('<i>T</i><sub>1</sub>','<i>T</i><sub>2</sub>')}<sup>2</sup>`,'kepler'],
+  ['Закон всемирного тяготения',`<i>F</i> = <i>G</i>${fr('<i>m</i><sub>1</sub><i>m</i><sub>2</sub>',r2)}`,'newton'],
+  ['Напряжённость поля тяготения небесного тела',`${gs} = ${fr('<i>GM</i>',r2)}`,'field'],
+  ['Потенциальная энергия тяжести',`${UG} = −${fr(GMm,'<i>r</i>')} , (<i>U</i><sub>G(r→∞)</sub> = 0)`,'energy'],
+  ['Кинетическая энергия спутника на круговой орбите',`${Ek} = ${fr(GMm,'2<i>r</i>')} = −${fr(UG,'2')}`,'satenergy'],
+  ['Полная энергия спутника на круговой орбите',`<i>E</i> = −${fr(GMm,'2<i>r</i>')}`,'satenergy'],
+  ['Модуль линейной скорости при равномерном движении по окружности',`<i>v</i> = ${fr('2π<i>r</i>','<i>T</i>')} = 2π<i>rf</i>`,'orbit'],
+  ['Радиальное (центростремительное) ускорение',`<i>a</i><sub>R</sub> = ${fr('<i>v</i><sup>2</sup>','<i>r</i>')} = <i>ω</i><sup>2</sup><i>r</i>`,'orbit']];
+  const tt=id=>T.find(t=>t.id===id).title;
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>Лист формул</h1><p>Формулы по теме "Тяготение", и две формулы движения по окружности, используемые в теме, как они приведены в листе "Формулы и данные по физике" к экзамену багрут.</p></div>
+  <div class="tscroll"><table class="ftab"><tbody>${rows.map(r=>`<tr><td>${r[0]}<small><a href="#${r[2]}">← ${tt(r[2])}</a></small></td><td class="fx">${M(r[1])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="secth"><h2>Результаты, которые стоит помнить</h2><span>следуют из формул выше и не приведены на листе</span></div>
+  <div class="fgrid" style="margin-top:14px"><div class="fc">${M(`<i>v</i> = √(${fr('<i>GM</i>','<i>r</i>')})`)}<small>Скорость спутника на круговой орбите</small></div><div class="fc">${M(`<i>T</i> = 2π√(${fr('<i>r</i><sup>3</sup>','<i>GM</i>')})`)}<small>Период спутника</small></div><div class="fc">${M(`${fr('<i>r</i><sup>3</sup>','<i>T</i><sup>2</sup>')} = ${fr('<i>GM</i>','4π<sup>2</sup>')}`)}<small>постоянная в третьем законе Кеплера</small></div><div class="fc">${M(`<i>v</i> = √(${fr('2<i>GM</i>','<i>R</i>')})`)}<small>Скорость убегания с небесного тела</small></div></div>
+  <div class="secth"><h2>Дано</h2><span>Из листа формул</span></div>
+  <div class="fgrid" style="margin-top:14px"><div class="fc">${M(`<i>G</i> = ${e10('6.67',-11)} ${fr('N·m<sup>2</sup>','kg<sup>2</sup>')}`)}<small>гравитационная постоянная</small></div><div class="fc">${M(`${e10('5.97',24)} kg , ${e10('6.38',6)} m`)}<small>Земля: масса и радиус</small></div><div class="fc">${M(`${e10('7.35',22)} kg , ${e10('1.74',6)} m`)}<small>Луна: масса и радиус</small></div><div class="fc">${M(`${e10('3.84',8)} m , 27.3 суток`)}<small>Луна: радиус орбиты и период</small></div><div class="fc">${M(`${e10('1.99',30)} kg`)}<small>Масса Солнца</small></div><div class="fc">${M(`${e10('149.6',9)} m , 1 год`)}<small>Земля: радиус орбиты вокруг Солнца и период</small></div></div></div>`;
+}
+let curTab='learn';
+function topic(id,tab){
+  const i=T.findIndex(t=>t.id===id),t=T[i];curTab=tab||'learn';
+  const tabs=[['learn','Объяснение'],['sim','Симуляция'],['ex','Разобранный пример'],['qs','Тренировка']];
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>${i+1}. ${t.title}</h1><p>${t.sub}</p></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k===curTab}">${l}</button>`).join('')}</div>
+  <div class="panel" id="panel"></div>
+  <nav class="pn">${i>0?`<a class="btn" href="#${T[i-1].id}">→ ${T[i-1].title}</a>`:'<span></span>'}${i<T.length-1?`<a class="btn pri" href="#${T[i+1].id}">${T[i+1].title} ←</a>`:`<a class="btn pri" href="#formulas">К листу формул →</a>`}</nav></div>`;
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{curTab=b.dataset.t;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));panel(t,curTab)});
+  panel(t,curTab);
+}
+function panel(t,tab,preset){
+  killScenes();const p=document.getElementById('panel');
+  if(tab==='learn'){p.innerHTML=`<div class="prose">${t.intro.map(x=>`<p>${x}</p>`).join('')}</div>${t.formulas.length?`<div><h2>Формулы по этой теме</h2><div class="fgrid">${t.formulas.map(f=>`<div class="fc">${M(f[0])}<small>${f[1]}</small></div>`).join('')}</div></div>`:''}${TIPS[t.id]?`<div class="tips"><h2>Советы по решению</h2><ul>${TIPS[t.id].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}<div class="trap"><h2>${t.trap[0]}</h2><p>${t.trap[1]}</p></div><div><button class="btn pri" data-go="sim">К симуляции →</button></div>`}
+  if(tab==='sim'){p.innerHTML='<div class="panel" style="padding:0" id="simhost"></div>';SIMS[t.id](p.querySelector('#simhost'),preset)}
+  if(tab==='ex'){const e=t.ex;p.innerHTML=`<article class="ex"><div class="gf"><div><h3>Дано</h3>${e.given.map(g=>`<p>${g}</p>`).join('')}</div><div><h3>Найти</h3>${e.ask.map(g=>`<p>${g}</p>`).join('')}</div></div><div><h3>Решение</h3><ol class="steps">${e.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div><div class="chk"><h3>Проверить</h3><p>${e.check}</p></div></article><div><button class="btn pri" data-pre="1">Открыть пример в симуляции →</button></div>`}
+  if(tab==='qs')practice(t,p);
+  p.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(t,b.dataset.go));
+  p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>setTab(t,'sim',true));
+}
+function setTab(t,k,preset){curTab=k;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===k));panel(t,k,preset);document.querySelector('.tabs').scrollIntoView({block:'nearest'})}
+function practice(t,p){
+  const lv=[['b','Базовые вопросы','Понимание понятий и прямая подстановка'],['a','Продвинутые вопросы','Уровень багрута, объединяют несколько идей']];
+  p.innerHTML=`<div class="score" id="score"></div>`+lv.map(([l,h,s])=>`<section class="panel" style="padding:0;gap:14px" data-l="${l}"><div class="lvl"><h2>${h}</h2><span>${s}</span></div></section>`).join('')+`<p class="note">В расчётных вопросах числа можно вводить так: <span class="mx">1.98e20</span> или <span class="mx">1.98*10^20</span>, а отрицательное число — со знаком минус. Ответ считается верным в пределах 3%.</p>`;
+  const upd=()=>{const s=topicStats(t);p.querySelector('#score').innerHTML=`Решено: базовые ${s.sb}/${s.b} · продвинутые ${s.sa}/${s.a}`};upd();
+  const n={b:0,a:0};
+  t.qs.forEach((q,qi)=>{const id=t.id+'-'+qi;n[q.l]++;const box=el(`<div class="q ${q.l==='a'?'adv':''}"><div class="qn"><span>${q.l==='a'?'продвинутая':'базовая'} ${n[q.l]}</span><span class="st ${solved[id]?'ok':''}">${solved[id]?'✓ решено':''}</span></div><p>${q.q}</p>${q.fig?q.fig():''}</div>`);
+    const st=box.querySelector('.st');const good=()=>{markSolved(id);st.textContent='✓ решено';st.classList.add('ok');upd()};
+    const sol=el(`<div class="sol" hidden><b>Решение</b><p>${q.s}</p></div>`);
+    if(q.t==='mc'){const o=el('<div class="opts"></div>');const fb=el('<div class="fb" hidden></div>');q.o.forEach((txt,k)=>{const b=el(`<button class="opt">${txt}</button>`);b.onclick=()=>{o.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('ok')});if(k===q.a){fb.className='fb ok';fb.textContent='Верно.';good()}else{b.classList.add('no');fb.className='fb no';fb.textContent='Неверно. Правильный ответ отмечен зелёным.'}fb.hidden=false;sol.hidden=false};o.appendChild(b)});box.append(o,fb,sol)}
+    else{const fid='a'+id;const row=el(`<div class="ansrow"><label class="tip" for="${fid}">Ваш ответ:</label><input id="${fid}" inputmode="decimal" autocomplete="off"><span class="u">${q.u}</span><button class="btn sm pri">Проверить</button><button class="btn sm">Показать решение</button></div>`);const fb=el('<div class="fb" hidden></div>');const[inp]=row.querySelectorAll('input');const[chk,show]=row.querySelectorAll('button');
+      const check=()=>{const v=parseNum(inp.value);fb.hidden=false;if(isNaN(v)){fb.className='fb';fb.textContent='Не удалось прочитать число. Попробуйте, например, 12.5 или ‎−6.';return}const ok=Math.abs(v-q.a)<=Math.abs(q.a)*.03+1e-12;if(ok){fb.className='fb ok';fb.innerHTML='Верно. ';good();sol.hidden=false}else{const sign=Math.sign(v)!==Math.sign(q.a)&&v!==0;fb.className='fb no';fb.textContent=sign?'Неверный знак. Помните, что потенциальная энергия тяготения отрицательна.':Math.abs(Math.log10(Math.abs(v/q.a))%1)<.02&&(Math.abs(v/q.a)>5||Math.abs(v/q.a)<.2)?'Цифры верные, а порядок величины нет. Проверьте единицы.':'Пока нет. Попробуйте ещё раз или откройте решение.'}};
+      chk.onclick=check;inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});show.onclick=()=>{sol.hidden=!sol.hidden};box.append(row,fb,sol)}
+    p.querySelector(`[data-l="${q.l}"]`).appendChild(box)});
+}
+function route(){killScenes();const h=location.hash.replace('#','');document.getElementById('nav-f').toggleAttribute('aria-current',h==='formulas');document.getElementById('nav-home').toggleAttribute('aria-current',!h);
+  if(T.some(t=>t.id===h))topic(h);else if(h==='formulas')formulas();else home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+
+</script>
+
+<!-- TRAINER -->
+<div class="trainer" id="trainer" data-parts="A,B,D,E"></div>
+<script src="trainer_bank_ru.js"></script>
+<script src="trainer_ru.js"></script>
+<!-- /TRAINER -->
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="gravitation_satellites.html" data-label="עב" defer></script>
+</body></html>

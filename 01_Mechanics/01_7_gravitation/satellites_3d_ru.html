@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Спутники в 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib3d/core.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1><span>спутники</span> в 3D</h1>
+  <nav class="tabs" id="tabs">
+    <button data-m="orbit" class="on">Спутник на круговой орбите</button>
+    <button data-m="kepler">Несколько спутников: третий закон Кеплера</button>
+  </nav>
+  <div class="views">
+    <button id="vSide">Вид сбоку</button>
+    <button id="vTop">Вид с полюса</button>
+    <button id="vSpin">Вращение</button>
+  </div>
+</header>
+
+<aside id="panel" class="glass">
+  <button id="toggle">Управление</button>
+
+  <section data-p="orbit">
+    <h2>Спутник вокруг Земли</h2>
+    <p class="lead">Сила тяготения — это центростремительная сила. Чем выше спутник, тем он медленнее и тем больше его период.</p>
+    <div class="ctl"><div class="lab">Высота над Землёй <span class="val" id="oHv"></span></div>
+      <input type="range" id="oH" min="200" max="40000" step="100" value="2000"></div>
+    <div class="ctl"><div class="lab">Наклон орбиты к экватору <span class="val" id="oIv"></span></div>
+      <input type="range" id="oI" min="0" max="90" step="1" value="0"></div>
+    <div class="btnrow"><button id="oGeo">Геостационарная орбита</button><button id="oIss" class="ghost">Космическая станция</button></div>
+    <div class="ctl"><div class="lab">Скорость времени <span class="val" id="oTv"></span></div>
+      <input type="range" id="oT" min="0.25" max="4" step="0.25" value="1"></div>
+    <label class="chk"><input type="checkbox" id="oVec" checked> Векторы скорости и силы</label>
+    <label class="chk"><input type="checkbox" id="oSub" checked> Точка под спутником</label>
+    <div class="hint">🛰️ Геостационарный спутник вращается вместе с Землёй, раз в 24 часа, над экватором. Поэтому он остаётся над одной и той же точкой. Попробуйте геостационарную орбиту, а потом измените наклон.</div>
+  </section>
+
+  <section data-p="kepler" hidden>
+    <h2>Третий закон Кеплера</h2>
+    <p class="lead">Для всех спутников Земли отношение <span class="ltr sym">T²/r³</span> одинаково. Более далёкий спутник обращается медленнее.</p>
+    <div class="ctl"><div class="lab">Скорость времени <span class="val" id="kTv"></span></div>
+      <input type="range" id="kT" min="0.25" max="4" step="0.25" value="1"></div>
+    <div class="hint">Каждая секунда на экране — это час. Космическая станция делает виток за полтора часа, спутник GPS — за 12 часов, а геостационарный — за 24 часа.</div>
+  </section>
+</aside>
+
+<div id="read" class="glass"></div>
+<div id="help">Тяните, чтобы вращать · щипок или колесо для масштаба · двумя пальцами для перемещения</div>
+
+<script type="module">
+import { THREE, C, $, createApp, glowMat, makeArrow, setArrow, label, sci, seg, bindRange, read, glowBall, haloTex, Trail } from '../../lib3d/core.js';
+const GM = 3.986e14, RE = 6.371e6, DAY = 86164;   // sidereal day [s]
+const HOUR_PER_SEC = 1;                           // simulation: 1 screen second = 1 hour × speed
+
+/* ---------- Earth (procedural texture) ---------- */
+function earthTexture() {
+  const w = 1024, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const img = g.createImageData(w, h), d = img.data;
+  // value noise
+  const N = 512, rnd = new Float32Array(N * N); for (let i = 0; i < rnd.length; i++) rnd[i] = Math.random();
+  const noise = (x, y, px) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, s = t => t * t * (3 - 2 * t);
+    const v = (a, b) => rnd[(((a % px) + px) % px) % N + (((b % N) + N) % N) * N];   // periodic in x so the sphere has no seam
+    const a = v(xi, yi), b = v(xi + 1, yi), c2 = v(xi, yi + 1), e = v(xi + 1, yi + 1);
+    return a + (b - a) * s(xf) + (c2 - a) * s(yf) + (a - b - c2 + e) * s(xf) * s(yf); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / w * 16, v = y / h * 8;
+    let n = 0, amp = 1, f = 1; for (let o = 0; o < 5; o++) { n += amp * noise(u * f, v * f, 16 * f); amp *= 0.5; f *= 2; }
+    n /= 1.94;
+    const lat = Math.abs(y / h - 0.5) * 2, i = (y * w + x) * 4;
+    if (lat > 0.88) { d[i] = d[i + 1] = d[i + 2] = 235; }
+    else if (n > 0.55) { const k = (n - 0.55) * 3; d[i] = 60 + 90 * k + 40 * lat; d[i + 1] = 120 + 40 * k - 30 * lat; d[i + 2] = 60; }
+    else { const k = n / 0.55; d[i] = 10 + 20 * k; d[i + 1] = 50 + 60 * k; d[i + 2] = 120 + 80 * k; }
+    d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeEarth() {
+  const g = new THREE.Group();
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshStandardMaterial({ map: earthTexture(), roughness: .85, metalness: 0 }));
+  g.add(earth);
+  const atm = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), color: 0x60a5fa, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  atm.scale.setScalar(2.9); g.add(atm);
+  const eq = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.004, 6, 120), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: .6 }));
+  eq.rotation.x = Math.PI / 2; earth.add(eq);
+  const axis = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.8, 8), new THREE.MeshBasicMaterial({ color: 0x94a3b8 })); g.add(axis);
+  const np = label('N', '', '#cbd5e1'); np.position.set(0, 1.55, 0); np.element.style.fontStyle = 'normal'; np.element.style.fontSize = '14px'; g.add(np);
+  // a marked city on the equator to see the rotation
+  const city = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); city.position.set(1, 0, 0); earth.add(city);
+  g.userData.earth = earth; g.userData.city = city;
+  return g;
+}
+
+/* =====================================================================
+   MODE 1: one satellite
+   ===================================================================== */
+const O = { group: new THREE.Group(), h: 2000e3, inc: 0, speed: 1, simT: 0 };
+{
+  O.earthG = makeEarth(); O.group.add(O.earthG);
+  O.sat = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: .8, roughness: .3 }));
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.01, 0.12), new THREE.MeshStandardMaterial({ color: 0x1e40af, metalness: .5, roughness: .3, emissive: 0x0b1a4a }));
+  O.sat.add(body, panel); O.group.add(O.sat);
+  O.glow = glowBall(0xfde68a, 0.04, 9); O.sat.add(O.glow);
+  O.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.0035, 6, 240), new THREE.MeshBasicMaterial({ color: 0xa5b4fc, transparent: true, opacity: .55 }));
+  O.group.add(O.ring);
+  O.vA = makeArrow(C.v, 0.025, 0.08); O.fA = makeArrow(C.F, 0.025, 0.08, new THREE.MeshBasicMaterial({ color: C.F, depthTest: false, transparent: true })); O.fA.renderOrder = 10; O.group.add(O.vA, O.fA);
+  O.vL = label('v', '', '#c084fc'); O.fL = label('F', '', '#fb7185'); O.group.add(O.vL, O.fL);
+  O.subLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: 0xfde68a, dashSize: .06, gapSize: .05 }));
+  O.group.add(O.subLine);
+  O.subDot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a })); O.group.add(O.subDot);
+  O.track = new Trail(900, [1, .85, .4]); O.earthG.userData.earth.add(O.track.line);   // ground track lives in the rotating Earth frame
+}
+const orbit = h => { const r = RE + h; return { r, v: Math.sqrt(GM / r), T: 2 * Math.PI * Math.sqrt(r ** 3 / GM), g: GM / r ** 2 }; };
+function orbitSet() {
+  const k = orbit(O.h), rs = k.r / RE;
+  O.ring.scale.setScalar(rs);
+  O.ring.rotation.set(Math.PI / 2 + O.inc * Math.PI / 180, 0, 0);
+  O.track.reset();
+  if (typeof app !== 'undefined' && app.mode === 'orbit') {      // keep the whole orbit in view
+    const D = Math.max(3.6, rs * 2.3) * (innerWidth < 760 ? 1.25 : 1);
+    const dir = app.camera.position.clone().sub(app.controls.target).normalize();
+    app.camGoal = { pos: dir.multiplyScalar(D), target: new THREE.Vector3(), p0: app.camera.position.clone(), t0: app.controls.target.clone(), k: 0 };
+  }
+  const hh = k.T / 3600;
+  const geo = Math.abs(k.T - DAY) / DAY < 0.01 && O.inc < 0.5;
+  read([
+    ['Высота', `h = ${(O.h / 1000).toFixed(0)} km`],
+    ['Радиус орбиты', `r = ${(k.r / 1000).toFixed(0)} km`],
+    ['Скорость', `v = ${(k.v / 1000).toFixed(2)} km/s`],
+    ['Период', hh < 2 ? `T = ${(k.T / 60).toFixed(0)} min` : `T = ${hh.toFixed(2)} h`],
+    ['g там', `g = ${k.g.toFixed(2)} m/s²`],
+    ['', geo ? '<span style="color:#86efac">Геостационарный ✓</span>' : ''],
+  ], 'GMm/r² = mv²/r ⇒ v = √(GM/r) ,  T = 2π√(r³/GM)');
+}
+const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
+function satPos(k, t, inc, out) {      // t in seconds of simulated time
+  const th = 2 * Math.PI * t / k.T;
+  out.set(Math.cos(th), 0, -Math.sin(th)).multiplyScalar(k.r / RE);
+  return out.applyAxisAngle(new THREE.Vector3(1, 0, 0), inc * Math.PI / 180);
+}
+function orbitTick(dt) {
+  O.simT += dt * O.speed * 3600 * HOUR_PER_SEC;
+  const k = orbit(O.h);
+  O.earthG.userData.earth.rotation.y = 2 * Math.PI * O.simT / DAY;
+  const p = satPos(k, O.simT, O.inc, tmpV);
+  const sc = Math.max(1, k.r / RE / 2.6);
+  O.sat.position.copy(p); O.sat.lookAt(0, 0, 0); O.sat.scale.setScalar(sc);
+  const p2 = satPos(k, O.simT + k.T / 400, O.inc, tmpW), vdir = p2.clone().sub(p).normalize();
+  const show = $('oVec').checked;
+  [O.vA, O.fA, O.vL, O.fL].forEach(o => { o.visible = show; if (o.element) o.element.style.visibility = show ? '' : 'hidden'; });
+  if (show) {
+    const vl = sc * (0.5 + 0.9 * (k.v / 8000)), fl = sc * (0.4 + 0.9 * Math.min(1, k.g / 9.8));
+    setArrow(O.vA, p, vdir.clone().multiplyScalar(vl)); setArrow(O.fA, p, p.clone().normalize().multiplyScalar(-fl));
+    O.vL.position.copy(p).add(vdir.clone().multiplyScalar(vl + 0.2)); O.fL.position.copy(p).add(p.clone().normalize().multiplyScalar(-fl - 0.2));
+  }
+  // sub-satellite point and its ground track (drawn in the rotating Earth frame)
+  const sub = $('oSub').checked;
+  O.subLine.visible = O.subDot.visible = O.track.line.visible = sub;
+  if (sub) {
+    const s = p.clone().normalize().multiplyScalar(1.01);
+    O.subDot.position.copy(s);
+    O.subLine.geometry.setFromPoints([s, p]); O.subLine.computeLineDistances();
+    O.track.push(s.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -O.earthG.userData.earth.rotation.y));
+  }
+}
+
+/* =====================================================================
+   MODE 2: several satellites (Kepler III)
+   ===================================================================== */
+const K = { group: new THREE.Group(), speed: 1, simT: 0, sats: [] };
+{
+  K.earthG = makeEarth(); K.group.add(K.earthG);
+  const list = [
+    { name: 'Космическая станция', h: 408e3, col: 0xf472b6 },
+    { name: 'Спутник на средней орбите', h: 8000e3, col: 0x34d399 },
+    { name: 'GPS', h: 20200e3, col: 0xfbbf24 },
+    { name: '«Геостационарный»', h: 35786e3, col: 0x60a5fa },
+  ];
+  list.forEach((s, i) => {
+    const k = orbit(s.h); s.k = k;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(k.r / RE, 0.008, 6, 220), new THREE.MeshBasicMaterial({ color: s.col, transparent: true, opacity: .45 }));
+    ring.rotation.x = Math.PI / 2; K.group.add(ring);
+    s.ball = glowBall(s.col, 0.09, 7); K.group.add(s.ball);
+    s.lbl = label(s.name, '', '#' + s.col.toString(16).padStart(6, '0')); s.lbl.element.style.cssText += ';font-size:13px;font-style:normal;font-family:Rubik';
+    s.ball.add(s.lbl); s.lbl.position.set(0, 0.35, 0);
+    s.phase = i * 1.3; K.sats.push(s);
+  });
+  const rows = K.sats.map(s => [s.name, `T = ${s.k.T / 3600 < 2 ? (s.k.T / 60).toFixed(0) + ' min' : (s.k.T / 3600).toFixed(1) + ' h'}, v = ${(s.k.v / 1000).toFixed(1)} km/s`]);
+  K.rows = rows;
+}
+function keplerRead() {
+  const c = K.sats.map(s => s.k.T ** 2 / s.k.r ** 3);
+  read([...K.rows, ['T²/r³ Для всех', `${sci(c[0], 2)} s²/m³`]], 'T²/r³ = 4π²/(GM) — Одно и то же число для всех спутников Земли');
+}
+function keplerTick(dt) {
+  K.simT += dt * K.speed * 3600;
+  K.earthG.userData.earth.rotation.y = 2 * Math.PI * K.simT / DAY;
+  for (const s of K.sats) {
+    const th = s.phase + 2 * Math.PI * K.simT / s.k.T, r = s.k.r / RE;
+    s.ball.position.set(r * Math.cos(th), 0, -r * Math.sin(th));
+  }
+}
+
+/* ---------------------------- app ---------------------------- */
+var app = createApp({
+  start: 'orbit', fog: [60, 140],
+  modes: {
+    orbit: { group: O.group, grid: false, cam: { side: [2.6, 2.2, 5.6], top: [0.001, 6.6, 0.001] }, enter: orbitSet, tick: orbitTick },
+    kepler: { group: K.group, grid: false, cam: { side: [7, 7, 15], top: [0.001, 20, 0.001] }, enter: keplerRead, tick: keplerTick },
+  },
+});
+app.controls.maxDistance = 60;
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.4); sun.position.set(10, 3, 6); app.scene.add(sun);
+bindRange('oH', 'oHv', v => v + ' km', v => { O.h = v * 1000; orbitSet(); });
+bindRange('oI', 'oIv', v => v + '°', v => { O.inc = v; orbitSet(); });
+bindRange('oT', 'oTv', v => `час = ${(1 / v).toFixed(2)} s`, v => { O.speed = v; });
+bindRange('kT', 'kTv', v => `час = ${(1 / v).toFixed(2)} s`, v => { K.speed = v; });
+$('oGeo').onclick = () => { $('oH').value = 35786; $('oI').value = 0; $('oH').dispatchEvent(new Event('input')); $('oI').dispatchEvent(new Event('input')); };
+$('oIss').onclick = () => { $('oH').value = 400; $('oI').value = 52; $('oH').dispatchEvent(new Event('input')); $('oI').dispatchEvent(new Event('input')); };
+app.run();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="satellites_3d.html" data-label="עב" defer></script>
+</body>
+</html>

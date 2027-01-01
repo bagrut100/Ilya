@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: тяготение и спутники</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Назад к тяготению и спутникам</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "gravitation", "title": "Тяготение и спутники", "back": "index_ru.html", "color": "#0D9488", "sections": ["А. Законы Кеплера", "Б. Закон всемирного тяготения", "В. Поле тяготения и вес", "Г. Спутник на круговой орбите", "Д. Энергия тяготения"], "cards": [{"s": 0, "k": "Понятие", "q": "Что говорит первый закон Кеплера?", "a": "Каждая планета движется вокруг Солнца по эллипсу, и Солнце находится в одном из двух фокусов."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? На эллиптической орбите Солнце находится в центре эллипса.", "a": "Неверно. Солнце находится в одном из фокусов, а не в центре."}, {"s": 0, "k": "Понятие", "q": "Что говорит второй закон Кеплера?", "a": "Линия от Солнца к планете заметает равные площади за равное время. Поэтому планета быстрее вблизи Солнца (перигелий) и медленнее вдали (афелий)."}, {"s": 0, "k": "Формула", "q": "Что говорит третий закон Кеплера?", "a": "Для тел, обращающихся вокруг одного центрального тела: <span class=\"eq\">T²/r³ = const<\/span>, поэтому <span class=\"eq\">(T₁/T₂)² = (r₁/r₂)³<\/span>. r радиус орбиты (большая полуось)."}, {"s": 0, "k": "Ловушка", "q": "Можно ли в третьем законе Кеплера сравнивать Луну с Землёй?", "a": "Нет. Луна обращается вокруг Земли, а Земля вокруг Солнца. Постоянная <span class=\"eq\">4π²/(GM)<\/span> зависит от массы центрального тела."}, {"s": 0, "k": "Понятие", "q": "Объяснил ли Кеплер, почему планеты так движутся?", "a": "Нет. Его законы описательные, из наблюдений Тихо Браге. Ньютон объяснил их с помощью закона тяготения."}, {"s": 0, "k": "График", "q": "Что получается на графике <span class=\"eq\">T²<\/span> как функции <span class=\"eq\">r³<\/span>, и что даёт наклон?", "a": "Прямая через начало координат с наклоном <span class=\"eq\">4π²/(GM)<\/span>. Отсюда <span class=\"eq\">M = 4π²/(G·наклон)<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? По второму закону планета проходит равные расстояния за равное время.", "a": "Неверно. Равны заметённые площади, а не расстояния вдоль орбиты. На эллиптической орбите скорость меняется."}, {"s": 0, "k": "Расчёт", "q": "Радиус орбиты спутника а в 4 раза больше, чем у спутника б, вокруг Земли. Во сколько раз больше период а?", "a": "<span class=\"eq\">(T_A/T_B)² = 4³ = 64<\/span>, поэтому в 8 раз."}, {"s": 1, "k": "Формула", "q": "Что такое закон всемирного тяготения Ньютона?", "a": "<span class=\"eq\">F = G·m₁·m₂/r²<\/span>: r расстояние между центрами, <span class=\"eq\">G = 6.67·10⁻¹¹ N·m²/kg²<\/span>. сила вдоль линии, соединяющей тела."}, {"s": 1, "k": "Ловушка", "q": "Спутник на высоте h над планетой радиуса R. Чему равно r в законе тяготения?", "a": "<span class=\"eq\">r = R + h<\/span>, расстояние от центра. Подставить h вместо r — самая частая ошибка в главе."}, {"s": 1, "k": "Понятие", "q": "Как шар (планета) притягивает тело вне его?", "a": "Так, будто вся его масса сосредоточена в центре."}, {"s": 1, "k": "Ловушка", "q": "Верно или неверно? Земля притягивает яблоко с большей силой, чем яблоко Землю.", "a": "Неверно. По третьему закону силы равны по модулю и противоположны. Ускорения разные, потому что массы разные."}, {"s": 1, "k": "Расчёт", "q": "Во сколько раз уменьшается сила тяготения, когда расстояние между центрами растёт в 3 раза?", "a": "В 9 раз: сила пропорциональна<span class=\"eq\">1/r²<\/span>."}, {"s": 1, "k": "Понятие", "q": "Почему не чувствуется притяжение между двумя людьми?", "a": "G очень мала, поэтому силой между обычными телами можно пренебречь."}, {"s": 1, "k": "Формула", "q": "Между двумя телами на расстоянии d: где равнодействующая на третье тело равна нулю?", "a": "<span class=\"eq\">G·M₁/x² = G·M₂/(d − x)²<\/span>, поэтому <span class=\"eq\">x/(d − x) = √(M₁/M₂)<\/span>. Точка ближе к меньшему телу."}, {"s": 1, "k": "Ловушка", "q": "Верно или неверно? Когда высота спутника над землёй растёт в 2 раза, сила тяготения уменьшается в 4 раза.", "a": "Неверно. В 2 раза должно вырасти расстояние от центра (R + h), а не высота над поверхностью."}, {"s": 1, "k": "Расчёт", "q": "Спутник поднимается с высоты R на высоту 3R над Землёй. Во сколько раз уменьшается сила тяготения?", "a": "Расстояние от центра растёт от 2R до 4R, в 2 раза, поэтому сила уменьшается в 4 раза."}, {"s": 1, "k": "Расчёт", "q": "Расстояние между Землёй и Луной d, масса Земли в 81 раз больше. Где равнодействующая на корабль равна нулю?", "a": "<span class=\"eq\">x/(d − x) = √81 = 9<\/span>, поэтому <span class=\"eq\">x = 0.9d<\/span> от Земли."}, {"s": 2, "k": "Формула", "q": "Что такое напряжённость поля тяготения в точке?", "a": "<span class=\"eq\">g* = F/m = G·M/r²<\/span>, в единицах N/kg = m/s². Это же ускорение свободного падения там. Направлена к центру притягивающего тела."}, {"s": 2, "k": "Формула", "q": "Чему равна напряжённость поля на высоте h над планетой?", "a": "<span class=\"eq\">g* = G·M/(R + h)² = g₀·R²/(R + h)²<\/span>, где <span class=\"eq\">g₀ = G·M/R²<\/span> на поверхности."}, {"s": 2, "k": "Формула", "q": "Какая связь позволяет перейти от G и M к g и R?", "a": "<span class=\"eq\">G·M = g₀·R²<\/span>."}, {"s": 2, "k": "Понятие", "q": "Зависит ли ускорение падения от массы падающего тела?", "a": "Нет. Перо и молоток на Луне падают вместе."}, {"s": 2, "k": "Формула", "q": "Как связано g на поверхности планеты с её плотностью и радиусом?", "a": "<span class=\"eq\">g₀ = (4/3)π·G·ρ·R<\/span>. При одинаковой плотности g₀ пропорционально радиусу."}, {"s": 2, "k": "Понятие", "q": "Чем масса отличается от веса?", "a": "Масса (kg) — свойство тела и не меняется от места к месту. Вес (N) — это сила тяготения <span class=\"eq\">mg*<\/span>, и зависит от места."}, {"s": 2, "k": "Понятие", "q": "Что такое кажущийся вес?", "a": "То, что показывают весы, то есть сила реакции N. В лифте или корабле с ускорением он отличается от<span class=\"eq\">mg*<\/span>."}, {"s": 2, "k": "Формула", "q": "Почему весы на экваторе вращающейся планеты показывают меньше, чем<span class=\"eq\">mg*<\/span>?", "a": "Человек движется по окружности: <span class=\"eq\">mg* − N = m·4π²R/T²<\/span>, поэтому <span class=\"eq\">N < mg*<\/span>. на полюсах <span class=\"eq\">N = mg*<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? Космонавт на космической станции невесом, потому что там нет тяготения.", "a": "Неверно. На высоте 400 km <span class=\"eq\">g* ≈ 8.7 m/s²<\/span>. он и станция вместе свободно падают, поэтому между ними нет силы реакции."}, {"s": 2, "k": "Расчёт", "q": "Чему равна напряжённость поля тяготения на высоте h = R над Землёй (<span class=\"eq\">g₀ = 10 m/s²<\/span>)?", "a": "Расстояние от центра 2R, поэтому <span class=\"eq\">g* = 10/4 = 2.5 m/s²<\/span>."}, {"s": 2, "k": "Расчёт", "q": "У планеты та же плотность, что у Земли, а радиус вдвое больше. Чему равно g на поверхности?", "a": "<span class=\"eq\">g ∝ ρR<\/span>, поэтому в 2 раза: <span class=\"eq\">20 m/s²<\/span>."}, {"s": 2, "k": "Расчёт", "q": "Тело 60 kg на весах на космической станции (<span class=\"eq\">g* = 8.7<\/span>). Что показывают весы и какова сила тяготения?", "a": "Весы показывают 0. Сила тяготения <span class=\"eq\">60·8.7 = 522 N<\/span>."}, {"s": 3, "k": "Формула", "q": "Какое главное уравнение спутника на круговой орбите?", "a": "Тяготение — это центростремительная сила: <span class=\"eq\">G·M·m/r² = m·v²/r<\/span>, поэтому <span class=\"eq\">v = √(G·M/r)<\/span>."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? Более тяжёлому спутнику нужна большая скорость, чтобы остаться на той же орбите.", "a": "Неверно. Масса спутника сокращается; v зависит только от M и r. (Его энергия от массы зависит.)"}, {"s": 3, "k": "Понятие", "q": "Какой спутник движется быстрее: близкий к Земле или далёкий?", "a": "Близкий: <span class=\"eq\">v = √(G·M/r)<\/span>, поэтому далёкий спутник движется медленнее."}, {"s": 3, "k": "Формула", "q": "Чему равен период спутника на круговой орбите?", "a": "<span class=\"eq\">T = 2πr/v<\/span>, Отсюда <span class=\"eq\">T² = 4π²r³/(G·M)<\/span>: Третий закон Кеплера."}, {"s": 3, "k": "Формула", "q": "Как найти массу центрального тела по орбите спутника?", "a": "<span class=\"eq\">M = 4π²r³/(G·T²)<\/span>. Массу самого спутника так найти нельзя."}, {"s": 3, "k": "Понятие", "q": "Чему равно ускорение спутника на круговой орбите?", "a": "Оно центростремительное и равно g* в этом месте: <span class=\"eq\">a = v²/r = G·M/r²<\/span>."}, {"s": 3, "k": "Понятие", "q": "Каковы условия для геостационарного спутника?", "a": "Период 24 часа, орбита над экватором, в ту же сторону, что вращение Земли. <span class=\"eq\">r ≈ 4.22·10⁷ m<\/span>."}, {"s": 3, "k": "Понятие", "q": "Почему модуль скорости спутника на круговой орбите постоянен?", "a": "Сила тяготения перпендикулярна скорости, поэтому не совершает работы."}, {"s": 3, "k": "Понятие", "q": "Что происходит с телом, скорость которого больше круговой на данном радиусе?", "a": "Оно удаляется: переходит на эллиптическую орбиту или уходит, если скорость достаточно велика. Если слишком мала, приближается."}, {"s": 3, "k": "Расчёт", "q": "Какова скорость спутника прямо над Землёй (<span class=\"eq\">g₀ = 10<\/span>, <span class=\"eq\">R = 6.4·10⁶ m<\/span>)?", "a": "<span class=\"eq\">v = √(gR) = √(6.4·10⁷) = 8000 m/s<\/span>."}, {"s": 4, "k": "Формула", "q": "Что такое потенциальная энергия тяготения на расстоянии r от центра тела?", "a": "<span class=\"eq\">U = −G·M·m/r<\/span>. Ноль на бесконечности, поэтому U всегда отрицательна и растёт (приближается к нулю) при удалении."}, {"s": 4, "k": "Ловушка", "q": "Верно или неверно? Энергию спутника на высоте 1000 km можно вычислить по mgh.", "a": "Неверно. mgh годится только для высоты, малой по сравнению с R (почти однородное поле). На большой высоте используют<span class=\"eq\">−GMm/r<\/span>."}, {"s": 4, "k": "Формула", "q": "Чему равна работа силы тяготения между r₁ и r₂?", "a": "<span class=\"eq\">W = −ΔU = G·M·m·(1/r₂ − 1/r₁)<\/span>. Тяготение — консервативная сила, и работа не зависит от пути."}, {"s": 4, "k": "Формула", "q": "Каковы энергии спутника на круговой орбите радиуса r?", "a": "<span class=\"eq\">E_k = GMm/(2r)<\/span>, <span class=\"eq\">U = −GMm/r<\/span>, <span class=\"eq\">E = −GMm/(2r)<\/span>. то есть <span class=\"eq\">E_k = −U/2<\/span> и<span class=\"eq\">E = −E_k<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Верно или неверно? Спутник на высокой орбите движется медленнее, поэтому у него меньше полной энергии.", "a": "Неверно. Его полная энергия больше (менее отрицательна); меньше только кинетическая."}, {"s": 4, "k": "Понятие", "q": "Что происходит со спутником, теряющим энергию из-за трения о воздух?", "a": "Он опускается на более низкую орбиту, и его скорость растёт."}, {"s": 4, "k": "Понятие", "q": "Сколько работы нужно, чтобы перевести спутник на более далёкую орбиту?", "a": "<span class=\"eq\">W = E₂ − E₁<\/span>: Полная энергия растёт, а кинетическая уменьшается."}, {"s": 4, "k": "Формула", "q": "Что такое скорость убегания с планеты?", "a": "<span class=\"eq\">v_esc = √(2G·M/R)<\/span>: Минимальная скорость, чтобы достичь бесконечности (E = 0). Для Земли около 11.2 km/s. Не зависит от массы и направления."}, {"s": 4, "k": "Понятие", "q": "Что означает знак полной энергии тела в поле тяготения?", "a": "<span class=\"eq\">E < 0<\/span>: Тело связано (замкнутая орбита или возвращается). <span class=\"eq\">E ≥ 0<\/span>: Оно уходит и не возвращается."}, {"s": 4, "k": "Формула", "q": "Какая энергия нужна для запуска спутника с поверхности на орбиту радиуса r (без вращения Земли)?", "a": "<span class=\"eq\">W = −GMm/(2r) + GMm/R<\/span>: Энергия орбиты минус <span class=\"eq\">U(R)<\/span>."}, {"s": 4, "k": "Расчёт", "q": "У спутника на круговой орбите кинетическая энергия <span class=\"eq\">2·10⁹ J<\/span>. Чему равны U и E?", "a": "<span class=\"eq\">U = −4·10⁹ J<\/span>, <span class=\"eq\">E = −2·10⁹ J<\/span>."}, {"s": 4, "k": "Расчёт", "q": "Во сколько раз скорость убегания больше скорости спутника прямо над поверхностью той же планеты?", "a": "<span class=\"eq\">√(2GM/R) / √(GM/R) = √2 ≈ 1.41<\/span>."}, {"s": 4, "k": "Расчёт", "q": "Тело брошено с Земли вертикально со скоростью <span class=\"eq\">√(GM/R)<\/span>. На какое расстояние от центра оно поднимется?", "a": "<span class=\"eq\">½·GM/R − GM/R = −GM/r<\/span>, поэтому <span class=\"eq\">r = 2R<\/span> (высота R)."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="gravitation_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>
