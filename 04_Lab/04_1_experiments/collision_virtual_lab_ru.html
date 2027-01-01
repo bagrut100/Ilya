@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виртуальный опыт: столкновение в двух измерениях</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.lab2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}@media(max-width:800px){.lab2{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<header><h1>Виртуальный опыт: столкновение в двух измерениях</h1><a href="index_ru.html">← Назад к лабораторным опытам</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab_ru.js"></script>
+<script>
+'use strict';
+/* Длины в см, массы в граммах. Шары диаметром 1.6 см: стальной 16.7 г, стеклянный 5.4 г. */
+const D2=1.6,M1=16.7,MG=5.4,L0=42,REST=0.96,ANG=[20,30,40,50,60],COL=['#2563eb','#dc2626','#16a34a','#a16207','#7c3aed'];
+const NEW=()=>({m:[],A:{rows:[]},B:{rows:[]},W:{pts:[],k:'A'},q:{},comp:{}});
+let st=loadState('collision-vlab-v1',NEW());
+const TABS=[['T','Цель и теория'],['P','Подготовка: точки C и M'],['A','Часть А: равные массы'],['B','Часть Б: разные массы'],['W','Что, если? Много столкновений'],['Q','Вопросы и выводы'],['R','Отчёт об опыте']];
+let tab='T',anim=0,show=null;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const m2=k=>k==='A'?M1:MG;
+/* Точки удара на бумаге относительно C. Ось y: направление движения до столкновения. Шар-мишень отлетает вправо */
+function shot(k,th,noise){const n=[Math.sin(rad(th)),Math.cos(rad(th))],u2=(1+REST)*M1/(M1+m2(k))*L0*n[1],q=m2(k)/M1;
+ const j=()=>noise*gauss();return {p1:[-q*u2*n[0]+j(),L0-q*u2*n[1]+j()],p2:[(u2+D2)*n[0]+j(),(u2+D2)*n[1]+j()]};}
+const len=p=>Math.hypot(p[0],p[1]);
+/* То, что ученик читает по линейке (0.1 см) и транспортиру (1°) */
+function read(r){return {r1:+len(r.p1).toFixed(1),a1:Math.round(deg(Math.atan2(-r.p1[0],r.p1[1]))),raw:+len(r.p2).toFixed(1),a2:Math.round(deg(Math.atan2(r.p2[0],r.p2[1])))};}
+function calc(k,r){const q=read(r),r2=q.raw-D2,w=k==='A'?1:MG/M1,x=w*r2*Math.sin(rad(q.a2))-q.r1*Math.sin(rad(q.a1)),y=w*r2*Math.cos(rad(q.a2))+q.r1*Math.cos(rad(q.a1));return Object.assign(q,{r2,w,x,y,sum:Math.hypot(x,y)});}
+const CM=()=>{const n=st.m.length;return n?+len([st.m.reduce((s,p)=>s+p[0],0)/n,st.m.reduce((s,p)=>s+p[1],0)/n]).toFixed(1):0;};
+const ready=()=>st.m.length>=3;
+
+/* ===== Бумага (вид сверху) ===== */
+const S=9,CX=225,CY=590;
+const px=p=>[CX+p[0]*S,CY-p[1]*S];
+function dot(c,p,col,t,dx,dy){const [x,y]=px(p);c.fillStyle=col;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();if(t){c.font='700 15px Rubik';c.fillText(t,x+(dx===undefined?8:dx),y+(dy===undefined?-6:dy));}}
+function vec(c,p,col,t,dash,from){const a=px(from||[0,0]),b=px(p);if(dash)c.setLineDash([6,5]);c.lineWidth=2.5;c.strokeStyle=c.fillStyle=col;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);
+ const g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(!dash){c.beginPath();c.moveTo(...b);c.lineTo(b[0]-11*Math.cos(g-.4),b[1]-11*Math.sin(g-.4));c.lineTo(b[0]-11*Math.cos(g+.4),b[1]-11*Math.sin(g+.4));c.fill();}
+ if(t){c.font='700 15px Rubik';c.fillText(t,(a[0]+b[0])/2+(b[0]>=a[0]?10:-34),(a[1]+b[1])/2);}}
+function paper(k){const cv=$('pap');if(!cv)return;const c=cv.getContext('2d');c.clearRect(0,0,560,620);c.direction='ltr';c.textAlign='left';c.fillStyle='#fff';c.fillRect(0,0,560,620);
+ c.strokeStyle='#eef2f7';c.lineWidth=1;for(let i=0;i<=560;i+=S*5){c.beginPath();c.moveTo(i,0);c.lineTo(i,620);c.stroke();}for(let i=CY%(S*5);i<=620;i+=S*5){c.beginPath();c.moveTo(0,i);c.lineTo(560,i);c.stroke();}
+ c.strokeStyle='#334155';c.lineWidth=2;c.beginPath();c.moveTo(20,608);c.lineTo(20+10*S,608);c.stroke();c.fillStyle='#334155';c.font='600 13px Rubik';c.fillText('10 cm',28,602);
+ dot(c,[0,0],'#0f172a','C',10,6);
+ if(k==='P'){st.m.forEach(p=>dot(c,p,'#475569'));if(ready()){vec(c,[0,CM()],'#0f172a','CM');dot(c,[0,CM()],'#dc2626','M',10,-6);}return;}
+ if(k==='W'){c.strokeStyle='#cbd5e1';c.lineWidth=2;if($('circ')&&$('circ').checked){c.beginPath();const [x,y]=px([0,L0/2]);c.arc(x,y,L0/2*S,0,7);c.stroke();}
+  st.W.pts.forEach(p=>{const l=len(p.p2),q=(l-D2)/l;dot(c,p.p1,'#2563eb');dot(c,[p.p2[0]*q,p.p2[1]*q],'#dc2626');});dot(c,[0,L0],'#0f172a','M');return;}
+ dot(c,[0,CM()],'#0f172a','M');const rows=st[k].rows;
+ rows.forEach((r,i)=>{if(!r||i===show)return;c.globalAlpha=.45;dot(c,r.p1,COL[i]);dot(c,r.p2,COL[i]);c.globalAlpha=1;});
+ const r=rows[show];if(!r)return;const q=calc(k,r),col=COL[show],v1=[-q.r1*Math.sin(rad(q.a1)),q.r1*Math.cos(rad(q.a1))],d=[Math.sin(rad(q.a2)),Math.cos(rad(q.a2))];
+ dot(c,r.p1,col);dot(c,r.p2,col);
+ if(r.pend){vec(c,v1,'#2563eb','u₁');vec(c,[q.raw*d[0],q.raw*d[1]],'#94a3b8','',true);return;}
+ const s=[D2*d[0],D2*d[1]];vec(c,s,'#94a3b8','',true);
+ const f1=q.w,u=[q.r2*d[0]*f1,q.r2*d[1]*f1];vec(c,v1,'#2563eb','u₁');
+ if($('par')&&$('par').checked){vec(c,u,'#dc2626',k==='A'?'u₂':'(m₂/m₁)u₂');vec(c,[v1[0]+u[0],v1[1]+u[1]],'#dc2626','',true,v1);vec(c,[v1[0]+u[0],v1[1]+u[1]],'#2563eb','',true,u);vec(c,[q.x,q.y],'#7c3aed','');vec(c,[0,CM()],'#0f172a','',true);}
+ else vec(c,[s[0]+q.r2*d[0],s[1]+q.r2*d[1]],'#dc2626','u₂',false,s);}
+
+/* ===== Вид сбоку ===== */
+function side(k,t){const cv=$('side');if(!cv)return;const c=cv.getContext('2d'),W=460,H=330;c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='left';
+ const X0=170,Y0=150,Y1=292; // Край дорожки, бумага
+ c.fillStyle='#cbd5e1';c.fillRect(20,Y0+16,118,12);c.fillStyle='#94a3b8';c.fillRect(40,Y0+28,12,Y1-Y0-28);c.fillRect(110,Y0+28,12,Y1-Y0-28);
+ c.strokeStyle='#64748b';c.lineWidth=5;c.beginPath();c.moveTo(28,28);c.bezierCurveTo(60,100,85,Y0+10,125,Y0+10);c.lineTo(X0-6,Y0+10);c.stroke();
+ c.fillStyle='#e2e8f0';c.fillRect(140,Y1,310,8);c.fillStyle='#334155';c.font='600 13px Rubik';c.fillText('Копировальная бумага',300,Y1+24);
+ c.strokeStyle='#94a3b8';c.lineWidth=1.3;c.beginPath();c.moveTo(X0,Y0+12);c.lineTo(X0,Y1-8);c.stroke();c.fillStyle='#64748b';c.beginPath();c.moveTo(X0-5,Y1-14);c.lineTo(X0+5,Y1-14);c.lineTo(X0,Y1);c.fill();c.fillStyle='#0f172a';c.font='700 14px Rubik';c.fillText('C',X0-16,Y1-2);
+ c.strokeStyle='#94a3b8';c.setLineDash([3,3]);c.beginPath();c.moveTo(14,28);c.lineTo(14,Y0+4);c.stroke();c.setLineDash([]);c.fillText('h = 25 cm',46,24);
+ const ball=(x,y,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.strokeStyle='#334155';c.lineWidth=1;c.stroke();};
+ const hit=k==='A'||k==='B'||k==='W',tc=k==='P'?'':((k==='W'?st.W.k:k)==='A'?'#94a3b8':'#a7f3d0');
+ const bez=s=>{const a=1-s;return [a*a*a*28+3*a*a*s*60+3*a*s*s*85+s*s*s*125,a*a*a*28+3*a*a*s*100+3*a*s*s*(Y0+10)+s*s*s*(Y0+10)-10];};
+ if(t<.45){const s=(t/.45)**2;ball(...bez(s),'#94a3b8');}
+ else if(t<.55){const s=(t-.45)/.1;ball(125+(X0-125)*s,Y0,'#94a3b8');}
+ else{const s=(t-.55)/.45,y=Y0+(Y1-8-Y0)*s*s;ball(X0+(hit?95:230)*s,y,'#94a3b8');if(hit)ball(X0+16+150*s,y,tc);}
+ if(hit&&t<.55)ball(X0+16,Y0,tc);}
+function play(k,done){cancelAnimationFrame(anim);let t0=null;const T=window.VFAST?60:1500;const step=n=>{if(!$('side'))return;if(t0===null)t0=n;const t=Math.min(1,(n-t0)/T);side(k,t);if(t<1)anim=requestAnimationFrame(step);else done();};anim=requestAnimationFrame(step);}
+
+/* ===== Страницы ===== */
+const theory=()=>`<div class="card"><h2>Цель опыта</h2><p>проверить, что закон сохранения импульса — это закон <b>векторное</b>: При столкновении двух шаров векторная сумма импульсов до столкновения равна векторной сумме после него.</p></div>
+<div class="card"><h2>Идея</h2><ol><li>Стальной шар катится по наклонной дорожке, всегда с одной и той же высоты, и поэтому всегда приходит к краю с одной и той же горизонтальной скоростью ${E('v')}.</li>
+<li>На краю дорожки он ударяет по второму шару. Оба шара вылетают <b>горизонтально с одной высоты</b>, и поэтому оба находятся в воздухе одно и то же время: ${E('t = √(2H/g)')}. Время не зависит от массы.</li>
+<li>По горизонтали силы нет, поэтому горизонтальное перемещение равно ${E('d = v·t')}. Время у всех одинаково, поэтому <b>перемещения на бумаге пропорциональны скоростям</b>. вместо скоростей измеряют линейкой длины.</li>
+<li>Сохранение импульса: <span class="f eq">m₁v = m₁u₁ + m₂u₂</span> (векторное сложение). Делят на ${E('m₁')}: <span class="f eq">v = u₁ + (m₂/m₁)u₂</span></li></ol></div>
+<div class="card"><h2>Оборудование</h2><p>пусковая дорожка с поворотным кронштейном и винтом, два стальных шара диаметром ${E('1.6 cm')} и массой ${E('16.7 g')}, стеклянный шарик того же диаметра и массой ${E('5.4 g')}, отвес, струбцина, белая и копировальная бумага, линейка, транспортир, цветные карандаши, скотч, весы.</p>
+<table class="v"><tr><th></th><th>Изменяем</th><th>Измеряем</th><th>Постоянен</th></tr><tr><td><b>Часть А</b></td><td>угол кронштейна</td><td>перемещения и направления</td><td>высота пуска, равные массы</td></tr><tr><td><b>Часть Б</b></td><td>угол кронштейна</td><td>перемещения и направления</td><td>высота пуска, сталь и стекло</td></tr></table><button class="b main" id="start">Начинаем с подготовки ←</button></div>`;
+function lab(k,ctl){return `<div class="lab2"><div><canvas id="pap" width="560" height="620"></canvas><div class="note">Бумага, вид сверху. Каждая клетка 5 см. Ударяющий шар прилетает снизу вверх.</div></div><div><canvas id="side" width="460" height="330"></canvas>${ctl}</div></div>`;}
+function prep(){const n=st.m.length;return `<div class="card"><h2>Подготовка: что происходит без столкновения?</h2><p>Отвес отмечает на бумаге точку ${E('C')}, точно под краем дорожки. Шар отпускают трижды с одной и той же высоты (${E('25 cm')}), без шара-мишени. Копировальная бумага отмечает каждый удар.</p>
+ ${lab('P',`<div class="row"><button class="b main" id="go" ${n>=3?'disabled':''}>▶ Пуск ${Math.min(n+1,3)} из 3</button><button class="b" id="undo" ${n?'':'disabled'}>↺ Новый лист</button></div>${ready()?`<div class="fb i">Центр группы отметок — это точка ${E('M')}. по линейке: ${E('CM = '+f(CM(),1)+' cm')}. Отрезок ${E('CM')} изображает скорость ${E('v')} шара до столкновения. Удары приходятся не точно в одно место, поэтому пускают несколько раз и берут центр.</div>`:''}`)}</div>
+ ${ready()?`<div class="card">${mc('p1','Почему шар обязательно нужно всегда отпускать точно из одной и той же точки?',['Чтобы скорость v перед столкновением была одной и той же во всех измерениях','Чтобы время падения было одинаковым','Чтобы шар не скользил','Чтобы столкновение было упругим'],'Время падения определяется только высотой края над бумагой. Высота пуска определяет горизонтальную скорость.')}</div><button class="b main" id="nx">К части А ←</button>`:''}`;}
+function table(k){const B=k==='B';return `<div class="tw"><table class="m"><tr><th></th><th>u₁ (cm)</th><th>φ₁ (°)</th><th>CP₂ (cm)</th><th>u₂ (cm)</th><th>φ₂ (°)</th>${B?'<th>(m₂/m₁)·u₂</th>':''}<th>Сумма по x</th><th>Сумма по y</th><th>|модуль суммы (cm)</th><th>Разница с CM</th></tr>`+ANG.map((a,i)=>{const r=st[k].rows[i];if(!r)return `<tr><td>${i+1}</td>${'<td></td>'.repeat(B?10:9)}</tr>`;const q=calc(k,r),h=r.pend;
+ return `<tr><td style="color:${COL[i]};font-weight:800">${i+1}</td><td>${f(q.r1,1)}</td><td>${q.a1}</td><td>${f(q.raw,1)}</td><td>${h?'?':f(q.r2,1)}</td><td>${q.a2}</td>${B?`<td>${h?'?':f(q.w*q.r2,1)}</td>`:''}${h?'<td></td><td></td><td></td><td></td>':`<td>${f(q.x,1)}</td><td>${f(q.y,1)}</td><td>${f(q.sum,1)}</td><td>${f(Math.abs(q.sum-CM())/CM()*100,1)}%</td>`}</tr>`;}).join('')+'</table></div>';}
+function part(k){if(!ready())return `<div class="card">Сначала выполняют подготовку и находят точку ${E('M')}. <button class="b main" id="toP">К подготовке ←</button></div>`;
+ const R=st[k].rows,n=R.length,full=n>=5&&!R.some(r=>r.pend),pend=R.findIndex(r=>r.pend),B=k==='B';if(show===null||show>=n)show=n-1;const r=R[pend],q=r&&calc(k,r);
+ return `<div class="card"><h2>${B?'Часть Б: стальной шар ударяет по стеклянному шарику':'Часть А: два стальных шара'}</h2><p>${B?`Массы разные: ${E('m₁ = 16.7 g')} (сталь), ${E('m₂ = 5.4 g')} (стекло), ${E('m₂/m₁ = 0.323')}.`:`Массы равны: ${E('m₁ = m₂ = 16.7 g')}.`} Поворачивают кронштейн, кладут на него шар-мишень и отпускают. По инструкции нужны 3 угла; здесь измеряют 5, чтобы был и график. ${E('φ₁')} и ${E('φ₂')} отсчитываются от прямой ${E('CM')}.</p></div>
+ <div class="card"><h3><span class="step">1</span>Гипотеза</h3>${B?mc('hB','На этот раз шар-мишень легче. Всё ещё ли v = u₁ + u₂ (при векторном сложении)?',['Нет. Нужно умножить u₂ на отношение масс','Да, всегда','Да, но только при малом угле'],'Сохраняется импульс, а не скорость. Проверим.'):mc('hA','Каким будет угол между направлениями двух шаров после столкновения?',['Около 90°','Около 45°','Сильно зависит от угла кронштейна'],'Так происходит при упругом нецентральном столкновении равных масс, одна из которых покоится. Проверим.')}</div>
+ <div class="card"><h3><span class="step">2</span>Измерение ${Math.min(n+1,5)} из 5</h3>${lab(k,`<div class="row"><button class="b main" id="go" ${n>=5||pend>=0?'disabled':''}>▶ Угол кронштейна ${ANG[Math.min(n,4)]}°: Отпустите</button><button class="b" id="undo" ${n?'':'disabled'}>↺ Удалить последнее</button></div>
+  ${n?`<div class="row">Показ измерения: ${R.map((_,i)=>`<button class="b ${i===show?'main':''}" data-s="${i}">${i+1}</button>`).join('')}</div>`:''}
+  <label class="row"><input type="checkbox" id="par" ${st.par?'checked':''}> Векторное сложение (параллелограмм)</label>${st.par?`<div class="note">Фиолетовый: векторная сумма. Чёрный пунктир: ${E('CM')}. ${B?'':'Совпадают ли они?'}</div>`:''}
+  ${pend>=0?`<div class="fb i"><b>${B?'Вычислите второй вектор.':'Вычислите перемещение шара-мишени.'}</b> Расстояние от ${E('C')} до отметки шара-мишени равно ${E('CP₂ = '+f(q.raw,1)+' cm')}. В момент столкновения центр шара-мишени уже находился на расстоянии одного диаметра (${E('1.6 cm')}) от центра ударяющего шара, поэтому вычитают диаметр.${B?` Затем умножают на ${E('m₂/m₁ = 0.323')}.`:''}<div class="row"><span class="eq">${B?'(m₂/m₁)·u₂':'u₂'} =</span><input class="num" id="ain" inputmode="decimal" aria-label="Ответ"><span class="eq">cm</span><button class="b main" id="achk">Проверить</button><button class="b" id="ashow">Покажите мне</button></div><div id="afb"></div></div>`:''}`)}</div>
+ <div class="card"><h3><span class="step">3</span>Таблица результатов</h3>${table(k)}<div class="note">${E('x')} перпендикулярна прямой ${E('CM')}, ${E('y')} вдоль неё. Сохранение импульса означает: по направлению ${E('x')} сумма равна нулю, а по направлению ${E('y')} сумма равна ${E('CM = '+f(CM(),1)+' cm')}.</div></div>
+ ${full?done(k):`<div class="card lock"><h3><span class="step">4</span>Обработка и выводы</h3>Откроется после пяти измерений.</div>`}`;}
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function res(k){const R=st[k].rows;if(R.length<5||R.some(r=>r.pend)||!ready())return null;const q=R.map(r=>calc(k,r)),p=q.map(z=>[Math.cos(rad(z.a2)),z.r2]);
+ return {q,p,l:fit(p),sum:avg(q.map(z=>z.sum)),ang:avg(q.map(z=>z.a1+z.a2)),en:avg(q.map(z=>(z.r1**2+z.w*z.r2**2)/CM()**2))};}
+function done(k){const r=res(k),B=k==='B',th=2*M1/(M1+m2(k))*CM();
+ return `<div class="card"><h3><span class="step">4</span>Сохраняется ли импульс?</h3>${errTable('Длина векторной суммы (среднее)',r.sum,CM(),1,'cm','Отрезок CM')}<p>${B?'После умножения '+E('u₂')+' на отношение масс':'векторная сумма двух перемещений равна (приближённо) отрезку '+E('CM')+' и по длине, и по направлению.'} ${B?`Векторная сумма снова равна ${E('CM')}: ${E('v = u₁ + (m₂/m₁)u₂')}, то есть ${E('m₁v = m₁u₁ + m₂u₂')}.`:`поэтому ${E('v = u₁ + u₂')}, а при умножении на общую массу: ${E('mv = mu₁ + mu₂')}.`}</p>${B?`<p>без умножения на отношение масс: в измерении 1 ${E('u₁ + u₂')} получилось бы ${E(f(Math.hypot(r.q[0].r2*Math.sin(rad(r.q[0].a2))-r.q[0].r1*Math.sin(rad(r.q[0].a1)),r.q[0].r2*Math.cos(rad(r.q[0].a2))+r.q[0].r1*Math.cos(rad(r.q[0].a1))),1)+' cm')}, очень далеко от ${E(f(CM(),1)+' cm')}.</p>`:''}</div>
+ <div class="card"><h3><span class="step">5</span>Упругое ли столкновение?</h3><p>Сравнивают кинетические энергии. ${B?E('½m₁v² = ½m₁u₁² + ½m₂u₂²')+', и поэтому проверяют '+E('[u₁² + (m₂/m₁)u₂²] / CM²'):E('½mv² = ½mu₁² + ½mu₂²')+', и поэтому проверяют '+E('(u₁² + u₂²) / CM²')}. Среднее по пяти измерениям: ${E(f(r.en,3))}, то есть сохранилось около ${E(f(r.en*100,0)+'%')} энергии. Столкновение в хорошем приближении упругое.</p><p>Угол между шарами после столкновения: в среднем ${E(f(r.ang,0)+'°')}. ${B?'Острый угол, потому что ударяющий шар тяжелее и отклоняется мало.':'Это около 90°, как в теореме Пифагора: '+E('v² = u₁² + u₂²')+'.'}</p></div>
+ <div class="card"><h3><span class="step">6</span>График: ${E('u₂')} в зависимости от ${E('cosφ₂')}</h3>${graph(r.p,{xl:'cosφ₂',yl:'u₂ (cm)',line:true,title:'Перемещение шара-мишени'})}<p>Уравнение линии тренда: <span class="f eq">u₂ = ${f(r.l.k,1)}·cosφ₂ ${r.l.b<0?'−':'+'} ${Math.abs(r.l.b).toFixed(1)}</span></p><p>Сила при столкновении действует только вдоль линии, соединяющей центры шаров, поэтому шар-мишень получает только составляющую ${E('v·cosφ₂')}. При упругом столкновении ${B?E('u₂ = [2m₁/(m₁+m₂)]·v·cosφ₂'):E('u₂ = v·cosφ₂')}, Прямая с наклоном около ${E(f(th,1)+' cm')}. (Углубление: этого графика нет в инструкции к опыту, но на устном экзамене ждут график.)</p></div>
+ <div class="card"><h3><span class="step">7</span>Вывод</h3>${B?mc('cB','Каков вывод из части Б?',['Полный импульс сохраняется как вектор; сами скорости не сохраняются','Сумма скоростей сохраняется всегда','Импульс не сохраняется, когда массы разные','Сохраняется только модуль импульса, но не направление'],'В части А казалось, что сохраняется скорость, только потому, что массы равны и сокращаются.'):mc('cA','Каков вывод из части А?',['Векторная сумма импульсов после столкновения равна импульсу до него','Сумма модулей u₁ + u₂ равна v','Импульс ударяющего шара не меняется','Импульс сохраняется только в направлении первоначального движения'],'Сумма векторная. Сумма модулей '+E('u₁ + u₂')+' больше, чем'+E('v')+'.')}</div><button class="b main" id="nx">${B?'К вопросам ←':'К части Б ←'}</button>`;}
+function what(){return `<div class="card"><h2>Что, если провести много столкновений под разными углами?</h2><p>Вопрос из инструкции: каково геометрическое место всех точек удара? Угадайте, а потом запустите 40 шаров под случайными углами. На рисунке диаметр шара уже вычтен из перемещения шара-мишени (красный). Ударяющий шар — синий.</p>
+ ${lab('W',`<div class="row"><button class="b ${st.W.k==='A'?'main':''}" data-k="A">сталь по стали</button><button class="b ${st.W.k==='B'?'main':''}" data-k="B">сталь по стеклу</button></div><div class="row"><button class="b main" id="many">▶ 40 столкновений</button><button class="b" id="undo">↺ Новый лист</button></div><label class="row"><input type="checkbox" id="circ"> Показать окружность с диаметром CM</label>
+ ${st.W.pts.length?`<div class="fb i">${st.W.k==='A'?`все точки лежат на окружности с диаметром ${E('CM')}. Причина: ${E('u₁')} перпендикулярен ${E('u₂')}, а их сумма ${E('CM')}. Вписанный угол 90° опирается на диаметр (теорема Фалеса).`:`Точки лежат на двух разных окружностях: у стекла она больше (он лёгкий и летит далеко), а у стали меньше и дальше от ${E('C')}: сталь продолжает двигаться вперёд.`}</div>`:''}`)}</div>`;}
+const QN=[
+ ['q1','Что можно сказать о временах движения двух шаров от края до бумаги?',['Они равны, потому что оба вылетают горизонтально с одной высоты','Более быстрый шар падает быстрее','Более тяжёлый шар падает быстрее','Равны только при равных массах'],E('H = ½gt²')+': Время зависит только от высоты и g. Это верно и для стали, и для стекла.'],
+ ['q2','Почему отрезок CM изображает скорость до столкновения?',['Потому что CM = v·t, а время t одинаково во всех измерениях','Потому что CM — это длина дорожки за время качения','Потому что CM равен высоте пуска','Потому что шар движется вдоль CM по бумаге с постоянной скоростью'],'Перемещения пропорциональны горизонтальным скоростям.'],
+ ['q3','Почему из отрезка шара-мишени вычитают диаметр шара?',['Потому что в момент столкновения его центр находится на расстоянии одного диаметра от центра ударяющего шара, который находится над C','Потому что шар катится по бумаге после удара','Потому что отметка на бумаге большая','Чтобы учесть сопротивление воздуха'],'Центры двух касающихся шаров находятся на расстоянии '+E('2R')+', одного диаметра.'],
+ ['q4','Можно ли вычислить скорость шара на краю дорожки по v = √(2gh)?',['Нет. Шар катится, и часть энергии переходит в энергию вращения','Да, по сохранению энергии','Да, если пренебречь сопротивлением воздуха','Нет, потому что h измерена не в метрах'],'Формула подходит для тела, скользящего без трения. У катящегося шара скорость меньше. В опыте это не мешает: нужно только, чтобы скорость всегда была одной и той же.'],
+ ['q5','Если бы опыт провели на Луне, где ударил бы шар относительно C?',['На том же расстоянии','Дальше','Ближе','Определить невозможно'],'Скорость на краю пропорциональна'+E('√g')+', а время падения'+E('1/√g')+'. в произведении '+E('v·t')+' g сокращается.'],
+ ['q6','На шары действует внешняя сила — вес. Почему тем не менее импульс в опыте сохраняется?',['Вес вертикален, а мы проверяем горизонтальный импульс; к тому же столкновение очень короткое','Потому что вес меньше силы между шарами только у стекла','Потому что веса двух шаров взаимно уничтожаются','Импульс не сохраняется, это лишь грубое приближение'],'По горизонтали внешней силы нет, поэтому любая горизонтальная составляющая импульса сохраняется.'],
+ ['q7','Почему столкновение обязательно должно происходить, когда шар движется горизонтально?',['Чтобы оба шара вылетели горизонтально и были в воздухе одно и то же время','Чтобы шар не остановился','Чтобы вертикальный импульс был наибольшим','Чтобы столкновение было центральным'],'Если бы была вертикальная скорость, времена падения были бы разными, и перемещения не изображали бы скорости.'],
+ ['q8','Каково геометрическое место точек удара в части А (после вычитания диаметра)?',['Окружность с диаметром CM','Окружность с центром C и радиусом CM','Прямая через M','Эллипс'],E('u₁ ⊥ u₂')+' и'+E('u₁ + u₂ = CM')+': Прямой вписанный угол на диаметре '+E('CM')+'. Проверьте во вкладке "Что, если?".'],
+ ['q9','Можно ли выполнить часть Б, пуская по дорожке стеклянный шарик, чтобы он ударял по стальному шару?',['Нет. Шарик слишком лёгкий и при малых углах отскочит назад и ударится о дорожку','Да, никакой разницы','Нет, потому что импульс не сохранится','Да, но только если увеличить h'],'Когда лёгкое тело ударяет тяжёлое, оно отскакивает назад и не падает на бумагу. Импульс всё равно сохраняется, но так его не измерить.'],
+ ['q10','Почему в части Б угол между u₁ и u₂ острый, а в части А примерно прямой?',['Потому что ударяющий шар тяжелее шара-мишени, поэтому он продолжает вперёд и отклоняется меньше','Потому что столкновение со стеклом совсем неупругое','Потому что стекло падает медленнее','Потому что угол зависит только от кронштейна'],'Упругое: '+E('v² = u₁² + (m₂/m₁)u₂²')+'. когда'+E('m₂ < m₁')+' получается '+E('u₁·u₂ > 0')+', то есть острый угол.'],
+ ['q11','Что из перечисленного является источником погрешности в этом опыте?',['Пуск с немного разной высоты и разброс отметок удара','Масса бумаги','Ускорение свободного падения','То, что шары сделаны из стали'],'Другие источники: столкновение не вполне упругое, кронштейн мешает движению, отсчёт по линейке и транспортиру.']
+];
+function report(){const a=res('A'),b=res('B'),miss=x=>`<p class="note">Ещё не выполнены пять измерений в{x}.</p>`;const one=(k,r)=>table(k)+`<p>Средняя векторная сумма ${E(f(r.sum,1)+' cm')}, по сравнению с ${E('CM = '+f(CM(),1)+' cm')}: Относительная погрешность ${E(f(Math.abs(r.sum-CM())/CM()*100,1)+'%')}. Угол между шарами ${E(f(r.ang,0)+'°')}. Сохранилось ${E(f(r.en*100,0)+'%')} кинетической энергии.</p>`+graph(r.p,{xl:'cosφ₂',yl:'u₂ (cm)',line:true,title:'График'});
+ return reportHead()+`<div class="card"><h2>Опыт: столкновение в двух измерениях</h2><p><b>Цель:</b> проверить закон сохранения импульса как векторный закон. <b>Основа:</b> Все шары падают с одной высоты и за одно время, поэтому горизонтальное перемещение изображает скорость. <b>До столкновения:</b> ${ready()?E('CM = '+f(CM(),1)+' cm'):'ещё не измерено'}.</p></div>
+ <div class="card"><h3>Часть А: равные массы</h3>${a?one('A',a):miss('Часть А')}</div><div class="card"><h3>Часть Б: сталь и стекло</h3>${b?one('B',b):miss('Часть Б')}</div>
+ <div class="card"><h3>Выводы</h3>${a&&b?`<p>Полный импульс сохраняется как вектор: ${E('m₁v = m₁u₁ + m₂u₂')}. при равных массах масса сокращается и получается ${E('v = u₁ + u₂')}; Когда они разные, нужно учитывать отношение масс. Столкновения приближённо упругие.</p>`:'<p class="note">Выводы появятся после обеих частей.</p>'}<p><b>Источники погрешности в настоящем опыте:</b> неодинаковая высота пуска, разброс отметок, столкновение не вполне упругое, ударяющий шар задевает кронштейн, отсчёт по линейке и транспортиру.</p></div>`;}
+
+function draw(keep){cancelAnimationFrame(anim);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;show=null;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('P');}
+ else if(tab==='P'){P.innerHTML=prep();paper('P');side('P',0);$('go').onclick=()=>{$('go').disabled=true;play('P',()=>{st.m.push([.35*gauss(),L0+.35*gauss()]);draw(true);});};$('undo').onclick=()=>{st.m=[];st.A.rows=[];st.B.rows=[];draw(true);};if($('nx'))$('nx').onclick=go('A');}
+ else if(tab==='A'||tab==='B'){const k=tab;P.innerHTML=part(k);if($('toP'))$('toP').onclick=go('P');else{paper(k);side(k,0);
+  $('go').onclick=()=>{$('go').disabled=true;play(k,()=>{const r=shot(k,ANG[st[k].rows.length],.25);r.pend=!st[k].rows.length;st[k].rows.push(r);show=null;draw(true);});};
+  $('undo').onclick=()=>{st[k].rows.pop();show=null;draw(true);};$('par').onchange=e=>{st.par=e.target.checked;draw(true);};document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{show=+b.dataset.s;draw(true);});
+  if($('achk')){const r=st[k].rows.find(r=>r.pend),q=calc(k,r),v0=q.r2*q.w,fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;$('achk').onclick=()=>{const v=parseFloat($('ain').value.replace(',','.'));if(Math.abs(v-v0)<=Math.max(.11,v0*.012))fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(v)?'Введите число.':Math.abs(v-q.raw)<.05||Math.abs(v-q.raw*q.w)<.05?'Вы забыли вычесть диаметр.':Math.abs(v-q.r2)<.05?'Теперь умножьте на отношение масс 0.323.':Math.abs(v-q.raw-D2)<.05?'Диаметр нужно вычесть, а не прибавить.':'Вычитают 1.6 из измеренного расстояния'+(k==='B'?', и умножают на 0.323.':'.')}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
+  if($('nx'))$('nx').onclick=go(k==='A'?'B':'Q');}}
+ else if(tab==='W'){P.innerHTML=what();paper('W');side('W',0);document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.W={k:b.dataset.k,pts:[]};draw(true);});$('undo').onclick=()=>{st.W.pts=[];draw(true);};$('circ').onchange=()=>paper('W');
+  $('many').onclick=()=>{$('many').disabled=true;play('W',()=>{for(let i=0;i<40;i++)st.W.pts.push(shot(st.W.k,4+Math.random()*80,.25));if(st.W.pts.length>200)st.W.pts=st.W.pts.slice(-200);draw(true);});};}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="collision_virtual_lab.html" data-label="עב" defer></script>
+</body>
+</html>
