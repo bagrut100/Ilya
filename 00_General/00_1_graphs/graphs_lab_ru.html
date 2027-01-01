@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Играем: лаборатория графиков, наклон, площадь и пересечения</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ink:#1d2433;--mute:#5b6478;--acc:#9A3412}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:#f4f6fb;color:var(--ink);font-size:16px;line-height:1.55}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .86rem Rubik;cursor:pointer;color:var(--ink)}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grp{font-size:13px;color:var(--mute);font-weight:700;margin:6px 0 2px}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+svg#gr{width:100%;height:auto;display:block;background:#fff;border-radius:10px}
+.law{direction:ltr;font-family:"Cambria Math","Times New Roman",serif;font-size:18px;text-align:center;margin:4px 0}
+.sl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;margin:6px 0}
+.sl label{font-weight:700;font-size:14px}
+.sl output{font-family:"Cambria Math",serif;direction:ltr;min-width:80px;text-align:left}
+input[type=range]{width:100%}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0;font-weight:700;font-size:14px}
+.tools label{cursor:pointer}
+.info .row{border-left:5px solid;border-radius:8px;background:#f8fafc;padding:7px 10px;margin:6px 0}
+.info .row b{display:block;font-size:14px}
+.info .row .v{font-family:"Cambria Math",serif;direction:ltr;unicode-bidi:isolate;font-size:17px}
+.info .row .m{font-size:14.5px;color:#334155}
+.r-s{border-color:#dc2626}.r-a{border-color:#d97706}.r-y{border-color:#7c3aed}.r-x{border-color:#be123c}.r-p{border-color:#2563eb}
+.note{font-size:14px;color:var(--mute)}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+svg text{font-family:Rubik,sans-serif}
+</style>
+</head>
+<body>
+<header><h1>Играем: лаборатория графиков</h1><a href="index_ru.html">← Назад к графикам</a></header>
+<div class="wrap">
+<div class="card">
+  <div class="note">Выбирают график, меняют данные ползунками и передвигают <b>Точка</b> по графику. Сбоку в каждый момент видно, чему равен наклон в точке, чему равна площадь под графиком до этой точки и где пересечения с осями, и что каждое из этого означает в физике.</div>
+  <div id="pick"></div>
+</div>
+<div class="main">
+  <div class="card">
+    <div class="law" id="law"></div>
+    <svg direction="ltr" id="gr" viewBox="0 0 560 360" dir="ltr" role="img" aria-label="График"></svg>
+    <div class="tools">
+      <label><input type="checkbox" id="tS" checked> Касательная и наклон</label>
+      <label><input type="checkbox" id="tA" checked> Площадь до точки</label>
+      <label><input type="checkbox" id="tI" checked> Пересечения</label>
+    </div>
+    <div class="sl"><label for="pt">Точка</label><input type="range" id="pt" min="0" max="1000" value="400"><output id="ptv"></output></div>
+    <div id="params"></div>
+  </div>
+  <div class="card info" id="info"></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=v=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<0.01||a>=1e5))return v.toExponential(2).replace('e','·10^');return String(+v.toFixed(a<1?3:(a<10?2:1))).replace('-','−');};
+/* g: key, nm, grp, xl/yl (axis names), xu/yu (units), law, p: params, f(t,P), xmax(P),
+   s/a/y/x: meaning of slope, area, y-intercept, x-intercept (null = no meaning), su/au: units */
+const GR=[
+ {key:'xt',grp:'Кинематика',nm:'«положение–время»',xl:'t',yl:'x',xu:'s',yu:'m',law:'x = x₀ + v₀t + ½at²',
+  p:[{k:'x0',l:'x₀',min:-10,max:10,st:1,v:2,u:'m'},{k:'v0',l:'v₀',min:-6,max:10,st:0.5,v:6,u:'m/s'},{k:'a',l:'a',min:-4,max:4,st:0.5,v:-1.5,u:'m/s²'}],
+  f:(t,P)=>P.x0+P.v0*t+0.5*P.a*t*t,xmax:()=>8,
+  s:'Скорость в этот момент',su:'m/s',a:null,y:'Начальная координата x₀',x:'Тело проходит через начало координат (x = 0)',
+  ex:'В вершине параболы касательная горизонтальна: тело останавливается и меняет направление.'},
+ {key:'vt',grp:'Кинематика',nm:'«скорость–время»',xl:'t',yl:'v',xu:'s',yu:'m/s',law:'v = v₀ + at',
+  p:[{k:'v0',l:'v₀',min:-8,max:12,st:0.5,v:8,u:'m/s'},{k:'a',l:'a',min:-4,max:4,st:0.25,v:-2,u:'m/s²'}],
+  f:(t,P)=>P.v0+P.a*t,xmax:()=>8,
+  s:'ускорение',su:'m/s²',a:'Перемещение от t = 0 до точки (под осью: отрицательное)',au:'m',y:'Начальная скорость v₀',x:'Тело останавливается и меняет направление',
+  ex:'Перемещение — это площадь со знаком. Путь — это сумма площадей без знаков.'},
+ {key:'at',grp:'Кинематика',nm:'Ускорение–время',xl:'t',yl:'a',xu:'s',yu:'m/s²',law:'a(t) Убывающая: парашютист с сопротивлением воздуха',
+  p:[{k:'g',l:'a₀',min:2,max:10,st:0.5,v:9.8,u:'m/s²'},{k:'T',l:'Постоянная времени',min:0.5,max:4,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>P.g*Math.exp(-t/P.T),xmax:()=>10,
+  s:'Скорость изменения ускорения (не требуется)',su:'m/s³',a:'Изменение скорости Δv до точки',au:'m/s',y:'Начальное ускорение',x:null,
+  ex:'Когда ускорение стремится к нулю, скорость стремится к конечному значению. Вся площадь = конечная скорость (если начинали из покоя).'},
+ {key:'fx',grp:'Силы и энергия',nm:'Сила пружины–удлинение',xl:'x',yl:'F',xu:'m',yu:'N',law:'F = k·x',
+  p:[{k:'k',l:'k',min:10,max:200,st:10,v:80,u:'N/m'}],
+  f:(t,P)=>P.k*t,xmax:()=>0.5,
+  s:'Жёсткость пружины k',su:'N/m',a:'Работа по растяжению = энергия упругой деформации ½kx²',au:'J',y:'Без удлинения нет силы',x:'недеформированная длина',ex:''},
+ {key:'ekx',grp:'Силы и энергия',nm:'Кинетическая энергия–координата',xl:'x',yl:'Eₖ',xu:'m',yu:'J',law:'Eₖ = Eₖ₀ − F·x  (постоянная тормозящая сила)',
+  p:[{k:'E0',l:'Eₖ₀',min:5,max:60,st:5,v:40,u:'J'},{k:'F',l:'Сила против движения',min:1,max:20,st:1,v:8,u:'N'}],
+  f:(t,P)=>Math.max(0,P.E0-P.F*t),xmax:P=>Math.min(30,1.3*P.E0/P.F),
+  s:'Равнодействующая сил (знак минус: против движения)',su:'N',a:null,y:'Начальная кинетическая энергия',x:'Тело останавливается',ex:'Теорема о работе и энергии: ΔEₖ = ΣF·Δx.'},
+ {key:'ft',grp:'Импульс силы и импульс тела',nm:'Сила–время',xl:'t',yl:'F',xu:'ms',yu:'N',law:'Импульс силы при ударе ногой (колоколообразный график)',
+  p:[{k:'F',l:'Максимальная сила',min:100,max:1000,st:50,v:600,u:'N'},{k:'d',l:'длительность',min:2,max:20,st:1,v:8,u:'ms'}],
+  f:(t,P)=>t<0||t>P.d?0:P.F*Math.sin(Math.PI*t/P.d),xmax:P=>P.d*1.4,ascale:1e-3,
+  s:'Скорость изменения силы (не требуется)',su:'N/ms',a:'Импульс силы до точки = изменение импульса тела',au:'N·s',y:null,x:'Начало и конец контакта',
+  ex:'Средняя сила = вся площадь, делённая на время контакта.'},
+ {key:'shm',grp:'Гармонические колебания и гравитация',nm:'Гармонический координата–время',xl:'t',yl:'x',xu:'s',yu:'cm',law:'x = A·sin(2πt/T)',
+  p:[{k:'A',l:'A',min:1,max:10,st:0.5,v:5,u:'cm'},{k:'T',l:'T',min:0.5,max:4,st:0.25,v:2,u:'s'}],
+  f:(t,P)=>P.A*Math.sin(2*Math.PI*t/P.T),xmax:P=>2.25*P.T,
+  s:'Скорость в этот момент',su:'cm/s',a:null,y:'начальная координата',x:'Прохождение положения равновесия: максимальная скорость',
+  ex:'В пиках касательная горизонтальна: скорость равна нулю, а ускорение максимально. Расстояние между двумя пиками = T.'},
+ {key:'kep',grp:'Гармонические колебания и гравитация',nm:'T² от r³',xl:'r³',yl:'T²',xu:'AU³',yu:'лет²',law:'T² = (4π²/GM)·r³',
+  p:[{k:'M',l:'Масса планеты',min:0.5,max:3,st:0.25,v:1,u:'масс Солнца'}],
+  f:(t,P)=>t/P.M,xmax:()=>10,
+  s:'4π²/(GM): Чем тяжелее звезда, тем меньше наклон',su:'лет²/AU³',a:null,y:'Ноль',x:null,ex:'Все планеты, обращающиеся вокруг одного центрального тела, лежат на одной прямой.'},
+ {key:'vi',grp:'Электричество',nm:'Напряжение на зажимах–ток',xl:'I',yl:'V',xu:'A',yu:'V',law:'V = ε − I·r',
+  p:[{k:'e',l:'ε',min:2,max:24,st:1,v:12,u:'V'},{k:'r',l:'r',min:0.5,max:6,st:0.5,v:2,u:'Ω'}],
+  f:(t,P)=>P.e-P.r*t,xmax:P=>1.2*P.e/P.r,
+  s:'Минус внутреннее сопротивление (−r)',su:'Ω',a:null,y:'ЭДС ε (тока нет)',x:'Ток короткого замыкания ε/r',ex:'V·I в точке = мощность, которую источник отдаёт внешней цепи.'},
+ {key:'vx',grp:'Электричество',nm:'Потенциал–координата',xl:'x',yl:'V',xu:'cm',yu:'V',law:'Между пластинами: V = V₀ − E·x',
+  p:[{k:'V0',l:'V₀',min:20,max:200,st:10,v:120,u:'V'},{k:'d',l:'Расстояние между пластинами',min:2,max:10,st:1,v:6,u:'cm'}],
+  f:(t,P)=>t<1?P.V0:(t>1+P.d?0:P.V0*(1-(t-1)/P.d)),xmax:P=>P.d+3,sscale:100,
+  s:'Минус поле (E = −ΔV/Δx)',su:'V/m',a:null,y:'Потенциал первой пластины',x:'Точка, где потенциал равен нулю',ex:'Горизонтальный участок: поля нет. Между пластинами: однородное поле E = V/d.'},
+ {key:'phi',grp:'Электричество',nm:'Поток–время',xl:'t',yl:'Φ',xu:'s',yu:'mWb',law:'Рамка входит в поле, находится в нём и выходит',
+  p:[{k:'P',l:'Максимальный поток',min:2,max:12,st:1,v:8,u:'mWb'},{k:'r',l:'Время входа',min:0.5,max:4,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>t<P.r?P.P*t/P.r:(t<P.r+3?P.P:(t<2*P.r+3?P.P*(1-(t-P.r-3)/P.r):0)),xmax:P=>2*P.r+4,
+  s:'Минус индуцированная ЭДС',su:'mV',a:null,y:'Начальный поток',x:'Рамка вне поля: потока нет',ex:'Когда поток постоянен (даже большой), ЭДС нет. При выходе ЭДС противоположного направления.'},
+ {key:'it',grp:'Электричество',nm:'Ток–время при разрядке конденсатора',xl:'t',yl:'I',xu:'s',yu:'mA',law:'I = I₀·e^(−t/τ)',
+  p:[{k:'I0',l:'I₀',min:1,max:20,st:1,v:10,u:'mA'},{k:'tau',l:'τ',min:0.5,max:5,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>P.I0*Math.exp(-t/P.tau),xmax:P=>5*P.tau,ascale:1e-3,
+  s:'Скорость изменения тока',su:'mA/s',a:'Заряд, ушедший с конденсатора до этой точки',au:'C',y:'Начальный ток V₀/R',x:null,
+  ex:'Касательная в t = 0 пересекает ось времени в t = τ. Вся площадь = начальный заряд Q₀.'},
+ {key:'ln',grp:'Электричество',nm:'ln I-Время',xl:'t',yl:'ln I',xu:'s',yu:'',law:'ln I = ln I₀ − t/τ',
+  p:[{k:'I0',l:'I₀',min:1,max:20,st:1,v:10,u:'mA'},{k:'tau',l:'τ',min:0.5,max:5,st:0.5,v:2,u:'s'}],
+  f:(t,P)=>Math.log(P.I0)-t/P.tau,xmax:P=>4*P.tau,
+  s:'−1/τ',su:'1/s',a:null,y:'ln I₀ (а из него I₀ = e^b)',x:'ток 1 mA',ex:'Под осью: ток меньше 1 mA, а не отрицательный.'},
+];
+let G=null,P={};
+function pickHtml(){
+  const groups=[...new Set(GR.map(g=>g.grp))];
+  $('pick').innerHTML=groups.map(gp=>`<div class="grp">${gp}</div><div class="chips">`+GR.filter(g=>g.grp===gp).map(g=>`<button data-k="${g.key}" class="${G&&G.key===g.key?'on':''}">${g.nm}</button>`).join('')+'</div>').join('');
+  $('pick').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.k));
+}
+function choose(k){
+  G=GR.find(g=>g.key===k)||GR[0];P={};G.p.forEach(p=>P[p.k]=p.v);
+  pickHtml();$('law').textContent=G.law;
+  $('params').innerHTML=G.p.map(p=>`<div class="sl"><label for="p_${p.k}">${p.l}</label><input type="range" id="p_${p.k}" min="${p.min}" max="${p.max}" step="${p.st}" value="${p.v}"><output id="o_${p.k}"></output></div>`).join('');
+  G.p.forEach(p=>$('p_'+p.k).oninput=e=>{P[p.k]=+e.target.value;draw();});
+  draw();
+}
+function roots(f,a,b){const n=400,r=[];let x0=a,y0=f(a);if(Math.abs(y0)<1e-12)r.push(a);
+  for(let i=1;i<=n;i++){const x1=a+(b-a)*i/n,y1=f(x1);
+    if(Math.abs(y1)<1e-12){if(Math.abs(y0)>=1e-12){let lo=x0,hi=x1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(Math.abs(f(m))<1e-12||f(m)*y0<0)hi=m;else lo=m;}r.push(hi);}}
+    else if(Math.abs(y0)>=1e-12&&y0*y1<0){let lo=x0,hi=x1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m;}r.push((lo+hi)/2);}
+    x0=x1;y0=y1;}
+  return r.slice(0,4);}
+function draw(){
+  G.p.forEach(p=>$('o_'+p.k).textContent=fmt(P[p.k])+' '+p.u);
+  const f=t=>G.f(t,P),X1=G.xmax(P),W=560,H=360,L=56,R=16,T=18,B=40;
+  let lo=Infinity,hi=-Infinity;for(let i=0;i<=200;i++){const v=f(X1*i/200);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  lo=Math.min(lo,0);hi=Math.max(hi,0);const pad=(hi-lo)*0.12||1;lo=lo<0?lo-pad:0;hi+=pad;
+  const X=t=>L+t/X1*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const tp=X1*(+$('pt').value)/1000,vp=f(tp),e=X1/2000;
+  const sl=(f(Math.min(X1,tp+e))-f(Math.max(0,tp-e)))/(Math.min(X1,tp+e)-Math.max(0,tp-e));
+  let area=0;const n=400;for(let i=0;i<n;i++){const a=tp*i/n,b=tp*(i+1)/n;area+=(f(a)+f(b))/2*(b-a);}
+  let s='';
+  // grid
+  const step=(r)=>{const raw=r/6,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;};
+  const xs=step(X1),ys=step(hi-lo);
+  for(let t=xs;t<X1*1.0001;t+=xs)s+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" stroke="#eef2f7"/><text x="${X(t)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="#64748b">${fmt(t)}</text>`;
+  for(let v=Math.ceil(lo/ys)*ys;v<=hi;v+=ys){if(Math.abs(v)<ys/1e6)continue;s+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#eef2f7"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#64748b">${fmt(v)}</text>`;}
+  // area
+  if($('tA').checked&&G.a){let pts=`${X(0)},${Y(0)} `;for(let i=0;i<=n;i+=4){const t=tp*i/n;pts+=`${X(t).toFixed(1)},${Y(f(t)).toFixed(1)} `;}pts+=`${X(tp)},${Y(0)}`;s+=`<polygon points="${pts}" fill="#fde68a" opacity=".8"/>`;}
+  // axes
+  s+=`<line x1="${L}" y1="${Y(0)}" x2="${W-6}" y2="${Y(0)}" stroke="#1d2433" stroke-width="1.6"/><line x1="${L}" y1="${H-B+4}" x2="${L}" y2="${T-6}" stroke="#1d2433" stroke-width="1.6"/><polygon points="${W-4},${Y(0)} ${W-14},${Y(0)-4.5} ${W-14},${Y(0)+4.5}" fill="#1d2433"/><polygon points="${L},${T-8} ${L-4.5},${T+2} ${L+4.5},${T+2}" fill="#1d2433"/>`;
+  s+=`<text x="${W-8}" y="${Y(0)-7}" text-anchor="end" font-size="14" font-weight="700">${G.xl} (${G.xu})</text><text x="${L+6}" y="${T+2}" font-size="14" font-weight="700">${G.yl}${G.yu?' ('+G.yu+')':''}</text>`;
+  // curve
+  let c='';for(let i=0;i<=400;i++){const t=X1*i/400;c+=`${X(t).toFixed(1)},${Y(f(t)).toFixed(1)} `;}
+  s+=`<polyline points="${c}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>`;
+  // intercepts
+  const xr=roots(f,0,X1);
+  if($('tI').checked){s+=`<circle cx="${X(0)}" cy="${Y(f(0))}" r="5" fill="#7c3aed"/>`;xr.forEach(r=>s+=`<circle cx="${X(r)}" cy="${Y(0)}" r="5" fill="#be123c"/>`);}
+  // tangent
+  if($('tS').checked){const d=X1*0.18;s+=`<line x1="${X(Math.max(0,tp-d))}" y1="${Y(vp+sl*(Math.max(0,tp-d)-tp))}" x2="${X(Math.min(X1,tp+d))}" y2="${Y(vp+sl*(Math.min(X1,tp+d)-tp))}" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7 4"/>`;}
+  s+=`<line x1="${X(tp)}" y1="${Y(0)}" x2="${X(tp)}" y2="${Y(vp)}" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="${X(tp)}" cy="${Y(vp)}" r="6" fill="#dc2626" stroke="#fff" stroke-width="2"/>`;
+  $('gr').innerHTML=s;
+  $('ptv').textContent=G.xl+' = '+fmt(tp)+' '+G.xu;
+  // info
+  const ss=G.sscale||1,as=G.ascale||1;
+  let h=`<div class="row r-p"><b>Точка</b><span class="v">${G.xl} = ${fmt(tp)} ${G.xu} ,  ${G.yl} = ${fmt(vp)} ${G.yu}</span></div>`;
+  h+=`<div class="row r-s"><b>Наклон касательной в точке</b><span class="v">${fmt(sl*ss)} ${G.su}</span><div class="m">${G.s}</div></div>`;
+  h+=`<div class="row r-a"><b>Площадь под графиком до точки</b>`+(G.a?`<span class="v">${fmt(area*as)} ${G.au}</span><div class="m">${G.a}</div>`:`<div class="m">у площади здесь нет физического смысла (${G.yl}·${G.xl}).</div>`)+'</div>';
+  h+=`<div class="row r-y"><b>Пересечение с вертикальной осью</b><span class="v">${G.yl} = ${fmt(f(0))} ${G.yu}</span><div class="m">${G.y||'—'}</div></div>`;
+  h+=`<div class="row r-x"><b>Пересечение с горизонтальной осью</b>`+(xr.length?`<span class="v">${xr.map(r=>G.xl+' = '+fmt(r)+' '+G.xu).join(' ,  ')}</span><div class="m">${G.x||'—'}</div>`:'<div class="m">В этой области график не пересекает горизонтальную ось.</div>')+'</div>';
+  if(G.ex)h+=`<div class="note">💡 ${G.ex}</div>`;
+  $('info').innerHTML=h;
+}
+['pt','tS','tA','tI'].forEach(id=>$(id).addEventListener('input',draw));
+const q=new URLSearchParams(location.search).get('g');
+choose(q||'vt');
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="graphs_lab.html" data-label="עב" defer></script>
+</body>
+</html>
