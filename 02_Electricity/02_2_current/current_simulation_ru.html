@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция: электрическая цепь с ЭДС, резисторами и лампой</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#0891B2;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+main{max-width:1350px;margin:0 auto;padding:12px;display:grid;grid-template-columns:320px 1fr;gap:12px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-size:16px;margin:0 0 8px}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;font-weight:500}
+.row input[type=range]{width:100%;accent-color:var(--acc)}
+.val{direction:ltr;font-weight:700;unicode-bidi:isolate}
+.note{color:var(--mute);font-size:13px;line-height:1.5}
+.checks{display:flex;flex-direction:column;gap:6px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+svg{display:block;width:100%;height:auto;direction:ltr}
+#circ{background:#fff;border-radius:10px}
+.sw{cursor:pointer}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+@media(max-width:700px){.read{grid-template-columns:repeat(2,1fr)}}
+.read div{background:#f6f7fb;border-radius:10px;padding:6px;text-align:center}
+.read b{display:block;direction:ltr;font-size:16px}
+.read span{font-size:12px;color:var(--mute)}
+.graphs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.graphs{grid-template-columns:1fr}}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:7px 10px;font-size:13.5px;margin-top:8px;line-height:1.5}
+.qwrap{max-width:1350px;margin:0 auto;padding:0 12px 40px}
+.qwrap>h2{font-size:20px;margin:18px 4px 4px}
+.qwrap>p{margin:0 4px 12px;color:var(--mute)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q h3{margin:0 0 8px;font-size:16px;line-height:1.45;font-weight:600}
+.q .num{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4}
+.opt input{margin-top:4px}
+.opt.good{background:#dcfce7;border-color:#86efac}
+.opt.badc{background:#fee2e2;border-color:#fca5a5}
+.fb{margin-top:8px;font-size:14px;line-height:1.55}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.fb .ex{color:var(--ink);display:block;margin-top:4px}
+</style>
+<style id="mx-css">.mxl{display:inline-block;background:#ecfdf5;color:#065f46!important;border:1px solid #6ee7b7;border-radius:999px;padding:1px 11px;margin:2px 3px;font:700 13px/1.7 Rubik,system-ui,sans-serif;text-decoration:none!important;white-space:normal}.mxl:hover{background:#d1fae5}.mxbar{direction:ltr;max-width:900px;margin:10px auto;padding:7px 14px;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;font:14px/1.8 Rubik,system-ui,sans-serif;color:#1d2433}.mxrow{margin-top:6px;font-size:14px}@media print{.mxl,.mxbar,.mxrow{display:none!important}}</style>
+</head>
+<body>
+<header><h1>Симуляция: цепь с ЭДС, резисторами и лампой</h1><a href="index_ru.html">← Назад к электрическому току</a></header>
+<div class="mxbar"><b>Что здесь нужно из механики:</b> <a class="mxl" href="../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-F" target="_blank" rel="noopener">🔗 Энергия: мощность и КПД</a></div>
+<main>
+<div class="col">
+  <div class="card">
+    <h2>Источник</h2>
+    <div class="row"><label>ЭДС ε <span class="val" id="vE"></span></label><input type="range" id="E" min="0" max="24" step="0.5" value="12"></div>
+    <div class="row"><label>Внутреннее сопротивление r <span class="val" id="vr"></span></label><input type="range" id="r" min="0" max="6" step="0.5" value="2"></div>
+  </div>
+  <div class="card">
+    <h2>Внешняя цепь</h2>
+    <div class="row"><label>Переменный резистор R₁ <span class="val" id="vR1"></span></label><input type="range" id="R1" min="0" max="50" step="1" value="4"></div>
+    <div class="row"><label>Лампа L (сопротивление R₂) <span class="val" id="vR2"></span></label><input type="range" id="R2" min="1" max="50" step="1" value="12"></div>
+    <div class="row"><label>Резистор R₃ <span class="val" id="vR3"></span></label><input type="range" id="R3" min="1" max="50" step="1" value="12"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="S" checked> Главный ключ S замкнут</label>
+      <label><input type="checkbox" id="K"> Ключ K замкнут (R₃ параллельно лампе)</label>
+      <label><input type="checkbox" id="Q"> Ключ короткого замыкания Q замкнут (провод между зажимами)</label>
+    </div>
+    <p class="note">Можно нажимать и на ключи на схеме. Лампа здесь считается постоянным (омическим) резистором, а её яркость зависит от мощности.</p>
+  </div>
+  <div class="card">
+    <h2>Готовые ситуации</h2>
+    <div class="btns">
+      <button class="b" data-pre="0">Простая цепь</button>
+      <button class="b" data-pre="1">Идеальный источник</button>
+      <button class="b" data-pre="2">Максимальная мощность</button>
+    </div>
+  </div>
+</div>
+<div class="col">
+  <div class="card">
+    <svg id="circ" viewBox="0 0 660 340"></svg>
+    <div class="read" id="read"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+  <div class="graphs">
+    <div class="card"><h2>Напряжение на зажимах как функция тока</h2><svg id="g1" viewBox="0 0 320 230"></svg><p class="note">Прямая — это характеристика источника: <span class="eq">V = ε − I·r</span>. Точка — это состояние цепи сейчас. Меняйте R₁ и смотрите, как она движется по прямой.</p></div>
+    <div class="card"><h2>Мощность во внешней цепи как функция R<sub>внешняя</sub></h2><svg id="g2" viewBox="0 0 320 230"></svg><p class="note">Мощность, которую источник передаёт всей внешней цепи: <span class="eq">P = ε²R/(R+r)²</span>. Пунктирная линия: <span class="eq">R = r</span>.</p></div>
+  </div>
+</div>
+</main>
+<section class="qwrap">
+  <h2>вопросов к симуляции</h2>
+  <p>Сначала ответьте сами, потом нажмите "Попробовать в симуляции" и проверьте.</p>
+  <div class="qgrid" id="qlist"></div>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S={};
+const f=(x,d=2)=>{if(!isFinite(x))return '∞';const a=Math.abs(x);if(a!==0&&(a<0.01||a>=1e5))return x.toExponential(2);return (+x.toFixed(d)).toString();};
+function calc(){
+  const E=+$('E').value,r=+$('r').value,R1=+$('R1').value,R2=+$('R2').value,R3=+$('R3').value;
+  const s=$('S').checked,K=$('K').checked,Q=$('Q').checked;
+  const Rp=K?R2*R3/(R2+R3):R2;
+  let Rext=Q?0:R1+Rp;
+  let I=0;
+  if(s){I=(Rext+r)>0?E/(Rext+r):Infinity;}
+  const V=s?E-I*r:E;
+  const Vp=(s&&!Q)?I*Rp:0, V1=(s&&!Q)?I*R1:0;
+  const I2=Vp/R2, I3=K?Vp/R3:0;
+  const P2=Vp*I2, P3=Vp*I3, P1=V1*I;
+  const Ptot=E*I, Ploss=I*I*r, Pext=V*I;
+  const eta=(s&&I>0&&isFinite(I))?V/E:null;
+  return {E,r,R1,R2,R3,s,K,Q,Rp,Rext,I,V,Vp,V1,I2,I3,P1,P2,P3,Ptot,Ploss,Pext,eta};
+}
+function line(x1,y1,x2,y2,c='#334155',w=3){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`}
+function res(x,y,label,col='#0891B2',vert=false){
+  if(vert)return `<rect x="${x-11}" y="${y-28}" width="22" height="56" rx="4" fill="#fff" stroke="${col}" stroke-width="3"/><text x="${x+18}" y="${y+5}" font-size="15" font-weight="700" fill="${col}">${label}</text>`;
+  return `<rect x="${x-28}" y="${y-11}" width="56" height="22" rx="4" fill="#fff" stroke="${col}" stroke-width="3"/><text x="${x}" y="${y-18}" text-anchor="middle" font-size="15" font-weight="700" fill="${col}">${label}</text>`;
+}
+function sw(x,y,closed,id,label,vert=false){
+  let g;
+  if(!vert)g=`<rect x="${x-26}" y="${y-22}" width="52" height="34" fill="transparent"/><circle cx="${x-18}" cy="${y}" r="4" fill="#334155"/><circle cx="${x+18}" cy="${y}" r="4" fill="#334155"/>`+(closed?line(x-18,y,x+18,y,'#334155',3):line(x-18,y,x+14,y-16,'#334155',3))+`<text x="${x}" y="${y+26}" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2433">${label}</text>`;
+  else g=`<rect x="${x-22}" y="${y-26}" width="34" height="52" fill="transparent"/><circle cx="${x}" cy="${y-18}" r="4" fill="#334155"/><circle cx="${x}" cy="${y+18}" r="4" fill="#334155"/>`+(closed?line(x,y-18,x,y+18,'#334155',3):line(x,y+18,x+16,y-14,'#334155',3))+`<text x="${x-14}" y="${y+5}" text-anchor="end" font-size="14" font-weight="700" fill="#1d2433">${label}</text>`;
+  return `<g class="sw" data-sw="${id}">${g}</g>`;
+}
+function meter(x,y,t,val){return `<circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="#1d2433" stroke-width="2.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="800">${t}</text><text x="${x}" y="${y-22}" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">${val}</text>`}
+function draw(c){
+  const g=[];
+  const W='#334155';
+  // wires
+  g.push(line(70,60,70,135),line(70,205,70,300),line(70,300,600,300));
+  g.push(line(70,60,108,60),line(152,60,195,60),line(225,60,262,60),line(318,60,380,60));
+  g.push(line(380,60,380,190),line(380,60,430,60),line(530,60,580,60),line(380,190,420,190),line(468,190,490,190),line(546,190,580,190),line(580,60,580,190),line(580,125,600,125),line(600,125,600,300));
+  g.push(line(345,60,345,95),line(345,131,345,300));
+  // source
+  g.push(`<rect x="44" y="135" width="52" height="70" fill="#fff"/>`,line(50,150,90,150,'#1d2433',3),line(60,162,80,162,'#1d2433',6),line(50,176,90,176,'#1d2433',3),line(60,188,80,188,'#1d2433',6));
+  g.push(line(70,135,70,150),line(70,188,70,205));
+  g.push(`<text x="98" y="160" font-size="15" font-weight="700" fill="#0f172a">ε = ${f(c.E)} V</text><text x="98" y="182" font-size="15" font-weight="700" fill="#0f172a">r = ${f(c.r)} Ω</text>`);
+  g.push(`<text x="58" y="148" font-size="13" fill="#64748b">+</text>`);
+  // voltmeter on terminals
+  g.push(line(70,95,20,95,'#64748b',2),line(20,95,20,240,'#64748b',2),line(20,240,70,240,'#64748b',2));
+  g.push(`<circle cx="20" cy="168" r="15" fill="#fff" stroke="#1d2433" stroke-width="2.5"/><text x="20" y="173" text-anchor="middle" font-size="15" font-weight="800">V</text>`);
+  // switch S, ammeter, R1
+  g.push(sw(130,60,c.s,'S','S'));
+  g.push(meter(210,60,'A',f(c.s&&isFinite(c.I)?c.I:0)+' A'));
+  g.push(res(290,60,'R₁ = '+c.R1+' Ω','#7c3aed'));
+  g.push(`<path d="M270 78 L310 44" stroke="#7c3aed" stroke-width="2"/><path d="M310 44 l-9 1 l5 6z" fill="#7c3aed"/>`);
+  // short switch
+  g.push(sw(345,113,c.Q,'Q','Q',true));
+  // lamp
+  const pmax=Math.max(1,c.E*c.E/(4*Math.max(c.R2,0.5)));
+  const br=Math.min(1,c.P2/Math.max(pmax*0.6,0.5));
+  g.push(line(430,60,462,60),line(498,60,530,60));
+  g.push(`<circle cx="480" cy="60" r="${18+br*22}" fill="#fde047" opacity="${(br*0.55).toFixed(2)}"/>`);
+  g.push(`<circle cx="480" cy="60" r="18" fill="${br>0.02?'#fef9c3':'#fff'}" stroke="#ca8a04" stroke-width="3"/>`+line(467,47,493,73,'#ca8a04',2)+line(493,47,467,73,'#ca8a04',2));
+  g.push(`<text x="480" y="102" text-anchor="middle" font-size="14" font-weight="700" fill="#a16207">L: R₂ = ${c.R2} Ω</text>`);
+  // K + R3
+  g.push(sw(444,190,c.K,'K','K'));
+  g.push(res(518,190,'R₃ = '+c.R3+' Ω','#0891B2'));
+  // nodes
+  [[380,60],[580,60],[345,60],[580,125]].forEach(([x,y])=>g.push(`<circle cx="${x}" cy="${y}" r="4.5" fill="#1d2433"/>`));
+  g.push(`<text x="20" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">${f(c.V)} V</text>`);
+  $('circ').innerHTML=g.join('');
+  $('circ').querySelectorAll('.sw').forEach(el=>el.onclick=()=>{const k=$(el.dataset.sw);k.checked=!k.checked;upd();});
+}
+function axes(xmax,ymax,xl,yl){
+  const X0=46,Y0=190,W=255,H=165;
+  const sx=x=>X0+x/xmax*W, sy=y=>Y0-y/ymax*H;
+  let s=`<line x1="${X0}" y1="${Y0}" x2="${X0+W+6}" y2="${Y0}" stroke="#1d2433"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y0-H-8}" stroke="#1d2433"/><polygon points="${X0+W+6+2},${Y0} ${X0+W+6-8},${Y0-4.5} ${X0+W+6-8},${Y0+4.5}" fill="#1d2433"/><polygon points="${X0},${Y0-H-8-2} ${X0-4.5},${Y0-H-8+8} ${X0+4.5},${Y0-H-8+8}" fill="#1d2433"/>`;
+  for(let i=1;i<=4;i++){const xv=xmax*i/4,yv=ymax*i/4;
+    s+=`<line x1="${sx(xv)}" y1="${Y0}" x2="${sx(xv)}" y2="${Y0-H}" stroke="#eef2f7"/><line x1="${X0}" y1="${sy(yv)}" x2="${X0+W}" y2="${sy(yv)}" stroke="#eef2f7"/>`;
+    s+=`<text x="${sx(xv)}" y="${Y0+15}" font-size="11" text-anchor="middle" fill="#5b6478">${f(xv,1)}</text><text x="${X0-5}" y="${sy(yv)+4}" font-size="11" text-anchor="end" fill="#5b6478">${f(yv,1)}</text>`;}
+  s+=`<text x="${X0+W}" y="${Y0+30}" font-size="12" text-anchor="end" fill="#1d2433">${xl}</text><text x="${X0-2}" y="${Y0-H-12}" font-size="12" fill="#1d2433">${yl}</text>`;
+  return {s,sx,sy};
+}
+function graphs(c){
+  // V(I)
+  const Isc=c.r>0?c.E/c.r:Math.max(5,(isFinite(c.I)?c.I:5)*1.3);
+  const imax=Math.max(1,Math.ceil(Isc*1.1)), vmax=Math.max(2,Math.ceil(c.E*1.15));
+  let a=axes(imax,vmax,'I (A)','V (V)'),s=a.s;
+  const i2=c.r>0?Isc:imax;
+  s+=`<line x1="${a.sx(0)}" y1="${a.sy(c.E)}" x2="${a.sx(i2)}" y2="${a.sy(c.E-c.r*i2)}" stroke="#0891B2" stroke-width="3"/>`;
+  if(c.s&&isFinite(c.I))s+=`<circle cx="${a.sx(c.I)}" cy="${a.sy(c.V)}" r="6" fill="#b91c1c"/><text x="${a.sx(c.I)+8}" y="${a.sy(c.V)-8}" font-size="12" fill="#b91c1c">(${f(c.I)} A, ${f(c.V)} V)</text>`;
+  $('g1').innerHTML=s;
+  // P(R)
+  const Rm=60, P=R=>c.E*c.E*R/((R+c.r)**2||1e-9);
+  let pm=0;for(let R=0;R<=Rm;R+=0.25)pm=Math.max(pm,P(R));
+  const pmax=Math.max(1,Math.ceil(pm*1.15));
+  a=axes(Rm,pmax,'R (Ω)','P (W)');s=a.s;
+  let d='';for(let R=0;R<=Rm;R+=0.5)d+=(R?'L':'M')+a.sx(R).toFixed(1)+' '+a.sy(P(R)).toFixed(1);
+  s+=`<path d="${d}" fill="none" stroke="#7c3aed" stroke-width="3"/>`;
+  if(c.r>0&&c.r<=Rm)s+=`<line x1="${a.sx(c.r)}" y1="${a.sy(0)}" x2="${a.sx(c.r)}" y2="${a.sy(pmax)}" stroke="#94a3b8" stroke-dasharray="4 4"/>`;
+  if(c.s&&isFinite(c.I)&&c.Rext<=Rm)s+=`<circle cx="${a.sx(c.Rext)}" cy="${a.sy(c.Pext)}" r="6" fill="#b91c1c"/>`;
+  $('g2').innerHTML=s;
+}
+function upd(){
+  ['E','r','R1','R2','R3'].forEach(k=>$('v'+k).textContent=$(k).value+(k==='E'?' V':' Ω'));
+  const c=calc();draw(c);graphs(c);
+  const Ic=isFinite(c.I)?c.I:Infinity;
+  const cells=[['I (A)','Ток источника',Ic],['V (V)','Напряжение на зажимах,',c.V],['R Внешнее (Ω)','Внешнее сопротивление',c.Rext],['η','КПД',c.eta===null?'—':(100*c.eta).toFixed(0)+'%'],
+   ['I₂ (A)','Ток в лампе',c.I2],['I₃ (A)','Ток в R₃',c.I3],['P Лампа (W)','Мощность лампы',c.P2],['V₁ (V)','Напряжение на R₁',c.V1],
+   ['εI (W)','Полная мощность',c.Ptot],['I·V (W)','Полезная мощность',c.Pext],['I²r (W)','Потерянная мощность',c.Ploss],['P₃ (W)','Мощность в R₃',c.P3]];
+  $('read').innerHTML=cells.map(([u,n,v])=>`<div><b>${typeof v==='string'?v:f(v)}</b><span>${n} ${u}</span></div>`).join('');
+  let w='';
+  if(!c.s)w='Цепь разомкнута: ток не идёт, и вольтметр на зажимах показывает ровно ЭДС.';
+  else if(c.Q)w=c.r>0?`Короткое замыкание: внешнее сопротивление нулевое, ток максимальный <span class="eq">ε/r = ${f(c.I)} A</span>, Напряжение на зажимах нулевое, и лампа не горит. Вся мощность теряется внутри источника!`:'Короткое замыкание идеального источника: ток бесконечен. В действительности внутреннее сопротивление есть всегда.';
+  else w=`<span class="eq">I = ε/(R + r) = ${f(c.E)}/(${f(c.Rext)} + ${f(c.r)}) = ${f(c.I)} A</span> · <span class="eq">V = ε − Ir = ${f(c.V)} V</span>`;
+  $('warn').innerHTML=w;
+}
+['E','r','R1','R2','R3'].forEach(k=>$(k).oninput=upd);
+['S','K','Q'].forEach(k=>$(k).onchange=upd);
+function set(o){for(const k in o){const el=$(k);if(el.type==='checkbox')el.checked=o[k];else el.value=o[k];}upd();}
+const PRE=[{E:12,r:2,R1:4,R2:12,R3:12,S:true,K:false,Q:false},{E:12,r:0,R1:0,R2:12,R3:12,S:true,K:false,Q:false},{E:12,r:4,R1:0,R2:4,R3:12,S:true,K:false,Q:false}];
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>set(PRE[+b.dataset.pre]));
+
+const QS=[
+ {t:'Ключ K разомкнут, и лампа горит (ε = 12 V, r = 2 Ω, R₁ = 4 Ω). Замыкают K, так что R₃ подключается параллельно лампе. Что происходит со светом лампы?',
+  o:['Свет усиливается','Свет слабеет','Свет не меняется','Лампа гаснет'],c:1,
+  e:'Внешнее сопротивление уменьшается, ток источника растёт, поэтому напряжение на r и на R₁ растёт. Напряжение, остающееся лампе, уменьшается, и её мощность <span class="eq">V²/R₂</span> уменьшается.',
+  set:{E:12,r:2,R1:4,R2:12,R3:12,S:true,K:false,Q:false}},
+ {t:'Та же цепь, но теперь источник идеальный (r = 0) и R₁ = 0. Замыкают K. Что происходит со светом лампы?',
+  o:['Свет усиливается','Свет слабеет','Свет не меняется','Лампа гаснет'],c:2,
+  e:'Без r и R₁ напряжение на лампе всегда равно ε. Ток источника растёт, но ток в лампе и её яркость не меняются.',
+  set:{E:12,r:0,R1:0,R2:12,R3:12,S:true,K:false,Q:false}},
+ {t:'Размыкают главный ключ S. Что показывает вольтметр на зажимах источника (ε = 12 V, r = 2 Ω)?',
+  o:['0 V','12 V','Меньше 12 V, потому что есть внутреннее сопротивление','Нельзя узнать, не зная R₁'],c:1,
+  e:'Когда ток не идёт, на r нет падения напряжения: <span class="eq">V = ε − 0·r = ε = 12 V</span>.',
+  set:{E:12,r:2,R1:4,R2:12,R3:12,S:false,K:false,Q:false}},
+ {t:'Переменный резистор R₁ увеличивают от 0 до 30 Ω. Что происходит с током и напряжением на зажимах?',
+  o:['Ток уменьшается, а напряжение на зажимах растёт','И ток, и напряжение на зажимах уменьшаются','Ток растёт, а напряжение на зажимах уменьшается','Оба не меняются'],c:0,
+  e:'<span class="eq">I = ε/(R+r)</span> уменьшается, когда R растёт, поэтому падение <span class="eq">Ir</span> уменьшается, а<span class="eq">V = ε − Ir</span> растёт. На графике точка движется по прямой влево и вверх.',
+  set:{E:12,r:2,R1:0,R2:12,R3:12,S:true,K:false,Q:false}},
+ {t:'Замыкают ключ короткого замыкания Q при ε = 12 V и r = 3 Ω. Чему равен ток в источнике?',
+  o:['0 A','1 A','4 A','36 A'],c:2,
+  e:'При коротком замыкании внешнее сопротивление нулевое: <span class="eq">I = ε/r = 12/3 = 4 A</span>. Это также точка пересечения прямой на графике V(I) с осью тока.',
+  set:{E:12,r:3,R1:4,R2:12,R3:12,S:true,K:false,Q:true}},
+ {t:'Что дают на графике напряжения на зажимах как функции тока точка пересечения с осью напряжения и наклон?',
+  o:['Пересечение: ε, наклон: −r','Пересечение: ε, наклон: R','Пересечение: Ir, наклон: −ε','Пересечение: 0, наклон: r'],c:0,
+  e:'<span class="eq">V = ε − rI</span> это прямая: при<span class="eq">I = 0</span> получают ε, а наклон равен <span class="eq">−r</span>. Измените r и увидите, что прямая становится круче.',
+  set:{E:12,r:2,R1:10,R2:12,R3:12,S:true,K:false,Q:false}},
+ {t:'ε = 12 V, r = 4 Ω, R₁ = 0, K разомкнут. При каком сопротивлении лампы R₂ она получит наибольшую мощность?',
+  o:['1 Ω','4 Ω','12 Ω','50 Ω'],c:1,
+  e:'Мощность во внешней цепи максимальна, когда<span class="eq">R = r = 4 Ω</span>: <span class="eq">I = 1.5 A</span>, <span class="eq">P = 1.5²·4 = 9 W</span>. На правом графике точка в вершине, на пунктирной линии.',
+  set:{E:12,r:4,R1:0,R2:12,R3:12,S:true,K:false,Q:false}},
+ {t:'В той же цепи (ε = 12 V, r = 4 Ω) лампа в R₂ = 4 Ω (максимальная мощность). Чему равен КПД источника и что с ним происходит, когда R₂ увеличивают?',
+  o:['100%, и не меняется','50%, и растёт','50%, и уменьшается','25%, и растёт'],c:1,
+  e:'<span class="eq">η = R/(R+r) = 4/8 = 50%</span>. Когда R растёт, η растёт (но сама мощность уменьшается). Максимальная мощность и максимальный КПД — не одно и то же.',
+  set:{E:12,r:4,R1:0,R2:4,R3:12,S:true,K:false,Q:false}},
+];
+$('qlist').innerHTML=QS.map((q,i)=>`<div class="card q"><h3><span class="num">${i+1}</span>${q.t}</h3>${q.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="btns" style="margin-top:8px"><button class="b main" data-chk="${i}">Проверить</button><button class="b" data-try="${i}">🔬 Попробовать в симуляции</button></div><div class="fb" id="fb${i}"></div></div>`).join('');
+document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{const i=+b.dataset.chk,q=QS[i];
+  const sel=document.querySelector(`input[name=q${i}]:checked`);const fb=$('fb'+i);
+  const opts=document.querySelectorAll(`input[name=q${i}]`);opts.forEach(o=>o.parentNode.classList.remove('good','badc'));
+  if(!sel){fb.className='fb no';fb.textContent='Выберите ответ.';return;}
+  const ok=+sel.value===q.c;opts[q.c].parentNode.classList.add('good');if(!ok)sel.parentNode.classList.add('badc');
+  fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ Верно!':'✘ Неверно.')+`<span class="ex">${q.e}</span>`;});
+document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{set(QS[+b.dataset.try].set);window.scrollTo({top:0,behavior:'smooth'});});
+upd();
+</script>
+<script id="mx-js">
+/* Ссылки "из механики" открываются поверх страницы, с кнопкой возврата на то же место */
+(function(){
+  const BASE='',NAME='Электрический ток';let box=null,pushed=false;
+  function close(fromPop){if(!box)return;box.remove();box=null;document.documentElement.style.overflow='';if(pushed&&!fromPop){pushed=false;history.back();}pushed=false;}
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a.mxl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const m=a.href.match(/^(.*\/)(\w+)_learning_unit\.html#concepts-([A-F])$/);if(!m)return;
+    e.preventDefault();close();
+    box=document.createElement('div');box.dir='ltr';box.setAttribute('role','dialog');box.setAttribute('aria-label',a.textContent);
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;font-family:Rubik,system-ui,sans-serif';
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#065f46;color:#fff;padding:9px 14px"><button type="button" style="font:800 16px Rubik,system-ui,sans-serif;background:#fde68a;color:#1d2433;border:0;border-radius:10px;padding:9px 18px;cursor:pointer">← Назад к'+NAME+'</button><b style="font-size:15px"></b><a target="_blank" rel="noopener" style="color:#d1fae5;font-size:13px;margin-inline-start:auto">К полному юниту ↗</a></div><iframe style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    box.querySelector('b').textContent=a.textContent.replace('🔗','').trim();box.querySelector('a').href=a.href;
+    const f=box.querySelector('iframe');f.title=a.textContent;
+    f.onload=()=>{const j=()=>{try{f.contentDocument.getElementById(m[3]).scrollIntoView();}catch(x){}};
+      try{const s=f.contentDocument.createElement('style');s.textContent='header a[href="index_ru.html"]{display:none!important}';f.contentDocument.head.appendChild(s);f.contentDocument.addEventListener('keydown',k=>{if(k.key==='Escape')close();});}catch(x){}
+      j();setTimeout(j,700);};
+    f.src=(BASE||m[1])+m[2]+'_concepts.html#'+m[3];
+    document.body.appendChild(box);document.documentElement.style.overflow='hidden';
+    try{history.pushState({mx:1},'');pushed=true;}catch(x){}
+    const b=box.querySelector('button');b.onclick=()=>close();b.focus();
+  });
+  window.addEventListener('popstate',()=>close(true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="current_simulation.html" data-label="עב" defer></script>
+</body>
+</html>

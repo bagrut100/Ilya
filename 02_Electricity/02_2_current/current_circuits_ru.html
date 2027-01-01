@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Электрический ток и цепи</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* layout: a circuits bench page. sticky bar, one reading column, a circuit diagram with live meter readings at the centre of each topic. red = current arrows and curves, copper = readings and UI accent. */
+:root{
+  --bg:#f2f4f7; --paper:#ffffff; --soft:#eef1f5; --ink:#17202c; --mut:#5a6576; --line:#d8dee7; --grid:#e9edf3;
+  --pos:#cf3328; --neg:#2860c4; --acc:#a85a14; --acc-ink:#ffffff; --fieldln:#3a4557;
+  --ok:#14713f; --ok-bg:#e2f3e9; --no:#b3261e; --no-bg:#fbe7e5; --warn:#7a4a00; --warn-bg:#fff2d6;
+  --shadow:0 1px 2px rgba(23,32,44,.05),0 8px 24px rgba(23,32,44,.07);
+  --fd:"Secular One","Assistant",system-ui,sans-serif;
+  --fb:"Assistant","Arial Hebrew",system-ui,sans-serif;
+  --fm:"STIX Two Text","Cambria Math","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.7 var(--fb);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-left:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{text-decoration:none;margin-inline-end:auto;display:flex;align-items:center;gap:10px;font:400 1.3rem/1 var(--fd)}
+.brand i{display:inline-flex;gap:3px}
+.brand i b{width:12px;height:12px;border-radius:50%;display:block}
+.nl{font-weight:700;font-size:.95rem;text-decoration:none;padding:8px 12px;border-radius:999px}
+.nl:hover,.nl[aria-current]{background:var(--soft)}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700;font-size:.95rem;line-height:1.3;display:inline-flex;align-items:center;gap:6px;min-height:40px;text-decoration:none}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:.88rem}
+.btn.pos{color:var(--pos)} .btn.neg{color:var(--neg)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:32px;align-items:center;padding-block:34px 20px}
+.eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--acc)}
+.hero h1{font-size:clamp(2.3rem,6vw,3.6rem);margin-block:6px 12px}
+.hero h1 .p{color:var(--pos)} .hero h1 .n{color:var(--neg)}
+.lead{font-size:1.1rem;color:var(--mut);max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hfig{margin:0;min-width:0}
+.hfig .stage canvas{height:300px}
+.hfig figcaption{font-size:.86rem;color:var(--mut);margin-top:8px}
+.secth{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-top:22px;flex-wrap:wrap}
+.secth h2{font-size:1.6rem}
+.secth span{color:var(--mut);font-size:.92rem}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-content:start;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;transition:border-color .15s,transform .15s}
+.tc:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tn{font:400 1.5rem/1.1 var(--fd);color:var(--acc);font-variant-numeric:tabular-nums}
+.tc b{font-size:1.08rem;line-height:1.35}
+.tc .ts{grid-column:2;color:var(--mut);font-size:.9rem;line-height:1.45}
+.tc .pg{grid-column:2;margin-top:8px;font-size:.8rem;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.pg em{font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* topic */
+.th{padding-block:24px 12px}
+.crumb{font-size:.88rem;font-weight:700;color:var(--acc);text-decoration:none}
+.th h1{font-size:clamp(1.9rem,5vw,2.7rem);margin-block:4px 4px}
+.th p{color:var(--mut);font-size:1.05rem}
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:5;background:var(--bg);display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px 16px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;flex:1 0 auto;min-height:46px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.panel{padding-block:22px 8px;display:grid;gap:22px;min-width:0}
+.prose{max-width:66ch;display:grid;gap:12px;font-size:1.05rem}
+.prose p,.ex p,.q p,.sol p,.trap p{min-width:0;overflow-wrap:anywhere}
+.panel h2{font-size:1.3rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.fc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;text-align:center;min-width:0;display:grid;gap:4px;align-content:center}
+.fc small{color:var(--mut);font-size:.86rem;line-height:1.45}
+.trap{background:var(--warn-bg);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:6px}
+.trap h2{font-size:1.1rem;color:var(--warn)}
+.tips{background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:8px}
+.tips h2{font-size:1.1rem;color:var(--acc)}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tips li{position:relative;padding-inline-start:22px;min-width:0;overflow-wrap:anywhere}
+.tips li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}
+
+/* lab */
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow)}
+.stage canvas{display:block;width:100%;height:380px;touch-action:none;cursor:grab}
+.stage canvas.g{height:190px;cursor:default;border-top:1px solid var(--line)}
+.hint{position:absolute;inset-inline-end:10px;top:8px;font-size:.78rem;color:var(--mut);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 10px;pointer-events:none;max-width:calc(100% - 20px)}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simbar .lab{font-size:.88rem;color:var(--mut);font-weight:600}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper);cursor:pointer}
+.tgl input{accent-color:var(--acc);margin:0}
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 26px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;min-width:0}
+.ctl .cl{font-size:.95rem;font-weight:600}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);direction:ltr;unicode-bidi:isolate}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.outs{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.outs div{background:var(--soft);border-radius:10px;padding:8px 12px;min-width:0}
+.outs dt{font-size:.82rem;color:var(--mut);line-height:1.4}
+.outs dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.02rem;direction:ltr;text-align:right;font-family:var(--fm)}
+.note{font-size:.9rem;color:var(--mut);max-width:72ch}
+
+/* example */
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;max-width:80ch}
+.ex h3,.qn{font:700 .82rem/1.3 var(--fb);letter-spacing:.06em;color:var(--acc)}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gf>div{background:var(--soft);border-radius:10px;padding:10px 14px;min-width:0;display:grid;gap:4px}
+.steps{margin:0;padding-inline-start:1.4em;display:grid;gap:12px}
+.steps li{min-width:0}
+.steps li::marker{font-family:var(--fd);color:var(--acc)}
+.chk{background:var(--ok-bg);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.chk h3{color:var(--ok)}
+
+/* practice */
+.lvl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lvl h2{font-size:1.25rem}
+.lvl span{color:var(--mut);font-size:.9rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;max-width:80ch}
+.q.adv{border-inline-start:4px solid var(--acc)}
+.qn{display:flex;justify-content:space-between;gap:8px}
+.qn .st{letter-spacing:0;font-weight:700}
+.qn .st.ok{color:var(--ok)}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:start;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);line-height:1.5}
+.opt:hover:not([disabled]){border-color:var(--acc)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg);font-weight:700}
+.opt.no{border-color:var(--no);background:var(--no-bg);color:var(--mut)}
+.fb{font-size:.97rem;padding:10px 14px;border-radius:10px;background:var(--soft)}
+.fb.ok{background:var(--ok-bg)} .fb.no{background:var(--no-bg)}
+.ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ansrow input{width:10em;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:1rem;direction:ltr;text-align:left}
+.ansrow .u{color:var(--mut);font-weight:600;direction:ltr;unicode-bidi:isolate}
+.tip{font-size:.84rem;color:var(--mut)}
+.sol{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.98rem;display:grid;gap:8px}
+.fig{max-width:360px;width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.score{font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-block:18px;margin-top:10px}
+
+/* formulas */
+.ftab{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ftab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ftab td.fx{text-align:center;width:46%}
+.ftab small{display:block;color:var(--mut);font-size:.85rem}
+.ftab a{font-size:.84rem;font-weight:700;color:var(--acc);text-decoration:none}
+.tscroll{overflow-x:auto}
+.foot{color:var(--mut);font-size:.86rem;padding-block:24px 34px;border-top:1px solid var(--line);margin-top:30px}
+
+/* math */
+.mx{font-family:var(--fm);font-size:1.08em;direction:ltr;unicode-bidi:isolate;display:inline-block;line-height:1.3;white-space:nowrap}
+.mx i{font-style:italic}
+.mx.fx{display:block;text-align:center;font-size:1.3rem;overflow-x:auto;overflow-y:hidden;padding:6px 2px;max-width:100%}
+.mx sup,.mx sub{font-size:.68em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.95em}
+.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 .25em .08em}
+.fr>span:last-child{padding:.08em .25em 0}
+.pq{color:var(--pos);font-weight:700} .nq{color:var(--neg);font-weight:700}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:18px;padding-block:22px 10px}
+  .gf{grid-template-columns:1fr}
+  .stage canvas{height:320px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+html,body{margin:0;padding:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+.stage canvas.trk{height:150px;cursor:default}
+.stage canvas.trk.tall{height:230px}
+.stage canvas.g{height:230px}
+.hint{font-size:.76rem}
+.btn.ex{height:auto;min-height:36px;padding-block:7px;white-space:normal;text-align:start;line-height:1.4}
+.btn.ex>span{display:block}
+.btn.ex bdi{white-space:nowrap}
+.vc{position:relative;display:inline-block}
+.vc::after{content:"→";position:absolute;left:0;right:0;top:-.58em;text-align:center;font-size:.62em;font-style:normal;line-height:1}
+.ftab .mx.fx{padding-top:14px}
+.btn.sm.pri .mx{color:inherit}
+</style><style id="mx-css">.mxl{display:inline-block;background:#ecfdf5;color:#065f46!important;border:1px solid #6ee7b7;border-radius:999px;padding:1px 11px;margin:2px 3px;font:700 13px/1.7 Rubik,system-ui,sans-serif;text-decoration:none!important;white-space:normal}.mxl:hover{background:#d1fae5}.mxbar{direction:ltr;max-width:900px;margin:10px auto;padding:7px 14px;background:#f0fdf9;border:1px solid #a7f3d0;border-radius:12px;font:14px/1.8 Rubik,system-ui,sans-serif;color:#1d2433}.mxrow{margin-top:6px;font-size:14px}@media print{.mxl,.mxbar,.mxrow{display:none!important}}</style>
+</head><body>
+<div dir="ltr" lang="ru">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#"><i aria-hidden="true"><b style="background:var(--pos)"></b><b style="background:var(--neg)"></b></i>Электрический ток и цепи</a>
+  <a class="nl" href="#" id="nav-home">Темы</a>
+  <a class="nl" href="#formulas" id="nav-f">Формулы</a>
+</div></header>
+<div class="mxbar"><b>Что здесь нужно из механики:</b> <a class="mxl" href="../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-A" target="_blank" rel="noopener">🔗 Энергия: работа силы</a> <a class="mxl" href="../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-F" target="_blank" rel="noopener">🔗 Энергия: мощность и КПД</a></div>
+<main id="app"></main>
+<footer class="wrap foot">Учебный раздел по цепям постоянного тока, физика 5 ед. Обозначения по листу "Формулы и данные по физике". Измерительные приборы идеальные, сопротивлением соединительных проводов пренебрегают.</footer>
+</div>
+<script>
+document.documentElement.lang='ru';document.documentElement.dir='ltr';
+const G=10;
+const m=s=>`<span class="mx">${s}</span>`;
+const M=s=>`<div class="mx fx">${s}</div>`;
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const ov=s=>`<span style="text-decoration:overline">${s}</span>`;
+const mus='<i>μ</i><sub>s</sub>',muk='<i>μ</i><sub>k</sub>',SF='Σ<i>F</i>',Fsp='<i>F</i><sub>sp</sub>',dl='Δ<i>ℓ</i>',th='<i>θ</i>',vec=x=>`<span class="vc"><i>${x}</i></span>`;
+const v0='<i>v</i><sub>0</sub>', x0='<i>x</i><sub>0</sub>', y0='<i>y</i><sub>0</sub>', half=fr('1','2');
+const sq=s=>`${s}<sup>2</sup>`;
+
+/* ---------- number formatting ---------- */
+function fmt(x,d=3){
+  if(!isFinite(x))return '—'; if(Math.abs(x)<1e-30)return '0';
+  const a=Math.abs(x);
+  if(a>=1e4||a<1e-2){let e=Math.floor(Math.log10(a));let mn=+(x/10**e).toPrecision(d);if(Math.abs(mn)>=10){mn=+(mn/10).toPrecision(d);e++}return (String(mn)+'·10<sup>'+e+'</sup>').replace(/-/g,'−')}
+  return String(+x.toPrecision(d)).replace('-','−');
+}
+function parseNum(s){
+  if(!s)return NaN; s=s.trim().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/,/g,'.');
+  s=s.replace(/(?:\*|x|×|·)10\^?\(?(-?\d+)\)?/i,'e$1').replace(/^10\^\(?(-?\d+)\)?$/,'1e$1');
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN;
+}
+/* ---------- storage ---------- */
+let solved={};
+try{solved=JSON.parse(localStorage.getItem('cur-solved')||'{}')||{}}catch(e){solved={}}
+function markSolved(id){solved[id]=1;try{localStorage.setItem('cur-solved',JSON.stringify(solved))}catch(e){}}
+
+/* ---------- canvas helpers ---------- */
+function tok(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();return{paper:g('--paper'),ink:g('--ink'),mut:g('--mut'),line:g('--line'),grid:g('--grid'),pos:g('--pos'),neg:g('--neg'),acc:g('--acc'),fl:g('--fieldln'),ok:g('--ok'),soft:g('--soft')}}
+function arrow(ctx,x1,y1,x2,y2,col,w=2,head=8){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*head*.6,y2-Math.sin(a)*head*.6);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-head*Math.cos(a-.42),y2-head*Math.sin(a-.42));ctx.lineTo(x2-head*Math.cos(a+.42),y2-head*Math.sin(a+.42));ctx.closePath();ctx.fill()}
+function font(ctx,sz,w=700){ctx.font=`${w} ${sz}px Assistant, system-ui, sans-serif`}
+const nf=v=>String(+(+v).toFixed(6)).replace('-','−');
+const sg=(v,d=3)=>(v>0?'+':'')+fmt(v,d);
+function niceStep(r,n){const raw=r/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+
+let scenes=[],anims=[];
+function killScenes(){scenes.forEach(s=>s.ro&&s.ro.disconnect());scenes=[];anims.forEach(a=>a.stop());anims=[]}
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+const redrawAll=()=>scenes.forEach(s=>s.draw());
+themeMQ.addEventListener&&themeMQ.addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function Canvas(cv,drawFn){
+  const o={cv,ctx:cv.getContext('2d'),W:0,H:0,draw(){if(!o.W)return;const c=o.ctx;c.setTransform(o.dpr,0,0,o.dpr,0,0);c.direction='ltr';const t=tok();c.fillStyle=t.paper;c.fillRect(0,0,o.W,o.H);drawFn(c,t,o)}};
+  o.resize=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;o.dpr=Math.min(2,devicePixelRatio||1);o.W=r.width;o.H=r.height;cv.width=Math.round(r.width*o.dpr);cv.height=Math.round(r.height*o.dpr);o.onResize&&o.onResize();o.draw()};
+  o.ro=new ResizeObserver(o.resize);o.ro.observe(cv);scenes.push(o);return o;
+}
+
+/* ---------- DOM builders ---------- */
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+let uid=0;
+function slider(host,label,min,max,step,val,show,on){const id='s'+(++uid);const n=el(`<div class="ctl"><label class="cl" for="${id}">${label}</label><output for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`);const inp=n.querySelector('input'),out=n.querySelector('output');const f=()=>{out.innerHTML=show(+inp.value);on(+inp.value)};inp.addEventListener('input',f);out.innerHTML=show(val);host.appendChild(n);return{set(v){inp.value=v;out.innerHTML=show(v)},el:inp}}
+function outs(host,items){const dl=el(`<dl class="outs"></dl>`);const ref={};for(const[k,lab]of items){const d=el(`<div><dt>${lab}</dt><dd>—</dd></div>`);dl.appendChild(d);ref[k]=d.querySelector('dd')}host.appendChild(dl);return(k,v)=>{ref[k].innerHTML=v}}
+function toggle(host,label,val,on){const id='t'+(++uid);const n=el(`<label class="tgl" for="${id}"><input type="checkbox" id="${id}" ${val?'checked':''}>${label}</label>`);n.querySelector('input').addEventListener('change',e=>on(e.target.checked));host.appendChild(n);return n.querySelector('input')}
+
+
+const exBtn=(host,txt,fn,preset)=>{const b=el(`<div class="simbar"><button class="btn sm ex"><span>${txt}</span></button></div>`);b.firstElementChild.onclick=fn;host.appendChild(b);if(preset)fn()};
+const note=(host,h)=>host.appendChild(el(`<p class="note">${h}</p>`));
+const u=h=>`<bdi dir="ltr">${h}</bdi>`,rt=h=>`<bdi dir="ltr">${h}</bdi>`;
+
+/* play / pause / scrub. o:{unit,rate(),loop} */
+function Runner(host,tmaxFn,onT,o={}){
+  const bar=el(`<div class="simbar"><button class="btn sm pri" data-a="play">▶ Пуск</button><button class="btn sm" data-a="reset">⟲ Вернуться в начало</button></div>`);
+  const ctl=el('<div class="ctls"></div>');host.append(bar,ctl);
+  const R={t:0,playing:false,raf:0,last:0,bar};const pb=bar.querySelector('[data-a=play]');
+  const sl=slider(ctl,'Время t (можно перетаскивать)',0,1000,1,0,v=>fmt(v/1000*tmaxFn(),3)+(o.unit||' s'),v=>{R.pause();R.t=v/1000*tmaxFn();onT()});
+  R.sync=()=>{const tm=tmaxFn();if(R.t>tm)R.t=tm;sl.set(Math.round(R.t/tm*1000))};
+  R.pause=()=>{R.playing=false;cancelAnimationFrame(R.raf);pb.textContent='▶ Пуск'};R.stop=R.pause;
+  const step=ts=>{if(!R.playing)return;if(!document.body.contains(bar)){R.pause();return}const dt=Math.min(.05,(ts-R.last)/1000);R.last=ts;const tm=tmaxFn();R.t+=dt*(o.rate?o.rate():tm/8);if(R.t>=tm){if(o.loop)R.t-=tm;else{R.t=tm;onT();R.pause();return}}onT();R.raf=requestAnimationFrame(step)};
+  R.play=()=>{if(R.t>=tmaxFn()-1e-9)R.t=0;R.playing=true;R.last=performance.now();pb.textContent='⏸ Стоп';R.raf=requestAnimationFrame(step)};
+  pb.onclick=()=>{if(R.playing){R.pause();onT()}else R.play()};
+  bar.querySelector('[data-a=reset]').onclick=()=>{R.pause();R.t=0;onT()};
+  anims.push(R);return R;
+}
+
+/* plot of y(x) inside rectangle R. o:{x0,x1,xl,name,series:[{f,col,dash,lab}],mark,rings,vline,ymin,ymax,fix} */
+function plot(ctx,t,R,o){
+  const l=R.x+46,r=R.x+R.w-14,top=R.y+28,bot=R.y+R.h-24,N=260;let lo=0,hi=0;
+  if(o.ymin!==undefined){lo=o.ymin;hi=o.ymax}
+  if(!o.fix)for(const s of o.series)for(let i=0;i<=N;i++){const v=s.f(o.x0+(o.x1-o.x0)*i/N);if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}}
+  if(hi-lo<1e-12)hi=lo+1;const stp=niceStep(hi-lo,R.h<210?3:5);lo=Math.floor(lo/stp+1e-9)*stp;hi=Math.ceil(hi/stp-1e-9)*stp;
+  const X=x=>l+(x-o.x0)/(o.x1-o.x0)*(r-l),Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+  font(ctx,11,600);ctx.lineWidth=1;ctx.textAlign='right';
+  for(let v=lo;v<=hi+stp/2;v+=stp){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(l,Y(v));ctx.lineTo(r,Y(v));ctx.stroke();ctx.fillStyle=t.mut;ctx.fillText(nf(v),l-5,Y(v)+4)}
+  const xs=niceStep(o.x1-o.x0,(r-l)<260?4:7);font(ctx,12,700);const xw=ctx.measureText(o.xl).width+16;font(ctx,11,600);ctx.textAlign='center';
+  for(let v=Math.ceil(o.x0/xs-1e-9)*xs;v<=o.x1+1e-9;v+=xs){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(X(v),top);ctx.lineTo(X(v),bot);ctx.stroke();if(X(v)>l+8&&X(v)<r-xw){ctx.fillStyle=t.mut;ctx.fillText(nf(v),X(v),bot+16)}}
+  ctx.strokeStyle=t.mut;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(l,top-8);ctx.lineTo(l,bot);ctx.moveTo(l,Y(0));ctx.lineTo(r,Y(0));ctx.stroke();
+  if(o.vline!==undefined){ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(o.vline),top-6);ctx.lineTo(X(o.vline),bot);ctx.stroke();ctx.setLineDash([])}
+  font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText(o.name,l+6,R.y+15);ctx.textAlign='right';ctx.fillStyle=t.mut;ctx.fillText(o.xl,r,bot+16);
+  ctx.save();ctx.beginPath();ctx.rect(l-1,top-10,r-l+3,bot-top+20);ctx.clip();
+  for(const s of o.series){ctx.strokeStyle=t[s.col];ctx.lineWidth=s.dash?1.6:2.6;ctx.setLineDash(s.dash?[6,5]:[]);ctx.beginPath();let pen=false;for(let i=0;i<=N;i++){const x=o.x0+(o.x1-o.x0)*i/N,v=s.f(x);if(!isFinite(v)){pen=false;continue}pen?ctx.lineTo(X(x),Y(v)):ctx.moveTo(X(x),Y(v));pen=true}ctx.stroke();ctx.setLineDash([]);
+    if(s.lab){const xe=o.x0+(o.x1-o.x0)*(s.at||.93),v=s.f(xe);if(isFinite(v)){font(ctx,12,800);ctx.fillStyle=t[s.col];ctx.textAlign='center';ctx.fillText(s.lab,X(xe),Y(v)+(s.below?16:-8))}}}
+  ctx.restore();
+  if(o.rings)for(const x of o.rings)for(const s of o.series){if(s.dash)continue;const v=s.f(x);if(!isFinite(v))continue;ctx.strokeStyle=t[s.col];ctx.lineWidth=2;ctx.fillStyle=t.paper;ctx.beginPath();ctx.arc(X(x),Y(v),5,0,7);ctx.fill();ctx.stroke()}
+  if(o.mark!==undefined)for(const s of o.series){if(s.dash)continue;const v=s.f(o.mark);if(!isFinite(v))continue;ctx.fillStyle=t[s.col];ctx.strokeStyle=t.paper;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(o.mark),Y(v),5.5,0,7);ctx.fill();ctx.stroke()}
+  return{X,Y,l,r,top,bot};
+}
+
+
+/* ---------- circuit drawing helpers ---------- */
+const QE=1.6e-19,OHM=' Ω';
+const geo=cv=>({L:Math.max(48,cv.W/2-200),R:Math.min(cv.W-48,cv.W/2+200),T:64,B:cv.H-46});
+function wire(ctx,t,pts){ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}
+function lab(ctx,t,s,x,y,col,al='center',sz=12){font(ctx,sz,800);ctx.fillStyle=t[col]||col;ctx.textAlign=al;ctx.fillText(s,x,y)}
+function resH(ctx,t,cx,cy,name,val,w=56){ctx.fillStyle=t.soft;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillRect(cx-w/2,cy-11,w,22);ctx.strokeRect(cx-w/2,cy-11,w,22);lab(ctx,t,name,cx,cy-18,'ink');if(val)lab(ctx,t,val,cx,cy+27,'acc',undefined,11)}
+function resV(ctx,t,cx,cy,name,val,side=1){ctx.fillStyle=t.soft;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillRect(cx-11,cy-28,22,56);ctx.strokeRect(cx-11,cy-28,22,56);const al=side>0?'left':'right';lab(ctx,t,name,cx+side*18,cy-3,'ink',al);if(val)lab(ctx,t,val,cx+side*18,cy+13,'acc',al,11)}
+/* battery on a vertical wire; plus terminal up when up=true */
+function batV(ctx,t,cx,cy,name,up=true,side=-1){const d=up?-1:1;ctx.fillStyle=t.paper;ctx.fillRect(cx-4,cy-6,8,12);ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-15,cy+d*6);ctx.lineTo(cx+15,cy+d*6);ctx.stroke();ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(cx-8,cy-d*6);ctx.lineTo(cx+8,cy-d*6);ctx.stroke();
+  lab(ctx,t,'+',cx-side*22,cy+d*9+4,'pos');lab(ctx,t,name,cx+side*22,cy+4,'ink',side>0?'left':'right')}
+function meter(ctx,t,cx,cy,ch,val,dy=-22){ctx.fillStyle=t.paper;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,14,0,7);ctx.fill();ctx.stroke();font(ctx,13,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,cx,cy+1);ctx.textBaseline='alphabetic';if(val)lab(ctx,t,val,cx,cy+dy,'acc',undefined,11)}
+function cur(ctx,t,x,y,dx,dy,name){arrow(ctx,x-dx*13,y-dy*13,x+dx*13,y+dy*13,t.pos,2.6,8);if(name)lab(ctx,t,name,x+(dy?17:0),y+(dx?-9:4),'pos',dy?'left':'center')}
+function node(ctx,t,x,y,name,dy=-10){ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();if(name)lab(ctx,t,name,x,y+dy,'mut')}
+const A_=v=>fmt(v)+' A',V_=v=>fmt(v)+' V',W_=v=>fmt(v)+' W',O_=v=>fmt(v)+' Ω';
+/* static circuit sim scaffold */
+function CSim(host,o){
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default${o.h?';height:'+o.h+'px':''}" aria-label="${o.aria}"></canvas>${o.gdraw?`<canvas class="g" aria-label="${o.ariaG}"></canvas>`:''}${o.hint?`<span class="hint">${o.hint}</span>`:''}</div>${o.bar?'<div class="simbar"></div>':''}<div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas');const bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');const set=outs(host,o.outs);let top,g;
+  top=Canvas(c1,(ctx,t,cv)=>{o.draw(ctx,t,cv,set);g&&g.draw()});
+  if(c2)g=Canvas(c2,(ctx,t,cv)=>o.gdraw(ctx,t,cv));
+  return{bar,ctls,set,redraw:()=>top.draw()};
+}
+/* battery with internal resistance on the left branch, load on the right, voltmeter across the terminals */
+function emfDraw(ctx,t,cv,st,I){const{L,R,T,B}=geo(cv),my=(T+B)/2,xm=(L+R)/2;
+  wire(ctx,t,[[L,B],[L,T],[R,T],[R,B],[L,B]]);wire(ctx,t,[[xm,T],[xm,B]]);
+  ctx.setLineDash([5,4]);ctx.strokeStyle=t.acc;ctx.lineWidth=1.5;ctx.strokeRect(L-34,T+14,68,B-T-28);ctx.setLineDash([]);
+  resV(ctx,t,L,my-42,'r',O_(st.r),1);batV(ctx,t,L,my+46,'ε',true,1);
+  resV(ctx,t,R,my,'R',st.R>0?O_(st.R):'0',-1);meter(ctx,t,xm,my,'V');lab(ctx,t,V_(st.E-st.r*I),xm+20,my+4,'acc','left',11);meter(ctx,t,(xm+R)/2,T,'A',A_(I));
+  node(ctx,t,L,T,'a',-10);node(ctx,t,L,B,'b',20);if(I>1e-9)cur(ctx,t,(L+xm)/2,T,1,0,'I')}
+
+/* ---------- simulations ---------- */
+const SIMS={
+current(host,preset){
+  const st={I:2};
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default;height:190px" aria-label="Проводник, по которому движутся электроны, а условный ток направлен в обратную сторону"></canvas><canvas class="g" aria-label="График заряда, прошедшего через сечение проводника, как функции времени"></canvas><span class="hint">Голубой: электроны · красный: направление условного тока</span></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas');let top,g;
+  const run=Runner(host,()=>10,()=>{run.sync();top.draw()},{unit:' s',rate:()=>1});
+  const ctls=el('<div class="ctls"></div>');host.appendChild(ctls);
+  const set=outs(host,[['i','Сила тока I'],['t','Прошедшее время'],['q','Заряд, прошедший через сечение, Δq = IΔt'],['n','Число прошедших электронов']]);
+  top=Canvas(c1,(ctx,t,cv)=>{const x1=20,x2=cv.W-20,cy=cv.H/2+12,h=30,w=x2-x1;
+    ctx.fillStyle=t.soft;ctx.strokeStyle=t.mut;ctx.lineWidth=1.5;ctx.fillRect(x1,cy-h,w,2*h);ctx.strokeRect(x1,cy-h,w,2*h);
+    ctx.setLineDash([5,4]);ctx.strokeStyle=t.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cv.W/2,cy-h-8);ctx.lineTo(cv.W/2,cy+h+8);ctx.stroke();ctx.setLineDash([]);
+    ctx.save();ctx.beginPath();ctx.rect(x1,cy-h,w,2*h);ctx.clip();ctx.fillStyle=t.neg;const n=Math.max(10,Math.round(w/34));for(let i=0;i<n;i++)for(let j=0;j<3;j++){const x=x1+((((i+(j%2)*.5)/n*w-run.t*st.I*16)%w)+w)%w,y=cy-h+(j+.5)*2*h/3;ctx.beginPath();ctx.arc(x,y,4.2,0,7);ctx.fill()}ctx.restore();
+    if(st.I>0){arrow(ctx,cv.W/2-50,cy-h-22,cv.W/2+50,cy-h-22,t.pos,3,10);lab(ctx,t,'I',cv.W/2+62,cy-h-18,'pos',undefined,13);arrow(ctx,cv.W/2+40,cy+h+20,cv.W/2-40,cy+h+20,t.neg,2,8);lab(ctx,t,'e⁻',cv.W/2-54,cy+h+24,'neg')}
+    const q=st.I*run.t;set('i',A_(st.I));set('t',fmt(run.t)+' s');set('q',fmt(q)+' C');set('n',q?fmt(q/QE):'0');g&&g.draw()});
+  g=Canvas(c2,(ctx,t,cv)=>plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:10,xl:'t (s)',name:'Δq (C)',series:[{f:x=>st.I*x,col:'pos'}],mark:run.t,ymin:0,ymax:50,fix:true}));
+  const s=slider(ctls,'Сила тока I',0,5,.1,st.I,v=>fmt(v)+' A',v=>{st.I=v;run.sync();top.draw()});
+  exBtn(host,`Загрузка примера: ${u('I = 2 A')}`,()=>{st.I=2;s.set(2);run.pause();run.t=5;run.sync();top.draw()},preset);
+  note(host,'Пунктирная линия — сечение проводника. Электроны движутся влево, а условный ток направлен вправо, противоположно их движению. На графике наклон прямой равен силе тока: больший ток даёт более крутую прямую. Скорость электронов на рисунке сильно преувеличена: в настоящем проводе они ползут со скоростью в доли миллиметра в секунду.');
+},
+ohm(host,preset){
+  const st={V:6,R:12,lamp:false},a=.12,I=()=>st.lamp?st.V/(st.R*(1+a*st.V)):st.V/st.R,Im=()=>st.lamp?12/(st.R*(1+a*12)):12/st.R;
+  const S=CSim(host,{bar:true,h:300,aria:'Электрическая цепь с источником напряжения, резистором, амперметром и вольтметром',ariaG:'График напряжения на элементе как функции тока',
+    outs:[['v','Показание вольтметра V'],['i','Показание амперметра I'],['r','Отношение V / I'],['s','Тип элемента']],
+    draw(ctx,t,cv,set){const{L,R,T,B}=geo(cv),my=(T+B)/2,xr=R-Math.min(90,(R-L)*.28);
+      wire(ctx,t,[[L,B],[L,T],[xr,T],[xr,B],[L,B]]);wire(ctx,t,[[xr,T],[R,T],[R,B],[xr,B]]);
+      batV(ctx,t,L,my,'V',true,1);meter(ctx,t,(L+xr)/2,T,'A',A_(I()));resV(ctx,t,xr,my,st.lamp?'Лампа':'R','',-1);meter(ctx,t,R,my,'V');lab(ctx,t,V_(st.V),R-20,my+4,'acc','right',11);
+      node(ctx,t,xr,T);node(ctx,t,xr,B);if(st.V>0)cur(ctx,t,L+(xr-L)*.22,T,1,0,'I');
+      set('v',V_(st.V));set('i',A_(I()));set('r',st.V>0?O_(st.V/I()):'—');set('s',rt(st.lamp?'Не омический: сопротивление растёт с напряжением':'Омический: сопротивление постоянно'))},
+    gdraw(ctx,t,cv){const R0=st.R;plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:Im(),xl:'I (A)',name:'V (V)',series:[{f:x=>st.lamp?(a*x*R0<.999?x*R0/(1-a*x*R0):NaN):x*R0,col:'pos'}],mark:I(),ymin:0,ymax:12,fix:true})}});
+  const tg=toggle(S.bar,'Лампа накаливания вместо резистора',false,v=>{st.lamp=v;S.redraw()});
+  const s=[slider(S.ctls,'Напряжение источника V',0,12,.5,st.V,v=>v+' V',v=>{st.V=v;S.redraw()}),slider(S.ctls,'Сопротивление резистора R (для лампы: в холодном состоянии)',2,50,1,st.R,v=>v+' Ω',v=>{st.R=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('V = 6 V')}, ${u('R = 12 Ω')}`,()=>{Object.assign(st,{V:6,R:12,lamp:false});tg.checked=false;s[0].set(6);s[1].set(12);S.redraw()},preset);
+  note(host,'Амперметр включён последовательно с резистором, а вольтметр — параллельно ему. Меняйте напряжение: у резистора отношение V/I остаётся постоянным, а график — прямая через начало координат с наклоном R. Переключитесь на лампу накаливания: нить нагревается, её сопротивление растёт, и график изгибается.');
+},
+resist(host,preset){
+  const MAT=[['Медь',1.7e-8],['Алюминий',2.7e-8],['Вольфрам',5.6e-8],['Нихром',1.1e-6]];
+  const st={m:3,l:2,A:.5},R=()=>MAT[st.m][1]*st.l/(st.A*1e-6);
+  const S=CSim(host,{bar:true,h:170,aria:'Проволока, у которой можно менять длину, толщину и материал',ariaG:'График сопротивления проволоки как функции её длины',
+    outs:[['p','Удельное сопротивление ρ'],['a','Площадь сечения A'],['r','Сопротивление проволоки R'],['l','Сопротивление на единицу длины λ']],
+    draw(ctx,t,cv,set){const x1=30,w=(cv.W-60)*st.l/10,h=8+Math.sqrt(st.A)*24,cy=cv.H/2+8;
+      ctx.fillStyle=t.acc;ctx.globalAlpha=.25+.18*st.m;ctx.fillRect(x1,cy-h/2,w,h);ctx.globalAlpha=1;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.strokeRect(x1,cy-h/2,w,h);
+      ctx.beginPath();ctx.ellipse(x1+w,cy,Math.max(3,h*.18),h/2,0,0,7);ctx.fillStyle=t.soft;ctx.fill();ctx.stroke();
+      ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x1,cy+h/2+14);ctx.lineTo(x1+w,cy+h/2+14);ctx.moveTo(x1,cy+h/2+9);ctx.lineTo(x1,cy+h/2+19);ctx.moveTo(x1+w,cy+h/2+9);ctx.lineTo(x1+w,cy+h/2+19);ctx.stroke();lab(ctx,t,'ℓ = '+fmt(st.l)+' m',x1+w/2,cy+h/2+30,'mut');lab(ctx,t,'A',x1+w+16,cy+4,'mut');
+      set('p',fmt(MAT[st.m][1])+' Ω·m');set('a',fmt(st.A*1e-6)+' m²');set('r',O_(R()));set('l',fmt(R()/st.l)+' Ω/m')},
+    gdraw(ctx,t,cv){plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:10,xl:'ℓ (m)',name:'R (Ω)',series:[{f:x=>MAT[st.m][1]*x/(st.A*1e-6),col:'pos'}],mark:st.l})}});
+  const bs=MAT.map(([n],i)=>{const b=el(`<button class="btn sm">${n}</button>`);b.onclick=()=>{st.m=i;mark();S.redraw()};S.bar.appendChild(b);return b});const mark=()=>bs.forEach((b,i)=>b.classList.toggle('pri',i===st.m));mark();
+  const s=[slider(S.ctls,'Длина проволоки ℓ',.5,10,.5,st.l,v=>fmt(v)+' m',v=>{st.l=v;S.redraw()}),slider(S.ctls,'Площадь сечения A',.1,2,.1,st.A,v=>fmt(v)+' mm²',v=>{st.A=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: нихром, ${u('ℓ = 2 m')}, ${u('A = 0.5 mm²')}`,()=>{Object.assign(st,{m:3,l:2,A:.5});s[0].set(2);s[1].set(.5);mark();S.redraw()},preset);
+  note(host,'Сопротивление пропорционально длине проволоки, поэтому график — прямая через начало координат. Её наклон — сопротивление на единицу длины, λ. Более толстая проволока даёт более пологую прямую. Обратите внимание на огромную разницу между медью, из которой делают электрические провода, и нихромом, из которого делают нагревательные элементы.');
+},
+series(host,preset){
+  const st={E:12,R:[4,8,12]},RT=()=>st.R[0]+st.R[1]+st.R[2],I=()=>st.E/RT();
+  const S=CSim(host,{h:300,aria:'Источник напряжения и три резистора, соединённые последовательно',
+    outs:[['rt','Эквивалентное сопротивление'],['i','Ток в цепи'],['v1','Напряжение на R₁'],['v2','Напряжение на R₂'],['v3','Напряжение на R₃'],['sv','Сумма напряжений']],
+    draw(ctx,t,cv,set){const{L,R,T,B}=geo(cv),my=(T+B)/2,w=Math.min(56,(R-L)/5);
+      wire(ctx,t,[[L,B],[L,T],[R,T],[R,B],[L,B]]);batV(ctx,t,L,my,'ε',true,1);
+      st.R.forEach((r,i)=>resH(ctx,t,L+(R-L)*(i+1)/4,T,'R'+'₁₂₃'[i],V_(I()*r),w));
+      cur(ctx,t,(L+R)/2,B,-1,0,'I');lab(ctx,t,A_(I()),(L+R)/2,B+22,'acc',undefined,11);
+      set('rt',O_(RT()));set('i',A_(I()));st.R.forEach((r,i)=>set('v'+(i+1),V_(I()*r)));set('sv',V_(I()*RT()))}});
+  const s=[slider(S.ctls,'Напряжение источника ε',1,24,1,st.E,v=>v+' V',v=>{st.E=v;S.redraw()}),...[0,1,2].map(i=>slider(S.ctls,'Сопротивление R'+'₁₂₃'[i],1,20,1,st.R[i],v=>v+' Ω',v=>{st.R[i]=v;S.redraw()}))];
+  exBtn(host,`Загрузка примера: ${u('ε = 12 V')}, ${u('4 Ω')}, ${u('8 Ω')}, ${u('12 Ω')}`,()=>{st.E=12;st.R=[4,8,12];[12,4,8,12].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Источник идеальный, без внутреннего сопротивления. Через все резисторы идёт один ток, а напряжение делится между ними пропорционально сопротивлениям: на большом резисторе большее напряжение. Сумма напряжений всегда равна напряжению источника.');
+},
+parallel(host,preset){
+  const st={E:12,R1:6,R2:12,R3:2},Rp=()=>st.R1*st.R2/(st.R1+st.R2),I=()=>st.E/(Rp()+st.R3);
+  const S=CSim(host,{h:320,aria:'Источник напряжения, два параллельных резистора и третий последовательно с ними',
+    outs:[['rp','Эквивалентное сопротивление R₁ и R₂'],['rt','Полное эквивалентное сопротивление'],['i','Полный ток I'],['vp','Напряжение на параллельных резисторах'],['i1','Ток в R₁'],['i2','Ток в R₂']],
+    draw(ctx,t,cv,set){const{L,R,T,B}=geo(cv),my=(T+B)/2,xm=L+(R-L)*.62,x3=L+(R-L)*.3,Vp=I()*Rp();
+      wire(ctx,t,[[L,B],[L,T],[R,T],[R,B],[L,B]]);wire(ctx,t,[[xm,T],[xm,B]]);batV(ctx,t,L,my,'ε',true,1);
+      if(st.R3>0)resH(ctx,t,x3,T,'R₃',V_(I()*st.R3),Math.min(56,(R-L)/5));
+      resV(ctx,t,xm,my,'R₁',A_(Vp/st.R1),-1);resV(ctx,t,R,my,'R₂',A_(Vp/st.R2),-1);node(ctx,t,xm,T);node(ctx,t,xm,B);
+      cur(ctx,t,L+(R-L)*.1,T,1,0,'I');cur(ctx,t,xm,T+22,0,1,'');cur(ctx,t,R,T+22,0,1,'');lab(ctx,t,'I₁',xm+12,T+26,'pos','left');lab(ctx,t,'I₂',R+12,T+26,'pos','left');
+      set('rp',O_(Rp()));set('rt',O_(Rp()+st.R3));set('i',A_(I()));set('vp',V_(Vp));set('i1',A_(Vp/st.R1));set('i2',A_(Vp/st.R2))}});
+  const s=[slider(S.ctls,'Напряжение источника ε',1,24,1,st.E,v=>v+' V',v=>{st.E=v;S.redraw()}),slider(S.ctls,'Сопротивление R₁',1,30,1,st.R1,v=>v+' Ω',v=>{st.R1=v;S.redraw()}),slider(S.ctls,'Сопротивление R₂',1,30,1,st.R2,v=>v+' Ω',v=>{st.R2=v;S.redraw()}),slider(S.ctls,'Последовательное сопротивление R₃ (0: без резистора)',0,20,1,st.R3,v=>v+' Ω',v=>{st.R3=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('ε = 12 V')}, ${u('R₁ = 6 Ω')}, ${u('R₂ = 12 Ω')}, ${u('R₃ = 2 Ω')}`,()=>{Object.assign(st,{E:12,R1:6,R2:12,R3:2});[12,6,12,2].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Источник идеальный. На обоих параллельных резисторах одно напряжение, а полный ток делится между ними обратно пропорционально сопротивлениям: через меньший резистор идёт больший ток. Их эквивалентное сопротивление меньше каждого из них. Обнулите R₃, чтобы получить чисто параллельное соединение.');
+},
+emf(host,preset){
+  const st={E:12,r:1,R:5},I=()=>st.E/(st.R+st.r);
+  const S=CSim(host,{h:300,aria:'Батарея с внутренним сопротивлением, подключённая к внешнему резистору',ariaG:'График напряжения на зажимах как функции тока',hint:'Пунктирный прямоугольник: батарея',
+    outs:[['i','Ток в цепи I'],['v','Напряжение на зажимах V = ε − rI'],['d','Внутреннее падение напряжения rI'],['k','Ток короткого замыкания ε / r']],
+    draw(ctx,t,cv,set){emfDraw(ctx,t,cv,st,I());set('i',A_(I()));set('v',V_(st.E-st.r*I()));set('d',V_(st.r*I()));set('k',A_(st.E/st.r))},
+    gdraw(ctx,t,cv){plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:st.E/st.r,xl:'I (A)',name:'V (V)',series:[{f:x=>st.E-st.r*x,col:'pos'}],mark:I(),ymin:0,ymax:st.E,fix:true})}});
+  const s=[slider(S.ctls,'ЭДС ε',1,24,1,st.E,v=>v+' V',v=>{st.E=v;S.redraw()}),slider(S.ctls,'Внутреннее сопротивление r',.1,3,.1,st.r,v=>fmt(v)+' Ω',v=>{st.r=v;S.redraw()}),slider(S.ctls,'Внешнее сопротивление R',0,20,.5,st.R,v=>fmt(v)+' Ω',v=>{st.R=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('ε = 12 V')}, ${u('r = 1 Ω')}, ${u('R = 5 Ω')}`,()=>{Object.assign(st,{E:12,r:1,R:5});[12,1,5].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Вольтметр измеряет напряжение между зажимами батареи a и b. Уменьшайте R: ток растёт, внутреннее падение напряжения растёт, а напряжение на зажимах падает. На графике точка движется по прямой с наклоном ‎−r: она начинается в ε (разомкнутая цепь) и доходит до нуля при токе короткого замыкания.');
+},
+kirchhoff(host,preset){
+  const st={E1:12,E2:10,R1:3,R2:4,R3:2};
+  const sol=()=>{const V=(st.E1/st.R1+st.E2/st.R2)/(1/st.R1+1/st.R2+1/st.R3);return{V,I1:(st.E1-V)/st.R1,I2:(st.E2-V)/st.R2,I3:V/st.R3}};
+  const S=CSim(host,{h:340,aria:'Цепь с двумя источниками напряжения, тремя ветвями и двумя узлами',hint:'Стрелки: действительные направления токов',
+    outs:[['i1','I₁ (положительное: вверх в левой ветви)'],['i2','I₂ (положительное: вверх в правой ветви)'],['i3','I₃ (вниз в средней ветви)'],['n','Правило узлов в A: I₁ + I₂'],['v','Напряжение между A и B'],['l','Левый контур: I₁R₁ + I₃R₃']],
+    draw(ctx,t,cv,set){const{L,R,T,B}=geo(cv),my=(T+B)/2,xm=(L+R)/2,q=sol(),z=v=>Math.abs(v)<1e-9;
+      wire(ctx,t,[[L,B],[L,T],[R,T],[R,B],[L,B]]);wire(ctx,t,[[xm,T],[xm,B]]);
+      resV(ctx,t,L,my-44,'R₁','',1);batV(ctx,t,L,my+50,'ε₁',true,1);resV(ctx,t,R,my-44,'R₂','',-1);batV(ctx,t,R,my+50,'ε₂',true,-1);resV(ctx,t,xm,my,'R₃','',1);
+      node(ctx,t,xm,T,'A',-12);node(ctx,t,xm,B,'B',22);
+      if(!z(q.I1))cur(ctx,t,(L+xm)/2,T,Math.sign(q.I1),0,'I₁');if(!z(q.I2))cur(ctx,t,(xm+R)/2,T,-Math.sign(q.I2),0,'I₂');if(!z(q.I3))cur(ctx,t,xm,T+24,0,1,'');lab(ctx,t,'I₃',xm+12,T+28,'pos','left');
+      const s=v=>(v>=0?'+':'−')+fmt(Math.abs(v))+' A';set('i1',s(q.I1));set('i2',s(q.I2));set('i3',A_(q.I3));set('n',fmt(q.I1+q.I2)+' A = I₃');set('v',V_(q.V));set('l',fmt(q.I1*st.R1+q.I3*st.R3)+' V = ε₁')}});
+  const s=[slider(S.ctls,'ЭДС ε₁',0,24,1,st.E1,v=>v+' V',v=>{st.E1=v;S.redraw()}),slider(S.ctls,'ЭДС ε₂',0,24,1,st.E2,v=>v+' V',v=>{st.E2=v;S.redraw()}),slider(S.ctls,'Сопротивление R₁',1,10,1,st.R1,v=>v+' Ω',v=>{st.R1=v;S.redraw()}),slider(S.ctls,'Сопротивление R₂',1,10,1,st.R2,v=>v+' Ω',v=>{st.R2=v;S.redraw()}),slider(S.ctls,'Сопротивление R₃',1,10,1,st.R3,v=>v+' Ω',v=>{st.R3=v;S.redraw()})];
+  const load=a=>{[st.E1,st.E2,st.R1,st.R2,st.R3]=a;a.forEach((v,i)=>s[i].set(v));S.redraw()};
+  exBtn(host,`Загрузка примера: ${u('ε₁ = 12 V')}, ${u('ε₂ = 10 V')}, ${u('R₁ = 3 Ω')}, ${u('R₂ = 4 Ω')}, ${u('R₃ = 2 Ω')}`,()=>load([12,10,3,4,2]),preset);
+  note(host,'Оба источника идеальные, и положительный зажим каждого направлен вверх. Постепенно уменьшайте ε₂: в какой-то момент I₂ обращается в нуль, а затем меняет направление. Тогда сильный источник гонит ток через слабый против его ЭДС, как при зарядке батареи.');
+},
+power(host,preset){
+  const st={V:230,R:23,t:3},I=()=>st.V/st.R,P=()=>st.V*st.V/st.R;
+  const S=CSim(host,{h:280,aria:'Электроприбор, подключённый к источнику напряжения',ariaG:'График мощности как функции напряжения',
+    outs:[['i','Ток I = V / R'],['p','Мощность P = VI'],['w','Энергия за время работы, в джоулях'],['k','Энергия в киловатт-часах']],
+    draw(ctx,t,cv,set){const{L,R,T,B}=geo(cv),my=(T+B)/2;wire(ctx,t,[[L,B],[L,T],[R,T],[R,B],[L,B]]);batV(ctx,t,L,my,'V',true,1);resV(ctx,t,R,my,'R',W_(P()),-1);meter(ctx,t,(L+R)/2,T,'A',A_(I()));if(st.V>0)cur(ctx,t,L+(R-L)*.2,T,1,0,'I');
+      set('i',A_(I()));set('p',W_(P()));set('w',fmt(P()*st.t*60)+' J');set('k',fmt(P()*st.t/60/1000)+' kWh')},
+    gdraw(ctx,t,cv){plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:240,xl:'V (V)',name:'P (W)',series:[{f:x=>x*x/st.R,col:'pos'}],mark:st.V})}});
+  const s=[slider(S.ctls,'Напряжение V',0,240,5,st.V,v=>v+' V',v=>{st.V=v;S.redraw()}),slider(S.ctls,'Сопротивление R',5,500,1,st.R,v=>v+' Ω',v=>{st.R=v;S.redraw()}),slider(S.ctls,'Время работы',1,120,1,st.t,v=>v+' min',v=>{st.t=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: чайник, ${u('V = 230 V')}, ${u('R = 23 Ω')}, ${u('3 min')}`,()=>{Object.assign(st,{V:230,R:23,t:3});[230,23,3].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'При постоянном сопротивлении мощность пропорциональна квадрату напряжения, поэтому график — парабола: половина напряжения даёт только четверть мощности. Уменьшайте сопротивление, не меняя напряжения: ток растёт, и мощность тоже.');
+},
+eff(host,preset){
+  const st={E:12,r:2,R:4},I=()=>st.E/(st.R+st.r),PR=R=>st.E*st.E*R/((R+st.r)**2);
+  const S=CSim(host,{h:300,aria:'Батарея с внутренним сопротивлением, подключённая к внешнему резистору',ariaG:'График мощности на внешнем резисторе как функции его сопротивления',hint:'Пунктирный прямоугольник: батарея',
+    outs:[['i','Ток I'],['pt','Полная мощность источника εI'],['pr','Полезная мощность, на внешнем резисторе'],['pi','Мощность, теряемая в батарее, I²r'],['e','КПД']],
+    draw(ctx,t,cv,set){emfDraw(ctx,t,cv,st,I());set('i',A_(I()));set('pt',W_(st.E*I()));set('pr',W_(PR(st.R)));set('pi',W_(I()*I()*st.r));set('e',fmt(st.R/(st.R+st.r)*100)+'%')},
+    gdraw(ctx,t,cv){plot(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{x0:0,x1:20,xl:'R (Ω)',name:'P (W)',series:[{f:PR,col:'pos'}],mark:st.R,vline:st.r})}});
+  const s=[slider(S.ctls,'ЭДС ε',1,24,1,st.E,v=>v+' V',v=>{st.E=v;S.redraw()}),slider(S.ctls,'Внутреннее сопротивление r',.5,5,.5,st.r,v=>fmt(v)+' Ω',v=>{st.r=v;S.redraw()}),slider(S.ctls,'Внешнее сопротивление R',0,20,.5,st.R,v=>fmt(v)+' Ω',v=>{st.R=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('ε = 12 V')}, ${u('r = 2 Ω')}, ${u('R = 4 Ω')}`,()=>{Object.assign(st,{E:12,r:2,R:4});[12,2,4].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Пунктирная линия на графике отмечает R = r. Там мощность на внешнем резисторе наибольшая, но КПД всего 50%: половина энергии теряется внутри батареи. Увеличивайте R: КПД растёт и приближается к 100%, но полезная мощность падает.');
+}
+};
+
+
+/* ---------- content ---------- */
+const e10=(a,e)=>`${a}·10<sup>${String(e).replace('-','−')}</sup>`;
+const eps='<i>ε</i>',RT='<i>R</i><sub>T</sub>',Vab='<i>V</i><sub>ab</sub>',rho='<i>ρ</i>',ell='<i>ℓ</i>',eta='<i>η</i>',cE=m(`<i>e</i> = ${e10('1.6',-19)} C`);
+const R1='<i>R</i><sub>1</sub>',R2='<i>R</i><sub>2</sub>',R3='<i>R</i><sub>3</sub>',I1='<i>I</i><sub>1</sub>',I2='<i>I</i><sub>2</sub>',I3='<i>I</i><sub>3</sub>';
+const T=[
+{id:'current',title:'Электрический ток',sub:'скорость прохождения заряда через сечение проводника',
+ intro:[
+ `<b>Электрический ток</b> — это упорядоченное движение зарядов. <b>Сила тока</b> — это количество заряда, проходящее через сечение проводника за единицу времени: ${m(`<i>I</i> = ${fr('Δ<i>q</i>','Δ<i>t</i>')}`)}.`,
+ `Единица тока — ампер: ${m('1 A = 1 C/s')}. Ток в один ампер означает, что каждую секунду через сечение проходит заряд в один кулон, то есть ${m(e10('6.25',18))} электронов.`,
+ `<b>Направление условного тока</b> — это направление, в котором двигались бы положительные заряды: во внешней цепи от положительного зажима источника к отрицательному. В металле на самом деле движутся электроны, и движутся они противоположно направлению тока.`,
+ `Когда ток не постоянен, мгновенная сила тока равна ${m(`<i>I</i> = ${fr('<i>dq</i>','<i>dt</i>')}`)}: наклону графика заряда как функции времени. И наоборот, площадь под графиком тока как функции времени равна прошедшему заряду.`,
+ `Заряд по пути не возникает и не исчезает. Поэтому при постоянном токе <b>один и тот же ток</b> проходит через любое сечение неразветвлённой ветви, до каждого элемента и после него.`],
+ formulas:[[`<i>I</i> = ${fr('Δ<i>q</i>','Δ<i>t</i>')}`,'Средний ток'],[`<i>I</i> = ${fr('<i>dq</i>','<i>dt</i>')}`,'Мгновенный ток: наклон графика заряда как функции времени'],[`Δ<i>q</i> = <i>I</i>Δ<i>t</i>`,'Заряд, прошедший при постоянном токе'],[`<i>n</i> = ${fr('Δ<i>q</i>','<i>e</i>')}`,'Число прошедших электронов']],
+ trap:[`Лампа "потребляет" ток?`,`Нет. Ток, входящий в лампу, в точности равен току, выходящему из неё: те же электроны идут дальше по цепи. Лампа потребляет <b>Энергия</b>: электроны отдают в ней электрическую энергию, которая превращается в свет и тепло. Ток не ослабевает вдоль цепи.`],
+ ex:{given:[`По проводу идёт постоянный ток ${m('2 A')}`,cE],ask:[`а. Сколько заряда проходит через сечение провода за ${m('5 s')}?`,`б. Сколько электронов проходит через сечение за это время?`,`в. Сколько времени нужно, чтобы прошёл заряд ${m('36 C')}?`,`г. Ток направлен вправо. Куда движутся электроны?`],
+  steps:[
+  `<b>Пункт а.</b> ${M('Δ<i>q</i> = <i>I</i>Δ<i>t</i> = 2·5 = 10 C')}`,
+  `<b>Пункт б.</b> ${M(`<i>n</i> = ${fr('Δ<i>q</i>','<i>e</i>')} = ${fr('10',e10('1.6',-19))} = ${e10('6.25',19)}`)}`,
+  `<b>Пункт в.</b> ${M(`Δ<i>t</i> = ${fr('Δ<i>q</i>','<i>I</i>')} = ${fr('36','2')} = 18 s`)}`,
+  `<b>Пункт г.</b> Электроны отрицательны, поэтому движутся противоположно направлению условного тока: влево.`],
+  check:`В симуляции можно запустить время до ${m('5 s')} и увидеть, что прошедший заряд равен ${m('10 C')}. Число электронов огромно, поэтому ток кажется нам непрерывным.`},
+ qs:[
+ {l:'b',t:'num',q:`Через сечение провода проходит заряд ${m('30 C')} за одну минуту. Чему равна сила тока?`,a:.5,u:'A',s:`${m(`<i>I</i> = ${fr('Δ<i>q</i>','Δ<i>t</i>')} = ${fr('30','60')} = 0.5 A`)}.`},
+ {l:'b',t:'num',q:`По проводу идёт постоянный ток ${m('0.2 A')}. Сколько заряда проходит через сечение провода за 5 минут?`,a:60,u:'C',s:`${m('Δ<i>q</i> = <i>I</i>Δ<i>t</i> = 0.2·300 = 60 C')}. Время переводят в секунды.`},
+ {l:'b',t:'mc',q:`Чему равен один ампер?`,o:['Кулон, умноженный на секунду','Кулон в секунду','Вольт в секунду','Джоуль на кулон'],a:1,s:`${m(`<i>I</i> = ${fr('Δ<i>q</i>','Δ<i>t</i>')}`)}, поэтому ${m('1 A = 1 C/s')}.`},
+ {l:'b',t:'mc',q:`Каково направление условного тока во внешней цепи, вне источника напряжения?`,o:['От отрицательного зажима к положительному','От положительного зажима к отрицательному','По направлению движения электронов','Направление всё время меняется'],a:1,s:`Условный ток направлен как движение положительных зарядов: от положительного зажима по цепи к отрицательному. Электроны движутся в обратную сторону.`},
+ {l:'a',t:'num',q:`По проводу идёт ток ${m('3.2 A')}. Сколько электронов проходит через сечение провода каждую секунду? (${cE})`,a:2e19,u:'',s:`Каждую секунду проходит заряд ${m('3.2 C')}: ${m(`<i>n</i> = ${fr('3.2',e10('1.6',-19))} = ${e10('2',19)}`)}.`},
+ {l:'a',t:'num',q:`На аккумуляторе телефона написано ${m('2000 mAh')}: Он может давать ток ${m('2000 mA')} в течение часа. Сколько заряда проходит по цепи за это время?`,a:7200,u:'C',s:`${m('Δ<i>q</i> = <i>I</i>Δ<i>t</i> = 2 A·3600 s = 7200 C')}. Миллиампер-час — единица заряда.`},
+ {l:'a',t:'num',q:`Ток в проводе растёт равномерно от нуля до ${m('4 A')} за ${m('10 s')}. Сколько заряда прошло через сечение провода за это время?`,a:20,u:'C',s:`Заряд равен площади под графиком тока как функции времени, здесь это площадь треугольника: ${m(`${half}·10·4 = 20 C`)}. Можно и через средний ток, ${m('2 A')}.`},
+ {l:'a',t:'mc',q:`Лампа подключена к батарее. Измеряют ток в проводе перед лампой и ток в проводе после неё. Что ожидают получить?`,o:['Ток после лампы меньше, потому что лампа израсходовала часть','Ток после лампы больше','Оба тока равны','После лампы тока нет'],a:2,s:`Заряд не накапливается в лампе и не исчезает в ней, поэтому входит и выходит один и тот же ток. Лампа потребляет энергию, а не ток.`}
+ ]},
+{id:'ohm',title:'Закон Ома',sub:'Напряжение, ток и сопротивление',
+ intro:[
+ `Чтобы через элемент шёл ток, между его концами должно быть напряжение. <b>Сопротивление</b> элемента — это отношение напряжения к току: ${m(`<i>R</i> = ${fr('<i>V</i>','<i>I</i>')}`)}. Единица — ом, ${m('1 Ω = 1 V/A')}.`,
+ `<b>Закон Ома:</b> в металлическом проводнике при постоянной температуре сопротивление постоянно, поэтому напряжение пропорционально току: ${m('<i>V</i> = <i>RI</i>')}. Такой элемент называется <b>омическим элементом</b>, или резистором.`,
+ `График напряжения как функции тока для омического элемента — прямая через начало координат, наклон которой равен сопротивлению.`,
+ `Есть элементы <b>неомические,</b>, сопротивление которых меняется. В лампе накаливания, например, нить нагревается при росте тока, и её сопротивление растёт. Её график изогнут. И для такого элемента можно вычислить ${m(`${fr('<i>V</i>','<i>I</i>')}`)} в каждой точке, но отношение не постоянно.`,
+ `<b>Измерение:</b> амперметр включают последовательно с элементом, чтобы через оба шёл один ток. Вольтметр включают параллельно элементу. Считают приборы идеальными: у амперметра нет сопротивления, а через вольтметр не идёт ток.`],
+ formulas:[[`<i>V</i> = <i>RI</i>`,'Закон Ома'],[`<i>R</i> = ${fr('<i>V</i>','<i>I</i>')}`,'Определение сопротивления'],[`<i>I</i> = ${fr('<i>V</i>','<i>R</i>')}`,'Ток в элементе, напряжение на котором <i>V</i>']],
+ trap:[`Закон Ома — это формула R = V/I?`,`Не совсем. ${m(`<i>R</i> = ${fr('<i>V</i>','<i>I</i>')}`)} она <b>это определение</b> сопротивления, и оно верно для любого элемента. Закон Ома говорит нечто большее: что у некоторых проводников это отношение <b>Постоянен</b>, и не зависит от напряжения. Лампа накаливания подчиняется определению, но не закону Ома.`],
+ ex:{given:[`Когда резистор подключают к напряжению ${m('6 V')}, по нему идёт ток ${m('0.5 A')}`,`У лампы накаливания измерено: ток ${m('0.2 A')} при напряжении ${m('2 V')}, и ток ${m('0.4 A')} при напряжении ${m('6 V')}`],ask:[`а. Чему равно сопротивление резистора?`,`б. Какой ток пойдёт через резистор при напряжении ${m('9 V')}?`,`в. Какое напряжение нужно, чтобы через резистор шёл ток ${m('0.2 A')}?`,`г. Является ли лампа омическим элементом?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>R</i> = ${fr('<i>V</i>','<i>I</i>')} = ${fr('6','0.5')} = 12 Ω`)}`,
+  `<b>Пункт б.</b> Сопротивление постоянно: ${M(`<i>I</i> = ${fr('<i>V</i>','<i>R</i>')} = ${fr('9','12')} = 0.75 A`)}`,
+  `<b>Пункт в.</b> ${M('<i>V</i> = <i>RI</i> = 12·0.2 = 2.4 V')}`,
+  `<b>Пункт г.</b> Вычисляют отношение в обоих измерениях: ${m(`${fr('2','0.2')} = 10 Ω`)} и ${m(`${fr('6','0.4')} = 15 Ω`)}. Сопротивление не постоянно, поэтому лампа — не омический элемент.`],
+  check:`У резистора напряжение в 1.5 раза больше дало ток в 1.5 раза больше. У лампы напряжение в 3 раза больше дало ток только в 2 раза больше, потому что нить нагрелась и её сопротивление выросло.`},
+ qs:[
+ {l:'b',t:'num',q:`Резистор ${m('4 Ω')} подключён к напряжению ${m('12 V')}. Чему равен ток в резисторе?`,a:3,u:'A',s:`${m(`<i>I</i> = ${fr('<i>V</i>','<i>R</i>')} = ${fr('12','4')} = 3 A`)}.`},
+ {l:'b',t:'num',q:`Через резистор ${m('1 kΩ')} идёт ток ${m('0.02 A')}. Чему равно напряжение на резисторе?`,a:20,u:'V',s:`${m('<i>V</i> = <i>RI</i> = 1000·0.02 = 20 V')}.`},
+ {l:'b',t:'mc',q:`Что означает наклон графика напряжения как функции тока для омического элемента?`,o:['Ток','Сопротивление','Мощность','Заряд'],a:1,s:`${m('<i>V</i> = <i>RI</i>')} это уравнение прямой через начало координат, наклон которой ${m('<i>R</i>')}.`},
+ {l:'b',t:'mc',q:`Как включают амперметр, чтобы измерить ток в резисторе?`,o:['Последовательно с резистором','Параллельно резистору','Параллельно источнику напряжения','Способ включения не важен'],a:0,s:`Амперметр включают последовательно, чтобы ток резистора шёл и через него. Вольтметр включают параллельно.`},
+ {l:'a',t:'num',q:`Электроприбор подключён к напряжению сети, ${m('230 V')}, и по нему идёт ток ${m('0.5 A')}. Чему равно его сопротивление?`,a:460,u:'Ω',s:`${m(`<i>R</i> = ${fr('230','0.5')} = 460 Ω`)}.`},
+ {l:'a',t:'num',q:`График напряжения как функции тока для резистора — прямая через начало координат, проходящая через точку ${m('(0.2 A, 3 V)')}. Чему равен ток в резисторе, когда напряжение на нём ${m('5 V')}?`,a:.333,u:'A',s:`${m(`<i>R</i> = ${fr('3','0.2')} = 15 Ω`)}.<br>${m(`<i>I</i> = ${fr('5','15')} ≈ 0.33 A`)}.`},
+ {l:'a',t:'mc',q:`Напряжение на лампе накаливания удваивают. Что происходит с током в лампе?`,o:['Растёт ровно в 2 раза','Растёт меньше чем в 2 раза','Растёт больше чем в 2 раза','Не меняется'],a:1,s:`Когда напряжение растёт, нить нагревается и её сопротивление увеличивается. Поэтому ток ${m(`${fr('<i>V</i>','<i>R</i>')}`)} растёт меньше чем в 2 раза.`},
+ {l:'a',t:'num',q:`Резистор ${m('50 Ω')} подключён к источнику напряжения. Напряжение увеличивают с ${m('5 V')} У силы ${m('8 V')}. На сколько вырос ток?`,a:.06,u:'A',s:`${m(`Δ<i>I</i> = ${fr('Δ<i>V</i>','<i>R</i>')} = ${fr('8 − 5','50')} = 0.06 A`)}.`}
+ ]},
+{id:'resist',title:'Сопротивление проводника',sub:'от чего зависит сопротивление проволоки',
+ intro:[
+ `Сопротивление проволоки зависит от трёх вещей: её длины, площади сечения и материала, из которого она сделана: ${m(`<i>R</i> = ${rho}${fr(ell,'<i>A</i>')}`)}.`,
+ `Проволока <b>длиннее</b> сопротивляется сильнее: сопротивление пропорционально длине ${m(ell)}. Проволока <b>толще</b> сопротивляется слабее: сопротивление обратно пропорционально площади сечения ${m('<i>A</i>')}.`,
+ `${m(rho)} она <b>Удельное сопротивление</b>, — свойство материала. Его единицы ${m('Ω·m')}. У хороших проводников, таких как медь, оно очень мало, а у материалов для нагревательных элементов, таких как нихром, больше в десятки раз.`,
+ `Для данной проволоки удобно ввести <b>Сопротивление на единицу длины</b>, ${m(`<i>λ</i> = ${fr(rho,'<i>A</i>')}`)}, в единицах ${m('Ω/m')}. тогда ${m(`<i>R</i> = <i>λ</i>${ell}`)}.`,
+ `В вычислениях следят за единицами площади сечения: ${m(`1 mm<sup>2</sup> = 10<sup>−6</sup> m<sup>2</sup>`)}. У проволоки круглого сечения ${m(`<i>A</i> = π<i>r</i><sup>2</sup>`)}, поэтому вдвое больший диаметр означает площадь сечения в 4 раза больше.`],
+ formulas:[[`<i>R</i> = ${rho}${fr(ell,'<i>A</i>')} = <i>λ</i>${ell}`,'Сопротивление проводника'],[`<i>λ</i> = ${fr(rho,'<i>A</i>')}`,'Сопротивление на единицу длины'],[`<i>A</i> = π<i>r</i><sup>2</sup>`,'Площадь сечения круглой проволоки'],[`1 mm<sup>2</sup> = 10<sup>−6</sup> m<sup>2</sup>`,'Перевод единиц площади']],
+ trap:[`Проволока вдвое толще — сопротивление вдвое меньше?`,`Смотря что значит "вдвое толще". Если площадь сечения вдвое больше, сопротивление действительно вдвое меньше. Но если вдвое больше <b>диаметр,</b> то площадь сечения больше в 4 раза, и сопротивление меньше в 4 раза. В задачах всегда проверяют, что дано: диаметр, радиус или площадь сечения.`],
+ ex:{given:[`Нихромовая проволока длиной ${m('2 m')} и с площадью сечения ${m('0.5 mm<sup>2</sup>')}`,`Удельное сопротивление нихрома ${m(e10('1.1',-6)+' Ω·m')}, а меди ${m(e10('1.7',-8)+' Ω·m')}`],ask:[`а. Чему равно сопротивление проволоки?`,`б. Чему равно её сопротивление на единицу длины?`,`в. Какая длина той же проволоки даёт сопротивление ${m('11 Ω')}?`,`г. Каким было бы сопротивление медной проволоки тех же размеров?`],
+  steps:[
+  `<b>Пункт а.</b> Переводят площадь сечения: ${m(`0.5 mm<sup>2</sup> = ${e10('0.5',-6)} m<sup>2</sup>`)}. ${M(`<i>R</i> = ${rho}${fr(ell,'<i>A</i>')} = ${e10('1.1',-6)}·${fr('2',e10('0.5',-6))} = 4.4 Ω`)}`,
+  `<b>Пункт б.</b> ${M(`<i>λ</i> = ${fr('<i>R</i>',ell)} = ${fr('4.4','2')} = 2.2 Ω/m`)}`,
+  `<b>Пункт в.</b> ${M(`${ell} = ${fr('<i>R</i>','<i>λ</i>')} = ${fr('11','2.2')} = 5 m`)}`,
+  `<b>Пункт г.</b> ${M(`<i>R</i> = ${e10('1.7',-8)}·${fr('2',e10('0.5',-6))} = 0.068 Ω`)}`],
+  check:`Сопротивление медной проволоки примерно в 65 раз меньше, как и отношение удельных сопротивлений. Поэтому соединительные провода делают из меди, а их сопротивлением обычно пренебрегают.`},
+ qs:[
+ {l:'b',t:'num',q:`Чему равно сопротивление медной проволоки длиной ${m('100 m')} и с площадью сечения ${m('1 mm<sup>2</sup>')}? (${m(`${rho} = ${e10('1.7',-8)} Ω·m`)})`,a:1.7,u:'Ω',s:`${m(`<i>R</i> = ${e10('1.7',-8)}·${fr('100',e10('1',-6))} = 1.7 Ω`)}.`},
+ {l:'b',t:'mc',q:`Проволоку удлиняют в 3 раза, не меняя толщину и материал. Что происходит с её сопротивлением?`,o:['Растёт в 3 раза','Уменьшается в 3 раза','Растёт в 9 раз','Не меняется'],a:0,s:`Сопротивление пропорционально длине: втрое большая длина даёт втрое большее сопротивление.`},
+ {l:'b',t:'mc',q:`Проволоку заменяют другой, из того же материала и той же длины, с площадью сечения в 2 раза больше. Что происходит с сопротивлением?`,o:['Увеличивается в 2 раза','Уменьшается в 2 раза','В 4 раза меньше','Не меняется'],a:1,s:`Сопротивление обратно пропорционально площади сечения.`},
+ {l:'b',t:'num',q:`Сопротивление проволоки на единицу длины ${m('0.5 Ω/m')}. Чему равно сопротивление куска длиной ${m('8 m')}?`,a:4,u:'Ω',s:`${m(`<i>R</i> = <i>λ</i>${ell} = 0.5·8 = 4 Ω`)}.`},
+ {l:'a',t:'num',q:`Проволоки А и Б сделаны из одного материала. Длина проволоки Б в 2 раза больше длины проволоки А, и диаметр тоже в 2 раза больше. Чему равно отношение сопротивления проволоки Б к сопротивлению проволоки А?`,a:.5,u:'',s:`Вдвое больший диаметр даёт площадь сечения в 4 раза больше.<br>${m(`<i>R</i> ∝ ${fr(ell,'<i>A</i>')}`)}: ${m(`${fr('2','4')} = 0.5`)}. Сопротивление проволоки Б вдвое меньше, чем у проволоки А.`},
+ {l:'a',t:'num',q:`У проволоки длиной ${m('5 m')} и с площадью сечения ${m('0.2 mm<sup>2</sup>')} сопротивление ${m('10 Ω')}. Чему равно удельное сопротивление материала?`,a:4e-7,u:'Ω·m',s:`${m(`${rho} = ${fr('<i>RA</i>',ell)} = ${fr(`10·${e10('0.2',-6)}`,'5')} = ${e10('4',-7)} Ω·m`)}.`},
+ {l:'a',t:'num',q:`Проволоку с сопротивлением ${m('8 Ω')} разрезают на две равные части и соединяют их параллельно. Чему равно эквивалентное сопротивление?`,a:2,u:'Ω',s:`У каждой половины половина длины, а значит сопротивление ${m('4 Ω')}. Два резистора по ${m('4 Ω')} параллельно: ${m('2 Ω')}. Можно представить это и как проволоку половинной длины с вдвое большей площадью сечения.`},
+ {l:'a',t:'num',q:`Проволоку с сопротивлением ${m('5 Ω')} растягивают, пока её длина не увеличится в 2 раза. Объём проволоки не меняется. Чему равно сопротивление после растяжения?`,a:20,u:'Ω',s:`Объём ${m(`<i>A</i>${ell}`)} постоянен, поэтому когда длина растёт в 2 раза, площадь сечения уменьшается в 2 раза.<br>${m(`<i>R</i> ∝ ${fr(ell,'<i>A</i>')}`)}: растёт в ${m('2·2 = 4')}, то есть ${m('20 Ω')}.`}
+ ]},
+{id:'series',title:'Последовательное соединение резисторов',sub:'один ток, а напряжение делится',
+ intro:[
+ `Резисторы соединены <b>последовательно,</b> когда они соединены один за другим, без разветвлений. У тока только один путь.`,
+ `поэтому <b>один и тот же ток</b> идёт через все резисторы. Полное напряжение делится между ними: ${m('<i>V</i> = <i>V</i><sub>1</sub> + <i>V</i><sub>2</sub> + …')}.`,
+ `<b>Эквивалентное сопротивление</b> равно сумме сопротивлений: ${m(`${RT} = Σ<i>R</i><sub>i</sub>`)}. Оно всегда больше каждого из резисторов. Все резисторы можно заменить одним таким, и ток источника не изменится.`,
+ `Напряжение на каждом резисторе равно ${m('<i>V</i><sub>i</sub> = <i>IR</i><sub>i</sub>')}, поэтому напряжение делится <b>прямо пропорционально сопротивлениям:</b>: на большом резисторе падает большее напряжение. Это принцип делителя напряжения.`,
+ `У последовательного соединения есть практический недостаток: если один элемент отключается или перегорает, цепь разрывается и ток прекращается во всех элементах.`],
+ formulas:[[`${RT} = Σ<i>R</i><sub>i</sub>`,'Эквивалентное сопротивление последовательных резисторов'],[`<i>I</i> = ${fr(eps,RT)}`,'Ток в цепи с идеальным источником'],[`<i>V</i><sub>i</sub> = <i>IR</i><sub>i</sub>`,'Напряжение на каждом резисторе'],[`${fr('<i>V</i><sub>1</sub>','<i>V</i><sub>2</sub>')} = ${fr(R1,R2)}`,'Напряжение делится пропорционально сопротивлениям']],
+ trap:[`Первый резистор получает больший ток?`,`Нет. При последовательном соединении ток одинаков во всех резисторах, независимо от их порядка и величины. Ток не "Слабеет" после прохождения резистора. От резистора к резистору отличается напряжение: на большем резисторе падает большее напряжение.`],
+ ex:{given:[`Три резистора, ${m('4 Ω')}, ${m('8 Ω')} и ${m('12 Ω')}, соединены последовательно.`,`Цепь подключена к идеальному источнику ${m('12 V')}`],ask:[`а. Чему равно эквивалентное сопротивление?`,`б. Чему равен ток в цепи?`,`в. Чему равно напряжение на каждом резисторе?`,`г. Чему равна сумма напряжений?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`${RT} = 4 + 8 + 12 = 24 Ω`)}`,
+  `<b>Пункт б.</b> ${M(`<i>I</i> = ${fr(eps,RT)} = ${fr('12','24')} = 0.5 A`)}`,
+  `<b>Пункт в.</b> Во всех резисторах один ток: ${M('<i>V</i><sub>1</sub> = 0.5·4 = 2 V &nbsp;,&nbsp; <i>V</i><sub>2</sub> = 0.5·8 = 4 V &nbsp;,&nbsp; <i>V</i><sub>3</sub> = 0.5·12 = 6 V')}`,
+  `<b>Пункт г.</b> ${m('2 + 4 + 6 = 12 V')}, в точности напряжение источника.`],
+  check:`Напряжения относятся как ${m('1 : 2 : 3')}, как и сопротивления. На самом большом резисторе падает половина напряжения источника, потому что его сопротивление — половина полного.`},
+ qs:[
+ {l:'b',t:'num',q:`Три резистора, ${m('10 Ω')}, ${m('20 Ω')} и ${m('30 Ω')}, соединены последовательно. Чему равно эквивалентное сопротивление?`,a:60,u:'Ω',s:`${m(`${RT} = 10 + 20 + 30 = 60 Ω`)}.`},
+ {l:'b',t:'num',q:`Резистор ${m('100 Ω')} и резистор ${m('200 Ω')} соединены последовательно с идеальным источником ${m('9 V')}. Чему равен ток в цепи?`,a:.03,u:'A',s:`${m(`<i>I</i> = ${fr('9','100 + 200')} = 0.03 A`)}.`},
+ {l:'b',t:'mc',q:`Что общего у всех последовательно соединённых резисторов?`,o:['Напряжение','Ток','Мощность','Сопротивление'],a:1,s:`У тока только один путь, поэтому через все резисторы идёт один ток.`},
+ {l:'b',t:'num',q:`Продолжение вопроса о резисторах ${m('100 Ω')} и ${m('200 Ω')}: Чему равно напряжение на резисторе ${m('200 Ω')}?`,a:6,u:'V',s:`${m('<i>V</i> = <i>IR</i> = 0.03·200 = 6 V')}. Две трети напряжения, потому что это две трети сопротивления.`},
+ {l:'a',t:'num',q:`Лампа рассчитана на напряжение ${m('6 V')} и ток ${m('0.5 A')}. Её хотят включить от идеального источника ${m('9 V')}. Какой резистор нужно включить последовательно с ней?`,a:6,u:'Ω',s:`На резисторе должно падать лишнее напряжение, ${m('9 − 6 = 3 V')}, при том же токе: ${m(`<i>R</i> = ${fr('3','0.5')} = 6 Ω`)}.`},
+ {l:'a',t:'num',q:`Резистор ${m('3 kΩ')} и резистор ${m('1 kΩ')} соединены последовательно с идеальным источником ${m('12 V')}. Чему равно напряжение на резисторе ${m('1 kΩ')}?`,a:3,u:'V',s:`Резистор составляет четверть полного сопротивления, поэтому на нём падает четверть напряжения: ${m(`12·${fr('1','3 + 1')} = 3 V`)}.`},
+ {l:'a',t:'num',q:`Три одинаковых резистора соединены последовательно с идеальным источником ${m('18 V')}, и ток в цепи ${m('0.2 A')}. Чему равно сопротивление каждого резистора?`,a:30,u:'Ω',s:`${m(`${RT} = ${fr('18','0.2')} = 90 Ω`)}, поэтому каждый резистор ${m('30 Ω')}.`},
+ {l:'a',t:'mc',q:`В цепь, подключённую к идеальному источнику, добавляют ещё один резистор последовательно. Что происходит с током в цепи?`,o:['Увеличится','Уменьшается','Не меняется','Обращается в ноль'],a:1,s:`Эквивалентное сопротивление растёт, а напряжение источника не меняется. Поэтому ток ${m(`${fr(eps,RT)}`)} уменьшается.`}
+ ]},
+{id:'parallel',title:'Параллельное соединение резисторов',sub:'одно напряжение, а ток разветвляется',
+ intro:[
+ `Резисторы соединены <b>параллельно,</b> когда оба конца каждого из них подключены к одним и тем же двум точкам. Ток приходит в узел и разветвляется по ветвям.`,
+ `Поэтому на всех резисторах <b>одно напряжение.</b>. Полный ток равен сумме токов в ветвях: ${m(`<i>I</i> = ${I1} + ${I2} + …`)}.`,
+ `<b>Эквивалентное сопротивление:</b> ${m(`${fr('1',RT)} = Σ${fr('1','<i>R</i><sub>i</sub>')}`)}. Оно всегда <b>Уменьшается</b> наименьшего резистора, потому что каждая новая ветвь открывает току ещё один путь.`,
+ `Два полезных случая: для двух резисторов ${m(`${RT} = ${fr(`${R1}${R2}`,`${R1} + ${R2}`)}`)}, и на ${m('<i>n</i>')} одинаковых резисторов ${m(`${RT} = ${fr('<i>R</i>','<i>n</i>')}`)}.`,
+ `Ток делится <b>обратно пропорционально сопротивлениям:</b>: в ветви с меньшим сопротивлением идёт больший ток. В<b>смешанной цепи</b> упрощают шаг за шагом: каждую группу резисторов заменяют эквивалентным, пока не останется один резистор.`],
+ formulas:[[`${fr('1',RT)} = Σ${fr('1','<i>R</i><sub>i</sub>')}`,'Эквивалентное сопротивление параллельных резисторов'],[`${RT} = ${fr(`${R1}${R2}`,`${R1} + ${R2}`)}`,'Два параллельных резистора'],[`${RT} = ${fr('<i>R</i>','<i>n</i>')}`,'<i>n</i> Одинаковые параллельные резисторы'],[`${fr(I1,I2)} = ${fr(R2,R1)}`,'Ток делится обратно пропорционально сопротивлениям']],
+ trap:[`Добавляют резистор — значит сопротивление растёт?`,`При последовательном соединении да. При параллельном наоборот: каждый добавленный параллельно резистор <b>уменьшает</b> эквивалентное сопротивление, потому что открывает току ещё один путь. Поэтому, когда в одну розетку включают всё больше приборов, полный ток растёт, пока не сработает автомат.`],
+ ex:{given:[`Резистор ${m('6 Ω')} и резистор ${m('12 Ω')} соединены параллельно.`,`Последовательно с ними включён резистор ${m('2 Ω')}, и вся цепь подключена к идеальному источнику ${m('12 V')}`],ask:[`а. Чему равно эквивалентное сопротивление двух параллельных резисторов?`,`б. Чему равно эквивалентное сопротивление всей цепи?`,`в. Какой ток выходит из источника?`,`г. Чему равно напряжение на параллельных резисторах и ток в каждом из них?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>R</i><sub>12</sub> = ${fr('6·12','6 + 12')} = ${fr('72','18')} = 4 Ω`)}`,
+  `<b>Пункт б.</b> Эквивалентный резистор соединён последовательно с резистором ${m('2 Ω')}: ${M(`${RT} = 4 + 2 = 6 Ω`)}`,
+  `<b>Пункт в.</b> ${M(`<i>I</i> = ${fr('12','6')} = 2 A`)}`,
+  `<b>Пункт г.</b> Напряжение на параллельном участке: ${m('<i>V</i> = <i>IR</i><sub>12</sub> = 2·4 = 8 V')}. ${M(`${I1} = ${fr('8','6')} ≈ 1.33 A &nbsp;,&nbsp; ${I2} = ${fr('8','12')} ≈ 0.67 A`)}`],
+  check:`Сумма токов в ветвях ${m('1.33 + 0.67 = 2 A')}, как и полный ток. Через меньший резистор идёт вдвое больший ток. Напряжения: ${m('8 V')} на параллельном участке и ${m('2·2 = 4 V')} на последовательном резисторе, вместе ${m('12 V')}.`},
+ qs:[
+ {l:'b',t:'num',q:`Резистор ${m('6 Ω')} и резистор ${m('3 Ω')} соединены параллельно. Чему равно эквивалентное сопротивление?`,a:2,u:'Ω',s:`${m(`${RT} = ${fr('6·3','6 + 3')} = 2 Ω`)}. Меньше обоих резисторов.`},
+ {l:'b',t:'num',q:`Четыре резистора по ${m('100 Ω')} соединены параллельно. Чему равно эквивалентное сопротивление?`,a:25,u:'Ω',s:`${m(`${RT} = ${fr('<i>R</i>','<i>n</i>')} = ${fr('100','4')} = 25 Ω`)}.`},
+ {l:'b',t:'mc',q:`Что общего у всех параллельно соединённых резисторов?`,o:['Ток','Напряжение','Мощность','Проходящий через них заряд'],a:1,s:`Оба конца всех резисторов подключены к одним и тем же двум точкам, поэтому на всех одно напряжение.`},
+ {l:'b',t:'num',q:`Резистор ${m('6 Ω')} и резистор ${m('3 Ω')} соединены параллельно с идеальным источником ${m('12 V')}. Чему равен полный ток, выходящий из источника?`,a:6,u:'A',s:`${m(`${fr('12','6')} + ${fr('12','3')} = 2 + 4 = 6 A`)}. Можно и через эквивалентное сопротивление: ${m(`${fr('12','2')} = 6 A`)}.`},
+ {l:'a',t:'num',q:`Резистор ${m('10 Ω')} и резистор ${m('15 Ω')} соединены параллельно, а последовательно с ними резистор ${m('4 Ω')}. Чему равно эквивалентное сопротивление цепи?`,a:10,u:'Ω',s:`Параллельный участок: ${m(`${fr('10·15','25')} = 6 Ω`)}. последовательно с ${m('4 Ω')}: ${m('6 + 4 = 10 Ω')}.`},
+ {l:'a',t:'num',q:`Цепь из предыдущего вопроса подключают к идеальному источнику ${m('20 V')}. Чему равен ток в резисторе ${m('10 Ω')}?`,a:1.2,u:'A',s:`Полный ток: ${m(`${fr('20','10')} = 2 A`)}. Напряжение на параллельном участке: ${m('2·6 = 12 V')}.<br>Ток в резисторе ${m('10 Ω')}: ${m(`${fr('12','10')} = 1.2 A`)}.`},
+ {l:'a',t:'num',q:`Полный ток ${m('3 A')} разветвляется между двумя параллельными резисторами, ${m('2 Ω')} и ${m('4 Ω')}. Чему равен ток в резисторе ${m('2 Ω')}?`,a:2,u:'A',s:`Ток делится обратно пропорционально сопротивлениям, ${m('2 : 1')}. Через меньший резистор идут две трети тока: ${m('2 A')}.`},
+ {l:'a',t:'mc',q:`Две одинаковые лампы соединены параллельно с идеальным источником. Одна лампа перегорает. Что происходит со второй?`,o:['Она гаснет','Она светит ярче','Она светит как раньше','Она светит слабее'],a:2,s:`Напряжение на оставшейся лампе по-прежнему равно напряжению источника, поэтому её ток и мощность не изменились. Уменьшился только полный ток источника. Именно поэтому приборы в доме соединяют параллельно.`}
+ ]},
+{id:'emf',title:'ЭДС и внутреннее сопротивление',sub:'Напряжение на зажимах реального источника',
+ intro:[
+ `<b>Электродвижущая сила</b> (ЭДС) источника напряжения, ${m(eps)}, — это энергия, которую источник передаёт каждому кулону, проходящему через него. Единица — вольт. ЭДС равна напряжению между зажимами источника, когда ток в нём не идёт.`,
+ `У реального источника есть ещё <b>Внутреннее сопротивление</b> ${m('<i>r</i>')}. Его можно представить как идеальный источник, соединённый последовательно с небольшим резистором внутри него.`,
+ `Когда к источнику подключают внешний резистор ${m('<i>R</i>')}, полное сопротивление равно ${m('<i>R</i> + <i>r</i>')}, и ток равен ${m(`<i>I</i> = ${fr(eps,'<i>R</i> + <i>r</i>')}`)}.`,
+ `<b>Напряжение на зажимах,</b>, измеряемое между зажимами источника, меньше ЭДС на падение напряжения на внутреннем сопротивлении: ${m(`${Vab} = ${eps} − <i>rI</i>`)}. Это также напряжение на внешнем резисторе, ${m('<i>IR</i>')}.`,
+ `Чем больше ток, тем меньше напряжение на зажимах. График напряжения на зажимах как функции тока — прямая: она пересекает ось напряжения в ${m(eps)}, её наклон ${m('−<i>r</i>')}, и она доходит до нуля при<b>Ток короткого замыкания</b> ${m(`${fr(eps,'<i>r</i>')}`)}.`],
+ formulas:[[`${Vab} = ${eps} − <i>rI</i>`,'Напряжение на зажимах источника'],[`<i>I</i> = ${fr(eps,'<i>R</i> + <i>r</i>')}`,'Ток в цепи с внешним резистором <i>R</i>'],[`<i>I</i><sub>Короткое замыкание</sub> = ${fr(eps,'<i>r</i>')}`,'Ток короткого замыкания: когда внешнее сопротивление равно нулю']],
+ trap:[`Напряжение на зажимах всегда равно ЭДС?`,`Только когда ток не идёт, то есть при разомкнутой цепи. Как только идёт ток, часть напряжения "падает" на внутреннем сопротивлении, и напряжение на зажимах меньше ЭДС. Поэтому старая батарея, внутреннее сопротивление которой выросло, при измерении отдельно показывает нормальное напряжение, а прибор от неё всё равно не работает.`],
+ ex:{given:[`Батарея с ЭДС ${m('12 V')} и внутренним сопротивлением ${m('1 Ω')}`,`К ней подключают внешний резистор ${m('5 Ω')}`],ask:[`а. Чему равен ток в цепи?`,`б. Чему равно напряжение на зажимах?`,`в. Чему равно падение напряжения на внутреннем сопротивлении?`,`г. Чему равен ток короткого замыкания батареи?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>I</i> = ${fr(eps,'<i>R</i> + <i>r</i>')} = ${fr('12','5 + 1')} = 2 A`)}`,
+  `<b>Пункт б.</b> ${M(`${Vab} = ${eps} − <i>rI</i> = 12 − 1·2 = 10 V`)}`,
+  `<b>Пункт в.</b> ${m('<i>rI</i> = 1·2 = 2 V')}.`,
+  `<b>Пункт г.</b> ${M(`<i>I</i><sub>Короткое замыкание</sub> = ${fr(eps,'<i>r</i>')} = ${fr('12','1')} = 12 A`)}`],
+  check:`Напряжение на зажимах равно и напряжению на внешнем резисторе: ${m('<i>IR</i> = 2·5 = 10 V')}. ЭДС делится между внешним резистором (${m('10 V')}) и внутренним сопротивлением (${m('2 V')}), как при любом последовательном соединении.`},
+ qs:[
+ {l:'b',t:'num',q:`Батарея с ЭДС ${m('9 V')} и внутренним сопротивлением ${m('0.5 Ω')} подключена к резистору ${m('4 Ω')}. Чему равен ток в цепи?`,a:2,u:'A',s:`${m(`<i>I</i> = ${fr('9','4 + 0.5')} = 2 A`)}.`},
+ {l:'b',t:'num',q:`Продолжение предыдущего вопроса: чему равно напряжение на зажимах батареи?`,a:8,u:'V',s:`${m(`${Vab} = 9 − 0.5·2 = 8 V`)}. Можно и ${m('<i>IR</i> = 2·4 = 8 V')}.`},
+ {l:'b',t:'mc',q:`Что показывает идеальный вольтметр на зажимах батареи, когда к ней больше ничего не подключено?`,o:['Ноль','ЭДС батареи','Меньше ЭДС','Больше ЭДС'],a:1,s:`Через идеальный вольтметр ток не идёт, поэтому на внутреннем сопротивлении нет падения напряжения: ${m(`${Vab} = ${eps}`)}.`},
+ {l:'b',t:'num',q:`Чему равен ток короткого замыкания батареи с ЭДС ${m('1.5 V')} и внутренним сопротивлением ${m('0.3 Ω')}?`,a:5,u:'A',s:`${m(`${fr(eps,'<i>r</i>')} = ${fr('1.5','0.3')} = 5 A`)}.`},
+ {l:'a',t:'num',q:`Идеальный вольтметр на зажимах батареи показывает ${m('12 V')} при разомкнутой цепи. Когда к батарее подключают резистор ${m('10 Ω')}, он показывает ${m('10 V')}. Чему равно внутреннее сопротивление батареи?`,a:2,u:'Ω',s:`ЭДС ${m('12 V')}. Ток: ${m(`<i>I</i> = ${fr('10','10')} = 1 A`)}.<br>Внутреннее падение напряжения ${m('12 − 10 = 2 V')}, поэтому ${m(`<i>r</i> = ${fr('2','1')} = 2 Ω`)}.`},
+ {l:'a',t:'num',q:`График напряжения на зажимах батареи как функции тока проходит через точки ${m('(0.5 A, 5.5 V)')} и ${m('(2 A, 4 V)')}. Чему равна ЭДС батареи?`,a:6,u:'V',s:`Наклон: ${m(`${fr('4 − 5.5','2 − 0.5')} = −1`)}, поэтому ${m('<i>r</i> = 1 Ω')}.<br>${m(`${eps} = ${Vab} + <i>rI</i> = 5.5 + 1·0.5 = 6 V`)}.`},
+ {l:'a',t:'num',q:`Две одинаковые батареи, у каждой ЭДС ${m('1.5 V')} и внутреннее сопротивление ${m('0.2 Ω')}, соединены последовательно друг с другом и с резистором ${m('2.6 Ω')}. Чему равен ток в цепи?`,a:1,u:'A',s:`ЭДС складываются, и внутренние сопротивления тоже: ${m(`<i>I</i> = ${fr('1.5 + 1.5','2.6 + 0.2 + 0.2')} = 1 A`)}.`},
+ {l:'a',t:'num',q:`У батареи ЭДС ${m('6 V')} и внутреннее сопротивление ${m('1 Ω')}. Когда к ней подключают резистор, напряжение на зажимах равно ${m('4.5 V')}. Чему равно сопротивление резистора?`,a:3,u:'Ω',s:`Внутреннее падение напряжения ${m('6 − 4.5 = 1.5 V')}, поэтому ${m(`<i>I</i> = ${fr('1.5','1')} = 1.5 A`)}.<br>${m(`<i>R</i> = ${fr(Vab,'<i>I</i>')} = ${fr('4.5','1.5')} = 3 Ω`)}.`}
+ ]},
+{id:'kirchhoff',title:'Правила Кирхгофа',sub:'Правило токов и правило напряжений для цепей, которые нельзя упростить',
+ intro:[
+ `Когда в разных ветвях цепи есть больше одного источника, её нельзя свести к одному эквивалентному резистору. В таком случае используют два <b>Правила Кирхгофа</b>.`,
+ `<b>Правило токов</b> (правило узлов): сумма токов, входящих в узел, равна сумме токов, выходящих из него, ${m('Σ<i>I</i> = 0')}. Это выражение сохранения заряда: заряд не накапливается в узле.`,
+ `<b>Правило напряжений</b> (правило контуров): в любом замкнутом контуре сумма ЭДС равна сумме падений напряжения на резисторах, ${m(`Σ${eps} = Σ<i>IR</i>`)}. Это выражение сохранения энергии: заряд, обошедший круг, возвращается к тому же потенциалу.`,
+ `<b>Порядок действий:</b> в каждой ветви обозначают ток и выбирают ему направление, даже не зная заранее, какое верное. Записывают правило узлов, выбирают контуры и направление обхода для каждого. ЭДС берётся со знаком плюс, если источник проходят от отрицательного зажима к положительному, а ${m('<i>IR</i>')} берётся со знаком плюс, если направление обхода совпадает с обозначенным направлением тока.`,
+ `Решают систему уравнений. Если ток получился <b>Отрицательный</b>, его настоящее направление противоположно обозначенному, а модуль верен.`],
+ formulas:[[`Σ<i>I</i> = 0`,'Правило токов: входящие в узел = выходящие из узла'],[`Σ${eps} = Σ<i>IR</i>`,'Правило напряжений: вдоль любого замкнутого контура']],
+ trap:[`Получился отрицательный ток — значит ошибка?`,`Нет. Отрицательный ток означает только, что выбранное вами направление тока в этой ветви противоположно настоящему. Модуль верен, и заново решать не нужно. Так бывает, например, когда сильный источник гонит ток через слабый против его ЭДС. Важно только не менять обозначения посреди решения.`],
+ ex:{given:[`Цепь с тремя ветвями между узлом A (вверху) и узлом B (внизу).`,`Левая ветвь: источник ${m(`${eps}<sub>1</sub> = 12 V`)} и резистор ${m(`${R1} = 3 Ω`)}. Правая ветвь: источник ${m(`${eps}<sub>2</sub> = 10 V`)} и резистор ${m(`${R2} = 4 Ω`)}. Средняя ветвь: резистор ${m(`${R3} = 2 Ω`)}`,`Источники идеальные, положительный зажим каждого направлен к A.`],ask:[`а. Каковы уравнения Кирхгофа для этой цепи?`,`б. Чему равен ток в каждой ветви?`,`в. Чему равно напряжение между A и B?`],
+  steps:[
+  `<b>Обозначения.</b> ${m(I1)} идёт вверх по левой ветви к A, ${m(I2)} идёт вверх по правой ветви к A, а ${m(I3)} идёт вниз по средней ветви от A к B.`,
+  `<b>Пункт а.</b> Правило узлов в A: ${M(`${I1} + ${I2} = ${I3}`)} Левый контур: ${M(`12 = 3${I1} + 2${I3}`)} Правый контур: ${M(`10 = 4${I2} + 2${I3}`)}`,
+  `<b>Пункт б.</b> Из контуров: ${m(`${I1} = ${fr(`12 − 2${I3}`,'3')}`)} и ${m(`${I2} = ${fr(`10 − 2${I3}`,'4')}`)}. Подставляют в правило узлов и умножают на 12: ${M(`4(12 − 2${I3}) + 3(10 − 2${I3}) = 12${I3} &nbsp;⟹&nbsp; 78 = 26${I3} &nbsp;⟹&nbsp; ${I3} = 3 A`)} и отсюда ${m(`${I1} = 2 A`)} и ${m(`${I2} = 1 A`)}.`,
+  `<b>Пункт в.</b> Вдоль средней ветви: ${M(`<i>V</i><sub>AB</sub> = ${I3}${R3} = 3·2 = 6 V`)}`],
+  check:`То же напряжение получается вдоль левой ветви: ${m('12 − 2·3 = 6 V')}, и вдоль правой ветви: ${m('10 − 1·4 = 6 V')}. Все токи получились положительными, значит обозначенные направления верны.`},
+ qs:[
+ {l:'b',t:'num',q:`В узел входят два тока, ${m('2 A')} и ${m('3 A')}. Из узла выходят два тока, один из них ${m('1.5 A')}. Чему равен второй выходящий ток?`,a:3.5,u:'A',s:`Входящие = выходящие: ${m('2 + 3 = 1.5 + <i>I</i>')}, поэтому ${m('<i>I</i> = 3.5 A')}.`},
+ {l:'b',t:'mc',q:`Какой закон сохранения стоит за правилом токов Кирхгофа?`,o:['Сохранение энергии','Сохранение заряда','Сохранение импульса','Сохранение массы'],a:1,s:`Заряд не возникает, не исчезает и не накапливается в узле. Поэтому весь вошедший в узел заряд из него и выходит.`},
+ {l:'b',t:'mc',q:`Какой закон сохранения стоит за правилом напряжений Кирхгофа?`,o:['Сохранение энергии','Сохранение заряда','Сохранение импульса','Сохранение тока'],a:0,s:`Заряд, обошедший контур, возвращается в ту же точку и к тому же потенциалу. Энергия, полученная им от источников, равна энергии, отданной резисторам.`},
+ {l:'b',t:'num',q:`В одном контуре последовательно соединены два идеальных источника, ${m('12 V')} и ${m('4 V')}, включённые навстречу друг другу, и резисторы с общим сопротивлением ${m('4 Ω')}. Чему равен модуль тока в контуре?`,a:2,u:'A',s:`ЭДС направлены навстречу, поэтому вычитаются: ${m(`<i>I</i> = ${fr('12 − 4','4')} = 2 A`)}, в направлении, которое задаёт сильный источник.`},
+ {l:'a',t:'num',q:`В цепи из разобранного примера меняют данные: ${m(`${eps}<sub>1</sub> = 10 V`)}, ${m(`${R1} = 2 Ω`)}, ${m(`${eps}<sub>2</sub> = 5 V`)}, ${m(`${R2} = 2 Ω`)}, ${m(`${R3} = 4 Ω`)}. Чему равен ток ${m(I3)} в средней ветви?`,a:1.5,u:'A',s:`${m(`10 = 2${I1} + 4${I3}`)}, ${m(`5 = 2${I2} + 4${I3}`)}, ${m(`${I1} + ${I2} = ${I3}`)}.<br>Складывают два уравнения контуров: ${m(`15 = 2(${I1} + ${I2}) + 8${I3} = 10${I3}`)}, поэтому ${m(`${I3} = 1.5 A`)}.`},
+ {l:'a',t:'num',q:`Продолжение предыдущего вопроса: чему равен ток ${m(I2)} в правой ветви? (положительный: вверх, к A. Запишите со знаком)`,a:-.5,u:'A',s:`${m(`5 = 2${I2} + 4·1.5`)}, поэтому ${m(`${I2} = −0.5 A`)}. Знак минус означает, что ток в правой ветви идёт от A вниз: сильный источник гонит ток через слабый против его ЭДС.`},
+ {l:'a',t:'num',q:`Та же цепь: чему равно напряжение между A и B?`,a:6,u:'V',s:`${m(`<i>V</i><sub>AB</sub> = ${I3}${R3} = 1.5·4 = 6 V`)}. Проверка по левой ветви: ${m(`${I1} = 2 A`)}, и ${m('10 − 2·2 = 6 V')}.`},
+ {l:'a',t:'num',q:`Батарея ${m('12 V')} и батарея ${m('6 V')}, каждая с внутренним сопротивлением ${m('1 Ω')}, включены в один контур навстречу друг другу, вместе с резистором ${m('4 Ω')}. Чему равно напряжение на зажимах батареи ${m('6 V')}?`,a:7,u:'V',s:`${m(`<i>I</i> = ${fr('12 − 6','4 + 1 + 1')} = 1 A`)}.<br>Ток проходит через слабую батарею против её ЭДС (она заряжается), поэтому напряжение на её зажимах <b>больше</b> ЭДС: ${m(`${eps} + <i>rI</i> = 6 + 1·1 = 7 V`)}.`}
+ ]},
+{id:'power',title:'Работа и мощность электрического тока',sub:'Сколько энергии потребляет элемент и с какой скоростью',
+ intro:[
+ `Когда заряд ${m('<i>q</i>')} проходит через элемент с напряжением ${m('<i>V</i>')}, он теряет электрическую энергию в количестве ${m('<i>W</i> = <i>qV</i>')}. Эта энергия превращается в резисторе в тепло, в лампе в свет и тепло, а в двигателе в механическую работу.`,
+ `<b>Мощность</b> — это скорость превращения энергии: ${m(`<i>P</i> = ${fr('<i>W</i>','<i>t</i>')} = <i>V</i><sub>AB</sub><i>I</i>`)}. Единица — ватт, ${m('1 W = 1 J/s = 1 V·A')}.`,
+ `Для резистора можно подставить закон Ома и получить ещё две формы: ${m(`<i>P</i> = <i>I</i><sup>2</sup><i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`)}. Форму выбирают по тому, что известно: первую, когда общий ток (последовательное соединение), и вторую, когда общее напряжение (параллельное соединение).`,
+ `<b>Энергия</b> потребляемая за время ${m('<i>t</i>')} равна ${m('<i>W</i> = <i>Pt</i>')}. Электрическая компания измеряет её в киловатт-часах: ${m(`1 kWh = 1000 W·3600 s = ${e10('3.6',6)} J`)}.`,
+ `На электроприборе указаны напряжение, на котором он должен работать, и его мощность при этом напряжении. По ним можно найти его сопротивление: ${m(`<i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>P</i>')}`)}.`],
+ formulas:[[`<i>P</i> = <i>V</i><sub>AB</sub><i>I</i>`,'Электрическая мощность'],[`<i>P</i> = <i>I</i><sup>2</sup><i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`,'Мощность на резисторе'],[`<i>W</i> = <i>Pt</i>`,'Энергия, потребляемая за время <i>t</i>'],[`1 kWh = ${e10('3.6',6)} J`,'Киловатт-час']],
+ trap:[`Больший резистор нагревается сильнее?`,`Зависит от соединения. <b>последовательно,</b> общий ток, ${m('<i>P</i> = <i>I</i><sup>2</sup><i>R</i>')}, поэтому на большем резисторе выделяется большая мощность. <b>параллельно,</b> общее напряжение, ${m(`<i>P</i> = ${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`)}, поэтому большая мощность выделяется как раз на меньшем резисторе. Прежде чем отвечать, проверяют, что общее у двух резисторов.`],
+ ex:{given:[`Электрический чайник, сопротивление нагревательного элемента которого ${m('23 Ω')}`,`включён в сеть с напряжением ${m('230 V')}`],ask:[`а. Чему равен ток в чайнике?`,`б. Чему равна его мощность?`,`в. Сколько энергии он потребляет за три минуты, в джоулях?`,`г. Сколько это в киловатт-часах?`],
+  steps:[
+  `<b>Пункт а.</b> ${M(`<i>I</i> = ${fr('<i>V</i>','<i>R</i>')} = ${fr('230','23')} = 10 A`)}`,
+  `<b>Пункт б.</b> ${M('<i>P</i> = <i>VI</i> = 230·10 = 2300 W')}`,
+  `<b>Пункт в.</b> Три минуты — это ${m('180 s')}: ${M(`<i>W</i> = <i>Pt</i> = 2300·180 = ${e10('4.14',5)} J`)}`,
+  `<b>Пункт г.</b> ${M(`<i>W</i> = 2.3 kW·${fr('3','60')} h = 0.115 kWh`)}`],
+  check:`По другим формам: ${m('<i>I</i><sup>2</sup><i>R</i> = 10<sup>2</sup>·23 = 2300 W')}, и ${m(`${fr('<i>V</i><sup>2</sup>','<i>R</i>')} = ${fr('230<sup>2</sup>','23')} = 2300 W`)}. Перевод: ${m(`0.115·${e10('3.6',6)} = ${e10('4.14',5)} J`)}.`},
+ qs:[
+ {l:'b',t:'num',q:`На элементе с напряжением ${m('12 V')} идёт ток ${m('2 A')}. Чему равна электрическая мощность элемента?`,a:24,u:'W',s:`${m('<i>P</i> = <i>VI</i> = 12·2 = 24 W')}.`},
+ {l:'b',t:'num',q:`Через резистор ${m('10 Ω')} идёт ток ${m('3 A')}. Какая мощность выделяется на резисторе?`,a:90,u:'W',s:`${m('<i>P</i> = <i>I</i><sup>2</sup><i>R</i> = 3<sup>2</sup>·10 = 90 W')}.`},
+ {l:'b',t:'num',q:`Лампа мощностью ${m('60 W')} горит 5 часов. Сколько энергии она потребляет, в киловатт-часах?`,a:.3,u:'kWh',s:`${m('<i>W</i> = <i>Pt</i> = 0.06 kW·5 h = 0.3 kWh')}.`},
+ {l:'b',t:'mc',q:`Какая из следующих единиц — единица энергии?`,o:['ватт','Киловатт','Киловатт-час','Ампер'],a:2,s:`Киловатт-час — это мощность, умноженная на время, то есть энергия. Ватт и киловатт — единицы мощности.`},
+ {l:'a',t:'num',q:`На лампе написано ${m('230 V')}, ${m('100 W')}. Чему равно сопротивление лампы, когда она работает при этом напряжении?`,a:529,u:'Ω',s:`${m(`<i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>P</i>')} = ${fr('230<sup>2</sup>','100')} = 529 Ω`)}.`},
+ {l:'a',t:'num',q:`Лампу из предыдущего вопроса подключают к напряжению ${m('115 V')}. Чему теперь равна её мощность, если считать, что сопротивление не меняется?`,a:25,u:'W',s:`Мощность пропорциональна квадрату напряжения. Половина напряжения даёт четверть мощности: ${m(`${fr('115<sup>2</sup>','529')} = 25 W`)}.`},
+ {l:'a',t:'num',q:`Резистор ${m('10 Ω')} и резистор ${m('20 Ω')} соединены последовательно с идеальным источником ${m('30 V')}. Какая мощность выделяется на резисторе ${m('20 Ω')}?`,a:20,u:'W',s:`${m(`<i>I</i> = ${fr('30','10 + 20')} = 1 A`)}.<br>${m('<i>P</i> = <i>I</i><sup>2</sup><i>R</i> = 1<sup>2</sup>·20 = 20 W')}. Через резистор ${m('10 Ω')} выделяется только ${m('10 W')}.`},
+ {l:'a',t:'mc',q:`На одной лампе написано ${m('230 V')}, ${m('40 W')}, а на второй ${m('230 V')}, ${m('100 W')}. Обе соединяют <b>последовательно,</b> с напряжением ${m('230 V')}. Какая лампа будет гореть ярче?`,o:['Лампа 100 W','Лампа 40 W','Обе будут гореть одинаково','Ни одна не будет гореть'],a:1,s:`${m(`<i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>P</i>')}`)}: У лампы ${m('40 W')} сопротивление <b>большее</b> больше. При последовательном соединении ток общий, и ${m('<i>P</i> = <i>I</i><sup>2</sup><i>R</i>')}, поэтому именно на ней выделяется большая мощность и она горит ярче.`}
+ ]},
+{id:'eff',title:'КПД',sub:'Какая часть мощности идёт на дело',
+ intro:[
+ `Ни один прибор не превращает всю полученную электрическую энергию в полезную. Часть всегда теряется, обычно в виде тепла. <b>КПД</b> — это используемая часть: ${m(`${eta} = ${fr('<i>P</i><sub>eff</sub>','<i>P</i><sub>in</sub>')}`)}.`,
+ `${m('<i>P</i><sub>in</sub>')} — затраченная мощность, а ${m('<i>P</i><sub>eff</sub>')} — полезная мощность. КПД — число от 0 до 1, и его принято записывать в процентах. Его можно вычислить и как отношение энергий за один и тот же промежуток времени.`,
+ `<b>В электродвигателе</b> затраченная мощность равна ${m('<i>VI</i>')}, а полезная — это механическая мощность, например ${m(`${fr('<i>mgh</i>','<i>t</i>')}`)} при подъёме груза. <b>В чайнике</b> полезная энергия — это тепло, переданное воде.`,
+ `<b>В цепи с батареей,</b> у которой есть внутреннее сопротивление, источник даёт мощность ${m(`${eps}<i>I</i>`)}. Полезная мощность — это мощность на внешнем резисторе, ${m('<i>I</i><sup>2</sup><i>R</i>')}, а остальное теряется внутри батареи. Отсюда ${m(`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')}`)}.`,
+ `Мощность на внешнем резисторе наибольшая, когда ${m('<i>R</i> = <i>r</i>')}, но тогда КПД всего 50%. Высокий КПД получается, когда ${m('<i>R</i>')} намного больше, чем ${m('<i>r</i>')}.`],
+ formulas:[[`${eta} = ${fr('<i>P</i><sub>eff</sub>','<i>P</i><sub>in</sub>')}`,'КПД'],[`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')}`,'КПД цепи с внутренним сопротивлением'],[`<i>P</i><sub>R</sub> = ${fr(`${eps}<sup>2</sup><i>R</i>`,'(<i>R</i> + <i>r</i>)<sup>2</sup>')}`,'Мощность на внешнем резисторе'],[`<i>P</i><sub>max</sub> = ${fr(`${eps}<sup>2</sup>`,'4<i>r</i>')}`,'Максимальная мощность на внешнем резисторе, когда <i>R</i> = <i>r</i>']],
+ trap:[`Максимальная мощность означает максимальный КПД?`,`Нет. Это разные вещи, и они даже противоречат друг другу. Мощность на внешнем резисторе максимальна, когда ${m('<i>R</i> = <i>r</i>')}, и тогда половина энергии теряется в батарее. КПД приближается к 100%, когда ${m('<i>R</i>')} очень велико, но тогда ток мал и полезная мощность мала.`],
+ ex:{given:[`Батарея с ЭДС ${m('12 V')} и внутренним сопротивлением ${m('2 Ω')}`,`подключена к внешнему резистору ${m('4 Ω')}`],ask:[`а. Чему равен ток и мощность на внешнем резисторе?`,`б. Какую полную мощность даёт источник?`,`в. Чему равен КПД?`,`г. При каком внешнем сопротивлении мощность на резисторе будет наибольшей, и чему тогда равны мощность и КПД?`],
+  steps:[
+  `<b>Пункт а.</b> ${m(`<i>I</i> = ${fr('12','4 + 2')} = 2 A`)}. ${M('<i>P</i><sub>R</sub> = <i>I</i><sup>2</sup><i>R</i> = 2<sup>2</sup>·4 = 16 W')}`,
+  `<b>Пункт б.</b> ${M(`<i>P</i><sub>in</sub> = ${eps}<i>I</i> = 12·2 = 24 W`)}`,
+  `<b>Пункт в.</b> ${M(`${eta} = ${fr('16','24')} = 0.667 = 66.7%`)}`,
+  `<b>Пункт г.</b> Мощность максимальна, когда ${m('<i>R</i> = <i>r</i> = 2 Ω')}. тогда ${m(`<i>I</i> = ${fr('12','4')} = 3 A`)}: ${M('<i>P</i><sub>R</sub> = 3<sup>2</sup>·2 = 18 W &nbsp;,&nbsp; <i>P</i><sub>in</sub> = 12·3 = 36 W')} а КПД ${m(`${fr('18','36')} = 50%`)}.`],
+  check:`По формуле: ${m(`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')} = ${fr('4','6')} = 66.7%`)}. Мощность, теряемая в батарее в пункте а: ${m('<i>I</i><sup>2</sup><i>r</i> = 8 W')}, и действительно ${m('16 + 8 = 24 W')}.`},
+ qs:[
+ {l:'b',t:'num',q:`Прибор потребляет электрическую мощность ${m('200 W')}, а его полезная мощность ${m('150 W')}. Чему равен КПД в процентах?`,a:75,u:'%',s:`${m(`${eta} = ${fr('150','200')} = 0.75 = 75%`)}.`},
+ {l:'b',t:'num',q:`Электродвигатель с КПД ${m('80%')} потребляет электрическую мощность ${m('500 W')}. Какую механическую мощность он даёт?`,a:400,u:'W',s:`${m(`<i>P</i><sub>eff</sub> = ${eta}<i>P</i><sub>in</sub> = 0.8·500 = 400 W`)}. Остальные ${m('100 W')} превращаются в тепло.`},
+ {l:'b',t:'mc',q:`Что верно о КПД электроприбора?`,o:['Он может быть больше 100%','Он всегда меньше 100% или равен ему','Он всегда 50%','Он зависит только от напряжения'],a:1,s:`По закону сохранения энергии полезная энергия не может быть больше затраченной.`},
+ {l:'b',t:'num',q:`Батарея с ЭДС ${m('10 V')} и внутренним сопротивлением ${m('1 Ω')} подключена к резистору ${m('4 Ω')}. Чему равен КПД цепи в процентах?`,a:80,u:'%',s:`${m(`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')} = ${fr('4','5')} = 80%`)}.`},
+ {l:'a',t:'num',q:`Электродвигатель подключён к напряжению ${m('12 V')}, и по нему идёт ток ${m('2 A')}. Он поднимает груз массой ${m('1.2 kg')} на высоту ${m('3 m')} за ${m('2 s')}, с постоянной скоростью. Чему равен КПД двигателя в процентах? (${m('<i>g</i> = 10 m/s<sup>2</sup>')})`,a:75,u:'%',s:`<b>Затраченная:</b> ${m('<i>P</i><sub>in</sub> = <i>VI</i> = 24 W')}.<br><b>Полезная:</b> ${m(`<i>P</i><sub>eff</sub> = ${fr('<i>mgh</i>','<i>t</i>')} = ${fr('1.2·10·3','2')} = 18 W`)}.<br>${m(`${eta} = ${fr('18','24')} = 75%`)}.`},
+ {l:'a',t:'num',q:`Чайник мощностью ${m('2000 W')} нагревает ${m('1 kg')} воды от ${m('20°C')} У силы ${m('100°C')} за ${m('200 s')}. Чтобы нагреть ${m('1 kg')} воды на один градус, нужно ${m('4200 J')}. Чему равен КПД чайника в процентах?`,a:84,u:'%',s:`<b>Полезная:</b> ${m(`4200·1·80 = ${e10('3.36',5)} J`)}.<br><b>Затраченная:</b> ${m(`<i>Pt</i> = 2000·200 = ${e10('4',5)} J`)}.<br>${m(`${eta} = ${fr('3.36','4')} = 84%`)}.`},
+ {l:'a',t:'num',q:`У батареи ЭДС ${m('12 V')} и внутреннее сопротивление ${m('3 Ω')}. Какую наибольшую мощность можно получить от неё на внешнем резисторе?`,a:12,u:'W',s:`Мощность максимальна, когда ${m('<i>R</i> = <i>r</i> = 3 Ω')}: ${m(`<i>P</i><sub>max</sub> = ${fr(`${eps}<sup>2</sup>`,'4<i>r</i>')} = ${fr('144','12')} = 12 W`)}.`},
+ {l:'a',t:'num',q:`У батареи внутреннее сопротивление ${m('1 Ω')}. Какой внешний резистор нужно к ней подключить, чтобы КПД цепи был ${m('90%')}?`,a:9,u:'Ω',s:`${m(`${fr('<i>R</i>','<i>R</i> + 1')} = 0.9`)}, поэтому ${m('<i>R</i> = 0.9<i>R</i> + 0.9')}, то есть ${m('<i>R</i> = 9 Ω')}.`}
+ ]}
+];
+
+/* ---------- solving tips per topic ---------- */
+const TIPS={
+current:[
+ `<b>Время переводят в секунды</b> перед подстановкой: минута — это ${m('60 s')}, а час — это ${m('3600 s')}.`,
+ `<b>Миллиампер:</b> ${m(`1 mA = 10<sup>−3</sup> A`)}.`,
+ `<b>Из графика заряда как функции времени:</b> ток равен наклону. <b>Из графика тока как функции времени:</b> заряд равен площади под графиком.`,
+ `<b>Число электронов:</b> заряд делят на ${m(`${e10('1.6',-19)} C`)}.`,
+ `<b>В одной ветви один и тот же ток,</b> до каждого элемента и после него.`],
+ohm:[
+ `<b>Три вида одной связи:</b> ${m('<i>V</i> = <i>RI</i>')}, ${m(`<i>I</i> = ${fr('<i>V</i>','<i>R</i>')}`)}, ${m(`<i>R</i> = ${fr('<i>V</i>','<i>I</i>')}`)}. выбирают по искомой величине.`,
+ `<b>Напряжение и ток должны относиться к одному элементу.</b> Не подставляют напряжение источника с током какого-то резистора, если это не одно и то же напряжение.`,
+ `<b>Единицы:</b> ${m('1 kΩ = 1000 Ω')}, ${m('1 mA = 0.001 A')}.`,
+ `<b>Из графика напряжения как функции тока:</b> сопротивление равно наклону. Точку выбирают подальше от начала координат, для точности.`,
+ `<b>Кривой график</b> означает неомический элемент. Вычисляют ${m(`${fr('<i>V</i>','<i>I</i>')}`)} в той точке, о которой спрашивают.`],
+resist:[
+ `<b>Переводят площадь сечения в квадратные метры:</b> ${m(`1 mm<sup>2</sup> = 10<sup>−6</sup> m<sup>2</sup>`)}.`,
+ `<b>Когда дан диаметр:</b> вычисляют радиус, а затем ${m('<i>A</i> = π<i>r</i><sup>2</sup>')}.`,
+ `<b>Вопросы "«во сколько раз»":</b> Записывают ${m(`<i>R</i> ∝ ${fr(ell,'<i>A</i>')}`)}, и проверяют, что стало с длиной и что с площадью сечения.`,
+ `<b>Проволока растянута или сжата:</b> объём сохраняется, поэтому когда длина растёт, площадь сечения уменьшается во столько же раз.`,
+ `<b>Удельное сопротивление зависит только от материала.</b> Разрезание или складывание проволоки его не меняет.`],
+series:[
+ `<b>Распознают последовательное соединение:</b> между резисторами нет разветвлений, поэтому через все идёт один ток.`,
+ `<b>Порядок работы:</b> Эквивалентное сопротивление, затем ток, а затем напряжение на каждом резисторе.`,
+ `<b>Проверка:</b> Сумма напряжений на резисторах равна напряжению источника.`,
+ `<b>Делитель напряжения:</b> напряжение на резисторе равно его доле в полном сопротивлении, умноженной на напряжение источника.`,
+ `<b>Защитный резистор для лампы:</b> на резисторе должно падать лишнее напряжение при том же токе, который нужен лампе.`],
+parallel:[
+ `<b>Распознают параллельное соединение:</b> оба конца резисторов подключены к одним и тем же двум точкам.`,
+ `<b>Для двух резисторов:</b> произведение, делённое на сумму. <b>Проверка:</b> Результат меньше меньшего резистора.`,
+ `<b>Смешанная цепь:</b> упрощают изнутри наружу и перерисовывают схему после каждого упрощения.`,
+ `<b>Найдя полный ток, идут обратно:</b> находят напряжение на параллельном участке, а по нему ток в каждой ветви.`,
+ `<b>Проверка:</b> Сумма токов в ветвях равна току, входящему в узел.`],
+emf:[
+ `<b>Внутреннее сопротивление — это последовательный резистор</b> внутри батареи. Его прибавляют к полному сопротивлению.`,
+ `<b>"Разомкнутая цепь"</b> означает нулевой ток, и тогда напряжение на зажимах равно ЭДС.`,
+ `<b>Два измерения напряжения на зажимах и тока</b> дают два уравнения, из которых находят ЭДС и внутреннее сопротивление.`,
+ `<b>Из графика напряжения на зажимах как функции тока:</b> точка пересечения с осью напряжения — это ЭДС, а наклон равен минус внутреннему сопротивлению.`,
+ `<b>Напряжение на зажимах равно и напряжению на внешней цепи.</b> Используют ту форму, что удобнее.`],
+kirchhoff:[
+ `<b>Отмечают на схеме</b> ток и направление в каждой ветви до того, как писать уравнения.`,
+ `<b>Число уравнений равно числу неизвестных токов.</b> Для цепи с двумя узлами и тремя ветвями: одно уравнение узла и два уравнения контуров.`,
+ `<b>В контуре выбирают направление обхода и придерживаются его.</b> ЭДС положительна, когда источник проходят от минуса к плюсу. Падение напряжения положительно, когда обход идёт по направлению тока.`,
+ `<b>Отрицательный ток</b> означает направление, противоположное обозначенному. Обозначения посреди решения не меняют.`,
+ `<b>Проверка:</b> Вычисляют напряжение между двумя узлами по каждой из ветвей. Должно получиться одно значение.`,
+ `<b>Напряжение между двумя точками:</b> идут от точки к точке по любому пути и складывают ЭДС и падения напряжения со знаками.`],
+power:[
+ `<b>Форму выбирают по данным:</b> ${m('<i>VI</i>')}, ${m('<i>I</i><sup>2</sup><i>R</i>')} или ${m(`${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`)}.`,
+ `<b>При последовательном соединении сравнивают по ${m('<i>I</i><sup>2</sup><i>R</i>')},</b> потому что ток общий. <b>При параллельном сравнивают по ${m(`${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`)},</b> потому что напряжение общее.`,
+ `<b>Энергия в джоулях:</b> мощность в ваттах, умноженная на время в секундах. <b>Энергия в киловатт-часах:</b> мощность в киловаттах, умноженная на время в часах.`,
+ `<b>Паспортные данные</b> (напряжение и мощность) дают сопротивление: ${m(`<i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>P</i>')}`)}. Если прибор включён на другое напряжение, сопротивление остаётся, а мощность меняется.`,
+ `<b>Проверка:</b> Сумма мощностей на всех резисторах равна мощности, которую даёт источник.`],
+eff:[
+ `<b>Определяют, что затрачено и что полезно,</b> до подстановки. Затраченная — это обычно электрическая мощность, ${m('<i>VI</i>')}.`,
+ `<b>Можно работать с энергиями вместо мощностей,</b> при условии, что они относятся к одному промежутку времени.`,
+ `<b>КПД — безразмерное число.</b> Чтобы получить проценты, умножают на 100.`,
+ `<b>Подъём груза с постоянной скоростью:</b> полезная мощность равна ${m(`${fr('<i>mgh</i>','<i>t</i>')}`)}, или ${m('<i>mgv</i>')}.`,
+ `<b>У батареи с внутренним сопротивлением:</b> ${m(`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')}`)}, и это равно также отношению напряжения на зажимах к ЭДС.`,
+ `<b>"Максимальная мощность на внешнем резисторе"</b> переводится как ${m('<i>R</i> = <i>r</i>')}.`]
+};
+
+/* ---------- rendering ---------- */
+const app=document.getElementById('app');
+function topicStats(t){const b=t.qs.filter(q=>q.l==='b'),a=t.qs.filter(q=>q.l==='a');const s=l=>l.filter(q=>solved[t.id+'-'+t.qs.indexOf(q)]).length;return{b:b.length,a:a.length,sb:s(b),sa:s(a)}}
+function home(){
+  app.innerHTML=`<div class="wrap"><section class="hero"><div><div class="eyebrow">Физика 5 ед. · электричество и магнетизм · электрический ток</div><h1>Электрический ток <span class="p">и цепи</span></h1><p class="lead">Учебный раздел по цепям постоянного тока: ток, закон Ома, сопротивление проводника, последовательное и параллельное соединение, ЭДС и внутреннее сопротивление, правила Кирхгофа, мощность и КПД. В каждой теме краткое объяснение, симуляция цепи, пошагово разобранный пример и тренировочные вопросы двух уровней: базового и продвинутого.</p><div class="cta"><a class="btn pri" href="#current">Начать с электрического тока</a><a class="btn" href="#formulas">Лист формул</a></div></div>
+  <figure class="hfig"><div class="stage"><canvas style="cursor:ns-resize" aria-label="Батарея с внутренним сопротивлением, подключённая к внешнему резистору, с амперметром и вольтметром"></canvas><span class="hint">Тяните вверх и вниз, чтобы изменить R</span></div><figcaption>Батарея (в пунктирном прямоугольнике), подключённая к внешнему резистору. Когда внешнее сопротивление уменьшают, ток растёт, а напряжение на зажимах, которое показывает вольтметр, падает.</figcaption></figure></section>
+  <div class="secth"><h2>Темы в порядке изучения</h2><span>Прогресс сохраняется в этом браузере</span></div>
+  <div class="tg">${T.map((t,i)=>{const s=topicStats(t);return `<a class="tc" href="#${t.id}"><span class="tn">${i+1}</span><b>${t.title}</b><span class="ts">${t.sub}</span><span class="pg"><span>базовые <em>${s.sb}/${s.b}</em></span><span>продвинутые <em>${s.sa}/${s.a}</em></span></span></a>`}).join('')}</div></div>`;
+  const cv=app.querySelector('canvas'),st={E:12,r:1,R:5};const c=Canvas(cv,(ctx,t,o)=>emfDraw(ctx,t,o,st,st.E/(st.R+st.r)));
+  let dr=false;const mv=e=>{const r=cv.getBoundingClientRect();st.R=Math.round(Math.max(0,Math.min(20,20*(1-(e.clientY-r.top)/r.height)))*2)/2;c.draw()};
+  cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);mv(e);e.preventDefault()});cv.addEventListener('pointermove',e=>dr&&mv(e));cv.addEventListener('pointerup',()=>dr=false);cv.addEventListener('pointercancel',()=>dr=false);
+}
+function formulas(){
+  const rows=[
+  ['Средний ток',`<i>I</i> = ${fr('Δ<i>q</i>','Δ<i>t</i>')}`,'current'],
+  ['Мгновенный ток',`<i>I</i> = ${fr('<i>dq</i>','<i>dt</i>')}`,'current'],
+  ['Закон Ома',`<i>V</i> = <i>RI</i>`,'ohm'],
+  ['Сопротивление проводника',`<i>R</i> = ${rho}${fr(ell,'<i>A</i>')} = <i>λ</i>${ell}`,'resist'],
+  ['Эквивалентное сопротивление последовательно соединённых резисторов',`${RT} = Σ<i>R</i><sub>i</sub>`,'series'],
+  ['Эквивалентное сопротивление параллельно соединённых резисторов',`${fr('1',RT)} = Σ${fr('1','<i>R</i><sub>i</sub>')}`,'parallel'],
+  ['Электрическая мощность',`<i>P</i> = <i>V</i><sub>AB</sub><i>I</i>`,'power'],
+  ['КПД',`${eta} = ${fr('<i>P</i><sub>eff</sub>','<i>P</i><sub>in</sub>')}`,'eff'],
+  ['Напряжение на зажимах',`${Vab} = ${eps} − <i>rI</i>`,'emf'],
+  ['Правила Кирхгофа: правило токов',`Σ<i>I</i> = 0`,'kirchhoff'],
+  ['Правила Кирхгофа: правило напряжений',`Σ${eps} = Σ<i>IR</i>`,'kirchhoff']];
+  const tt=id=>T.find(t=>t.id===id).title;
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>Лист формул</h1><p>Формулы по теме "Электрический ток" в том виде, в каком они стоят на листе "Формулы и данные по физике" для экзамена на багрут, со ссылкой на тему, где используется каждая.</p></div>
+  <div class="tscroll"><table class="ftab"><tbody>${rows.map(r=>`<tr><td>${r[0]}<small><a href="#${r[2]}">← ${tt(r[2])}</a></small></td><td class="fx">${M(r[1])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="secth"><h2>Результаты, которые стоит помнить</h2><span>следуют из формул выше и не приведены на листе</span></div>
+  <div class="fgrid" style="margin-top:14px"><div class="fc">${M(`<i>I</i> = ${fr(eps,'<i>R</i> + <i>r</i>')}`)}<small>Ток в цепи с внутренним сопротивлением</small></div><div class="fc">${M(`${RT} = ${fr(`${R1}${R2}`,`${R1} + ${R2}`)}`)}<small>Два параллельных резистора</small></div><div class="fc">${M(`<i>P</i> = <i>I</i><sup>2</sup><i>R</i> = ${fr('<i>V</i><sup>2</sup>','<i>R</i>')}`)}<small>Мощность на резисторе</small></div><div class="fc">${M('<i>W</i> = <i>Pt</i>')}<small>Энергия, потребляемая за время <i>t</i></small></div><div class="fc">${M(`${eta} = ${fr('<i>R</i>','<i>R</i> + <i>r</i>')}`)}<small>КПД цепи с внутренним сопротивлением</small></div><div class="fc">${M(`1 kWh = ${e10('3.6',6)} J`)}<small>Киловатт-час</small></div><div class="fc">${M(`<i>e</i> = ${e10('1.6',-19)} C`)}<small>Элементарный заряд</small></div></div></div>`;
+}
+let curTab='learn';
+function topic(id,tab){
+  const i=T.findIndex(t=>t.id===id),t=T[i];curTab=tab||'learn';
+  const tabs=[['learn','Объяснение'],['sim','Симуляция'],['ex','Разобранный пример'],['qs','Тренировка']];
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>${i+1}. ${t.title}</h1><p>${t.sub}</p></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k===curTab}">${l}</button>`).join('')}</div>
+  <div class="panel" id="panel"></div>
+  <nav class="pn">${i>0?`<a class="btn" href="#${T[i-1].id}">→ ${T[i-1].title}</a>`:'<span></span>'}${i<T.length-1?`<a class="btn pri" href="#${T[i+1].id}">${T[i+1].title} ←</a>`:`<a class="btn pri" href="#formulas">К листу формул →</a>`}</nav></div>`;
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{curTab=b.dataset.t;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));panel(t,curTab)});
+  panel(t,curTab);
+}
+function panel(t,tab,preset){
+  killScenes();const p=document.getElementById('panel');
+  if(tab==='learn'){p.innerHTML=`<div class="prose">${t.intro.map(x=>`<p>${x}</p>`).join('')}</div>${t.formulas.length?`<div><h2>Формулы по этой теме</h2><div class="fgrid">${t.formulas.map(f=>`<div class="fc">${M(f[0])}<small>${f[1]}</small></div>`).join('')}</div></div>`:''}${TIPS[t.id]?`<div class="tips"><h2>Советы по решению</h2><ul>${TIPS[t.id].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}<div class="trap"><h2>${t.trap[0]}</h2><p>${t.trap[1]}</p></div><div><button class="btn pri" data-go="sim">К симуляции →</button></div>`}
+  if(tab==='sim'){p.innerHTML='<div class="panel" style="padding:0" id="simhost"></div>';SIMS[t.id](p.querySelector('#simhost'),preset)}
+  if(tab==='ex'){const e=t.ex;p.innerHTML=`<article class="ex"><div class="gf"><div><h3>Дано</h3>${e.given.map(g=>`<p>${g}</p>`).join('')}</div><div><h3>Найти</h3>${e.ask.map(g=>`<p>${g}</p>`).join('')}</div></div><div><h3>Решение</h3><ol class="steps">${e.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div><div class="chk"><h3>Проверить</h3><p>${e.check}</p></div></article><div><button class="btn pri" data-pre="1">Открыть пример в симуляции →</button></div>`}
+  if(tab==='qs')practice(t,p);
+  p.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(t,b.dataset.go));
+  p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>setTab(t,'sim',true));
+}
+function setTab(t,k,preset){curTab=k;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===k));panel(t,k,preset);document.querySelector('.tabs').scrollIntoView({block:'nearest'})}
+function practice(t,p){
+  const lv=[['b','Базовые вопросы','Понимание понятий и прямая подстановка'],['a','Продвинутые вопросы','Уровень багрута, объединяют несколько идей']];
+  p.innerHTML=`<div class="score" id="score"></div>`+lv.map(([l,h,s])=>`<section class="panel" style="padding:0;gap:14px" data-l="${l}"><div class="lvl"><h2>${h}</h2><span>${s}</span></div></section>`).join('')+`<p class="note">В расчётных вопросах числа можно вводить так: <span class="mx">2e19</span> или <span class="mx">4*10^-7</span>, а отрицательное число — со знаком минус. Ответ считается верным в пределах 3%.</p>`;
+  const upd=()=>{const s=topicStats(t);p.querySelector('#score').innerHTML=`Решено: базовые ${s.sb}/${s.b} · продвинутые ${s.sa}/${s.a}`};upd();
+  const n={b:0,a:0};
+  t.qs.forEach((q,qi)=>{const id=t.id+'-'+qi;n[q.l]++;const box=el(`<div class="q ${q.l==='a'?'adv':''}"><div class="qn"><span>${q.l==='a'?'продвинутая':'базовая'} ${n[q.l]}</span><span class="st ${solved[id]?'ok':''}">${solved[id]?'✓ решено':''}</span></div><p>${q.q}</p>${q.fig?q.fig():''}</div>`);
+    const st=box.querySelector('.st');const good=()=>{markSolved(id);st.textContent='✓ решено';st.classList.add('ok');upd()};
+    const sol=el(`<div class="sol" hidden><b>Решение</b><p>${q.s}</p></div>`);
+    if(q.t==='mc'){const o=el('<div class="opts"></div>');const fb=el('<div class="fb" hidden></div>');q.o.forEach((txt,k)=>{const b=el(`<button class="opt">${txt}</button>`);b.onclick=()=>{o.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('ok')});if(k===q.a){fb.className='fb ok';fb.textContent='Верно.';good()}else{b.classList.add('no');fb.className='fb no';fb.textContent='Неверно. Правильный ответ отмечен зелёным.'}fb.hidden=false;sol.hidden=false};o.appendChild(b)});box.append(o,fb,sol)}
+    else{const fid='a'+id;const row=el(`<div class="ansrow"><label class="tip" for="${fid}">Ваш ответ:</label><input id="${fid}" inputmode="decimal" autocomplete="off"><span class="u">${q.u}</span><button class="btn sm pri">Проверить</button><button class="btn sm">Показать решение</button></div>`);const fb=el('<div class="fb" hidden></div>');const[inp]=row.querySelectorAll('input');const[chk,show]=row.querySelectorAll('button');
+      const check=()=>{const v=parseNum(inp.value);fb.hidden=false;if(isNaN(v)){fb.className='fb';fb.textContent='Не удалось прочитать число. Попробуйте, например, 12.5 или ‎−6.';return}const ok=Math.abs(v-q.a)<=Math.abs(q.a)*.03+1e-12;if(ok){fb.className='fb ok';fb.innerHTML='Верно. ';good();sol.hidden=false}else{const sign=Math.sign(v)!==Math.sign(q.a)&&v!==0;fb.className='fb no';fb.textContent=sign?'Неверный знак. Проверьте обозначенное вами направление тока.':Math.abs(Math.log10(Math.abs(v/q.a))%1)<.02&&(Math.abs(v/q.a)>5||Math.abs(v/q.a)<.2)?'Цифры верные, а порядок величины нет. Проверьте единицы.':'Пока нет. Попробуйте ещё раз или откройте решение.'}};
+      chk.onclick=check;inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});show.onclick=()=>{sol.hidden=!sol.hidden};box.append(row,fb,sol)}
+    p.querySelector(`[data-l="${q.l}"]`).appendChild(box)});
+}
+function route(){killScenes();const h=location.hash.replace('#','');document.getElementById('nav-f').toggleAttribute('aria-current',h==='formulas');document.getElementById('nav-home').toggleAttribute('aria-current',!h);
+  if(T.some(t=>t.id===h))topic(h);else if(h==='formulas')formulas();else home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+
+</script>
+<script id="mx-js">
+/* Ссылки "из механики" открываются поверх страницы, с кнопкой возврата на то же место */
+(function(){
+  const BASE='',NAME='Электрический ток';let box=null,pushed=false;
+  function close(fromPop){if(!box)return;box.remove();box=null;document.documentElement.style.overflow='';if(pushed&&!fromPop){pushed=false;history.back();}pushed=false;}
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a.mxl');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const m=a.href.match(/^(.*\/)(\w+)_learning_unit\.html#concepts-([A-F])$/);if(!m)return;
+    e.preventDefault();close();
+    box=document.createElement('div');box.dir='ltr';box.setAttribute('role','dialog');box.setAttribute('aria-label',a.textContent);
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;font-family:Rubik,system-ui,sans-serif';
+    box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#065f46;color:#fff;padding:9px 14px"><button type="button" style="font:800 16px Rubik,system-ui,sans-serif;background:#fde68a;color:#1d2433;border:0;border-radius:10px;padding:9px 18px;cursor:pointer">← Назад к'+NAME+'</button><b style="font-size:15px"></b><a target="_blank" rel="noopener" style="color:#d1fae5;font-size:13px;margin-inline-start:auto">К полному юниту ↗</a></div><iframe style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    box.querySelector('b').textContent=a.textContent.replace('🔗','').trim();box.querySelector('a').href=a.href;
+    const f=box.querySelector('iframe');f.title=a.textContent;
+    f.onload=()=>{const j=()=>{try{f.contentDocument.getElementById(m[3]).scrollIntoView();}catch(x){}};
+      try{const s=f.contentDocument.createElement('style');s.textContent='header a[href="index_ru.html"]{display:none!important}';f.contentDocument.head.appendChild(s);f.contentDocument.addEventListener('keydown',k=>{if(k.key==='Escape')close();});}catch(x){}
+      j();setTimeout(j,700);};
+    f.src=(BASE||m[1])+m[2]+'_concepts.html#'+m[3];
+    document.body.appendChild(box);document.documentElement.style.overflow='hidden';
+    try{history.pushState({mx:1},'');pushed=true;}catch(x){}
+    const b=box.querySelector('button');b.onclick=()=>close();b.focus();
+  });
+  window.addEventListener('popstate',()=>close(true));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
+
+<!-- TRAINER -->
+<div class="trainer" id="trainer" data-parts="A,B,C"></div>
+<script src="trainer_bank_ru.js"></script>
+<script src="trainer_ru.js"></script>
+<!-- /TRAINER -->
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="current_circuits.html" data-label="עב" defer></script>
+</body></html>
