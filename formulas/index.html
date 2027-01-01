@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>משחק הנוסחאות: קינמטיקה</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#1d2433;font:16px/1.6 Heebo,Arial,sans-serif}
+main{max-width:620px;margin:0 auto;padding:0 12px 40px}
+header{position:sticky;top:0;background:#f3f6fb;padding:10px 0;z-index:2}
+.score{display:flex;justify-content:space-between;background:#fff;border:2px solid #7c3aed;border-radius:14px;padding:6px 14px;font-weight:700}
+.nav{display:flex;gap:6px;margin-top:8px}.nav button{flex:1;padding:4px;font-size:14px}
+.card{background:#fff;border:1px solid #d8deea;border-radius:16px;padding:14px;margin:12px 0}
+h1{font-size:20px;margin:12px 0 0}h2{font-size:16px;margin:0 0 8px}
+button,select,input{font:inherit;border-radius:10px;border:2px solid #cbd5e1;background:#fff;color:inherit;padding:7px 12px;min-height:42px}
+button{cursor:pointer}button.on{border-color:#7c3aed;background:#f1eafe}
+.go{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700}
+.m{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.opts{display:grid;gap:8px}.opts button{direction:ltr}
+.expr{direction:ltr;min-height:48px;border:2px dashed #7c3aed;border-radius:12px;padding:8px;font-size:20px;text-align:center;margin-bottom:8px}
+.keys{direction:ltr;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}.keys button{min-width:46px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}input{width:110px;direction:ltr}.row.eq{direction:ltr}.eq .note{direction:rtl}
+.msg{margin-top:8px;font-weight:700}.ok{color:#047857}.no{color:#b91c1c}.note{font-size:14px;color:#556}
+textarea{width:100%;direction:ltr;font:13px monospace}
+</style></head><body><main>
+<h1>🎯 משחק הנוסחאות: קינמטיקה</h1>
+<header><div class="score"><span>ניקוד: <span id="sc" class="m">0</span></span><span id="rank"></span></div><div class="nav" id="nav"></div><div class="nav" id="sub"></div></header>
+<details class="card"><summary>איך צוברים נקודות?</summary>בחירת נוסחה, ביטוי באותיות ותוצאה עם יחידות: כל אחד 1 נק׳ בניסיון הראשון, ½ בניסיון השני. מהטעות השלישית: מינוס ½ (לא יורדים מתחת לאפס).<br>תרגיל משלכם: 3 נק׳. פתרון תרגיל של חבר: 1 נק׳.</details>
+<div id="q"></div>
+<div class="card"><h2>📨 קיבלתם תרגיל מחבר?</h2><textarea id="in" rows="2" placeholder="הדביקו כאן את הקוד"></textarea><button id="load">פתחו את התרגיל</button><div id="friend"></div></div>
+<button id="reset">התחלה מחדש</button>
+<p style="text-align:center;margin-top:18px"><a href="../games/index.html">← לכל המשחקים</a></p>
+</main><script>
+const NM={dx:'Δx',v0:'v₀',v:'v',a:'a',t:'t',h:'h',g:'g',d:'d',v1:'v₁',v2:'v₂',H:'H',y:'y',x:'x',R:'R',th:'θ',vx:'vₓ'};
+const U={dx:'m',v0:'m/s',v:'m/s',a:'m/s²',t:'s',h:'m',g:'m/s²',d:'m',v1:'m/s',v2:'m/s',H:'m',y:'m',x:'m',R:'m',th:'°',vx:'m/s'};
+const sn=o=>Math.sin(o.th*Math.PI/180),cs=o=>Math.cos(o.th*Math.PI/180);
+const F=[
+ {s:'v = v₀ + a·t',k:['v','v0','a','t'],r:o=>[o.v,o.v0+o.a*o.t]},
+ {s:'Δx = v₀·t + ½·a·t²',k:['dx','v0','a','t'],r:o=>[o.dx,o.v0*o.t+o.a*o.t*o.t/2]},
+ {s:'v² = v₀² + 2·a·Δx',k:['v','v0','a','dx'],r:o=>[o.v*o.v,o.v0*o.v0+2*o.a*o.dx]},
+ {s:'Δx = (v₀ + v)·t / 2',k:['dx','v0','v','t'],r:o=>[o.dx,(o.v0+o.v)*o.t/2]},
+ {s:'Δx = v·t',k:['dx','v','t'],r:o=>[o.dx,o.v*o.t]},
+ {s:'d = (v₁ + v₂)·t',k:['d','v1','v2','t'],r:o=>[o.d,(o.v1+o.v2)*o.t]},
+ {s:'d = (v₁ − v₂)·t',k:['d','v1','v2','t'],r:o=>[o.d,(o.v1-o.v2)*o.t]},
+ {s:'h = ½·g·t²',k:['h','g','t'],r:o=>[o.h,o.g*o.t*o.t/2]},
+ {s:'v² = 2·g·h',k:['v','g','h'],r:o=>[o.v*o.v,2*o.g*o.h]},
+ {s:'H = v₀² / (2g)',k:['H','v0','g'],r:o=>[o.H,o.v0*o.v0/(2*o.g)]},
+ {s:'v = v₀ − g·t',k:['v','v0','g','t'],r:o=>[o.v,o.v0-o.g*o.t]},
+ {s:'y = v₀·t − ½·g·t²',k:['y','v0','g','t'],r:o=>[o.y,o.v0*o.t-o.g*o.t*o.t/2]},
+ {s:'x = v₀·√(2h / g)',k:['x','v0','h','g'],r:o=>[o.x,o.v0*Math.sqrt(2*o.h/o.g)]},
+ {s:'vₓ = v₀·cos θ',k:['vx','v0','th'],r:o=>[o.vx,o.v0*cs(o)]},
+ {s:'t = 2·v₀·sin θ / g',k:['t','v0','th','g'],r:o=>[o.t,2*o.v0*sn(o)/o.g]},
+ {s:'H = (v₀·sin θ)² / (2g)',k:['H','v0','th','g'],r:o=>[o.H,(o.v0*sn(o))**2/(2*o.g)]},
+ {s:'R = v₀²·sin 2θ / g',k:['R','v0','th','g'],r:o=>[o.R,o.v0*o.v0*Math.sin(2*o.th*Math.PI/180)/o.g]}];
+const GR=[{n:'תנועה קצובה',f:[4,5,6,1],c:['car','bike','run','train']},
+ {n:'תאוצה קבועה',f:[0,1,2,3],c:['car','bike','run','train']},
+ {n:'תנועה אנכית',f:[7,8,9,10,11],c:['stone','ball']},
+ {n:'זריקות',f:[12,13,14,15,16],c:['stone','ball']}];
+const m=x=>`<span class="m">${x}</span>`,Q=(gr,f,text,vars,val,unit,ans,extra)=>Object.assign({gr,f,text,vars,val,unit,ans,zero:[]},extra);
+const P=[
+ Q(0,4,`רץ נע במהירות קבועה של ${m('6 m/s')} במשך ${m('15 s')}. איזה מרחק עבר?`,['v','t'],90,'m',o=>o.v*o.t),
+ Q(0,4,`מכונית נוסעת במהירות קבועה של ${m('20 m/s')}. תוך כמה זמן תעבור ${m('500 m')}?`,['dx','v'],25,'s',o=>o.dx/o.v),
+ Q(0,5,`שני רוכבי אופניים, במרחק ${m('300 m')} זה מזה, נוסעים זה לקראת זה במהירויות ${m('v₁ = 7 m/s')} ו־${m('v₂ = 5 m/s')}. כעבור כמה זמן ייפגשו?`,['d','v1','v2'],25,'s',o=>o.d/(o.v1+o.v2)),
+ Q(0,6,`מכונית במהירות ${m('v₁ = 25 m/s')} רודפת אחרי משאית במהירות ${m('v₂ = 15 m/s')} שנמצאת ${m('200 m')} לפניה. כעבור כמה זמן תשיג אותה?`,['d','v1','v2'],20,'s',o=>o.d/(o.v1-o.v2)),
+ Q(1,0,`מכונית מתחילה לנוע ממנוחה בתאוצה קבועה של ${m('2 m/s²')}. מה מהירותה כעבור ${m('6 s')}?`,['v0','a','t'],12,'m/s',o=>o.v0+o.a*o.t,{zero:['v0']}),
+ Q(1,0,`רכבת מגבירה את מהירותה מ־${m('5 m/s')} ל־${m('25 m/s')} תוך ${m('10 s')}. מה תאוצתה?`,['v0','v','t'],2,'m/s²',o=>(o.v-o.v0)/o.t),
+ Q(1,1,`רוכב אופניים נע במהירות ${m('5 m/s')} ומאיץ בתאוצה ${m('1.5 m/s²')} במשך ${m('4 s')}. איזה מרחק עבר בזמן זה?`,['v0','a','t'],32,'m',o=>o.v0*o.t+o.a*o.t*o.t/2),
+ Q(1,2,`מכונית נוסעת במהירות ${m('20 m/s')} ובולמת. תאוצתה ${m('a = −4 m/s²')}. מה מרחק הבלימה עד לעצירה?`,['v','v0','a'],50,'m',o=>(o.v*o.v-o.v0*o.v0)/(2*o.a),{zero:['v'],neg:['a']}),
+ Q(1,2,`מטוס מתחיל ממנוחה ומגיע למהירות ${m('60 m/s')} לאחר ${m('600 m')} על המסלול. מה תאוצתו?`,['v0','v','dx'],3,'m/s²',o=>(o.v*o.v-o.v0*o.v0)/(2*o.dx),{zero:['v0']}),
+ Q(1,3,`רכבת מגבירה את מהירותה בתאוצה קבועה מ־${m('10 m/s')} ל־${m('30 m/s')} לאורך ${m('400 m')}. כמה זמן זה נמשך?`,['v0','v','dx'],20,'s',o=>2*o.dx/(o.v0+o.v)),
+ Q(2,7,`אבן נעזבת ממנוחה מגובה ${m('45 m')}. כעבור כמה זמן תפגע בקרקע? ${m('g = 10 m/s²')}`,['h','g'],3,'s',o=>Math.sqrt(2*o.h/o.g)),
+ Q(2,8,`כדור נעזב ממנוחה מגובה ${m('20 m')}. באיזו מהירות יפגע בקרקע? ${m('g = 10 m/s²')}`,['h','g'],20,'m/s',o=>Math.sqrt(2*o.g*o.h)),
+ Q(2,9,`כדור נזרק אנכית כלפי מעלה במהירות ${m('30 m/s')}. מה הגובה המרבי? ${m('g = 10 m/s²')}`,['v0','g'],45,'m',o=>o.v0*o.v0/(2*o.g)),
+ Q(2,10,`כדור נזרק אנכית כלפי מעלה במהירות ${m('25 m/s')}. כעבור כמה זמן יגיע לשיא הגובה? ${m('g = 10 m/s²')}`,['v0','g'],2.5,'s',o=>o.v0/o.g),
+ Q(2,11,`אבן נזרקת אנכית כלפי מעלה במהירות ${m('20 m/s')}. באיזה גובה תהיה כעבור ${m('3 s')}? ${m('g = 10 m/s²')}`,['v0','g','t'],15,'m',o=>o.v0*o.t-o.g*o.t*o.t/2),
+ Q(3,12,`אבן נזרקת אופקית במהירות ${m('15 m/s')} מגג בגובה ${m('20 m')}. באיזה מרחק אופקי תפגע בקרקע? ${m('g = 10 m/s²')}`,['v0','h','g'],30,'m',o=>o.v0*Math.sqrt(2*o.h/o.g)),
+ Q(3,13,`כדור נזרק במהירות ${m('20 m/s')} בזווית ${m('30°')} מעל האופק. מה הרכיב האופקי של המהירות?`,['v0','th'],17.32,'m/s',o=>o.v0*cs(o)),
+ Q(3,14,`כדור נזרק מהקרקע במהירות ${m('20 m/s')} בזווית ${m('30°')}. כמה זמן ישהה באוויר? ${m('g = 10 m/s²')}`,['v0','th','g'],2,'s',o=>2*o.v0*sn(o)/o.g),
+ Q(3,15,`כדור נזרק מהקרקע במהירות ${m('20 m/s')} בזווית ${m('30°')}. מה הגובה המרבי? ${m('g = 10 m/s²')}`,['v0','th','g'],5,'m',o=>(o.v0*sn(o))**2/(2*o.g)),
+ Q(3,16,`כדור נזרק מהקרקע במהירות ${m('20 m/s')} בזווית ${m('30°')}. מה מרחק הנחיתה? ${m('g = 10 m/s²')}`,['v0','th','g'],34.64,'m',o=>o.v0*o.v0*Math.sin(2*o.th*Math.PI/180)/o.g)];
+const CTX={car:['מכונית',60,10],bike:['רוכב אופניים',20,4],run:['רץ',12,5],train:['רכבת',90,3],stone:['אבן',60,10],ball:['כדור',60,10]};
+const KEY='kin-formula-game-v2';let S={sc:0,i:0,p:{},fr:[]};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st=i=>S.p[i]||(S.p[i]={step:0,tries:[0,0,0],expr:[],own:false,msg:''});
+const close=(x,y)=>Math.abs(x-y)<=Math.max(0.02*Math.abs(y),0.01);
+function score(q,k,ok){q.tries[k]++;const n=q.tries[k];let d=ok?(n===1?1:n===2?0.5:0):(n>=3?-0.5:0);S.sc=Math.max(0,S.sc+d);
+ q.msg=ok?`<span class="ok">נכון! ${d?'+'+d+' נק׳':''}</span>`:`<span class="no">לא מדויק, נסו שוב.${d?' −½ נק׳':''}</span>`;if(ok)q.step=k+1;}
+/* tokens -> number. Only the fixed keys below can reach this parser. */
+function evalExpr(tk,o){const open=tk.filter(t=>t==='(').length-tk.filter(t=>t===')').length;if(open>0)tk=tk.concat(Array(open).fill(')'));let s='',prev=false;for(const t of tk){const operand=t in NM||/^[0-9]$/.test(t)||t==='('||t==='√'||t==='sin'||t==='cos';
+  if(prev&&operand&&!(/[0-9]$/.test(s)&&/^[0-9]$/.test(t)))s+='*';
+  s+=t in NM?`(${o[t]})`:t==='·'?'*':t==='−'?'-':t==='²'?'**2':t==='√'?'Math.sqrt':t==='sin'?'SIN':t==='cos'?'COS':t;prev=t in NM||/^[0-9]$/.test(t)||t===')'||t==='²';}
+ s=s.replace(/Math\.sqrt\((-?[\d.]+)\)/g,'Math.sqrt($1)').replace(/-\(-/g,'-(0-');
+ try{return Function('SIN','COS','return '+s)(x=>Math.sin(x*Math.PI/180),x=>Math.cos(x*Math.PI/180))}catch(e){return NaN}}
+function checkExpr(p,tk){if(!tk.length)return false;for(let n=0;n<6;n++){const o={};
+  p.vars.forEach(v=>o[v]=p.zero.includes(v)?0:v==='th'?10+Math.random()*70:(p.neg||[]).includes(v)?-(1+Math.random()*5):1+Math.random()*9);
+  if(p.vars.includes('v1')&&o.v1<o.v2)[o.v1,o.v2]=[o.v2,o.v1];
+  if(p.vars.includes('v')&&p.vars.includes('v0')&&!p.zero.includes('v')&&o.v<o.v0)[o.v,o.v0]=[o.v0,o.v];
+  const g=evalExpr(tk,o),w=p.ans(o);if(!isFinite(g)||Math.abs(g-w)>1e-6*(1+Math.abs(w)))return false;}return true;}
+const btn=(txt,fn,cls)=>{const b=document.createElement('button');b.textContent=txt;b.onclick=fn;if(cls)b.className=cls;return b};
+const el=(html,cls='card')=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;return d};
+function render(){
+ $('sc').textContent=S.sc;$('rank').textContent=S.sc>=60?'🏆 אלוף':S.sc>=25?'🚀 מתקדם':'🌱 מתחיל';
+ $('nav').innerHTML='';const i=S.i,p=P[i],q=st(i),root=$('q');root.innerHTML='';
+ GR.forEach((g,j)=>$('nav').append(btn(g.n,()=>{S.i=P.findIndex(x=>x.gr===j);render()},j===p.gr?'on':'')));
+ $('sub').innerHTML='';P.forEach((x,k)=>{if(x.gr===p.gr)$('sub').append(btn((k+1)+(st(k).step>2?' ✓':''),()=>{S.i=k;render()},k===i?'on':''))});
+ root.append(el(`<h2>תרגיל ${i+1}</h2>${p.text}`));
+ const a=el(`<h2>שלב 1: איזו נוסחה מתאימה?</h2><div class="opts"></div>`);root.append(a);
+ const others=GR[p.gr].f.filter(j=>j!==p.f).slice(0,3),opts=others.slice();opts.splice(i%4,0,p.f);
+ opts.forEach(j=>{const f=F[j];const b=btn(f.s,()=>{score(q,0,j===p.f);render()},q.step>0&&j===p.f?'on':'');b.disabled=q.step>0;a.querySelector('.opts').append(b)});
+ if(q.step>=1){const c=el(`<h2>שלב 2: בטאו את הנעלם באותיות</h2><div class="expr">${q.expr.map(t=>NM[t]||t).join(' ')||'…'}</div><div class="keys"></div>`);root.append(c);
+  if(q.step===1){const k=c.querySelector('.keys');[...p.vars,'2','+','−','·','/','²','√','(',')',...(p.vars.includes('th')?['sin','cos']:[])].forEach(t=>k.append(btn(['√','sin','cos'].includes(t)?t+'(':NM[t]||t,()=>{q.expr.push(t);if(['√','sin','cos'].includes(t))q.expr.push('(');render()})));
+   c.append(btn('⌫ מחיקה',()=>{q.expr.pop();render()}),' ',btn('נקה',()=>{q.expr=[];render()}),' ',btn('בדקו',()=>{if(!q.expr.length)return;score(q,1,checkExpr(p,q.expr));render()},'go'));}}
+ if(q.step>=2){const c=el(`<h2>שלב 3: תוצאה עם יחידות</h2>`);root.append(c);
+  if(q.step===2){const r=el('<input inputmode="decimal" placeholder="מספר"><select><option value="">יחידות?</option><option>m</option><option>s</option><option>m/s</option><option>m/s²</option></select>','row eq');r.insertAdjacentHTML('afterbegin','<span>'+NM[F[p.f].k.find(k=>!p.vars.includes(k))||'t']+' =</span>');
+   r.append(btn('בדקו',()=>{const x=parseFloat(r.querySelector('input').value.replace(',','.')),u=r.querySelector('select').value;if(isNaN(x)||!u)return;score(q,2,close(x,p.val)&&u===p.unit);render()},'go'));c.append(r);}
+  else c.append(el(`<span class="m">${p.val} ${p.unit}</span>`,''));}
+ if(q.msg)root.append(el(q.msg,'msg'));
+ if(q.step>=3)root.append(own(i,p,q));
+}
+function problemText(d){return `${CTX[d.c][0]} בתנועה (${GR.find(g=>g.f.includes(d.f)).n}). נתון: `+F[d.f].k.filter(k=>k!==d.u).map(k=>`<span class="m">${NM[k]} = ${d.o[k]} ${U[k]}</span>`).join(' , ')+`. מצאו את <span class="m">${NM[d.u]}</span>.`;}
+function valid(d){const o=d.o,[,mv,ma]=CTX[d.c],k=F[d.f].k;
+ if(k.some(x=>!isFinite(o[x])))return 'מלאו את כל המספרים.';
+ for(const x of ['t','g','h','H','d','R'])if(x in o&&o[x]<=0)return NM[x]+' חייב להיות חיובי.';
+ if('th'in o&&(o.th<=0||o.th>=90))return 'הזווית חייבת להיות בין 0° ל־90°.';
+ if('g'in o&&Math.abs(o.g-10)>0.3)return 'g = 10 m/s²';
+ for(const x of ['v','v0','v1','v2','vx'])if(x in o&&Math.abs(o[x])>mv)return 'מהירות לא מציאותית עבור '+CTX[d.c][0]+'.';
+ if('a'in o&&Math.abs(o.a)>ma)return 'תאוצה לא מציאותית עבור '+CTX[d.c][0]+'.';
+ const [l,r]=F[d.f].r(o);if(!close(l,r))return 'המספרים לא מקיימים את הנוסחה. בדקו את התשובה והסימנים.';return '';}
+function own(i,p,q){const f=F[p.f],c=el(`<h2>⭐ אתגר: חברו תרגיל משלכם (3 נק׳)</h2><div class="note">אותה נוסחה: <span class="m">${f.s}</span></div>`);
+ const ctx=el('','row');ctx.innerHTML='מי נע? <select>'+GR[p.gr].c.map(k=>[k,CTX[k]]).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</select> מה מחפשים? <select>'+f.k.filter(k=>k!=='g').map(k=>`<option value="${k}">${NM[k]}</option>`).join('')+'</select>';c.append(ctx);
+ const [sc,su]=ctx.querySelectorAll('select'),box=el('',''),out=el('','msg');c.append(box);
+ const fields=()=>{box.innerHTML=f.k.map(k=>`<div class="row eq"><span class="m">${NM[k]} =</span><input data-k="${k}" inputmode="text" value="${k==='g'?10:''}"><span class="m">${U[k]}</span><span class="note">${k===su.value?'התשובה שלכם':'נתון'}</span></div>`).join('')};su.onchange=fields;fields();
+ c.append(btn('בדקו את התרגיל שלי',()=>{const o={};box.querySelectorAll('input').forEach(x=>o[x.dataset.k]=x.value.trim()===''?NaN:Number(x.value.replace(',','.').replace('−','-')));
+  const d={f:p.f,c:sc.value,u:su.value,o},e=valid(d);if(e){out.innerHTML=`<span class="no">${e}</span>`;return;}
+  if(!q.own){q.own=true;S.sc+=3;save();$('sc').textContent=S.sc;}
+  const code=btoa(JSON.stringify(d));out.innerHTML=`<span class="ok">תרגיל תקין!</span><div>${problemText(d)}</div><div class="note">שלחו לחבר את הקוד:</div><textarea rows="3" readonly>${code}</textarea>`;},'go'),out);
+ return c;}
+$('load').onclick=()=>{const box=$('friend');let d;try{d=JSON.parse(atob($('in').value.trim()));if(!F[d.f]||!CTX[d.c]||!F[d.f].k.includes(d.u))throw 0;F[d.f].k.forEach(k=>d.o[k]=Number(d.o[k]));if(valid(d))throw 0;}catch(e){box.innerHTML='<div class="msg no">הקוד לא תקין.</div>';return;}
+ const id=JSON.stringify(d);box.innerHTML=`<p>${problemText(d)}</p><div class="row eq"><span>${NM[d.u]} =</span><input inputmode="text"><span class="m">${U[d.u]}</span></div><div class="msg"></div>`;
+ box.querySelector('.row').append(btn('בדקו',()=>{const x=Number(box.querySelector('input').value.replace(',','.').replace('−','-')),ok=close(x,d.o[d.u]),m=box.querySelector('.msg');
+  if(ok&&!S.fr.includes(id)){S.fr.push(id);S.sc+=1;save();$('sc').textContent=S.sc;}
+  m.innerHTML=ok?'<span class="ok">נכון!</span>':'<span class="no">נסו שוב.</span>';},'go'));};
+$('reset').onclick=()=>{S={sc:0,i:0,p:{},fr:[]};save();render()};
+const _r=render;render=()=>{_r();save()};render();
+</script><script src="../search/search.js" data-link-only defer></script>
+</body></html>
