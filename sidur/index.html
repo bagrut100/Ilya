@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="משחק: סידור נכון של פתרון בפיזיקה">
+<title>אלופי הסידור</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mute:#5d6470;--line:#16181d;--acc:#1d4ed8;--ok:#157f3b;--bad:#c02626;--sel:#e3ebff}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c1f25;--ink:#eef0f3;--mute:#a3abb8;--line:#c9ced8;--acc:#8fb0ff;--ok:#5fd287;--bad:#ff8a8a;--sel:#27345c}}
+:root[data-theme="light"]{--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mute:#5d6470;--line:#16181d;--acc:#1d4ed8;--ok:#157f3b;--bad:#c02626;--sel:#e3ebff}
+:root[data-theme="dark"]{--bg:#121417;--card:#1c1f25;--ink:#eef0f3;--mute:#a3abb8;--line:#c9ced8;--acc:#8fb0ff;--ok:#5fd287;--bad:#ff8a8a;--sel:#27345c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Arial,sans-serif}
+main{max-width:620px;margin:0 auto;padding:12px}
+h1{font-size:22px;margin:4px 0 10px}
+button{font:inherit;color:inherit;cursor:pointer}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tabs button{background:var(--card);border:1px solid var(--mute);border-radius:8px;padding:6px 2px;font-size:13px;min-height:48px}
+#tabs button[aria-pressed="true"]{border:2px solid var(--acc);background:var(--sel);font-weight:bold}
+#status{display:flex;justify-content:space-between;color:var(--mute);margin:8px 0;font-size:14px}
+#q{background:var(--card);border-radius:10px;padding:12px;font-size:17px}
+#task{color:var(--mute);margin:10px 0 6px;font-size:14px}
+#sheet{direction:ltr;display:grid;grid-template-columns:38% 62%;border:2px solid var(--line);background:var(--card)}
+.left{border-right:3px solid var(--line);display:flex;flex-direction:column}
+.data{flex:1;padding:6px}
+.find{border-top:3px solid var(--line);padding:6px}
+.right{padding:6px}
+.lab{direction:rtl;text-align:left;font-size:12px;color:var(--mute)}
+.slot{display:flex;align-items:center;width:100%;min-height:46px;margin:3px 0 7px;padding:4px 8px;background:none;border:2px dashed var(--mute);border-radius:8px;text-align:left;font-size:17px;direction:ltr}
+.slot.sel{border:2px solid var(--acc);background:var(--sel)}
+.slot.fixed{border-color:transparent}
+.slot.ok{border:2px solid var(--ok)}
+.slot.bad{border:2px solid var(--bad)}
+#cards{direction:ltr;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;justify-content:center}
+#cards button{background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:8px 14px;min-height:48px;font-size:17px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+#msg{min-height:24px;margin:10px 0;font-weight:bold}
+#msg.ok{color:var(--ok)}#msg.bad{color:var(--bad)}
+#act{display:flex;gap:8px;flex-wrap:wrap}
+#act button{flex:1;min-height:48px;border-radius:10px;border:0;background:var(--acc);color:var(--bg);font-weight:bold}
+#nav,#end{display:flex;gap:8px;margin-top:8px}
+#end{flex-direction:column;text-align:center}
+#end[hidden]{display:none}
+#nav button,#end button{flex:1;min-height:48px;border-radius:10px;border:1px solid var(--mute);background:var(--card)}
+.bar{display:flex;gap:8px;margin-bottom:8px}
+.bar>*{flex:1;min-height:44px;border-radius:8px}
+select,textarea,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:8px;padding:6px}
+.bar button,#flist button{background:var(--card);border:1px solid var(--acc)}
+#form{display:flex;flex-direction:column;gap:8px;border:1px solid var(--mute);border-radius:10px;padding:10px;margin-bottom:10px}
+#form[hidden]{display:none}
+#form label{display:flex;flex-direction:column;gap:4px}
+#fvals label{flex-direction:row;align-items:center;direction:ltr;margin-bottom:4px}
+#fvals input{width:130px;min-height:40px}
+.hint{margin:0;color:var(--mute);font-size:13px}
+#flist div{display:flex;gap:6px;margin-top:6px}
+#flist span{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>אלופי הסידור</h1>
+<div id="game">
+<div class="bar"><select id="topic" aria-label="נושא"></select><button id="own">שאלה משלי</button></div>
+<form id="form" hidden>
+<label>תנאי השאלה<textarea id="ftext" rows="3" required></textarea></label>
+<label>נושא<select id="ftopic"></select></label>
+<div id="fvals"></div>
+<p class="hint">יחידות SI בלבד. השאר ריקה את השורה של מה שצריך למצוא.</p>
+<div class="bar"><button type="submit">פתור עכשיו</button><button type="button" id="fsave">שמור לתלמידים</button></div>
+<div id="fmsg" role="status"></div>
+<div id="flist"></div>
+</form>
+<nav id="tabs"></nav>
+<div id="status"><span id="streak"></span><span id="total"></span></div>
+<div id="q"></div>
+<div id="task"></div>
+<div id="sheet"></div>
+<div id="cards"></div>
+<div id="msg" role="status"></div>
+<div id="act"></div>
+<div id="nav"></div>
+</div>
+<div id="end" hidden></div>
+<p style="text-align:center"><a href="../games/index.html" style="color:var(--acc)">← לכל המשחקים</a></p>
+</main>
+<script>
+const LEVELS=['1. נתונים','2. פתרון','3. מצא טעות','4. לבד'];
+const TASKS=['בחר משבצת ואז כרטיס: מה נתון ומה צריך למצוא?','סדר את הפתרון: נוסחה, פיתוח, הצבה, בדיקת יחידות, תשובה.','יש טעות אחת בסידור. לחץ על השורה השגויה.','מלא את כל הדף לבד.'];
+const SLOTS=['d1','d2','find','formula','dev','sub','units','ans'];
+const LAB={formula:'נוסחה',dev:'פיתוח',sub:'הצבה',units:'בדיקת יחידות',ans:'תשובה'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// every topic is a relation P = A·B; sheet = the form on the formula page
+const b=x=>'<bdi dir="ltr">'+x+'</bdi>';
+const T=[
+{name:'תנועה קצובה',P:['Δx','m'],A:['v','m/s'],B:['Δt','s'],sheet:'v = Δx / Δt',av:[3,4,5,6,8,10],bv:[4,5,10,20,30],
+ U:{P:'(m/s) · s = (m · s) / s = m',A:'m / s = m/s',B:'m / (m/s) = (m · s) / m = s'},
+ Q:{P:(a,t)=>`רוכב אופניים נע במהירות קבועה של ${a} במשך ${t}. איזה מרחק עבר?`,A:(x,t)=>`רץ עובר ${x} במשך ${t} במהירות קבועה. מה מהירותו?`,B:(x,v)=>`מכונית נעה במהירות קבועה של ${v} ועוברת ${x}. כמה זמן נמשכה התנועה?`}},
+{name:'תאוצה',P:['Δv','m/s'],A:['a','m/s²'],B:['Δt','s'],sheet:'a = Δv / Δt',av:[2,3,4,5],bv:[3,4,5,6,8],
+ U:{P:'(m/s²) · s = m/s',A:'(m/s) / s = m/s²',B:'(m/s) / (m/s²) = s'},
+ Q:{P:(a,t)=>`גוף נע בתאוצה קבועה של ${a} במשך ${t}. בכמה השתנתה מהירותו?`,A:(v,t)=>`מהירות של מכונית גדלה ב־${v} במשך ${t}. מה התאוצה?`,B:(v,a)=>`מהירות של גוף גדלה ב־${v} בתאוצה קבועה של ${a}. כמה זמן זה נמשך?`}},
+{name:'החוק השני של ניוטון',P:['ΣF','N'],A:['m','kg'],B:['a','m/s²'],sheet:'ΣF = m · a',av:[2,4,5,8,10],bv:[2,3,4,5],
+ U:{P:'kg · (m/s²) = N',A:'N / (m/s²) = (kg · m/s²) / (m/s²) = kg',B:'N / kg = (kg · m/s²) / kg = m/s²'},
+ Q:{P:(m,a)=>`גוף שמסתו ${m} נע בתאוצה של ${a}. מה הכוח השקול?`,A:(f,a)=>`כוח שקול של ${f} גורם לגוף תאוצה של ${a}. מה מסתו?`,B:(f,m)=>`כוח שקול של ${f} פועל על גוף שמסתו ${m}. מה תאוצתו?`}},
+{name:'חוק אוהם',P:['V','V'],A:['I','A'],B:['R','Ω'],sheet:'V = I · R',av:[2,3,4,5],bv:[4,6,10,12,20],
+ U:{P:'A · Ω = V',A:'V / Ω = A',B:'V / A = Ω'},
+ Q:{P:(i,r)=>`דרך נגד של ${r} זורם זרם של ${i}. מה המתח עליו?`,A:(v,r)=>`על נגד של ${r} יש מתח של ${v}. מה הזרם?`,B:(v,i)=>`על נגד יש מתח של ${v} וזורם בו זרם של ${i}. מה ההתנגדות?`}},
+{name:'צפיפות',P:['m','kg'],A:['ρ','kg/m³'],B:['V','m³'],sheet:'ρ = m / V',av:[800,1000,2700,7800],bv:[2,3,4,5],
+ U:{P:'(kg/m³) · m³ = kg',A:'kg / m³ = kg/m³',B:'kg / (kg/m³) = m³'},
+ Q:{P:(r,v)=>`נפחו של גוף ${v} וצפיפותו ${r}. מה מסתו?`,A:(m,v)=>`מסתו של גוף ${m} ונפחו ${v}. מה צפיפותו?`,B:(m,r)=>`מסתו של גוף ${m} וצפיפותו ${r}. מה נפחו?`}},
+{name:'הספק',P:['W','J'],A:['P','W'],B:['Δt','s'],sheet:'P = W / Δt',av:[50,100,200,500],bv:[4,5,10,20],
+ U:{P:'W · s = J',A:'J / s = W',B:'J / W = s'},
+ Q:{P:(p,t)=>`מנוע בהספק ${p} פועל במשך ${t}. כמה עבודה ביצע?`,A:(w,t)=>`מנוע ביצע עבודה של ${w} במשך ${t}. מה ההספק?`,B:(w,p)=>`מנוע בהספק ${p} ביצע עבודה של ${w}. כמה זמן פעל?`}}
+];
+const num=x=>Number(x.toPrecision(3));
+const par=u=>u.includes('/')?'('+u+')':u;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// spec: {topic, unknown:'P'|'A'|'B', vals:{..two given numbers}, text?}
+function build(spec){
+  const t=T[spec.topic],u=spec.unknown,v={...spec.vals};
+  const keys=['P','A','B'].filter(k=>k!==u),[k1,k2]=keys;
+  if(u==='P')v.P=num(v.A*v.B);else v[u]=num(v.P/v[u==='A'?'B':'A']);
+  const S=k=>t[k][0],un=k=>t[k][1],full=k=>v[k]+' '+un(k),[P,A,Bx]=[S('P'),S('A'),S('B')];
+  const o=u==='A'?'B':'A';
+  const L=S(u),unit=un(u),n=v[u];
+  const dev=u==='P'?`${P} = ${A} · ${Bx}`:`${L} = ${P} / ${S(o)}`;
+  const sub=u==='P'?`${L} = ${v.A} · ${v.B}`:`${L} = ${v.P} / ${v[o]}`;
+  const withunit=u==='P'?`${L} = ${full('A')} · ${full('B')}`:`${L} = ${full('P')} / ${par(full(o))}`;
+  const badsub=u==='P'?`${L} = ${v.A} / ${v.B}`:`${L} = ${v[o]} / ${v.P}`;
+  const baddev=u==='P'?[`${P} = ${A} / ${Bx}`,`${P} = ${Bx} / ${A}`]:[`${L} = ${S(o)} / ${P}`,`${L} = ${P} · ${S(o)}`];
+  const badunits=u==='P'?[`${par(un('A'))} / ${par(un('B'))} = ${unit}`,`${par(un('B'))} / ${par(un('A'))} = ${unit}`]
+    :[`${par(un(o))} / ${par(un('P'))} = ${unit}`,`${un('P')} · ${par(un(o))} = ${unit}`];
+  const badf=t.sheet.includes(' / ')?[`${A} = ${Bx} / ${P}`,`${P} = ${A} / ${Bx}`]:[`${P} = ${A} / ${Bx}`,`${A} = ${P} · ${Bx}`];
+  const g=keys.map(k=>S(k)+' = '+full(k));
+  const right={d1:g[0],d2:g[1],find:L+' = ?',formula:t.sheet,dev,sub,units:t.U[u],ans:L+' = '+n+' '+unit};
+  const wrong={
+    data:[[S(k1)+' = '+v[k1],'חסרה יחידת מידה.'],[L+' = '+full(k1),'האות לא מתאימה ליחידה או לנתון.'],[S(k2)+' = '+v[k2],'חסרה יחידת מידה.']],
+    find:[[S(k1)+' = ?','זה נתון בשאלה, לא מה שמחפשים.'],[L+' = '+n,'ב״למצוא״ כותבים סימן שאלה.']],
+    formula:badf.map(x=>[x,'זו לא הנוסחה מדף הנוסחאות.']),
+    dev:[[baddev[0],'בדוק את הפיתוח האלגברי.'],[baddev[1],'בדוק את הפיתוח האלגברי.'],[sub,'בפיתוח כותבים אותיות בלבד.']],
+    sub:[[withunit,'בהצבה כותבים מספרים בלי יחידות.'],[badsub,'ההצבה לא מתאימה לפיתוח.']],
+    units:badunits.map(x=>[x,'היחידות לא מסתדרות.']),
+    ans:[[L+' = '+n,'תשובה בלי יחידה לא מתקבלת.'],[n+' '+unit,'חסרה האות של מה שמצאנו.'],[L+' = '+n+' '+un(k1),'היחידה לא נכונה.']]
+  };
+  const text=spec.text!=null?esc(spec.text):t.Q[u](b(full(k1)),b(full(k2)));
+  return {text,right,wrong};
+}
+let topic=0,list=[],li=0,custom=null,saved=[];
+function make(){
+  if(custom)return build(custom);
+  if(topic==='mine')return build(list[li%list.length]);
+  const t=T[topic],A=pick(t.av),B=pick(t.bv),u=pick(['P','A','B']),all={P:num(A*B),A,B},vals={};
+  ['P','A','B'].filter(k=>k!==u).forEach(k=>vals[k]=all[k]);
+  return build({topic,unknown:u,vals});
+}
+let store={level:0,solved:0,done:[false,false,false,false]};
+try{const s=JSON.parse(localStorage.getItem('sidur'));if(s&&s.done)store=s}catch(e){}
+const save=()=>{try{localStorage.setItem('sidur',JSON.stringify(store))}catch(e){}};
+let level=store.level,streak=0,P,state,sel,finished,mistaken,wrongSlot;
+
+const kind=s=>s==='d1'||s==='d2'?'data':s;
+function fmt(s){
+  const strip=a=>a.replace(/^\((.*)\)$/,'$1');
+  return s.split(' = ').map(p=>{
+    const m=p.match(/^(.+?) \/ (.+)$/);
+    return m?`<span class="frac"><span>${strip(m[1])}</span><span>${strip(m[2])}</span></span>`:`<span>${p}</span>`;
+  }).join('&nbsp;=&nbsp;');
+}
+const open=()=>level===0?['d1','d2','find']:level===1?['formula','dev','sub','units','ans']:SLOTS;
+
+function next(){
+  P=make();finished=false;mistaken=false;state={};
+  SLOTS.forEach(s=>state[s]={v:open().includes(s)?'':P.right[s],mark:''});
+  if(level===2){
+    SLOTS.forEach(s=>state[s].v=P.right[s]);
+    wrongSlot=pick(SLOTS);
+    const opts=P.wrong[kind(wrongSlot)].filter(w=>w[0]!==P.right[wrongSlot]&&w[0]!==P.right[wrongSlot==='d1'?'d2':'d1']);
+    const w=pick(opts);state[wrongSlot]={v:w[0],mark:'',why:w[1]};
+  }
+  sel=level===2?null:open()[0];
+  const set=new Map();
+  if(level!==2)open().forEach(s=>{
+    set.set(P.right[s],1);
+    shuffle(P.wrong[kind(s)].slice()).slice(0,level===3?1:2).forEach(w=>set.set(w[0],1));
+  });
+  P.cards=shuffle([...set.keys()]);
+  msg('','');render();
+}
+function msg(t,c){const m=document.getElementById('msg');m.textContent=t;m.className=c}
+function slot(s){
+  const o=state[s],fixed=level!==2&&!open().includes(s);
+  return `<button class="slot ${fixed?'fixed':''} ${sel===s?'sel':''} ${o.mark}" data-s="${s}" aria-label="${LAB[s]||(s==='find'?'למצוא':'נתון')}">${fmt(o.v)}</button>`;
+}
+function render(){
+  document.getElementById('tabs').innerHTML=LEVELS.map((n,i)=>`<button data-l="${i}" aria-pressed="${i===level}">${n}${store.done[i]?' ★':''}</button>`).join('');
+  document.getElementById('streak').textContent='ברצף: '+Math.min(streak,3)+' מתוך 3';
+  document.getElementById('total').textContent='נפתרו: '+store.solved;
+  document.getElementById('q').innerHTML=P.text;
+  document.getElementById('task').textContent=TASKS[level];
+  document.getElementById('sheet').innerHTML=`<div class="left"><div class="data"><div class="lab">נתונים</div>${slot('d1')}${slot('d2')}</div><div class="find"><div class="lab">למצוא:</div>${slot('find')}</div></div><div class="right">${['formula','dev','sub','units','ans'].map(s=>`<div class="lab">${LAB[s]}</div>${slot(s)}`).join('')}</div>`;
+  document.getElementById('cards').innerHTML=finished||level===2?'':P.cards.map((c,i)=>`<button data-c="${i}">${fmt(c)}</button>`).join('');
+  let a='';
+  if(finished)a='<button data-a="next">שאלה הבאה</button>';
+  else if(level!==2)a='<button data-a="check">בדוק</button>';
+  document.getElementById('act').innerHTML=a;
+  document.getElementById('nav').innerHTML=(level<3?'<button data-a="up">הבנתי, לשלב הבא</button>':'')+'<button data-a="exit">יציאה</button>';
+}
+function win(){
+  finished=true;sel=null;store.solved++;
+  streak=mistaken?0:streak+1;
+  if(streak>=3)store.done[level]=true;
+  save();
+  msg(mistaken?'נכון. הרצף מתחיל בשאלה שפותרים בלי טעות.':streak>=3?'מצוין! שלוש ברצף, השלב הושלם.':'נכון! הסידור מושלם.','ok');
+}
+function check(){
+  const o=open();
+  if(o.some(s=>!state[s].v)){msg('יש עוד משבצות ריקות.','bad');return}
+  const bad=[];
+  o.forEach(s=>{
+    let ok=state[s].v===P.right[s];
+    if(s==='d1'||s==='d2'){const other=state[s==='d1'?'d2':'d1'].v;ok=(state[s].v===P.right.d1||state[s].v===P.right.d2)&&(state[s].v!==other||s==='d1')}
+    state[s].mark=ok?'ok':'bad';if(!ok)bad.push(s);
+  });
+  if(!bad.length){win()}else{
+    mistaken=true;streak=0;
+    const s=bad[0],w=P.wrong[kind(s)].find(w=>w[0]===state[s].v);
+    msg((LAB[s]||(s==='find'?'למצוא':'נתונים'))+': '+(w?w[1]:'הכרטיס לא במקום הנכון.'),'bad');sel=s;
+  }
+  render();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.l!==undefined){level=+d.l;streak=0;store.level=level;save();next()}
+  else if(d.s){
+    if(finished)return;
+    if(level===2){
+      if(d.s===wrongSlot){const why=state[d.s].why;state[d.s]={v:P.right[d.s],mark:'ok'};win();msg('מצאת! '+why,'ok')}
+      else{mistaken=true;streak=0;state[d.s].mark='bad';msg('השורה הזו תקינה. חפש שוב.','bad')}
+      render();
+    }else if(open().includes(d.s)){sel=d.s;render()}
+  }else if(d.c!==undefined){
+    if(!sel)sel=open().find(s=>!state[s].v)||open()[0];
+    state[sel]={v:P.cards[+d.c],mark:''};
+    const o=open(),i=o.indexOf(sel);
+    sel=o.slice(i+1).concat(o).find(s=>!state[s].v)||sel;
+    msg('','');render();
+  }else if(d.a==='check')check();
+  else if(d.a==='next'){li++;next()}
+  else if(d.a==='exit'){
+    document.getElementById('game').hidden=true;
+    const end=document.getElementById('end');end.hidden=false;
+    end.innerHTML=`<h2>כל הכבוד!</h2><p>נפתרו: ${store.solved}</p><button data-a="back">חזרה למשחק</button>`;
+  }
+  else if(d.a==='back'){document.getElementById('end').hidden=true;document.getElementById('game').hidden=false}
+  else if(d.a==='up'){level++;streak=0;store.level=level;save();next()}
+});
+const $=id=>document.getElementById(id);
+function topics(){
+  const o=T.map((t,i)=>`<option value="${i}">${t.name}</option>`).join('');
+  $('topic').innerHTML=o+(saved.length?`<option value="mine">שאלות המורה (${saved.length})</option>`:'');
+  $('topic').value=custom?String(custom.topic):String(topic);
+  if(!$('ftopic').options.length)$('ftopic').innerHTML=o;
+}
+function fields(){
+  const t=T[+$('ftopic').value];
+  $('fvals').innerHTML=['P','A','B'].map(k=>`<label><b>${t[k][0]}</b> = <input id="f${k}" inputmode="decimal"> ${t[k][1]}</label>`).join('');
+}
+// read "number unit" pairs from the text and put them next to the matching letter
+function parse(){
+  const text=$('ftext').value.replace(/m\/s\^?2/g,'m/s²').replace(/m\^?3/g,'m³').replace(/ohm/gi,'Ω');
+  const found={};
+  for(const m of text.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg\/m³|m\/s²|m\/s|kg|m³|m|s|N|V|A|Ω|J|W)(?![A-Za-z\/²³])/g))found[m[2]]=m[1].replace(',','.');
+  let best=+$('ftopic').value,score=t=>['P','A','B'].filter(k=>t[k][1] in found).length;
+  T.forEach((t,i)=>{if(score(t)>score(T[best]))best=i});
+  $('ftopic').value=best;fields();
+  ['P','A','B'].forEach(k=>$('f'+k).value=found[T[best][k][1]]||'');
+}
+function readForm(){
+  const vals={},empty=[];
+  for(const k of ['P','A','B']){
+    const x=$('f'+k).value.trim().replace(',','.');
+    if(!x)empty.push(k);else if(+x>0)vals[k]=+x;else{$('fmsg').textContent='יש לכתוב מספרים חיוביים בלבד.';return null}
+  }
+  const text=$('ftext').value.trim();
+  if(!text||empty.length!==1){$('fmsg').textContent='כתוב תנאי, מלא שני נתונים והשאר אחד ריק.';return null}
+  $('fmsg').textContent='';
+  return {topic:+$('ftopic').value,unknown:empty[0],vals,text};
+}
+const valid=d=>d&&T[d.topic]&&['P','A','B'].includes(d.unknown)&&typeof d.text==='string'&&d.vals&&['P','A','B'].filter(k=>k!==d.unknown).every(k=>d.vals[k]>0&&isFinite(d.vals[k]));
+$('own').onclick=()=>{$('form').hidden=!$('form').hidden};
+$('ftext').oninput=parse;
+$('ftopic').onchange=fields;
+$('topic').onchange=e=>{
+  custom=null;streak=0;
+  if(e.target.value==='mine'){topic='mine';list=saved;li=0}else topic=+e.target.value;
+  next();
+};
+$('form').onsubmit=e=>{e.preventDefault();const p=readForm();if(!p)return;custom=p;streak=0;$('form').hidden=true;topics();next()};
+let db=null;
+$('fsave').onclick=async()=>{
+  const p=readForm();if(!p)return;
+  if(!db){$('fmsg').textContent='השמירה לא זמינה כאן.';return}
+  const id=String(Date.now());
+  try{await db.doc('tasks/'+id).set({...p,id});$('fmsg').textContent='נשמר.'}
+  catch(e){$('fmsg').textContent='רק המורה יכול לשמור שאלות.'}
+};
+$('flist').onclick=async e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  try{await db.doc('tasks/'+id).delete()}catch(x){$('fmsg').textContent='רק המורה יכול למחוק.'}
+};
+function showList(){
+  $('flist').innerHTML=saved.map(d=>`<div><span>${esc(d.text)}</span><button type="button" data-del="${esc(d.id)}">מחק</button></div>`).join('');
+}
+topics();fields();
+// on the public site there is no database: a question is shared as a link
+if(!window.claude){
+  $('fsave').textContent='העתק קישור לתלמידים';
+  $('fsave').onclick=async()=>{
+    const p=readForm();if(!p)return;
+    const url=location.origin+location.pathname+'?q='+encodeURIComponent(JSON.stringify(p));
+    try{await navigator.clipboard.writeText(url);$('fmsg').textContent='הקישור הועתק.'}
+    catch(e){prompt('העתיקו את הקישור:',url)}
+  };
+  try{const p=JSON.parse(new URLSearchParams(location.search).get('q'));if(valid(p))custom=p}catch(e){}
+  topics();
+}
+(async()=>{
+  try{
+    db=window.claude?await window.claude.use('db'):null;
+    if(db)db.collection('tasks').onSnapshot(q=>{
+      saved=q.docs.map(d=>d.data()).filter(valid);
+      if(topic==='mine'){if(saved.length)list=saved;else{topic=0;next()}}
+      topics();showList();
+    },()=>{});
+  }catch(e){db=null}
+})();
+next();
+</script>
+<script src="../search/search.js" data-link-only defer></script>
+</body>
+</html>
