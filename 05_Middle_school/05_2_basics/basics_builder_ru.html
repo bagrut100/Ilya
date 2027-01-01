@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Решаем вместе: основные понятия физики</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#C2410C}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.intro{margin:0 0 12px;color:#334155}.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:12px;font-size:1.1rem}.task p{margin:6px 0 0}.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tt b{color:var(--k)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:10px}.step.dn{border-color:#86efac}.step p{margin:0 0 10px;font-weight:500}.no{unicode-bidi:isolate}.step p .no{background:#e2e8f0;border-radius:8px;padding:2px 9px;font-size:.82rem;font-weight:700;margin-inline-end:6px}.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:150px;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 17px Rubik}
+.fb{margin-top:10px;border-radius:10px;padding:8px 12px}.fb.ok{background:#dcfce7}.fb.no{background:#fee2e2}.fin{background:#dcfce7;border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>Решаем вместе: шаг за шагом</h1><a href="index_ru.html">← Назад к основным понятиям физики</a></header>
+<div class="wrap">
+ <p class="intro">Выберите тип задачи и решайте её шаг за шагом. После каждого верного шага открывается следующий. Ошиблись? Получите объяснение и попробуйте снова. "Новая задача" Меняет числа.</p>
+ <div class="tabs" id="tabs"></div>
+ <div class="task"><div class="tt"><b id="ti"></b><button class="b" id="nw">Новая задача ↻</button></div><p id="tx"></p></div>
+ <div id="st"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const F=x=>(+x.toFixed(6)).toLocaleString('en-US',{maximumFractionDigits:6}),E=s=>`<span class="eq">${s}</span>`,FR=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const SUP=n=>String(n).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]||'⁻').join('');
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const MEAN={'в 1000 раз':'кило','в миллион раз':'мега','сотая (0.01)':'санти','тысячная (0.001)':'милли','миллионная (0.000001)':'микро'};
+const CONV=[
+ {f:'km',sym:'k',t:'m',pre:'кило',mean:'в 1000 раз',k:1000,g:()=>R(12,95)/10,w:'Длина беговой дорожки'},
+ {f:'cm',sym:'c',t:'m',pre:'санти',mean:'сотая (0.01)',k:.01,g:()=>R(40,250),w:'Высота шкафа'},
+ {f:'mm',sym:'m',t:'m',pre:'милли',mean:'тысячная (0.001)',k:.001,g:()=>R(8,120),w:'Длина винта'},
+ {f:'mg',sym:'m',t:'g',pre:'милли',mean:'тысячная (0.001)',k:.001,g:()=>R(50,950),w:'Масса таблетки витамина'},
+ {f:'MW',sym:'M',t:'W',pre:'мега',mean:'в миллион раз',k:1e6,g:()=>R(12,95)/10,w:'Мощность ветряной турбины'},
+ {f:'kW',sym:'k',t:'W',pre:'кило',mean:'в 1000 раз',k:1000,g:()=>R(12,95)/10,w:'Мощность духовки'},
+ {f:'ms',sym:'m',t:'s',pre:'милли',mean:'тысячная (0.001)',k:.001,g:()=>R(150,950),w:'Время реакции водителя'},
+ {f:'μm',sym:'μ',t:'mm',pre:'микро',mean:'миллионная (0.000001)',k:.001,g:()=>R(20,180),w:'Толщина волоса'}];
+const SINK=[['Алюминий',2.7],['Титан',4.5],['Железо',7.9],['Медь',8.9],['Серебро',10.5],['Свинец',11.3],['Золото',19.3]],FLOAT=[['Сосна',.5],['Воск',.9]],ALL=FLOAT.concat(SINK);
+const others=(p,list)=>shuffle(list.filter(x=>x!==p&&Math.abs(x[1]-p[1])>1)).slice(0,2);
+const opTxt=k=>k>1?`умножают на ${F(k)}`:`делят на ${F(1/k)}`;
+/* шаг: c = выбор (o ответы, первый верный, w объяснение к каждому неверному) ; n = число */
+const KINDS=[
+{n:'Приставки и перевод единиц',f(){const c=pick(CONV),v=c.g(),a=v*c.k,big=c.k>1,wm=shuffle(Object.keys(MEAN).filter(x=>x!==c.mean)).slice(0,2),wf=big?(c.k===1000?100:1000):(c.k===.01?1000:100);
+ return{t:`${c.w} равна ${E(F(v)+' '+c.f)}. Выразите в ${E(c.t)}.`,s:[
+ {q:`Что означает приставка ${c.pre} (${E(c.sym)})?`,o:[c.mean,...wm],w:['',...wm.map(x=>`Это значение приставки ${MEAN[x]}.`)],y:`${c.pre} означает ${c.mean}.`},
+ {q:`Переходим от ${E(c.f)} и ${E(c.t)}. Что делаем?`,o:[opTxt(c.k),opTxt(1/c.k),big?`умножают на ${F(wf)}`:`делят на ${F(wf)}`],w:['',big?`${c.f} больше, чем ${c.t}, поэтому число должно увеличиться.`:`${c.f} меньше, чем ${c.t}, поэтому число должно уменьшиться.`,`Отношение между ${E(c.f)} и ${E(c.t)} равна ${F(big?c.k:1/c.k)}.`],y:big?`Из большей единицы в меньшую умножают.`:`Из меньшей единицы в большую делят.`},
+ {q:'Вычислите.',a:a,u:c.t,h:`${F(v)} ${big?'умножить на':'разделить на'} ${F(big?c.k:1/c.k)}.`,y:E(`${F(v)} ${c.f} = ${F(a)} ${c.t}`)},
+ {q:'Проверка на здравый смысл: число в ответе должно быть…',o:big?[`больше, чем ${F(v)}`,`меньше, чем ${F(v)}`]:[`меньше, чем ${F(v)}`,`больше, чем ${F(v)}`],w:['',`Единица ${E(c.t)} ${big?'Уменьшается':'большее'} больше, поэтому нужно ${big?'более':'меньше'} чем её.`],y:'Чем меньше единица, тем больше число.'}]};}},
+{n:'км/ч и метры в секунду',f(){const [who,lo,hi]=pick([['Велосипедист',3,12],['Поезд',10,40],['Автомобиль',8,35],['Гепард',10,30],['Марафонец',3,6]]);
+ if(Math.random()<.5){const n=R(lo,hi),v=+(n*3.6).toFixed(1);return{t:`Скорость ${who} равна ${E(F(v)+' km/h')}. Чему равна скорость в метрах в секунду?`,s:[
+  {q:'Сколько метров в километре?',a:1000,u:'m',h:'Кило означает в 1000 раз.',y:E('1 km = 1,000 m')},
+  {q:'Сколько секунд в часе?',a:3600,u:'s',h:'В часе 60 минут, а в каждой минуте 60 секунд.',y:E('1 h = 60 · 60 = 3,600 s')},
+  {q:'Сколько метров проходят за один час с этой скоростью?',a:v*1000,u:'m',h:`${F(v)} Умножить на 1000.`,y:E(`${F(v)} km = ${F(v*1000)} m`)},
+  {q:'Вычислите скорость: метры, делённые на секунды.',a:n,u:'m/s',h:`${F(v*1000)} разделить на 3600.`,y:E(`v = ${F(v*1000)} : 3,600 = ${n} m/s`)},
+  {q:'Короткий путь на следующий раз: из км/ч в метры в секунду…',o:['делят на 3.6','умножают на 3.6','делят на 60'],w:['','Так переходят в обратную сторону, из метров в секунду в км/ч.','В часе 3600 секунд, а не 60.'],y:E(`${F(v)} : 3.6 = ${n} m/s`)}]};}
+ const v=R(lo,hi);return{t:`Скорость ${who} равна ${E(v+' m/s')}. Чему равна скорость в км/ч?`,s:[
+  {q:'Сколько секунд в часе?',a:3600,u:'s',h:'В часе 60 минут, а в каждой минуте 60 секунд.',y:E('1 h = 3,600 s')},
+  {q:'Сколько метров проходят за час с этой скоростью?',a:v*3600,u:'m',h:`${v} метров каждую секунду, умножить на 3600 секунд.`,y:E(`${v} · 3,600 = ${F(v*3600)} m`)},
+  {q:'Сколько это километров? Это и есть скорость в км/ч.',a:v*3.6,u:'km/h',h:`${F(v*3600)} Разделить на 1000.`,y:E(`${F(v*3600)} m = ${F(v*3.6)} km`)+', поэтому '+E(`${F(v*3.6)} km/h`)},
+  {q:'Короткий путь на следующий раз: из метров в секунду в км/ч…',o:['умножают на 3.6','делят на 3.6','умножают на 60'],w:['','Так переходят в обратную сторону.','В часе 3600 секунд, а в километре 1000 метров: 3600 : 1000 = 3.6.'],y:E(`${v} · 3.6 = ${F(v*3.6)} km/h`)},
+  {q:'Число в км/ч всегда…',o:['больше числа в метрах в секунду','меньше числа в метрах в секунду','равно ему'],w:['','Проверьте: у вас получилось '+F(v*3.6)+', Больше'+v+'.','Различаются только единицы, но км/ч — более мелкая единица.'],y:'км/ч — единица меньше, чем метр в секунду, поэтому их нужно больше.'}]};}},
+{n:'Стандартный вид числа',f(){const big=Math.random()<.5,d=R(11,99),a=d/10,n=big?R(4,9):-R(2,6);
+ const num=big?(d*Math.pow(10,n-1)).toLocaleString('en-US'):('0.'+'0'.repeat(-n-1)+String(d)).replace(/0+$/,'');
+ const sci=(x,p)=>E(`${F(x)} · 10${SUP(p)}`),what=big?pick(['Расстояние','Длина']):pick(['Толщина','Длина']);
+ return{t:`${what} равна ${E(num+' m')}. Запишите в стандартном виде.`,s:[
+ {q:'В стандартном виде число перед 10 должно быть…',o:['от 1 до 10','от 0 до 1','любым удобным числом'],w:['','Например, 0.47 не подходит: перед точкой должна быть одна ненулевая цифра.','Тогда у каждого числа было бы много разных записей.'],y:E('1 ≤ a < 10')},
+ {q:'Какое число стоит перед 10?',a:a,u:'',h:'Оставляют одну цифру (не нуль) перед десятичной точкой.',y:E(F(a))},
+ {q:'Степень десяти положительная или отрицательная?',o:big?['Положительную','Отрицательную']:['Отрицательную','Положительную'],w:['',big?'Число больше 1, поэтому степень положительная.':'Число меньше 1, поэтому степень отрицательная.'],y:big?'Большое число: точка сдвигается влево, степень положительная.':'Малое число: точка сдвигается вправо, степень отрицательная.'},
+ {q:'Чему равна степень? (Напишите и знак)',a:n,u:'',h:'Посчитайте, на сколько мест сдвигается точка, пока перед ней не останется одна цифра.',y:`Точка сдвигается на ${Math.abs(n)} мест: степень ${E(String(n))}.`},
+ {q:'Значит, полный ответ:',o:[sci(a,n),sci(a,-n),sci(a,n+(big?-1:1))],w:['','Знак степени противоположный.','Посчитайте места ещё раз.'],y:E(`${num} m = ${F(a)} · 10${SUP(n)} m`)}]};}},
+{n:'Густота',f(){const mode=pick(['rho','m','V']);
+ if(mode==='rho'){const p=pick(ALL),V=R(5,60),m=+(p[1]*V).toFixed(2),o=others(p,ALL),fl=p[1]<1;return{t:`Объём бруска ${E(V+' cm³')} а масса ${E(F(m)+' g')}. Чему равна его плотность и из какого он материала?`,s:[
+  {q:'По какой формуле находят плотность?',o:[E('ρ = '+FR('m','V')),E('ρ = m · V'),E('ρ = '+FR('V','m'))],w:['','Плотность — это масса каждого кубического сантиметра, поэтому делят, а не умножают.','Наоборот: масса сверху. Единица — грамм на кубический сантиметр.'],y:'Плотность — это масса, делённая на объём.'},
+  {q:'Вычислите плотность.',a:p[1],u:'g/cm³',h:`${F(m)} Разделить на ${V}.`,y:E(`ρ = ${F(m)} : ${V} = ${p[1]} g/cm³`)},
+  {q:`Сколько это в ${E('kg/m³')}?`,a:p[1]*1000,u:'kg/m³',h:'Из граммов на кубический сантиметр в килограммы на кубический метр умножают на 1000.',y:E(`${p[1]} g/cm³ = ${F(p[1]*1000)} kg/m³`)},
+  {q:'Сравните с таблицей. Из какого материала брусок?',o:[p[0],o[0][0],o[1][0]],w:['',`Плотность ${o[0][0]} равна ${o[0][1]} грамма на кубический сантиметр.`,`Плотность ${o[1][0]} равна ${o[1][1]} грамма на кубический сантиметр.`],y:`Плотность ${p[0]} равна ${p[1]} грамма на кубический сантиметр.`},
+  {q:'Что будет с бруском в воде?',o:fl?['Всплывёт','Утонет']:['Утонет','Всплывёт'],w:['',fl?'Его плотность меньше плотности воды.':'Его плотность больше плотности воды.'],y:`${p[1]} ${fl?'Уменьшается':'больше'} чем 1, плотность воды.`}]};}
+ if(mode==='m'){const p=pick(ALL),V=R(5,60),m=p[1]*V;return{t:`Чему равна масса ${E(V+' cm³')} ${p[0]}? Плотность ${p[0]} равна ${E(p[1]+' g/cm³')}.`,s:[
+  {q:'По какой формуле находят массу?',o:[E('m = ρ · V'),E('m = '+FR('ρ','V')),E('m = '+FR('V','ρ'))],w:['','В каждом кубическом сантиметре ρ граммов. Больше сантиметров — больше граммов: умножаем.','Это формула объёма, только перевёрнутая.'],y:'Масса = плотность, умноженная на объём.'},
+  {q:'Вычислите массу в граммах.',a:m,u:'g',h:`${p[1]} умножить на ${V}.`,y:E(`m = ${p[1]} · ${V} = ${F(m)} g`)},
+  {q:'Сколько это в килограммах?',a:m/1000,u:'kg',h:'Из граммов в килограммы делят на 1000.',y:E(`${F(m)} g = ${F(m/1000)} kg`)},
+  {q:'Проверка на здравый смысл: масса в граммах получилась…',o:p[1]>1?['больше объёма в кубических сантиметрах','меньше объёма в кубических сантиметрах']:['меньше объёма в кубических сантиметрах','больше объёма в кубических сантиметрах'],w:['',`Сравните: ${F(m)} и ${V}.`],y:`Плотность ${p[1]>1?'большее':'Уменьшается'} чем 1, поэтому в каждом кубическом сантиметре ${p[1]>1?'более':'меньше'} чем один грамм.`}]};}
+ const p=pick(ALL),V=R(4,50),m=+(p[1]*V).toFixed(2),fl=p[1]<1;return{t:`У куска ${p[0]} масса равна ${E(F(m)+' g')}. Чему равен его объём? Плотность ${p[0]} равна ${E(p[1]+' g/cm³')}.`,s:[
+  {q:'По какой формуле находят объём?',o:[E('V = '+FR('m','ρ')),E('V = m · ρ'),E('V = '+FR('ρ','m'))],w:['','Умножение даст слишком большое число. Известно, сколько граммов в каждом кубическом сантиметре, поэтому делят.','Наоборот: масса сверху.'],y:'Объём = масса, делённая на плотность.'},
+  {q:'Вычислите объём.',a:V,u:'cm³',h:`${F(m)} Разделить на ${p[1]}.`,y:E(`V = ${F(m)} : ${p[1]} = ${V} cm³`)},
+  {q:'Сколько миллилитров воды он вытеснит, если целиком погрузить его под воду?',a:V,u:'mL',h:E('1 mL = 1 cm³'),y:E(`${V} mL`)},
+  {q:'А если просто положить его на воду, не толкая?',o:fl?['Будет плавать','Утонет']:['Утонет','Будет плавать'],w:['',fl?'Его плотность меньше плотности воды.':'Его плотность больше плотности воды.'],y:`${p[1]} ${fl?'Уменьшается':'больше'} чем 1.`}]};}},
+{n:'Объём методом вытеснения воды',f(){const p=pick(SINK),V1=R(3,6)*10,V=R(5,30),V2=V1+V,m=+(p[1]*V).toFixed(1),o=others(p,SINK);return{t:`Кусок металла массой ${E(F(m)+' g')} опущен в мензурку. До этого в мензурке было ${E(V1+' mL')} воды, а после ${E(V2+' mL')}. Из какого он металла?`,s:[
+ {q:'Как найти объём куска?',o:[E('V = V₂ - V₁'),E('V = V₂'),E('V = V₁ + V₂')],w:['',`${V2} миллилитров — это вода и кусок вместе.`,'Складывают, только когда добавляют, а здесь ищут прибавку.'],y:'Кусок вытеснил воду в точности своего объёма, поэтому объём — это разность.'},
+ {q:'Вычислите объём куска.',a:V,u:'cm³',h:`${V2} минус ${V1}, и ${E('1 mL = 1 cm³')}.`,y:E(`V = ${V2} - ${V1} = ${V} cm³`)},
+ {q:'По какой формуле находят плотность?',o:[E('ρ = '+FR('m','V')),E('ρ = m · V'),E('ρ = '+FR('V','m'))],w:['','Произведение даст огромное число. Плотность — это масса одного кубического сантиметра.','Наоборот: масса сверху.'],y:'Масса, делённая на объём.'},
+ {q:'Вычислите плотность.',a:p[1],u:'g/cm³',h:`${F(m)} Разделить на ${V}.`,y:E(`ρ = ${F(m)} : ${V} = ${p[1]} g/cm³`)},
+ {q:'Сравните с таблицей. Что это за металл?',o:[p[0],o[0][0],o[1][0]],w:['',`Плотность ${o[0][0]} равна ${o[0][1]} грамма на кубический сантиметр.`,`Плотность ${o[1][0]} равна ${o[1][1]} грамма на кубический сантиметр.`],y:`Это плотность ${p[0]}.`}]};}}
+];
+let k=0,T,i;
+const h=location.hash.match(/^#(\d)$/);if(h&&KINDS[h[1]])k=+h[1];
+$('tabs').innerHTML=KINDS.map((x,j)=>`<button data-k="${j}">${x.n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{k=+b.dataset.k;fresh();});
+$('nw').onclick=fresh;
+function parse(s){s=String(s).trim().replace(/\s/g,'');s=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');s=s.replace('−','-');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+function fresh(){T=KINDS[k].f();i=0;$('st').innerHTML='';$('tabs').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===k));$('ti').textContent=KINDS[k].n;$('tx').innerHTML=T.t;step();}
+function step(){
+  if(i>=T.s.length){$('st').insertAdjacentHTML('beforeend','<div class="fin"><b>Вы решили всю задачу! 🎉</b> <button class="b main" id="again">Ещё такая задача</button></div>');$('again').onclick=()=>{fresh();$('tabs').scrollIntoView();};return;}
+  const s=T.s[i],d=document.createElement('div');d.className='step';
+  d.innerHTML=`<p><span class="no">Шаг ${i+1} из ${T.s.length}</span> ${s.q}</p>`+(s.o?'<div class="os"></div>':`<div class="nr"><input inputmode="decimal" aria-label="Ответ"><span class="eq">${s.u}</span><button class="b main">Проверить</button><button class="b hb">Подсказка</button></div>`)+'<div class="fb" hidden></div>';
+  $('st').appendChild(d);const fb=d.querySelector('.fb'),say=(ok,t)=>{fb.hidden=false;fb.className='fb '+(ok?'ok':'no');fb.innerHTML=t;};
+  const done=()=>{d.classList.add('dn');say(1,'<b>Верно.</b> '+s.y);d.querySelectorAll('button,input').forEach(x=>x.disabled=true);i++;step();d.nextElementSibling&&d.nextElementSibling.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if(s.o){const ord=s.o.map((_,j)=>j).sort(()=>Math.random()-.5),os=d.querySelector('.os');ord.forEach(j=>{const b=document.createElement('button');b.innerHTML=s.o[j];b.dataset.j=j;b.onclick=()=>{if(j===0){b.classList.add('ok');done();}else{b.classList.add('no');say(0,s.w[j]||'Попробуйте ещё раз.');}};os.appendChild(b);});}
+  else{const inp=d.querySelector('input'),ck=()=>{const v=parse(inp.value);if(v===null)return say(0,'Введите число.');if(Math.abs(v-s.a)<=Math.abs(s.a)*.04)done();else{const r=v/s.a,l=Math.log10(Math.abs(r));say(0,v&&Math.abs(l-Math.round(l))<.01?'Цифры верные, но нули или запятая не на месте. '+s.h:'Пока нет. '+s.h);}};
+    d.querySelector('.main').onclick=ck;d.querySelector('.hb').onclick=()=>say(0,s.h);inp.onkeydown=e=>{if(e.key==='Enter')ck();};if(i)inp.focus({preventScroll:true});}
+}
+fresh();
+</script>
+
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="basics_builder.html" data-label="עב" defer></script>
+</body>
+</html>

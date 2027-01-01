@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция: основные понятия физики</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#C2410C}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button.b:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 230px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl small{display:block;font-weight:500;color:var(--mute);font-size:.8rem;direction:ltr}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}.pl button.on small{color:#ffedd5}
+.acts{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Rubik,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.08rem;min-height:48px}.gm{font-weight:700}
+.nr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nr input{direction:ltr;width:120px;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:600 16px Rubik}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Игры: измерительный стол</h1><a href="index_ru.html">← Назад к основным понятиям физики</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">⚖️ Измерительный стол</button><button data-t="1">❓ Загадочное вещество</button><button data-t="2">📏 Читаем шкалу</button><button data-t="3">🔁 Игра на перевод</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="Весы, мензурка и измерительные приборы" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">вопросов к симуляции</h2>
+ <p class="qi">Сначала угадайте и выберите ответ, потом нажмите "Попробовать в симуляции" и посмотрите, правы ли вы.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+/* Вещества: название, плотность в граммах на кубический сантиметр, цвет */
+const P=[['Воск',.9,'#fde68a'],['Алюминий',2.7,'#cbd5e1'],['Титан',4.5,'#a8a29e'],['Железо',7.9,'#78716c'],['Медь',8.9,'#ea7a3f'],['Серебро',10.5,'#e2e8f0'],['Свинец',11.3,'#64748b'],['Золото',19.3,'#facc15']];
+const fmt=(x,d)=>(+x.toFixed(d===undefined?2:d)).toLocaleString('en-US',{maximumFractionDigits:6});
+let S={t:0,mat:4,V:12,V1:40,step:0,push:false,hm:1,hV:16,hV1:40,hstep:0,hpush:false,tries:0,win:false,ins:1,div:2,val:36,ga:'',gd:'',rd:null,cq:null,score:0,round:0};
+let lvl=null,raf=0;
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||15}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+/* Состояние стола: на вкладке 0 открыто, на вкладке 1 скрыто */
+const B=()=>S.t===1?{m:S.hm,V:S.hV,V1:S.hV1,step:S.hstep,push:S.hpush,hid:!S.win}:{m:S.mat,V:S.V,V1:S.V1,step:S.step,push:S.push,hid:false};
+const massOf=b=>+(P[b.m][1]*b.V).toFixed(1);
+function levelOf(b){if(b.step<2)return b.V1;const r=P[b.m][1];return b.V1+(r<1&&!b.push?r*b.V:b.V);}
+const CY0=320,PX=2.6,yOf=v=>CY0-v*PX;           /* Мензурка: от 0 до 100 миллилитров */
+function cylinder(lev,b){
+  let s=`<rect x="355" y="${yOf(100)-14}" width="90" height="${100*PX+16}" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="3"/>`;
+  const wy=yOf(lev);s+=`<path d="M358 ${wy-3} Q400 ${wy+7} 442 ${wy-3} V${CY0} H358Z" fill="#93c5fd" opacity=".9"/>`;
+  for(let v=0;v<=100;v+=2){const L=v%10===0?20:10;s+=`<line x1="358" y1="${yOf(v)}" x2="${358+L}" y2="${yOf(v)}" stroke="#334155" stroke-width="${v%10?1:1.8}"/>`;if(v%10===0&&v)s+=T(352,yOf(v)+5,v,{a:'end',s:12,d:'ltr'});}
+  s+=T(400,CY0+38,'Мензурка (mL)',{s:14});
+  if(b.step===2){const sz=objSize(b.V),r=P[b.m][1];let oy;
+    if(r<1&&!b.push)oy=wy-sz*(1-r);else oy=CY0-sz-2;
+    s+=cube(400,oy,sz,b);if(r<1&&b.push)s+=`<line x1="400" y1="${yOf(100)-30}" x2="400" y2="${oy}" stroke="#334155" stroke-width="2"/><circle cx="400" cy="${yOf(100)-30}" r="5" fill="#dc2626"/>`;}
+  return s;
+}
+function objSize(V){return 14+Math.cbrt(V)*7;}
+function cube(cx,top,sz,b){const col=b.hid?'#94a3b8':P[b.m][2];return `<rect x="${cx-sz/2}" y="${top}" width="${sz}" height="${sz}" rx="4" fill="${col}" stroke="#334155" stroke-width="2"/>`+(b.hid?T(cx,top+sz/2+6,'?',{s:16,f:'#fff'}):'');}
+function balance(b){
+  const on=b.step===1;let s=`<rect x="70" y="300" width="160" height="24" rx="6" fill="#334155"/><rect x="85" y="282" width="130" height="18" rx="4" fill="#64748b"/><rect x="110" y="304" width="80" height="16" rx="3" fill="#052e16"/>`;
+  s+=T(150,317,on?fmt(massOf(b),1)+' g':'0.0 g',{s:14,f:'#4ade80',d:'ltr'});
+  if(on){const sz=objSize(b.V);s+=cube(150,282-sz,sz,b);}
+  return s+T(150,352,'Весы',{s:14});
+}
+function zoom(lev){              /* Лупа на шкале */
+  const cx=640,cy=150,k=11;let s=`<circle cx="${cx}" cy="${cy}" r="100" fill="#fff" stroke="#334155" stroke-width="5"/><line x1="${cx-72}" y1="${cy+72}" x2="${cx-110}" y2="${cy+110}" stroke="#334155" stroke-width="10" stroke-linecap="round"/><clipPath id="zc"><circle cx="${cx}" cy="${cy}" r="96"/></clipPath><g clip-path="url(#zc)">`;
+  const c=Math.round(lev),Y=v=>cy+(c-v)*k,wy=Y(lev);
+  s+=`<path d="M${cx-100} ${wy-8} Q${cx} ${wy+12} ${cx+100} ${wy-8} V${cy+110} H${cx-100}Z" fill="#bfdbfe"/>`;
+  for(let v=c-10;v<=c+10;v++){if(v<0||v%2)continue;const L=v%10===0?60:34;s+=`<line x1="${cx-100}" y1="${Y(v)}" x2="${cx-100+L}" y2="${Y(v)}" stroke="#1e293b" stroke-width="${v%10?1.5:2.5}"/>`;if(v%10===0)s+=T(cx-30,Y(v)+6,v,{a:'start',s:17,w:800,d:'ltr'});}
+  return s+'</g>'+T(cx,cy+122,'Лупа',{s:13,w:500,f:'#475569'});
+}
+function bench(){
+  const b=B(),lev=lvl===null?levelOf(b):lvl;let s=`<rect width="760" height="400" fill="#fff7ed"/><rect x="0" y="324" width="760" height="76" fill="#e7c9a9"/>`;
+  s+=balance(b)+cylinder(lev,b)+zoom(lev);
+  if(b.step===0){const sz=objSize(b.V);s+=cube(270,324-sz,sz,b)+T(270,352,b.hid?'Загадочное тело':P[b.m][0],{s:14});}
+  $('sv').innerHTML=s;
+}
+function animLevel(){const b=B(),to=levelOf(b),a=lvl===null?to:lvl,t0=performance.now();cancelAnimationFrame(raf);
+  const f=t=>{const k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);lvl=a+(to-a)*e;bench();if(k<1)raf=requestAnimationFrame(f);else lvl=null;};raf=requestAnimationFrame(f);}
+/* ===== Чтение шкалы ===== */
+const INS=[ /* название, единица, варианты цены деления, диапазон */
+ {n:'Линейка',u:'cm',divs:[.1],lo:0,hi:12},
+ {n:'Мензурка',u:'mL',divs:[1,2,5],lo:0,hi:100},
+ {n:'термометр',u:'°C',divs:[1,2],lo:-10,hi:50},
+ {n:'динамометром',u:'N',divs:[.1,.2,.5],lo:0,hi:10}];
+function newRead(ins){S.ins=ins===undefined?R(0,3):ins;const I=INS[S.ins];S.div=pick(I.divs);
+  const span=S.ins===0?12:S.ins===3?(S.div===.1?2:S.div===.2?5:10):S.ins===1?(S.div===1?20:S.div===2?50:100):40;
+  S.lo=S.ins===2?(S.div===1?0:-10):0;S.hi=S.lo+span;
+  const n=Math.round((S.hi-S.lo)/S.div);let k;do{k=R(2,n-2);}while(k%5===0);S.val=+(S.lo+k*S.div).toFixed(2);S.rd=null;S.ga='';S.gd='';}
+function scale(){
+  const I=INS[S.ins],n=Math.round((S.hi-S.lo)/S.div),big=(S.ins===0)?10:(S.div===.5||S.div===5?2:(S.div===2||S.div===.2?5:10));
+  let s=`<rect width="760" height="400" fill="#f8fafc"/>`;
+  if(S.ins===0){const x0=70,W=620,X=v=>x0+(v-S.lo)/(S.hi-S.lo)*W;
+    s+=`<rect x="${x0-20}" y="210" width="${W+40}" height="80" rx="6" fill="#fde68a" stroke="#a16207" stroke-width="2"/>`;
+    for(let i=0;i<=n;i++){const v=S.lo+i*S.div,L=i%10===0?34:i%5===0?24:14;s+=`<line x1="${X(v)}" y1="210" x2="${X(v)}" y2="${210+L}" stroke="#1e293b" stroke-width="${i%10?1:2}"/>`;if(i%10===0)s+=T(X(v),262,fmt(v,1),{s:15,d:'ltr'});}
+    s+=`<rect x="${X(0)}" y="150" width="${X(S.val)-X(0)}" height="56" rx="8" fill="#C2410C" opacity=".85"/><line x1="${X(S.val)}" y1="140" x2="${X(S.val)}" y2="250" stroke="#C2410C" stroke-width="1.5" stroke-dasharray="4 3"/>`+T(X(0)+(X(S.val)-X(0))/2,184,'Карандаш',{s:15,f:'#fff'});
+  } else {
+    const top=40,bot=290,X0=330,Y=v=>bot-(v-S.lo)/(S.hi-S.lo)*(bot-top);
+    if(S.ins===1){s+=`<rect x="${X0-10}" y="${top-14}" width="110" height="${bot-top+18}" rx="8" fill="#fff" stroke="#475569" stroke-width="3"/><path d="M${X0-7} ${Y(S.val)-3} Q${X0+45} ${Y(S.val)+8} ${X0+97} ${Y(S.val)-3} V${bot+1} H${X0-7}Z" fill="#93c5fd"/>`;}
+    if(S.ins===2){s+=`<rect x="${X0+40}" y="${top-14}" width="40" height="${bot-top+30}" rx="20" fill="#fff" stroke="#475569" stroke-width="3"/><circle cx="${X0+60}" cy="${bot+28}" r="24" fill="#dc2626" stroke="#475569" stroke-width="3"/><rect x="${X0+54}" y="${Y(S.val)}" width="12" height="${bot+10-Y(S.val)}" fill="#dc2626"/>`;}
+    if(S.ins===3){s+=`<rect x="${X0-10}" y="${top-20}" width="110" height="${bot-top+40}" rx="10" fill="#fff" stroke="#475569" stroke-width="3"/><path d="M${X0+90} ${Y(S.val)} l14 -8 v16z" fill="#dc2626"/><line x1="${X0+60}" y1="${Y(S.val)}" x2="${X0+100}" y2="${Y(S.val)}" stroke="#dc2626" stroke-width="3"/><line x1="${X0+45}" y1="${bot+20}" x2="${X0+45}" y2="${bot+50}" stroke="#334155" stroke-width="3"/><rect x="${X0+25}" y="${bot+50}" width="40" height="30" rx="5" fill="#0d9488"/>`;}
+    for(let i=0;i<=n;i++){const v=S.lo+i*S.div,L=i%big===0?34:18;s+=`<line x1="${X0-7}" y1="${Y(v)}" x2="${X0-7+L}" y2="${Y(v)}" stroke="#1e293b" stroke-width="${i%big?1.2:2.2}"/>`;if(i%big===0)s+=T(X0-16,Y(v)+5,fmt(v,1),{a:'end',s:15,d:'ltr'});}
+    s+=T(X0+45,bot+(S.ins===3?100:S.ins===2?70:30),I.n+' ('+I.u+')',{s:15});
+  }
+  $('sv').innerHTML=s;
+}
+/* ===== Игра на перевод ===== */
+const CV=[
+ ()=>{const v=R(12,95)/10;return{q:`${fmt(v)} km = ? m`,a:v*1000,u:'m',e:`Из километров в метры умножают на 1000: ${fmt(v*1000)} m`};},
+ ()=>{const v=R(15,950);return{q:`${v} cm = ? m`,a:v/100,u:'m',e:`Из сантиметров в метры делят на 100: ${fmt(v/100)} m`};},
+ ()=>{const v=R(15,950);return{q:`${v} mm = ? cm`,a:v/10,u:'cm',e:`Миллиметр — десятая доля сантиметра, делят на 10: ${fmt(v/10)} cm`};},
+ ()=>{const v=R(15,950);return{q:`${v} g = ? kg`,a:v/1000,u:'kg',e:`Из граммов в килограммы делят на 1000: ${fmt(v/1000,3)} kg`};},
+ ()=>{const v=R(15,950);return{q:`${v} mg = ? g`,a:v/1000,u:'g',e:`Из миллиграммов в граммы делят на 1000: ${fmt(v/1000,3)} g`};},
+ ()=>{const v=R(2,15);return{q:`${v} min = ? s`,a:v*60,u:'s',e:`В минуте 60 секунд: ${v*60} s`};},
+ ()=>{const v=R(3,9)/2;return{q:`${fmt(v)} h = ? min`,a:v*60,u:'min',e:`В часе 60 минут, а не 100: ${fmt(v*60)} min`};},
+ ()=>{const n=R(2,30),v=+(n*3.6).toFixed(1);return{q:`${fmt(v)} km/h = ? m/s`,a:n,u:'m/s',e:`Делят на 3.6: ${n} m/s`};},
+ ()=>{const v=R(2,30);return{q:`${v} m/s = ? km/h`,a:v*3.6,u:'km/h',e:`Умножают на 3.6: ${fmt(v*3.6)} km/h`};},
+ ()=>{const v=R(3,40)/2;return{q:`${fmt(v)} L = ? cm³`,a:v*1000,u:'cm³',e:`В литре 1000 кубических сантиметров: ${fmt(v*1000)} cm³`};},
+ ()=>{const v=R(2,9);return{q:`${v} m² = ? cm²`,a:v*10000,u:'cm²',e:`В квадратном метре 10,000 квадратных сантиметров: ${fmt(v*10000)} cm²`};},
+ ()=>{const v=R(2,30)/10;return{q:`${fmt(v)} m³ = ? L`,a:v*1000,u:'L',e:`В кубическом метре 1000 литров: ${fmt(v*1000)} L`};},
+];
+function newConv(){S.cq=pick(CV)();S.cdone=false;}
+function convScene(){let s=`<rect width="760" height="400" fill="#fff7ed"/><rect x="80" y="70" width="600" height="150" rx="20" fill="#fff" stroke="#C2410C" stroke-width="3"/>`;
+  s+=T(380,165,S.cq.q,{s:40,w:800,d:'ltr'})+T(380,50,`Раунд ${Math.min(S.round+1,10)} из 10 · очки: ${S.score}`,{s:17,f:'#7c2d12'});
+  for(let i=0;i<10;i++)s+=`<circle cx="${245+i*30}" cy="270" r="10" fill="${i<S.round?(S.hist[i]?'#16a34a':'#dc2626'):'#e2e8f0'}"/>`;
+  $('sv').innerHTML=s;}
+function parse(s){s=String(s).trim().replace(/\s/g,'').replace('−','-');s=/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');if(!s)return null;const n=Number(s);return isNaN(n)?null:n;}
+const close=(v,a)=>Math.abs(v-a)<=Math.abs(a)*.02+1e-9;
+/* ===== Рисование и управление ===== */
+function draw(){if(S.t<2)bench();else if(S.t===2)scale();else convScene();}
+function read(){let h='';const b=B(),m=massOf(b);
+  if(S.t===0){const parts=[];if(b.step>=1)parts.push(`<span class="eq">m = ${fmt(m,1)} g</span>`);parts.push(`<span class="eq">V₁ = ${b.V1} mL</span>`);
+    if(b.step===2){const r=P[b.m][1];if(r<1&&!b.push)h='Тело плавает! В воде только часть его. Нажмите "Погружаем под воду" чтобы измерить весь объём.';
+      else h=parts.join(' &nbsp; ')+` &nbsp; <span class="eq">V₂ = ${b.V1+b.V} mL</span> &nbsp; <span class="eq">V = ${b.V} cm³</span> &nbsp; <span class="eq">ρ = ${fmt(m,1)} : ${b.V} = ${fmt(m/b.V,2)} g/cm³</span>`;}
+    else h=parts.join(' &nbsp; ')+(b.step===0?' &nbsp; Сначала взвешивают, а потом опускают в мензурку.':' &nbsp; Теперь опустите тело в мензурку.');}
+  else if(S.t===1){if(S.win)h=`<b>${P[b.m][0]}!</b> &nbsp;<span class="eq">ρ = ${fmt(m,1)} : (${b.V1+b.V} - ${b.V1}) = ${fmt(m/b.V,2)} g/cm³</span>`;
+    else h=b.step===0?'Взвесьте тело, опустите его в мензурку и прочитайте шкалу до и после. Вычислите плотность и выберите вещество.':b.step===1?'Запишите массу и прочитайте, сколько воды в мензурке до погружения тела.':(P[b.m][1]<1&&!b.push?'Тело плавает! Погрузите его под воду, чтобы измерить весь объём.':'Прочитайте мензурку теперь. Объём — это разность. Плотность = масса, делённая на объём.');}
+  else if(S.t===2)h=S.rd===null?`Прочитайте ${INS[S.ins].n}. Сначала найдите цену деления, потом показание.`:S.rd;
+  else h=(S.fb||'Напишите ответ и нажмите "Проверить".')+(S.round>=10?`<br>Вы закончили! ${S.score} верных ответов из 10. "Новая игра" начинает сначала.`:'');
+  $('read').innerHTML=h;}
+function go(){draw();read();}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.t));
+  const b=B(),acts=`<div class="acts"><button class="b" id="aw" ${b.step!==0?'disabled':''}>⚖️ Взвешиваем</button><button class="b" id="ai" ${b.step!==1?'disabled':''}>💧 Опускаем в мензурку</button>${b.step===2&&P[b.m][1]<1&&!b.push?'<button class="b" id="ap">📌 Погружаем под воду</button>':''}<button class="b" id="ar">↺ Возвращаем на стол</button>${S.t===1?'<button class="b" id="nw">Новое тело ↻</button>':''}</div>`;
+  if(S.t===0)$('ctrl').innerHTML='<div class="pl">'+P.map((p,i)=>`<button data-p="${i}" class="${i===S.mat?'on':''}">${p[0]}<small>${p[1]} g/cm³</small></button>`).join('')+'</div>'+
+    `<label>Объём тела: <b><span id="vv">${S.V}</span> cm³</b><input type="range" id="rv" min="4" max="40" step="2" value="${S.V}"></label><label>Воды в мензурке до: <b><span id="v1v">${S.V1}</span> mL</b><input type="range" id="r1" min="20" max="50" step="2" value="${S.V1}"></label>`+acts;
+  if(S.t===1)$('ctrl').innerHTML=acts+'<div class="pl">'+P.map((p,i)=>`<button data-g="${i}" class="${S.win&&i===S.hm?'on':''}">${p[0]}<small>${p[1]} g/cm³</small></button>`).join('')+'</div><span id="gm" class="gm"></span>';
+  if(S.t===2)$('ctrl').innerHTML='<div class="pl">'+INS.map((x,i)=>`<button data-i="${i}" class="${i===S.ins?'on':''}">${x.n}</button>`).join('')+`</div><div class="nr">Цена деления: <input id="id" inputmode="decimal" value="${S.gd}"><span class="eq">${INS[S.ins].u}</span> &nbsp; Показание: <input id="ia" inputmode="decimal" value="${S.ga}"><span class="eq">${INS[S.ins].u}</span><button class="b main" id="ck">Проверить</button><button class="b" id="nx">Новое измерение ↻</button></div>`;
+  if(S.t===3)$('ctrl').innerHTML=`<div class="nr">Ответ: <input id="ca" inputmode="decimal"><span class="eq">${S.cq.u}</span><button class="b main" id="cc" ${S.cdone||S.round>=10?'disabled':''}>Проверить</button><button class="b" id="cn" ${S.cdone&&S.round<10?'':'disabled'}>Дальше ←</button><button class="b" id="cr">Новая игра ↻</button></div>`;
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f;};
+  const set=(k,v)=>{if(S.t===1)S['h'+k]=v;else S[k]=v;};
+  on('aw',()=>{set('step',1);ctrl();go();});
+  on('ai',()=>{set('step',2);lvl=B().V1;ctrl();read();animLevel();});
+  on('ap',()=>{set('push',true);lvl=levelOf(Object.assign({},B(),{push:false}));ctrl();read();animLevel();});
+  on('ar',()=>{set('step',0);set('push',false);lvl=null;ctrl();go();});
+  on('nw',()=>{riddle();ctrl();go();});
+  const rv=$('rv');if(rv)rv.oninput=()=>{S.V=+rv.value;$('vv').textContent=S.V;lvl=null;read();draw();};
+  const r1=$('r1');if(r1)r1.oninput=()=>{S.V1=+r1.value;$('v1v').textContent=S.V1;lvl=null;read();draw();};
+  document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{S.mat=+x.dataset.p;S.push=false;lvl=null;ctrl();go();});
+  document.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{if(S.win)return;S.tries++;if(+x.dataset.g===S.hm){S.win=true;ctrl();$('gm').textContent=`Верно! ${S.tries===1?'с первой попытки':'после '+S.tries+' попыток'}.`;go();}else $('gm').textContent=`а не ${x.firstChild.textContent}. Разделите массу на объём и сравните ещё раз.`;});
+  document.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{newRead(+x.dataset.i);ctrl();go();});
+  on('nx',()=>{newRead();ctrl();go();});
+  on('ck',()=>{const d=parse($('id').value),a=parse($('ia').value);S.gd=$('id').value;S.ga=$('ia').value;const I=INS[S.ins];
+    const okd=d!==null&&Math.abs(d-S.div)<1e-6,oka=a!==null&&Math.abs(a-S.val)<S.div/2-1e-9;
+    S.rd=(okd?'✔ Цена деления верная: '+fmt(S.div)+' '+I.u+'. ':'✘ Цена деления неверная. Возьмите две черты с числами и разделите разность на число промежутков. ')+(oka?'✔ Показание верное: '+fmt(S.val)+' '+I.u+'.':'✘ Показание неверное. Посчитайте черты от ближайшего числа.');read();});
+  const ca=$('ca');if(ca)ca.onkeydown=e=>{if(e.key==='Enter'&&!S.cdone)$('cc').click();};
+  on('cc',()=>{const v=parse($('ca').value);if(v===null){S.fb='Введите число.';read();return;}const ok=close(v,S.cq.a);S.hist[S.round]=ok;if(ok)S.score++;S.round++;S.cdone=true;
+    S.fb=(ok?'✔ Верно! ':'✘ Неверно. ')+S.cq.e;ctrl();go();});
+  on('cn',()=>{newConv();S.fb='';ctrl();go();});
+  on('cr',()=>{startConv();ctrl();go();});
+}
+function riddle(){let m;do{m=R(0,P.length-1);}while(m===S.hm);S.hm=m;S.hV=R(4,20)*2;S.hV1=R(2,5)*10;S.hstep=0;S.hpush=false;S.tries=0;S.win=false;lvl=null;}
+function startConv(){S.score=0;S.round=0;S.hist=[];S.fb='';newConv();}
+window.__preset=o=>{Object.assign(S,o);lvl=null;if(S.t===2&&o.val===undefined)newRead();ctrl();go();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.t=+b.dataset.t;lvl=null;if(S.t===1&&!S.win&&!S.tries&&S.hstep===0)riddle();if(S.t===3&&!S.cq)startConv();ctrl();go();});
+const Q=[
+{t:'В мензурке между отметками 10 и 20 есть 5 равных промежутков. Чему равна цена деления?',o:['1 mL','2 mL','5 mL'],c:1,e:'Разность делят на число промежутков: 10 : 5 = 2 миллилитра.',s:{t:2,ins:1,div:2,lo:0,hi:50,val:36,rd:null,ga:'',gd:''}},
+{t:'Читают уровень воды в мензурке. Куда смотрят?',o:['На нижнюю точку дуги поверхности воды, на уровне глаз','На край воды у стенки','Сверху, на самую высокую точку'],c:0,e:'Поверхность воды в мензурке изогнута. Читают по нижней точке дуги, глаз на уровне шкалы.',s:{t:0,mat:4,V:12,V1:40,step:0,push:false}},
+{t:'Медное тело опускают в мензурку. До: 40 миллилитров, после: 52 миллилитра. Чему равен объём тела?',o:['52 cm³','12 cm³','92 cm³'],c:1,e:'Объём — это разность: 52 - 40 = 12 кубических сантиметров (один миллилитр = один кубический сантиметр).',s:{t:0,mat:4,V:12,V1:40,step:2,push:false}},
+{t:'Весы показывают, что то же тело весит 106.8 грамма. Чему равна его плотность?',o:['8.9 g/cm³','0.11 g/cm³','1,282 g/cm³'],c:0,e:'ρ = 106.8 : 12 = 8.9 грамма на кубический сантиметр. Это плотность меди.',s:{t:0,mat:4,V:12,V1:40,step:2,push:false}},
+{t:'Берут кусок меди вдвое большего объёма (24 кубических сантиметра). Что происходит с плотностью?',o:['Увеличивается в 2 раза','Не меняется','Уменьшается в 2 раза'],c:1,e:'Масса тоже растёт в 2 раза, до 213.6 грамма. Отношение остаётся 8.9 грамма на кубический сантиметр.',s:{t:0,mat:4,V:24,V1:40,step:2,push:false}},
+{t:'В мензурку с водой опускают кусок воска. Что произойдёт?',o:['Утонет на дно','Будет плавать','Растворится'],c:1,e:'Плотность воска, 0.9 грамма на кубический сантиметр, меньше плотности воды. Поэтому он плавает, и чтобы измерить весь объём, его нужно погрузить под воду.',s:{t:0,mat:0,V:20,V1:40,step:2,push:false}},
+{t:'Кусок золота объёмом 10 кубических сантиметров. Что покажут весы?',o:['19.3 g','193 g','1,930 g'],c:1,e:'m = ρ · V = 19.3 · 10 = 193 граммов.',s:{t:0,mat:7,V:10,V1:40,step:1,push:false}},
+{t:'Автомобиль едет со скоростью 90 км/ч. Сколько это метров в секунду?',o:['25 m/s','90 m/s','324 m/s'],c:0,e:'Из км/ч в метры в секунду делят на 3.6: 90 : 3.6 = 25. Кто умножил, получил 324.',s:{t:3}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-qi="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-qi="${i}">Проверьте в симуляции ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.qi,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>Верно.</b> '+q.e:'<b>Неточно.</b> Проверьте в симуляции и выберите снова.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>{const s=Q[+b.dataset.qi].s;if(s.t===3&&!S.cq)startConv();window.__preset(s);});
+ctrl();go();
+</script>
+
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="basics_simulation.html" data-label="עב" defer></script>
+</body>
+</html>
