@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VR тир</title>
+<style>
+body{margin:0;overflow:hidden;font:16px sans-serif;background:#222;color:#fff}
+#info{position:fixed;top:8px;left:8px;right:8px;background:#000a;padding:8px;border-radius:8px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="info">VR тир. В Quest нажми «ENTER VR». На компьютере: мышь — прицел, клик — выстрел, R — перезарядка, D — дистанция, T — упражнение на время.</div>
+<script type="module">
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+document.body.append(renderer.domElement, VRButton.createButton(renderer));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fa6b8);
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.01, 100);
+camera.position.set(0,1.6,0);
+scene.add(camera, new THREE.HemisphereLight(0xffffff,0x555555,2.2));
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+const mat = c => new THREE.MeshLambertMaterial({color:c});
+const box = (w,h,d,c,x,y,z,parent=scene) => {const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);parent.add(m);return m};
+box(8,0.1,30,0x6b6b63,0,-0.05,-12);
+box(8,4,0.2,0x7a6a55,0,2,-18);
+for(const x of [-4,4]) box(0.2,3,30,0x55606a,x,1.5,-12);
+
+// бумажная мишень, кольца 10..5, шаг 5 см
+const tc = document.createElement('canvas'); tc.width=tc.height=512;
+const g = tc.getContext('2d');
+g.fillStyle='#eee'; g.fillRect(0,0,512,512);
+for(let s=5;s<=10;s++){const r=(11-s)*42.6;g.beginPath();g.arc(256,256,r,0,7);g.fillStyle=s>=8?'#222':'#eee';g.fill();g.strokeStyle=s>=8?'#fff':'#222';g.lineWidth=2;g.stroke();g.fillStyle=s>=8?'#fff':'#222';g.font='20px sans-serif';g.textAlign='center';if(s<10)g.fillText(s,256+r-21,262)}
+const tex = new THREE.CanvasTexture(tc); tex.colorSpace=THREE.SRGBColorSpace;
+const target = new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.6), new THREE.MeshBasicMaterial({map:tex}));
+scene.add(target);
+const distances=[7,10,15]; let di=0;
+function setDistance(){target.position.set(0,1.45,-distances[di]);clearHoles()}
+
+const holes=[];
+function clearHoles(){holes.forEach(h=>target.remove(h));holes.length=0}
+
+// пистолет: ствол смотрит вдоль -Z
+const gun = new THREE.Group();
+box(0.03,0.035,0.19,0xff6a00,0,0.03,-0.045,gun);
+const grip = box(0.028,0.1,0.045,0xcc5500,0,-0.035,0.035,gun); grip.rotation.x=-0.25;
+// целик: два столбика с прорезью, мушка: один столбик
+box(0.006,0.01,0.006,0x111111,-0.006,0.0525,0.045,gun);
+box(0.006,0.01,0.006,0x111111, 0.006,0.0525,0.045,gun);
+box(0.004,0.01,0.004,0x111111, 0,0.0525,-0.135,gun);
+box(0.0015,0.002,0.0045,0x00ff66,0,0.0567,-0.135,gun);
+const SIGHT_Y=0.0575;
+
+const pc = document.createElement('canvas'); pc.width=1024; pc.height=512;
+const p = pc.getContext('2d');
+const ptex = new THREE.CanvasTexture(pc); ptex.colorSpace=THREE.SRGBColorSpace;
+const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.8), new THREE.MeshBasicMaterial({map:ptex}));
+panel.position.set(-1.7,1.6,-3.2); panel.rotation.y=0.45; scene.add(panel);
+
+const MAG=15;
+let ammo=MAG, shots=0, total=0, msg='', drill=null, pitch=-0.6, lastShot=0;
+function draw(){
+  p.fillStyle='#101418';p.fillRect(0,0,1024,512);p.fillStyle='#fff';p.font='40px sans-serif';p.textAlign='left';
+  [`Дистанция: ${distances[di]} м    Патроны: ${ammo}/${MAG}`,
+   `Выстрелов: ${shots}   Очки: ${total}   Среднее: ${shots?(total/shots).toFixed(1):'—'}`,
+   msg,'','Курок — выстрел     A/X — перезарядка','B/Y — упражнение на время',
+   'Стик вбок — дистанция','Стик вверх/вниз — наклон ствола','Боковая кнопка (grip) — сменить руку']
+  .forEach((s,i)=>p.fillText(s,30,60+i*52));
+  ptex.needsUpdate=true;
+}
+
+let audio;
+function beep(freq,len,vol=0.2){
+  audio ||= new AudioContext(); audio.resume();
+  const o=audio.createOscillator(), v=audio.createGain();
+  o.type=freq<300?'sawtooth':'square'; o.frequency.value=freq;
+  v.gain.setValueAtTime(vol,audio.currentTime); v.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+len);
+  o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+len);
+}
+
+const history=[]; // направление ствола за последние 200 мс
+const ray=new THREE.Raycaster(), origin=new THREE.Vector3(), dir=new THREE.Vector3(), q=new THREE.Quaternion();
+function aim(){
+  gun.updateWorldMatrix(true,false);
+  origin.set(0,SIGHT_Y,0.045).applyMatrix4(gun.matrixWorld);
+  gun.getWorldQuaternion(q); dir.set(0,0,-1).applyQuaternion(q);
+}
+
+function shoot(source){
+  const now=performance.now();
+  if(now-lastShot<150) return; lastShot=now;
+  if(drill && drill.waiting) {msg='Рано! Жди сигнал';draw();return}
+  if(!ammo){beep(1200,0.03);msg='Пусто — перезаряди';draw();return}
+  ammo--; shots++; aim();
+  // рывок: насколько ушёл ствол за 0.15 с до выстрела
+  const old=history.find(h=>now-h.t<=150);
+  const jerk=old?THREE.MathUtils.radToDeg(old.d.angleTo(dir)):0;
+  ray.set(origin,dir);
+  const hit=ray.intersectObject(target,false)[0];
+  let score=0;
+  if(hit){
+    const l=target.worldToLocal(hit.point.clone()), r=Math.hypot(l.x,l.y);
+    score=r<=0.3?11-Math.max(1,Math.ceil(r/0.05)):0;
+    const h=new THREE.Mesh(new THREE.CircleGeometry(0.009,12),new THREE.MeshBasicMaterial({color:0xff2200}));
+    h.position.set(l.x,l.y,0.002); target.add(h); holes.push(h);
+  }
+  total+=score;
+  msg=`${score?'Попадание: '+score:'Мимо'}   Рывок: ${jerk.toFixed(2)}°`;
+  if(drill){
+    drill.n++; drill.score+=score;
+    if(drill.n===5){msg=`5 выстрелов: ${((now-drill.start)/1000).toFixed(2)} с, очки ${drill.score}/50`;drill=null}
+  }
+  beep(110,0.18,0.5);
+  source?.gamepad?.hapticActuators?.[0]?.pulse(1,80);
+  draw();
+}
+function reload(){ammo=MAG;msg='Перезаряжено';beep(600,0.06);draw()}
+function startDrill(){
+  if(drill) clearTimeout(drill.timer);
+  clearHoles(); if(ammo<5) ammo=MAG;
+  drill={waiting:true,n:0,score:0}; msg='Приготовься… 5 выстрелов по сигналу';draw();
+  drill.timer=setTimeout(()=>{drill.waiting=false;drill.start=performance.now();beep(2000,0.3);msg='Огонь!';draw()},2000+Math.random()*3000);
+}
+function nextDistance(step){di=(di+step+3)%3;setDistance();draw()}
+
+// контроллеры
+let hand='right', held=null;
+const controllers=[0,1].map(i=>{
+  const c=renderer.xr.getController(i); scene.add(c);
+  const gr=renderer.xr.getControllerGrip(i); scene.add(gr);
+  const o={c,gr,src:null,prev:[]};
+  c.addEventListener('connected',e=>{o.src=e.data;assign()});
+  c.addEventListener('disconnected',()=>{o.src=null;assign()});
+  c.addEventListener('selectstart',()=>{if(held===o)shoot(o.src)});
+  return o;
+});
+function assign(){
+  held=controllers.find(o=>o.src?.handedness===hand)||null;
+  gun.removeFromParent();
+  if(held){held.gr.add(gun);gun.position.set(0,0,0);gun.rotation.set(pitch,0,0)}
+}
+function buttons(){
+  for(const o of controllers){
+    const gp=o.src?.gamepad; if(!gp) continue;
+    const ax=gp.axes[2]||0, ay=gp.axes[3]||0;
+    const now=[gp.buttons[1]?.pressed, gp.buttons[4]?.pressed, gp.buttons[5]?.pressed, ax>0.7, ax<-0.7];
+    const was=o.prev; const hit=i=>now[i]&&!was[i];
+    if(hit(0)){hand=o.src.handedness;assign()}
+    if(hit(1)) reload();
+    if(hit(2)) startDrill();
+    if(hit(3)) nextDistance(1);
+    if(hit(4)) nextDistance(-1);
+    if(Math.abs(ay)>0.7 && o===held){pitch-=Math.sign(ay)*0.004;gun.rotation.x=pitch}
+    o.prev=now;
+  }
+}
+
+// режим для компьютера
+const mouse=new THREE.Vector2();
+addEventListener('pointermove',e=>mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2));
+renderer.domElement.addEventListener('pointerdown',()=>shoot());
+addEventListener('keydown',e=>{if(e.code==='KeyR')reload();if(e.code==='KeyD')nextDistance(1);if(e.code==='KeyT')startDrill()});
+renderer.xr.addEventListener('sessionstart',()=>{assign();audio ||= new AudioContext()});
+renderer.xr.addEventListener('sessionend',()=>{gun.removeFromParent();camera.position.set(0,1.6,0);camera.rotation.set(0,0,0)});
+
+setDistance(); draw();
+renderer.setAnimationLoop(()=>{
+  if(renderer.xr.isPresenting) buttons();
+  else{
+    if(!gun.parent) scene.add(gun);
+    gun.position.set(0.02,1.52,-0.5);
+    ray.setFromCamera(mouse,camera);
+    gun.lookAt(gun.position.clone().sub(ray.ray.at(distances[di],new THREE.Vector3()).sub(gun.position)));
+  }
+  aim();
+  const t=performance.now();
+  history.push({t,d:dir.clone()});
+  while(history.length && t-history[0].t>200) history.shift();
+  renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
