@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: работа и энергия</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Назад к работе и энергии</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "energy", "title": "Работа и энергия", "back": "index_ru.html", "color": "#D97706", "sections": ["А. Работа", "Б. Кинетическая энергия и теорема о работе и энергии", "В. Потенциальная энергия и консервативные силы", "Г. Сохранение механической энергии и неконсервативные силы", "Д. Движение по вертикальной окружности", "Е. Мощность, КПД и порядок решения"], "cards": [{"s": 0, "k": "Формула", "q": "Чему равна работа постоянной силы на прямолинейном пути?", "a": "<span class=\"eq\">W = F·Δs·cosθ<\/span>: F сила, Δs перемещение, θ угол между силой и перемещением. Единица — джоуль (J)."}, {"s": 0, "k": "Понятие", "q": "Когда работа силы положительна, когда отрицательна и когда равна нулю?", "a": "<span class=\"eq\">θ < 90°<\/span>: положительна (сила помогает). <span class=\"eq\">θ = 90°<\/span>: ноль. <span class=\"eq\">θ > 90°<\/span>: отрицательна (сила мешает, как трение)."}, {"s": 0, "k": "Понятие", "q": "Приведите три примера силы, не совершающей работы, потому что она всегда перпендикулярна движению.", "a": "Реакция неподвижной поверхности, натяжение нити маятника, центростремительная сила при равномерном движении по окружности."}, {"s": 0, "k": "График", "q": "Как найти работу переменной силы по графику <span class=\"eq\">F(x)<\/span>?", "a": "Работа равна площади между графиком и осью координаты. Площадь над осью (при движении в положительном направлении) положительна, под осью — отрицательна."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? Человек, держащий ящик на месте, совершает над ним работу, потому что напрягается.", "a": "Неверно. Перемещения нет, поэтому работа равна нулю. «Работа» в физике — это не усилие."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? Угол θ в формуле работы — это угол между силой и горизонтом.", "a": "Неверно. θ — угол между силой и перемещением. На склоне работа тяжести равна <span class=\"eq\">mg·d·sinα = mgh<\/span>."}, {"s": 0, "k": "Расчёт", "q": "Ящик тянут 10 m по полу силой 50 N под углом 60° над горизонтом. Чему равна работа силы?", "a": "<span class=\"eq\">W = 50·10·cos60° = 250 J<\/span>."}, {"s": 0, "k": "Расчёт", "q": "Тело 2 kg скользит 5 m по поверхности с <span class=\"eq\">μ = 0.3<\/span>. Чему равна работа трения?", "a": "<span class=\"eq\">f = 0.3·20 = 6 N<\/span>, поэтому <span class=\"eq\">W_f = −6·5 = −30 J<\/span>."}, {"s": 0, "k": "Понятие", "q": "Спутник движется по окружности вокруг Земли. Чему равна работа силы тяготения над ним?", "a": "Нулю: сила всегда перпендикулярна скорости, поэтому модуль скорости не меняется."}, {"s": 1, "k": "Формула", "q": "Что такое кинетическая энергия тела?", "a": "<span class=\"eq\">E_k = ½mv²<\/span> (m масса в kg, v скорость в m/s), измеряется в джоулях. Можно и <span class=\"eq\">E_k = p²/2m<\/span>."}, {"s": 1, "k": "Формула", "q": "Что такое теорема о работе и энергии?", "a": "Полная работа всех сил равна изменению кинетической энергии: <span class=\"eq\">W_полная = ½mv₂² − ½mv₁²<\/span>."}, {"s": 1, "k": "Понятие", "q": "Что можно сказать о движении, если полная работа над телом равна нулю?", "a": "Модуль скорости не изменился. Направление может меняться (например, при равномерном движении по окружности)."}, {"s": 1, "k": "Ловушка", "q": "Верно или неверно? Когда скорость растёт с 10 до 20 m/s, кинетическая энергия увеличивается в 2 раза.", "a": "Неверно. <span class=\"eq\">E_k<\/span> зависит от<span class=\"eq\">v²<\/span>, поэтому она увеличивается в 4 раза."}, {"s": 1, "k": "Ловушка", "q": "Достаточно ли в теореме о работе и энергии вычислить работу силы, толкающей тело?", "a": "Нет. Учитывают работу всех сил, включая тяжесть и трение."}, {"s": 1, "k": "Расчёт", "q": "Чему равна кинетическая энергия машины 1000 kg, едущей 20 m/s?", "a": "<span class=\"eq\">½·1000·400 = 200,000 J = 200 kJ<\/span>."}, {"s": 1, "k": "Расчёт", "q": "Равнодействующая 20 N действует на покоящееся тело 4 kg на пути 10 m. Чему равна его скорость?", "a": "<span class=\"eq\">W = 200 J = ½·4·v²<\/span>, поэтому <span class=\"eq\">v = 10 m/s<\/span>."}, {"s": 1, "k": "Расчёт", "q": "Машина тормозит с 30 m/s и останавливается через 45 m. Каков тормозной путь с 15 m/s при той же силе?", "a": "Тормозной путь пропорционален<span class=\"eq\">v²<\/span>: Половинная скорость даёт четверть, то есть 11.25 m."}, {"s": 2, "k": "Понятие", "q": "Что такое консервативная сила?", "a": "Сила, работа которой между двумя точками не зависит от пути, а на замкнутом пути равна нулю. Примеры: тяжесть, пружина, электрическая сила."}, {"s": 2, "k": "Формула", "q": "Какова связь между работой консервативной силы и изменением потенциальной энергии?", "a": "<span class=\"eq\">W_конс. = −ΔU<\/span>: Когда консервативная сила совершает положительную работу, потенциальная энергия уменьшается."}, {"s": 2, "k": "Формула", "q": "Чему равна потенциальная энергия тяжести у поверхности Земли?", "a": "<span class=\"eq\">U_G = mgh<\/span>: m масса, g = 10 m/s², h высота над выбранным нулевым уровнем. Ниже уровня U отрицательна."}, {"s": 2, "k": "Формула", "q": "Чему равна работа тяжести между высотой <span class=\"eq\">h₁<\/span> и высотой <span class=\"eq\">h₂<\/span>?", "a": "<span class=\"eq\">W_g = mg(h₁ − h₂)<\/span>: Положительна при спуске, отрицательна при подъёме и одинакова на любом пути между теми же высотами."}, {"s": 2, "k": "Формула", "q": "Чему равна энергия упругости пружины?", "a": "<span class=\"eq\">U_sp = ½kx²<\/span>: k жёсткость пружины (N/m), x изменение длины относительно недеформированного состояния (m)."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? В<span class=\"eq\">U_sp = ½kx²<\/span>, x — это длина пружины.", "a": "Неверно. x — удлинение или сжатие относительно недеформированной длины."}, {"s": 2, "k": "Ловушка", "q": "Пружину сжали на 0.1 m, а потом растянули на 0.1 m. В каком состоянии в ней запасено больше энергии?", "a": "Одинаково в обоих: x входит в квадрате."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? Потенциальную энергию всегда вычисляют по mgh.", "a": "Неверно. mgh — частный случай тяжести у Земли. У пружины <span class=\"eq\">½kx²<\/span>, а у зарядов другое выражение."}, {"s": 2, "k": "Расчёт", "q": "Пружина с <span class=\"eq\">k = 200 N/m<\/span> сжата на 0.1 m. Сколько энергии в ней запасено?", "a": "<span class=\"eq\">½·200·0.01 = 1 J<\/span>."}, {"s": 3, "k": "Формула", "q": "Из чего состоит механическая энергия?", "a": "<span class=\"eq\">E = E_k + U_G + U_sp<\/span>: Кинетическая энергия плюс все потенциальные энергии."}, {"s": 3, "k": "Понятие", "q": "Когда сохраняется механическая энергия?", "a": "Когда работу совершают только консервативные силы (другие не действуют или перпендикулярны движению). Тогда <span class=\"eq\">E_A = E_B<\/span>."}, {"s": 3, "k": "Формула", "q": "Какова связь между работой неконсервативных сил и механической энергией?", "a": "<span class=\"eq\">W_неконсерв. = E_B − E_A = ΔE<\/span>. Трение уменьшает E, двигатель или толкающая рука увеличивают."}, {"s": 3, "k": "Понятие", "q": "Куда уходит механическая энергия, «пропадающая» при трении?", "a": "Она превращается во внутреннюю энергию (тепло). Закон сохранения полной энергии выполняется всегда."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? На гладкой дорожке более тяжёлое тело приходит вниз с большей скоростью.", "a": "Неверно. m сокращается: <span class=\"eq\">v = √(2gh)<\/span>, независимо от массы и формы дорожки."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? Работа трения зависит от перемещения тела.", "a": "Неверно. Она зависит от пути: от всех метров, которые тело проскользило туда и обратно."}, {"s": 3, "k": "График", "q": "Тело скользит по горизонтальной поверхности с постоянным трением. Как выглядит график <span class=\"eq\">E_k(x)<\/span>?", "a": "Убывающая прямая с наклоном <span class=\"eq\">−f<\/span> (Наклон <span class=\"eq\">E_k(x)<\/span> — это равнодействующая)."}, {"s": 3, "k": "График", "q": "Как выглядит без трения график U как функции <span class=\"eq\">E_k<\/span>?", "a": "Прямая с наклоном <span class=\"eq\">−1<\/span>, потому что <span class=\"eq\">U + E_k<\/span> постоянным."}, {"s": 3, "k": "Расчёт", "q": "Тело соскальзывает из покоя по гладкой дорожке с высоты 5 m. Какова его скорость внизу?", "a": "<span class=\"eq\">v = √(2gh) = √100 = 10 m/s<\/span>, при любой форме дорожки."}, {"s": 3, "k": "Расчёт", "q": "Ребёнок 30 kg съезжает из покоя с горки высотой 3 m и имеет внизу 6 m/s. Чему равна работа трения?", "a": "<span class=\"eq\">W_f = ½·30·36 − 30·10·3 = 540 − 900 = −360 J<\/span>."}, {"s": 4, "k": "Понятие", "q": "Почему при движении по вертикальной окружности модуль скорости меняется?", "a": "Энергетически: при подъёме U растёт, поэтому <span class=\"eq\">E_k<\/span> уменьшается. Динамически: у тяжести есть касательная составляющая против движения при подъёме и по движению при спуске."}, {"s": 4, "k": "Формула", "q": "Какое уравнение даёт силу в точке вертикальной окружности?", "a": "<span class=\"eq\">ΣF_R = mv²/R<\/span>: Сумма составляющих сил по направлению к центру. <span class=\"eq\">v²<\/span> находят из сохранения энергии."}, {"s": 4, "k": "Формула", "q": "Каково уравнение сил в нижней точке для тела на нити?", "a": "<span class=\"eq\">T − mg = mv²/R<\/span>, поэтому <span class=\"eq\">T > mg<\/span>."}, {"s": 4, "k": "Формула", "q": "Каково уравнение сил в верхней точке для тела на нити или в петле?", "a": "<span class=\"eq\">T + mg = mv²/R<\/span> (или N вместо T на дорожке)."}, {"s": 4, "k": "Формула", "q": "Какова минимальная скорость вверху, чтобы пройти петлю без отрыва?", "a": "<span class=\"eq\">v_min = √(gR)<\/span>: Вверху N = 0 и<span class=\"eq\">mg = mv²/R<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Верно или неверно? Тело, «едва проходящее» вершину петли, имеет там нулевую скорость.", "a": "Неверно. Его скорость вверху <span class=\"eq\">√(gR)<\/span>. Нулевая скорость вверху возможна только на стержне или в трубке."}, {"s": 4, "k": "Понятие", "q": "Какова минимальная высота отпускания из покоя, чтобы пройти гладкую петлю радиусом R?", "a": "<span class=\"eq\">h = 2.5R<\/span> над низом петли."}, {"s": 4, "k": "Ловушка", "q": "Верно или неверно? Центростремительная сила — это дополнительная сила, которую рисуют на чертеже сил.", "a": "Неверно. Это название суммы радиальных составляющих настоящих сил (тяжесть, натяжение, реакция)."}, {"s": 4, "k": "Расчёт", "q": "Маятник отпускают из покоя при горизонтальной нити. Чему равно натяжение внизу?", "a": "<span class=\"eq\">T = 3mg<\/span>: Внизу <span class=\"eq\">v² = 2gR<\/span>, поэтому <span class=\"eq\">T = mg + 2mg<\/span>."}, {"s": 4, "k": "Расчёт", "q": "Шарик 0.2 kg на нити длиной 0.5 m проходит нижнюю точку со скоростью 5 m/s. Чему равно натяжение?", "a": "<span class=\"eq\">T = mg + mv²/R = 2 + 0.2·25/0.5 = 12 N<\/span>."}, {"s": 4, "k": "Расчёт", "q": "Петля радиусом 0.4 m. Какова минимальная скорость вверху и с какой минимальной высоты отпускать?", "a": "<span class=\"eq\">v = √(gR) = 2 m/s<\/span>; Высота <span class=\"eq\">2.5R = 1 m<\/span> над низом петли."}, {"s": 4, "k": "Формула", "q": "Машина на выпуклом мосту: каково уравнение сил вверху и когда она отрывается?", "a": "<span class=\"eq\">mg − N = mv²/R<\/span>. Она отрывается, когда<span class=\"eq\">v² ≥ gR<\/span>."}, {"s": 5, "k": "Формула", "q": "Что такое мощность?", "a": "Скорость совершения работы: <span class=\"eq\">P = W/Δt<\/span>, а при силе по направлению скорости <span class=\"eq\">P = F·v<\/span>. Единица — ватт, <span class=\"eq\">1 W = 1 J/s<\/span>."}, {"s": 5, "k": "Ловушка", "q": "Верно или неверно? Киловатт-час (kWh) — это единица мощности.", "a": "Неверно. Это единица энергии: <span class=\"eq\">1 kWh = 3.6·10⁶ J<\/span>."}, {"s": 5, "k": "Формула", "q": "Что такое КПД?", "a": "<span class=\"eq\">η = P_полезн. / P_полная<\/span>: Часть получаемой машиной энергии, превращающаяся в полезную работу. Всегда <span class=\"eq\">η ≤ 1<\/span>."}, {"s": 5, "k": "Ловушка", "q": "Верно или неверно? Двигатель большой мощности всегда совершает больше работы.", "a": "Неверно. Мощность — это темп. Мощный двигатель, работающий секунду, совершит меньше работы, чем слабый, работающий час."}, {"s": 5, "k": "Расчёт", "q": "Кран поднимает 500 kg на высоту 12 m за 20 s с постоянной скоростью. Какова мощность?", "a": "<span class=\"eq\">P = 500·10·12/20 = 3000 W<\/span>."}, {"s": 5, "k": "Расчёт", "q": "Машина едет 25 m/s, силы сопротивления 800 N. Какова мощность двигателя?", "a": "<span class=\"eq\">P = F·v = 800·25 = 20,000 W = 20 kW<\/span>."}, {"s": 5, "k": "Расчёт", "q": "Двигатель получает 2000 W и поднимает груз с полезной мощностью 1500 W. Каков КПД?", "a": "<span class=\"eq\">η = 1500/2000 = 0.75 = 75%<\/span>."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="energy_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>
