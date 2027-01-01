@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор задач: прямолинейное движение</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--paper:#fff;--ink:#1d2433;--muted:#5b6578;--line:#d6dce8;--acc:#1b55c4;--acc-soft:#e4ecfb;--good:#13774f;--good-soft:#ddf3e8;--bad:#a8271f;--bad-soft:#fbe4e1;--gold:#ca8a04}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Rubik,system-ui,Arial,sans-serif}
+header{background:#0f172a;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:900px;margin:0 auto;padding:14px}
+.intro{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;color:var(--muted);font-size:15px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.lv{border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 8px;cursor:pointer;font:inherit;text-align:center;color:var(--ink)}
+.lv b{display:block;font-size:15px}.lv span{font-size:12.5px;color:var(--muted)}
+.lv.on{border-color:var(--acc);background:var(--acc-soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:14px}
+.bar input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:190px}
+.score{margin-inline-start:auto;font-weight:700}
+.btn{font:inherit;font-weight:700;border:0;border-radius:9px;padding:6px 14px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--acc-soft);color:var(--acc)}
+.btn.sm{padding:3px 10px;font-size:14px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.qh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.qh h2{margin:0;font-size:17px}
+.pts{background:#fef3c7;color:#78350f;border-radius:999px;padding:0 10px;font-size:13px;font-weight:700}
+.qh .btn{margin-inline-start:auto}
+.txt{margin:4px 0 8px}
+.fig{display:flex;justify-content:center;margin:6px 0 10px}
+.fig svg{max-width:100%;height:auto}
+.part{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.part .pq{margin-bottom:6px}
+.part .pq b{color:var(--acc)}
+.fields{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:6px}
+.f{display:inline-flex;align-items:center;gap:6px;direction:ltr}
+.f input{width:96px;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:3px 7px;text-align:center}
+.f input.ok{border-color:var(--good);background:var(--good-soft)}
+.f input.no{border-color:var(--bad);background:var(--bad-soft)}
+.f .u{color:var(--muted);font-size:14px}
+.msg{font-weight:700;font-size:14px}.msg.ok{color:var(--good)}.msg.no{color:var(--bad)}
+.sol{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px;font-size:15px}
+.m{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-family:'STIX Two Text','Cambria Math','Times New Roman',serif;font-size:1.06em}
+table.dt{border-collapse:collapse;margin:6px auto;direction:ltr}
+table.dt td,table.dt th{border:1px solid var(--line);padding:3px 12px;text-align:center}
+table.dt th{background:#f1f5f9}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin:18px 0}
+@media print{header,.levels,.bar .btn,.qh .btn,.part .btn{display:none}}
+/* race mode */
+.btn.race-go{background:#c2410c}.btn.race-go small{font-weight:400;opacity:.85}
+body.racing .wrap{display:none}
+.race{position:relative;min-height:100vh;background:var(--bg)}
+.rin{max-width:820px;margin:0 auto;padding:14px}
+.rhud{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-bottom:6px}
+.rhud>div{flex:1;min-width:70px;background:var(--paper);border:2px solid var(--line);border-radius:12px;text-align:center;padding:4px}
+.rhud small{display:block;color:var(--muted);font-size:12px}.rhud b{font-size:22px}
+.rhud .rk.hot{border-color:#ea580c;box-shadow:0 0 10px rgba(234,88,12,.35)}
+.rhud .btn{align-self:center}
+.rbest{color:var(--muted);font-size:14px;margin-bottom:8px}
+.rtitle{font-weight:700;color:var(--acc);margin-bottom:4px}
+.rfb{position:sticky;top:6px;z-index:5;border-radius:10px;padding:6px 12px;margin-bottom:8px;font-weight:700}
+.rfb.ok{background:var(--good-soft);color:var(--good)}.rfb.no{background:var(--bad-soft);color:var(--bad)}
+.rfb b{color:#b45309}
+#rIn{width:120px;font-size:18px}
+.rend{text-align:center}.rbig{font-size:44px;font-weight:800;color:var(--acc)}.rbig small{font-size:18px}
+.rnew{color:#b45309}.rbtns{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.rmh{margin:14px 0 8px}
+</style>
+</head>
+<body>
+<header><h1>Генератор задач: прямолинейное движение</h1><a href="index_ru.html">← Назад к кинематике</a></header>
+<div class="wrap">
+  <div class="intro">50 задач пяти уровней. При каждом нажатии «Новые числа» вы получаете другие данные. Решайте в тетради, введите результат и нажмите «Проверить». Ответ засчитывается, если отклонение не превышает 2%. Во всех задачах <span class="m"><i>g</i> = 10 m/s²</span>, сопротивлением воздуха пренебрегаем. Горизонтальный бросок и бросок под углом к горизонту — в отдельном генераторе.</div>
+  <div class="levels" id="levels"></div>
+  <div class="bar">
+    <input id="sname" placeholder="Имя ученика (необязательно)">
+    <button class="btn ghost" id="allnew">Новые числа во всех задачах</button>
+    <span class="score" id="score"></span>
+  </div>
+  <div id="list"></div>
+  <div class="foot">Все числа выбираются случайно. Можно вводить числа вида 1.5, 1,5 или 2e3.</div>
+</div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const G=10;
+const R={int:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick:a=>a[Math.floor(Math.random()*a.length)]};
+function fmt(x){if(!isFinite(x))return '?';if(Math.abs(x)<1e-9)return '0';
+  const a=Math.abs(x);let s;
+  if(a>=100)s=(Math.round(x*10)/10).toString();
+  else if(a>=1)s=(Math.round(x*100)/100).toString();
+  else s=Number(x.toPrecision(3)).toString();
+  return s.replace('-','−');}
+const m=s=>`<span class="m">${s}</span>`;
+const P=x=>x<0?'('+fmt(x)+')':fmt(x);
+const V=(n,sub)=>`<i>${n}</i>${sub!==undefined?'<sub>'+sub+'</sub>':''}`;
+const deg=r=>r*180/Math.PI;
+const TRIG={30:[0.5,0.866],37:[0.6,0.8],45:[0.707,0.707],53:[0.8,0.6],60:[0.866,0.5]};
+const trigTxt=a=>m(`sin ${a}° = ${TRIG[a][0]}, cos ${a}° = ${TRIG[a][1]}`);
+const fld=(name,unit,val)=>({name,unit,val});
+
+/* ---------- SVG drawings ---------- */
+const SV=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="Rubik,Arial" font-size="13" direction="ltr">${body}</svg>`;
+const arrowDef=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1b55c4"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c2402f"/></marker></defs>`;
+function car(x,y,col,lab){return `<g><rect x="${x-22}" y="${y-16}" width="44" height="16" rx="4" fill="${col}"/><rect x="${x-12}" y="${y-26}" width="24" height="11" rx="3" fill="${col}" opacity=".75"/><circle cx="${x-12}" cy="${y}" r="5" fill="#333"/><circle cx="${x+12}" cy="${y}" r="5" fill="#333"/>${lab?`<text x="${x}" y="${y-30}" text-anchor="middle" font-weight="700">${lab}</text>`:''}</g>`;}
+function arrow(x1,y1,x2,y2,red,lab,lx,ly){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red?'#c2402f':'#1b55c4'}" stroke-width="2.2" marker-end="url(#${red?'ahr':'ah'})"/>${lab?`<text x="${lx??(x1+x2)/2}" y="${ly??(y1+y2)/2-6}" text-anchor="middle" fill="${red?'#c2402f':'#1b55c4'}" font-weight="700">${lab}</text>`:''}`;}
+function road(items,distLab){ // items: [{x,lab,col,v (+1 right / -1 left),vl}]
+  let b=arrowDef+`<line x1="10" y1="92" x2="470" y2="92" stroke="#555" stroke-width="2"/>`;
+  for(const it of items){b+=car(it.x,86,it.col,it.lab);if(it.v){const ay=it.lab?36:52;b+=arrow(it.x,ay,it.x+it.v*46,ay,false,it.vl,it.x+it.v*23,ay-6);}}
+  if(distLab){const xs=items.map(i=>i.x);b+=`<line x1="${Math.min(...xs)}" y1="108" x2="${Math.max(...xs)}" y2="108" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${(Math.min(...xs)+Math.max(...xs))/2}" y="124" text-anchor="middle">${distLab}</text>`;}
+  return SV(480,130,b);}
+function tower(o){ // o:{h:'label', v:'label', dir:'up'|'down'|null, ground:true}
+  let b=arrowDef+`<line x1="10" y1="200" x2="330" y2="200" stroke="#555" stroke-width="2"/><rect x="40" y="40" width="80" height="160" fill="#cbd5e1" stroke="#64748b"/>`;
+  for(let r=0;r<5;r++)for(let c=0;c<2;c++)b+=`<rect x="${55+c*30}" y="${55+r*28}" width="18" height="16" fill="#f8fafc"/>`;
+  b+=`<circle cx="140" cy="32" r="8" fill="#ef4444"/>`;
+  if(o.dir==='up')b+=arrow(140,22,140,-0+2,false,o.v,170,14);
+  if(o.dir==='down')b+=arrow(140,44,140,84,false,o.v,172,70);
+  b+=`<text x="200" y="130" font-weight="700">${o.h}</text><line x1="190" y1="40" x2="190" y2="200" stroke="#666" stroke-dasharray="4 3"/>`;
+  return SV(340,210,b).replace('viewBox="0 0 340 210"','viewBox="0 -6 340 216"');}
+function dropFig(hLab,vLab,up){
+  let b=arrowDef+`<line x1="20" y1="200" x2="300" y2="200" stroke="#555" stroke-width="2"/><circle cx="120" cy="40" r="9" fill="#ef4444"/>`;
+  if(vLab)b+=up?arrow(120,30,120,0,false,vLab,150,14):arrow(120,52,120,92,false,vLab,152,78);
+  b+=`<line x1="80" y1="40" x2="80" y2="200" stroke="#666" stroke-dasharray="4 3"/><text x="72" y="124" text-anchor="end" font-weight="700">${hLab}</text>`;
+  return SV(320,210,b).replace('viewBox="0 0 320 210"','viewBox="0 -6 320 216"');}
+function projFig(o){ // horizontal or oblique; o:{H:lab or '', v:lab, ang:lab or null, D:lab or ''}
+  const top=o.H?60:180;let b=arrowDef+`<line x1="10" y1="190" x2="470" y2="190" stroke="#555" stroke-width="2"/>`;
+  if(o.H)b+=`<rect x="10" y="${top}" width="70" height="${190-top}" fill="#d6c7a1" stroke="#8b7a4f"/><line x1="92" y1="${top}" x2="92" y2="190" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="98" y="${(top+190)/2}" font-weight="700">${o.H}</text>`;
+  const x0=o.H?80:40,y0=top;let path='';
+  if(o.ang){path=o.H?`M${x0},${y0} Q${x0+150},${y0-110} 430,190`:`M${x0},${y0} Q${x0+170},${y0-210} 400,190`;b+=arrow(x0,y0,x0+50,y0-55,false,o.v,x0+70,y0-48)+`<path d="M${x0+28},${y0} A28,28 0 0 0 ${x0+20},${y0-20}" fill="none" stroke="#c2402f"/><text x="${x0+34}" y="${y0-6}" fill="#c2402f">${o.ang}</text>`;}
+  else{path=`M${x0},${y0} Q${x0+240},${y0} 400,190`;b+=arrow(x0,y0-10,x0+60,y0-10,false,o.v,x0+30,y0-18);}
+  b+=`<path d="${path}" fill="none" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="2"/><circle cx="${x0}" cy="${y0}" r="7" fill="#ef4444"/>`;
+  if(o.D)b+=`<line x1="${x0}" y1="204" x2="${o.ang&&!o.H?400:400}" y2="204" stroke="#666" marker-start="url(#ah)" marker-end="url(#ah)"/><text x="${(x0+400)/2}" y="220" text-anchor="middle" font-weight="700">${o.D}</text>`;
+  return SV(480,226,b);}
+function graph(o){ // o:{xmax,ymin,ymax,xstep,ystep,xl,yl,series:[{pts,col,lab}],marks:[[x,y]]}
+  const W=440,H=260,L=50,Rr=20,T=16,B=36,pw=W-L-Rr,ph=H-T-B;
+  const X=x=>L+x/o.xmax*pw,Y=y=>T+(o.ymax-y)/(o.ymax-o.ymin)*ph;
+  let b='';
+  for(let x=0;x<=o.xmax+1e-9;x+=o.xstep){b+=`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${T+ph}" stroke="#e2e8f0"/><text x="${X(x)}" y="${Y(o.ymin<0?o.ymin:0)+16+(o.ymin<0?0:0)}" text-anchor="middle" font-size="12">${fmt(x)}</text>`;}
+  for(let y=o.ymin;y<=o.ymax+1e-9;y+=o.ystep){b+=`<line x1="${L}" y1="${Y(y)}" x2="${L+pw}" y2="${Y(y)}" stroke="#e2e8f0"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end" font-size="12">${fmt(y)}</text>`;}
+  b+=`<line x1="${L}" y1="${Y(0)}" x2="${L+pw+6}" y2="${Y(0)}" stroke="#334155" stroke-width="1.5"/><line x1="${L}" y1="${T-6}" x2="${L}" y2="${T+ph}" stroke="#334155" stroke-width="1.5"/><polygon points="${L+pw+8},${Y(0)} ${L+pw-2},${Y(0)-4.5} ${L+pw-2},${Y(0)+4.5}" fill="#334155"/><polygon points="${L},${T-10} ${L-4.5},${T} ${L+4.5},${T}" fill="#334155"/>`;
+  b+=`<text x="${L+pw}" y="${Y(0)-6}" text-anchor="end" font-weight="700">${o.xl}</text><text x="${L+6}" y="${T+10}" font-weight="700">${o.yl}</text>`;
+  for(const s of o.series){b+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.col||'#1b55c4'}" stroke-width="2.6"/>`;
+    if(s.lab){const p=s.labStart?s.pts[0]:s.pts[s.pts.length-1];if(s.labStart){b+=`<text x="${X(p[0])+8}" y="${Y(p[1])+16}" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;continue;}b+=`<text x="${X(p[0])-4}" y="${Y(p[1])-8}" text-anchor="end" fill="${s.col||'#1b55c4'}" font-weight="800">${s.lab}</text>`;}}
+  return SV(W,H,b);}
+function curve(f,t0,t1,n=40){const a=[];for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;a.push([t,f(t)]);}return a;}
+const table=(head,rows)=>`<table class="dt"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- the 50 templates ----------
+   each gen() returns {text, fig?, parts:[{q, f:[fld], sol}]} */
+const T=[];
+const add=(lvl,title,pts,gen)=>T.push({lvl,title,pts,gen});
+
+/* ===== Level 1: uniform motion ===== */
+add(1,'Равномерное движение',10,()=>{const v=R.pick([4,5,6,8,12,15,20,25,30]),t=R.int(5,40),x=v*t;
+ return{text:`Велосипедист движется прямолинейно с постоянной скоростью ${m(V('v')+' = '+v+' m/s')}. Какое расстояние он проедет за время ${m(V('t')+' = '+t+' s')}?`,
+ fig:road([{x:120,col:'#2563eb',v:1,vl:'v'}]),
+ parts:[{q:'Найдите расстояние.',f:[fld('Δx','m',x)],sol:`${m('Δx = v·t = '+v+'·'+t+' = '+x+' m')}`}]};});
+add(1,'Время в пути и единицы',10,()=>{const v=R.pick([60,72,80,90,100,120]),d=R.pick([30,45,60,90,120,150]),tm=60*d/v;
+ return{text:`Автомобиль едет с постоянной скоростью ${m(V('v')+' = '+v+' km/h')}. За какое время (в минутах) он проедет ${m(d+' km')}?`,
+ parts:[{q:'Найдите время в пути в минутах.',f:[fld('t','min',tm)],sol:`${m('t = d/v = '+d+'/'+v+' = '+fmt(d/v)+' h')} = ${m(fmt(tm)+' min')}.`}]};});
+add(1,'Перевод km/h в m/s',10,()=>{const v=R.pick([18,36,54,72,90,108]),t=R.int(10,60),vs=v/3.6,x=vs*t;
+ return{text:`Поезд едет с постоянной скоростью ${m(v+' km/h')}.`,
+ parts:[{q:'Чему равна скорость поезда в m/s?',f:[fld('v','m/s',vs)],sol:`${m(v+' km/h = '+v+'/3.6 = '+fmt(vs)+' m/s')}.`},
+ {q:`Какое расстояние проходит поезд за время ${m(t+' s')}?`,f:[fld('Δx','m',x)],sol:`${m('Δx = v·t = '+fmt(vs)+'·'+t+' = '+fmt(x)+' m')}.`}]};});
+add(1,'Средняя скорость на двух участках',10,()=>{const v1=R.pick([10,12,15,20]),t1=R.int(10,40),v2=R.pick([5,6,8,25,30]),t2=R.int(10,40),x=v1*t1+v2*t2,va=x/(t1+t2);
+ return{text:`Автомобиль едет ${m(t1+' s')} со скоростью ${m(v1+' m/s')}, а затем ${m(t2+' s')} в том же направлении со скоростью ${m(v2+' m/s')}.`,
+ parts:[{q:'Чему равен весь пройденный путь?',f:[fld('Δx','m',x)],sol:`${m('Δx = '+v1+'·'+t1+' + '+v2+'·'+t2+' = '+x+' m')}.`},
+ {q:'Чему равна средняя скорость автомобиля?',f:[fld('v̄','m/s',va)],sol:`${m('v̄ = Δx/Δt = '+x+'/'+(t1+t2)+' = '+fmt(va)+' m/s')}. Обратите внимание: это не среднее арифметическое скоростей.`}]};});
+add(1,'Средняя скорость на двух половинах пути',10,()=>{const [v1,v2]=R.pick([[40,60],[30,60],[60,90],[40,120],[50,75],[20,30],[60,120]]),va=2*v1*v2/(v1+v2);
+ return{text:`Велосипедист проезжает первую половину пути с постоянной скоростью ${m(v1+' km/h')}, а вторую половину — с постоянной скоростью ${m(v2+' km/h')}.`,
+ parts:[{q:'Чему равна его средняя скорость на всём пути?',f:[fld('v̄','km/h',va)],sol:`Обозначим длину всего пути ${m('2d')}. ${m('t = d/'+v1+' + d/'+v2)}, поэтому ${m('v̄ = 2d/t = 2·'+v1+'·'+v2+'/('+v1+'+'+v2+') = '+fmt(va)+' km/h')}.`}]};});
+add(1,'Встреча двух автомобилей',10,()=>{const vA=R.int(12,25),vB=R.int(10,22),t=R.int(4,12),d=(vA+vB)*t;
+ return{text:`Два автомобиля A и B находятся на расстоянии ${m(d+' m')} друг от друга и едут навстречу друг другу с постоянными скоростями ${m(V('v','A')+' = '+vA+' m/s')} и ${m(V('v','B')+' = '+vB+' m/s')}. Оба выезжают одновременно.`,
+ fig:road([{x:60,lab:'A',col:'#2563eb',v:1,vl:'vA'},{x:420,lab:'B',col:'#dc2626',v:-1,vl:'vB'}],d+' m'),
+ parts:[{q:'Через какое время они встретятся?',f:[fld('t','s',t)],sol:`${m('x_A = '+vA+'t')}, ${m('x_B = '+d+' − '+vB+'t')}. При встрече ${m('('+vA+'+'+vB+')t = '+d)}, поэтому ${m('t = '+t+' s')}.`},
+ {q:'На каком расстоянии от места старта A они встретятся?',f:[fld('x','m',vA*t)],sol:`${m('x = '+vA+'·'+t+' = '+vA*t+' m')}.`}]};});
+add(1,'Погоня: второй выезжает позже',10,()=>{const vA=R.pick([10,12,15,20]),dv=R.pick([5,10]),vB=vA+dv,dt=R.pick([10,20,30,40,60]),tB=vA*dt/dv,x=vB*tB;
+ return{text:`Автомобиль A выезжает из точки O с постоянной скоростью ${m(vA+' m/s')}. Через ${m(dt+' s')} из той же точки в том же направлении выезжает автомобиль B с постоянной скоростью ${m(vB+' m/s')}.`,
+ fig:road([{x:110,lab:'B',col:'#dc2626',v:1,vl:'vB'},{x:330,lab:'A',col:'#2563eb',v:1,vl:'vA'}]),
+ parts:[{q:'Через какое время после старта B он догонит A?',f:[fld('t_B','s',tB)],sol:`Когда B выезжает, A уже находится на расстоянии ${m(vA*dt+' m')}. B приближается со скоростью ${m(dv+' m/s')}, поэтому ${m('t = '+vA*dt+'/'+dv+' = '+fmt(tB)+' s')}.`},
+ {q:'На каком расстоянии от O это произойдёт?',f:[fld('x','m',x)],sol:`${m('x = '+vB+'·'+fmt(tB)+' = '+fmt(x)+' m')}.`}]};});
+add(1,'Путь и перемещение',10,()=>{const d1=R.pick([60,80,100,120,150]),d2=R.pick([20,30,40,50]),t1=R.pick([40,50,60]),t2=R.pick([20,25,30]),T=t1+t2;
+ return{text:`Мальчик идёт ${m(d1+' m')} на восток в течение ${m(t1+' s')}, а затем ${m(d2+' m')} на запад в течение ${m(t2+' s')}.`,
+ parts:[{q:'Какой путь он прошёл и чему равен модуль его перемещения?',f:[fld('s','m',d1+d2),fld('|Δx|','m',d1-d2)],sol:`Путь: ${m(d1+' + '+d2+' = '+(d1+d2)+' m')}. Перемещение: ${m(d1+' − '+d2+' = '+(d1-d2)+' m')} на восток.`},
+ {q:'Чему равна средняя путевая скорость (путь, делённый на время) и модуль средней скорости (перемещение, делённое на время)?',f:[fld('s/t','m/s',(d1+d2)/T),fld('|v̄|','m/s',(d1-d2)/T)],sol:`${m('s/t = '+(d1+d2)+'/'+T+' = '+fmt((d1+d2)/T)+' m/s')}, ${m('|v̄| = '+(d1-d2)+'/'+T+' = '+fmt((d1-d2)/T)+' m/s')}.`}]};});
+add(1,'Уравнение координаты при равномерном движении',10,()=>{const v=R.pick([2,3,4,5,6,8]),k=R.int(2,8),x0=-v*k,t1=R.int(k+1,k+6),x1=x0+v*t1;
+ return{text:`Координата тела задана уравнением ${m(V('x')+'(t) = '+fmt(x0)+' + '+v+'t')} (${m('x')} в метрах, ${m('t')} в секундах).`,
+ parts:[{q:`Чему равна координата тела в момент ${m('t = '+t1+' s')}?`,f:[fld('x','m',x1)],sol:`${m('x = '+fmt(x0)+' + '+v+'·'+t1+' = '+fmt(x1)+' m')}.`},
+ {q:'В какой момент тело проходит через начало координат?',f:[fld('t','s',k)],sol:`${m('0 = '+fmt(x0)+' + '+v+'t ⇒ t = '+k+' s')}.`}]};});
+add(1,'Поезд проезжает мост',10,()=>{const L=R.pick([100,120,150,200,250]),B=R.pick([300,400,500,600,750]),v=R.pick([10,15,20,25]),t=(L+B)/v;
+ return{text:`Поезд длиной ${m(L+' m')} едет с постоянной скоростью ${m(v+' m/s')} и проезжает мост длиной ${m(B+' m')}.`,
+ parts:[{q:'Сколько времени проходит с момента, когда локомотив въезжает на мост, до момента, когда последний вагон съезжает с него?',f:[fld('t','s',t)],sol:`Локомотив должен пройти длину моста плюс длину поезда: ${m('t = ('+B+'+'+L+')/'+v+' = '+fmt(t)+' s')}.`}]};});
+
+/* ===== Level 2: constant acceleration ===== */
+add(2,'Ускорение по изменению скорости',10,()=>{const v1=R.pick([0,18,36,54]),v2=v1+R.pick([18,36,54]),t=R.pick([2,4,5,10]),a=(v2-v1)/3.6/t;
+ return{text:`Скорость автомобиля равномерно увеличивается от ${m(v1+' km/h')} до ${m(v2+' km/h')} за время ${m(t+' s')}.`,
+ parts:[{q:'Чему равно ускорение автомобиля?',f:[fld('a','m/s²',a)],sol:`${m((v1/3.6)+' m/s')} и ${m((v2/3.6)+' m/s')}. ${m('a = Δv/Δt = '+((v2-v1)/3.6)+'/'+t+' = '+fmt(a)+' m/s²')}.`}]};});
+add(2,'Разгон из состояния покоя',10,()=>{const a=R.pick([1,1.5,2,2.5,3,4]),t=R.int(3,12),v=a*t,x=a*t*t/2;
+ return{text:`Автомобиль начинает двигаться из состояния покоя с постоянным ускорением ${m(V('a')+' = '+a+' m/s²')}.`,fig:road([{x:80,col:'#2563eb'}]),
+ parts:[{q:`Какой будет его скорость через ${m(t+' s')}?`,f:[fld('v','m/s',v)],sol:`${m('v = at = '+a+'·'+t+' = '+fmt(v)+' m/s')}.`},
+ {q:'Какое расстояние он прошёл за это время?',f:[fld('Δx','m',x)],sol:`${m('Δx = ½at² = ½·'+a+'·'+t+'² = '+fmt(x)+' m')}.`}]};});
+add(2,'Торможение до остановки',10,()=>{const v0=R.pick([10,15,20,25,30]),a=R.pick([2,2.5,4,5]),t=v0/a,d=v0*v0/2/a;
+ return{text:`Автомобиль, едущий со скоростью ${m(v0+' m/s')}, начинает тормозить с постоянным по модулю ускорением ${m(a+' m/s²')}.`,
+ parts:[{q:'Сколько времени длится торможение до остановки?',f:[fld('t','s',t)],sol:`${m('0 = '+v0+' − '+a+'t ⇒ t = '+fmt(t)+' s')}.`},
+ {q:'Чему равен тормозной путь?',f:[fld('Δx','m',d)],sol:`${m('Δx = v₀²/(2a) = '+v0+'²/(2·'+a+') = '+fmt(d)+' m')}.`}]};});
+add(2,'Скорость после заданного пути',10,()=>{const a=R.pick([1,2,4,5]),v0=R.pick([2,4,6,10]),v=v0+R.pick([2,4,6,10]),dx=(v*v-v0*v0)/2/a;
+ return{text:`Тело движется со скоростью ${m(v0+' m/s')} и начинает разгоняться с постоянным ускорением ${m(a+' m/s²')}.`,
+ parts:[{q:`Какой будет его скорость, когда оно пройдёт ${m(fmt(dx)+' m')}?`,f:[fld('v','m/s',v)],sol:`${m('v² = v₀² + 2aΔx = '+v0+'² + 2·'+a+'·'+fmt(dx)+' = '+v*v)}, поэтому ${m('v = '+v+' m/s')}.`},
+ {q:'Сколько времени длился разгон?',f:[fld('t','s',(v-v0)/a)],sol:`${m('t = (v − v₀)/a = ('+v+' − '+v0+')/'+a+' = '+fmt((v-v0)/a)+' s')}.`}]};});
+add(2,'Ускорение по тормозному пути',10,()=>{const v0=R.pick([20,24,30]),v=R.pick([4,6,10]),dx=R.pick([40,50,64,80,100]),a=(v0*v0-v*v)/2/dx;
+ return{text:`Автомобиль равнозамедленно снижает скорость с ${m(v0+' m/s')} до ${m(v+' m/s')} на участке длиной ${m(dx+' m')}.`,
+ parts:[{q:'Чему равен модуль ускорения?',f:[fld('|a|','m/s²',a)],sol:`${m('a = (v² − v₀²)/(2Δx) = ('+v*v+' − '+v0*v0+')/(2·'+dx+') = −'+fmt(a)+' m/s²')}.`},
+ {q:'Сколько времени длилось торможение?',f:[fld('t','s',(v0-v)/a)],sol:`${m('t = (v₀ − v)/|a| = '+(v0-v)+'/'+fmt(a)+' = '+fmt((v0-v)/a)+' s')}.`}]};});
+add(2,'Путь за определённую секунду',10,()=>{const a=R.pick([2,3,4,6]),n=R.int(3,8),dn=a*(2*n-1)/2;
+ return{text:`Тело начинает двигаться из состояния покоя с постоянным ускорением ${m(a+' m/s²')}.`,
+ parts:[{q:`Какой путь проходит тело за ${n}-ю секунду движения (между ${m('t = '+(n-1)+' s')} и ${m('t = '+n+' s')})?`,f:[fld('Δx','m',dn)],sol:`${m('x('+n+') − x('+(n-1)+') = ½·'+a+'·('+n*n+' − '+(n-1)*(n-1)+') = '+fmt(dn)+' m')}.`}]};});
+add(2,'Разгон, затем постоянная скорость',10,()=>{const a=R.pick([1,2,2.5,4]),t1=R.pick([4,6,8,10]),t2=R.pick([10,15,20,30]),v=a*t1,x=a*t1*t1/2+v*t2;
+ return{text:`Мотоцикл разгоняется из состояния покоя с ускорением ${m(a+' m/s²')} в течение ${m(t1+' s')}, а затем ещё ${m(t2+' s')} едет с постоянной скоростью.`,
+ parts:[{q:'Чему равна максимальная скорость?',f:[fld('v','m/s',v)],sol:`${m('v = at₁ = '+fmt(v)+' m/s')}.`},
+ {q:'Чему равен весь пройденный путь?',f:[fld('Δx','m',x)],sol:`${m('½·'+a+'·'+t1+'² + '+fmt(v)+'·'+t2+' = '+fmt(a*t1*t1/2)+' + '+fmt(v*t2)+' = '+fmt(x)+' m')}.`}]};});
+add(2,'Время реакции и торможение',10,()=>{const vk=R.pick([54,72,90,108]),v=vk/3.6,tr=R.pick([0.5,0.8,1,1.2]),a=R.pick([5,6,8]),d1=v*tr,d2=v*v/2/a;
+ return{text:`Водитель едет со скоростью ${m(vk+' km/h')} и замечает препятствие. Его время реакции ${m(tr+' s')}, после чего он тормозит с ускорением, модуль которого ${m(a+' m/s²')}.`,
+ parts:[{q:'Какое расстояние проезжает автомобиль за время реакции?',f:[fld('d₁','m',d1)],sol:`${m(vk+' km/h = '+fmt(v)+' m/s')}, ${m('d₁ = '+fmt(v)+'·'+tr+' = '+fmt(d1)+' m')}.`},
+ {q:'Чему равен полный остановочный путь с момента, когда водитель заметил препятствие?',f:[fld('d','m',d1+d2)],sol:`${m('d₂ = v²/(2a) = '+fmt(d2)+' m')}, ${m('d = '+fmt(d1)+' + '+fmt(d2)+' = '+fmt(d1+d2)+' m')}.`}]};});
+add(2,'Полицейский трогается с места',10,()=>{const v=R.pick([15,20,25,30]),a=R.pick([2,2.5,3,4,5]),t=2*v/a;
+ return{text:`Автомобиль проезжает мимо полицейского на мотоцикле с постоянной скоростью ${m(v+' m/s')}. В этот же момент полицейский начинает двигаться из состояния покоя с постоянным ускорением ${m(a+' m/s²')}.`,
+ fig:road([{x:90,lab:'полицейский',col:'#0f766e'},{x:210,lab:'автомобиль',col:'#dc2626',v:1,vl:'v'}]),
+ parts:[{q:'Через какое время полицейский догонит автомобиль?',f:[fld('t','s',t)],sol:`${m(v+'t = ½·'+a+'t² ⇒ t = 2v/a = '+fmt(t)+' s')}.`},
+ {q:'Какова скорость полицейского в этот момент?',f:[fld('v','m/s',a*t)],sol:`${m('v = at = '+fmt(a*t)+' m/s')} (в 2 раза больше скорости автомобиля).`}]};});
+add(2,'Уравнение координаты с ускорением',10,()=>{const x0=R.int(0,20),v0=R.pick([8,10,12,16,20,24]),c=R.pick([1,2,4]),a=-2*c,ts=v0/(2*c),t1=R.pick([1,2]),xs=x0+v0*ts-c*ts*ts;
+ return{text:`Координата тела задана уравнением ${m(V('x')+'(t) = '+x0+' + '+v0+'t − '+c+'t²')} (в метрах и секундах).`,
+ parts:[{q:'Чему равны начальная скорость и ускорение?',f:[fld('v₀','m/s',v0),fld('a','m/s²',a)],sol:`Сравним с ${m('x = x₀ + v₀t + ½at²')}: ${m('v₀ = '+v0+' m/s')}, ${m('½a = −'+c+' ⇒ a = '+fmt(a)+' m/s²')}.`},
+ {q:`Чему равна скорость тела в момент ${m('t = '+t1+' s')}?`,f:[fld('v','m/s',v0+a*t1)],sol:`${m('v = '+v0+' + '+P(a)+'·'+t1+' = '+fmt(v0+a*t1)+' m/s')}.`},
+ {q:'В какой момент тело останавливается и какова тогда его координата?',f:[fld('t','s',ts),fld('x','m',xs)],sol:`${m('0 = '+v0+' − '+(2*c)+'t ⇒ t = '+fmt(ts)+' s')}, ${m('x = '+fmt(xs)+' m')}.`}]};});
+
+/* ===== Level 3: free fall and vertical throw ===== */
+const ROOF=[[10,15,20],[15,20,25],[20,25,30],[10,40,30],[20,60,40],[5,30,25],[30,35,40],[5,60,35]]; // v0,h0,sqrt(v0²+2gh0)
+add(3,'Свободное падение',10,()=>{const t=R.pick([1,2,3,4,5,6]),h=5*t*t;
+ return{text:`Камень отпускают без начальной скорости с высоты ${m(h+' m')} над землёй.`,fig:dropFig(h+' m'),
+ parts:[{q:'Сколько времени длится падение?',f:[fld('t','s',t)],sol:`${m('h = ½gt² ⇒ t = √(2h/g) = √('+(2*h)+'/10) = '+t+' s')}.`},
+ {q:'Какова скорость камня непосредственно перед ударом о землю?',f:[fld('v','m/s',G*t)],sol:`${m('v = gt = '+G*t+' m/s')}.`}]};});
+add(3,'Бросок вертикально вверх',10,()=>{const v0=R.pick([10,15,20,25,30,35,40]),t=v0/G,h=v0*v0/2/G;
+ return{text:`Мяч брошен с земли вертикально вверх со скоростью ${m(v0+' m/s')}.`,
+ parts:[{q:'Через какое время мяч достигнет верхней точки?',f:[fld('t','s',t)],sol:`В верхней точке ${m('v = 0')}: ${m('t = v₀/g = '+fmt(t)+' s')}.`},
+ {q:'Чему равна максимальная высота?',f:[fld('h','m',h)],sol:`${m('h = v₀²/(2g) = '+v0*v0+'/20 = '+fmt(h)+' m')}.`}]};});
+add(3,'Скорость на заданной высоте',10,()=>{const v0=R.pick([20,25,30,40]),v=R.pick([5,10,15]),h=(v0*v0-v*v)/2/G;
+ return{text:`Мяч брошен с земли вертикально вверх со скоростью ${m(v0+' m/s')}.`,
+ parts:[{q:'Чему равно полное время полёта до возвращения мяча на землю?',f:[fld('T','s',2*v0/G)],sol:`${m('T = 2v₀/g = '+fmt(2*v0/G)+' s')}.`},
+ {q:`Чему равен модуль скорости мяча на высоте ${m(fmt(h)+' m')}?`,f:[fld('v','m/s',v)],sol:`${m('v² = v₀² − 2gh = '+v0*v0+' − 20·'+fmt(h)+' = '+v*v)} ⇒ ${m('v = '+v+' m/s')}.`}]};});
+add(3,'Бросок с крыши вверх',15,()=>{const [v0,h0,vf]=R.pick(ROOF),tg=(v0+vf)/G;
+ return{text:`Мяч брошен вертикально вверх со скоростью ${m(v0+' m/s')} с крыши здания высотой ${m(h0+' m')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'up'}),
+ parts:[{q:'Чему равна максимальная высота мяча над землёй?',f:[fld('H','m',h0+v0*v0/20)],sol:`${m(h0+' + v₀²/(2g) = '+h0+' + '+fmt(v0*v0/20)+' = '+fmt(h0+v0*v0/20)+' m')}.`},
+ {q:'Через какое время после броска мяч упадёт на землю?',f:[fld('t','s',tg)],sol:`${m('−'+h0+' = '+v0+'t − 5t²')}, ${m('t = ('+v0+' + √('+v0*v0+' + 20·'+h0+'))/10 = ('+v0+' + '+vf+')/10 = '+fmt(tg)+' s')}.`}]};});
+add(3,'Бросок с крыши вниз',10,()=>{const [v0,h0,vf]=R.pick(ROOF);
+ return{text:`Камень брошен вертикально вниз со скоростью ${m(v0+' m/s')} с высоты ${m(h0+' m')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'down'}),
+ parts:[{q:'Какова скорость камня непосредственно перед ударом о землю?',f:[fld('v','m/s',vf)],sol:`${m('v² = v₀² + 2gh = '+v0*v0+' + '+20*h0+' = '+vf*vf)} ⇒ ${m('v = '+vf+' m/s')}.`},
+ {q:'Сколько времени длилось падение?',f:[fld('t','s',(vf-v0)/G)],sol:`${m('t = (v − v₀)/g = ('+vf+' − '+v0+')/10 = '+fmt((vf-v0)/G)+' s')}.`}]};});
+add(3,'Путь за последнюю секунду',10,()=>{const t=R.pick([2,3,4,5,6]),h=5*t*t,last=h-5*(t-1)*(t-1);
+ return{text:`Тело свободно падает без начальной скорости с высоты ${m(h+' m')}.`,fig:dropFig(h+' m'),
+ parts:[{q:'Сколько времени длится падение?',f:[fld('t','s',t)],sol:`${m('t = √(2h/g) = '+t+' s')}.`},
+ {q:'Какой путь проходит тело за последнюю секунду падения?',f:[fld('Δy','m',last)],sol:`До ${m('t = '+(t-1)+' s')} тело прошло ${m('5·'+(t-1)+'² = '+5*(t-1)*(t-1)+' m')}, поэтому за последнюю секунду ${m(h+' − '+5*(t-1)*(t-1)+' = '+last+' m')}.`}]};});
+add(3,'Два момента на одной высоте',10,()=>{const v0=R.pick([20,25,30,40]),v=R.pick([5,10,15]),h=(v0*v0-v*v)/2/G;
+ return{text:`Мяч брошен с земли вертикально вверх со скоростью ${m(v0+' m/s')}.`,
+ parts:[{q:`В какие два момента мяч находится на высоте ${m(fmt(h)+' m')}? (введите сначала более ранний, затем более поздний)`,f:[fld('t₁','s',(v0-v)/G),fld('t₂','s',(v0+v)/G)],sol:`${m(fmt(h)+' = '+v0+'t − 5t²')}. Решения: ${m('t = ('+v0+' ∓ '+v+')/10')}, то есть ${m(fmt((v0-v)/G)+' s')} при подъёме и ${m(fmt((v0+v)/G)+' s')} при спуске.`}]};});
+add(3,'Мешок с песком с воздушного шара',15,()=>{const [u,h,vf]=R.pick(ROOF.filter(r=>r[0]<=15));
+ return{text:`Воздушный шар поднимается с постоянной скоростью ${m(u+' m/s')}. Когда он находится на высоте ${m(h+' m')}, с него сбрасывают мешок с песком.`,fig:dropFig(h+' m',u+' m/s',true),
+ parts:[{q:'На какую максимальную высоту поднимется мешок?',f:[fld('H','m',h+u*u/20)],sol:`В момент сброса мешок имеет скорость ${m(u+' m/s')}, направленную вверх. ${m('H = '+h+' + '+u*u+'/20 = '+fmt(h+u*u/20)+' m')}.`},
+ {q:'Через какое время после сброса мешок упадёт на землю?',f:[fld('t','s',(u+vf)/G)],sol:`${m('t = ('+u+' + √('+u*u+' + 20·'+h+'))/10 = ('+u+' + '+vf+')/10 = '+fmt((u+vf)/G)+' s')}.`}]};});
+add(3,'Скорость и координата в заданный момент',10,()=>{const v0=R.pick([15,20,25,30]),t=R.pick([1,2,3,4,5].filter(x=>x<2*v0/G&&x!==v0/G)),v=v0-G*t,y=v0*t-5*t*t;
+ return{text:`Мяч брошен с земли вертикально вверх со скоростью ${m(v0+' m/s')}. Положительное направление — вверх.`,
+ parts:[{q:`Чему равна скорость мяча в момент ${m('t = '+t+' s')}? (со знаком)`,f:[fld('v','m/s',v)],sol:`${m('v = '+v0+' − 10·'+t+' = '+fmt(v)+' m/s')}${v<0?' (мяч уже опускается)':' (мяч ещё поднимается)'}.`},
+ {q:'На какой высоте находится мяч в этот момент?',f:[fld('y','m',y)],sol:`${m('y = '+v0+'·'+t+' − 5·'+t+'² = '+fmt(y)+' m')}.`}]};});
+add(3,'Половина конечной скорости',10,()=>{const Tt=R.pick([2,3,4,5,6]),h=5*Tt*Tt;
+ return{text:`Тело падает без начальной скорости с высоты ${m(h+' m')}.`,
+ parts:[{q:'На какой высоте над землёй его скорость равна половине скорости, с которой оно ударяется о землю?',f:[fld('y','m',0.75*h)],sol:`${m('v² = 2g·(h − y)')}. Половина конечной скорости означает четверть от ${m('v²')}, то есть тело опустилось на ${m('h/4 = '+fmt(h/4)+' m')}, поэтому ${m('y = '+fmt(0.75*h)+' m')}.`},
+ {q:'В какой момент это происходит?',f:[fld('t','s',Tt/2)],sol:`${m('v = gt')}, поэтому это происходит в середине времени падения: ${m('t = '+fmt(Tt/2)+' s')}.`}]};});
+
+/* ===== Level 4: graphs and tables ===== */
+add(4,'График v(t): наклон и площадь',15,()=>{const v0=R.pick([0,2,4,6]),Tt=R.pick([4,5,6,8,10]),a=R.pick([1,2,3]),v1=v0+a*Tt,x=(v0+v1)/2*Tt;
+ return{text:'На графике показана зависимость скорости тела от времени.',fig:graph({xmax:Tt+2,ymin:0,ymax:Math.ceil((v1+4)/5)*5,xstep:Tt+2>10?2:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[Tt,v1]]}]}),
+ parts:[{q:'Чему равно ускорение тела?',f:[fld('a','m/s²',a)],sol:`Наклон графика: ${m('a = ('+v1+' − '+v0+')/'+Tt+' = '+a+' m/s²')}.`},
+ {q:`Чему равно перемещение между ${m('t = 0')} и ${m('t = '+Tt+' s')}?`,f:[fld('Δx','m',x)],sol:`Площадь под графиком (трапеция): ${m('('+v0+' + '+v1+')/2·'+Tt+' = '+fmt(x)+' m')}.`}]};});
+add(4,'График v(t) из трёх участков',15,()=>{const Vm=R.pick([4,6,8,10,12,20]),t1=R.pick([2,4,5]),t2=R.pick([4,5,6,10]),t3=R.pick([2,4,5]),Tt=t1+t2+t3,x=Vm*(t1/2+t2+t3/2);
+ return{text:'На графике показана зависимость скорости игрушечной машинки от времени.',fig:graph({xmax:Tt+1,ymin:0,ymax:Vm+(Vm>10?5:2),xstep:Tt>12?2:1,ystep:Vm>10?5:2,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,0],[t1,Vm],[t1+t2,Vm],[Tt,0]]}]}),
+ parts:[{q:'Чему равно ускорение на первом участке и на последнем участке?',f:[fld('a₁','m/s²',Vm/t1),fld('a₃','m/s²',-Vm/t3)],sol:`${m('a₁ = '+Vm+'/'+t1+' = '+fmt(Vm/t1)+' m/s²')}, ${m('a₃ = −'+Vm+'/'+t3+' = '+fmt(-Vm/t3)+' m/s²')}.`},
+ {q:'Чему равны весь путь и средняя скорость?',f:[fld('Δx','m',x),fld('v̄','m/s',x/Tt)],sol:`Площадь трапеции: ${m(fmt(x)+' m')}. ${m('v̄ = '+fmt(x)+'/'+Tt+' = '+fmt(x/Tt)+' m/s')}.`}]};});
+add(4,'График x(t) равномерного движения',10,()=>{const x0=R.pick([-20,-10,0,10,20]),v=R.pick([2,4,5,-2,-4,-5]),Tt=R.pick([4,5,6,8,10]),x1=x0+v*Tt,lo=Math.min(x0,x1,0),hi=Math.max(x0,x1,0),st=(hi-lo)>40?10:5;
+ return{text:'На графике показана зависимость координаты тела от времени.',fig:graph({xmax:Tt,ymin:Math.floor(lo/st)*st,ymax:Math.ceil(hi/st)*st,xstep:1,ystep:st,xl:'t (s)',yl:'x (m)',series:[{pts:[[0,x0],[Tt,x1]]}]}),
+ parts:[{q:'Чему равна скорость тела (со знаком)?',f:[fld('v','m/s',v)],sol:`Наклон графика: ${m('v = ('+fmt(x1)+' − '+P(x0)+')/'+Tt+' = '+fmt(v)+' m/s')}.`},
+ {q:`Какой будет координата тела в момент ${m('t = '+(Tt+4)+' s')}, если оно продолжит двигаться с той же скоростью?`,f:[fld('x','m',x0+v*(Tt+4))],sol:`${m('x = '+fmt(x0)+' + '+P(v)+'·'+(Tt+4)+' = '+fmt(x0+v*(Tt+4))+' m')}.`}]};});
+add(4,'Два тела на графике x(t)',15,()=>{const vA=R.pick([2,3,4,5]),vB=R.pick([2,3,4,5,6]),t=R.pick([4,5,6]),D=(vA+vB)*t,Tm=t+2;
+ return{text:'На графике показана зависимость координат двух тел A и B от времени.',fig:graph({xmax:Tm,ymin:Math.min(0,Math.floor((D-vB*Tm)/5)*5),ymax:Math.ceil(D/10)*10,xstep:1,ystep:D>60?10:5,xl:'t (s)',yl:'x (m)',series:[{pts:[[0,0],[Tm,vA*Tm]],lab:'A'},{pts:[[0,D],[Tm,D-vB*Tm]],col:'#dc2626',lab:'B',labStart:true}]}),
+ parts:[{q:'Чему равна скорость каждого тела (со знаком)?',f:[fld('v_A','m/s',vA),fld('v_B','m/s',-vB)],sol:`${m('v_A = '+vA+' m/s')}, ${m('v_B = −'+vB+' m/s')} (B движется в отрицательном направлении).`},
+ {q:'В какой момент и в какой точке тела встречаются?',f:[fld('t','s',t),fld('x','m',vA*t)],sol:`${m(vA+'t = '+D+' − '+vB+'t ⇒ t = '+t+' s')}, ${m('x = '+vA*t+' m')}. Это точка пересечения графиков.`}]};});
+add(4,'Путь и перемещение при смене знака скорости',15,()=>{const v0=R.pick([10,12,15,20]),ts=R.pick([2,3,4,5]),a=-v0/ts,Tt=ts+R.pick([1,2,3]),vT=v0+a*Tt,disp=v0*Tt+a*Tt*Tt/2,dist=v0*ts/2+(-a)*(Tt-ts)**2/2;
+ return{text:'На графике показана зависимость скорости тела от времени.',fig:graph({xmax:Tt+1,ymin:Math.floor(vT/5)*5-5,ymax:v0+5,xstep:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[Tt,vT]]}]}),
+ parts:[{q:'Чему равно ускорение тела?',f:[fld('a','m/s²',a)],sol:`${m('a = −'+v0+'/'+ts+' = '+fmt(a)+' m/s²')}.`},
+ {q:`Чему равны перемещение и путь между ${m('t = 0')} и ${m('t = '+Tt+' s')}?`,f:[fld('Δx','m',disp),fld('s','m',dist)],sol:`Площадь над осью: ${m(fmt(v0*ts/2)+' m')}, площадь под осью: ${m(fmt(dist-v0*ts/2)+' m')}. Перемещение ${m('= '+fmt(disp)+' m')}, путь ${m('= '+fmt(dist)+' m')}.`}]};});
+add(4,'Когда тело вернётся в исходную точку',10,()=>{const v0=R.pick([8,10,12,15,20]),ts=R.pick([2,3,4,5]),a=-v0/ts;
+ return{text:'На графике показана скорость тела, которое в момент 0 вышло из начала координат.',fig:graph({xmax:2*ts+1,ymin:Math.floor((v0+a*(2*ts+1))/5)*5,ymax:v0+5,xstep:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,v0],[2*ts+1,v0+a*(2*ts+1)]]}]}),
+ parts:[{q:'На какое наибольшее расстояние тело удаляется от начала координат?',f:[fld('x','m',v0*ts/2)],sol:`Тело удаляется, пока ${m('v > 0')}, то есть до ${m('t = '+ts+' s')}: ${m('x = ½·'+v0+'·'+ts+' = '+fmt(v0*ts/2)+' m')}.`},
+ {q:'В какой момент тело возвращается в начало координат?',f:[fld('t','s',2*ts)],sol:`Площадь под осью должна сравняться с площадью над осью: по симметрии ${m('t = 2·'+ts+' = '+2*ts+' s')}.`}]};});
+add(4,'График a(t)',10,()=>{const a1=R.pick([2,3,4]),t1=R.pick([3,4,5]),t2=R.pick([4,5,6]),a3=R.pick([1,2]),t3=R.pick([2,3,4]),v1=a1*t1,v3=v1-a3*t3;
+ return{text:'Тело начинает движение из состояния покоя. На графике показана зависимость его ускорения от времени.',fig:graph({xmax:t1+t2+t3+1,ymin:-a3-1,ymax:a1+1,xstep:1,ystep:1,xl:'t (s)',yl:'a (m/s²)',series:[{pts:[[0,a1],[t1,a1],[t1,0],[t1+t2,0],[t1+t2,-a3],[t1+t2+t3,-a3],[t1+t2+t3,0]]}]}),
+ parts:[{q:`Чему равна скорость тела в момент ${m('t = '+t1+' s')}?`,f:[fld('v','m/s',v1)],sol:`Площадь под графиком a(t) равна изменению скорости: ${m(a1+'·'+t1+' = '+v1+' m/s')}.`},
+ {q:'Чему равна скорость тела в конце описанного движения?',f:[fld('v','m/s',v3)],sol:`${m(v1+' + 0 − '+a3+'·'+t3+' = '+v3+' m/s')}.`}]};});
+add(4,'Два автомобиля на графике v(t)',15,()=>{const vA=R.pick([10,15,20]),a=R.pick([2,2.5,4,5]),t=2*vA/a,Tm=Math.ceil(t/2)*2+2;
+ return{text:'Два автомобиля одновременно выезжают из одной точки. На графике показана зависимость их скоростей от времени.',fig:graph({xmax:Tm,ymin:0,ymax:Math.ceil(a*Tm/10)*10,xstep:Tm>12?2:1,ystep:10,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,vA],[Tm,vA]],lab:'A'},{pts:[[0,0],[Tm,a*Tm]],col:'#dc2626',lab:'B'}]}),
+ parts:[{q:'Чему равно ускорение автомобиля B?',f:[fld('a','m/s²',a)],sol:`Наклон графика B: ${m(fmt(a)+' m/s²')}.`},
+ {q:'В какой момент B догоняет A?',f:[fld('t','s',t)],sol:`Площади под обоими графиками равны: ${m(vA+'t = ½·'+a+'t² ⇒ t = '+fmt(t)+' s')}. Обратите внимание: это не момент пересечения графиков.`}]};});
+add(4,'Таблица координат: найти v₀ и a',15,()=>{const v0=R.pick([0,2,3,4]),a=R.pick([2,4,6]),xs=[0,1,2,3,4].map(t=>v0*t+a*t*t/2);
+ return{text:'В таблице указаны координаты тела в разные моменты времени. Тело движется с постоянным ускорением.'+table(['t (s)','0','1','2','3','4'],[['x (m)',...xs.map(fmt)]]),
+ parts:[{q:'Чему равно ускорение тела?',f:[fld('a','m/s²',a)],sol:`Разности между соседними секундами: ${xs.slice(1).map((x,i)=>fmt(x-xs[i])).join(', ')}. Каждая следующая больше предыдущей на ${m(fmt(a))}, поэтому ${m('a = '+a+' m/s²')}.`},
+ {q:'Чему равна начальная скорость?',f:[fld('v₀','m/s',v0)],sol:`${m('x(1) = v₀ + a/2 ⇒ v₀ = '+fmt(xs[1])+' − '+a/2+' = '+v0+' m/s')}.`}]};});
+add(4,'Наибольшее расстояние между двумя автомобилями',15,()=>{const vA=R.pick([10,12,15,20]),a=R.pick([1,2,2.5,4]),t=vA/a,dx=vA*vA/2/a;
+ return{text:`Автомобиль A едет с постоянной скоростью ${m(vA+' m/s')}. В момент, когда он проезжает мимо стоящего автомобиля B, B начинает двигаться за ним с ускорением ${m(a+' m/s²')}.`,fig:graph({xmax:Math.ceil(2*t)+1,ymin:0,ymax:Math.ceil(a*(Math.ceil(2*t)+1)/5)*5,xstep:Math.ceil(2*t)>12?2:1,ystep:5,xl:'t (s)',yl:'v (m/s)',series:[{pts:[[0,vA],[Math.ceil(2*t)+1,vA]],lab:'A'},{pts:[[0,0],[Math.ceil(2*t)+1,a*(Math.ceil(2*t)+1)]],col:'#dc2626',lab:'B'}]}),
+ parts:[{q:'В какой момент расстояние между автомобилями наибольшее?',f:[fld('t','s',t)],sol:`Расстояние растёт, пока A едет быстрее. Оно наибольшее, когда скорости равны: ${m('t = '+vA+'/'+a+' = '+fmt(t)+' s')}.`},
+ {q:'Чему равно наибольшее расстояние?',f:[fld('Δx','m',dx)],sol:`Площадь между графиками до этого момента (треугольник): ${m('½·'+vA+'·'+fmt(t)+' = '+fmt(dx)+' m')}.`}]};});
+
+/* ===== Level 5: bagrut style ===== */
+add(5,'Поезд между двумя станциями',25,()=>{const a1=R.pick([0.5,1,1.5,2]),t1=R.pick([10,20,30]),t2=R.pick([30,60,90,120]),a2=R.pick([1,1.5,2,2.5]),v=a1*t1,t3=v/a2,x=v*t1/2+v*t2+v*t3/2,Tt=t1+t2+t3;
+ return{text:`Поезд отправляется из состояния покоя со станции A и разгоняется с ускорением ${m(a1+' m/s²')} в течение ${m(t1+' s')}. Затем он ${m(t2+' s')} едет с постоянной скоростью и, наконец, тормозит с ускорением, модуль которого ${m(a2+' m/s²')}, до остановки на станции B.`,
+ parts:[{q:'Чему равна максимальная скорость поезда?',f:[fld('v','m/s',v)],sol:`${m('v = '+a1+'·'+t1+' = '+fmt(v)+' m/s')}.`},
+ {q:'Сколько времени длится торможение?',f:[fld('t₃','s',t3)],sol:`${m('t₃ = v/a₂ = '+fmt(v)+'/'+a2+' = '+fmt(t3)+' s')}.`},
+ {q:'Чему равно расстояние между станциями?',f:[fld('d','m',x)],sol:`${m(fmt(v*t1/2)+' + '+fmt(v*t2)+' + '+fmt(v*t3/2)+' = '+fmt(x)+' m')}.`},
+ {q:'Чему равна средняя скорость поезда?',f:[fld('v̄','m/s',x/Tt)],sol:`${m('v̄ = '+fmt(x)+'/'+fmt(Tt)+' = '+fmt(x/Tt)+' m/s')}.`}]};});
+add(5,'Бросок с крыши: четыре пункта',25,()=>{const [v0,h0,vf]=R.pick(ROOF);
+ return{text:`Мяч брошен вертикально вверх с крыши здания высотой ${m(h0+' m')} со скоростью ${m(v0+' m/s')}.`,fig:tower({h:h0+' m',v:v0+' m/s',dir:'up'}),
+ parts:[{q:'Через какое время мяч достигнет верхней точки?',f:[fld('t','s',v0/G)],sol:`${m('t = v₀/g = '+fmt(v0/G)+' s')}.`},
+ {q:'Чему равна максимальная высота над землёй?',f:[fld('H','m',h0+v0*v0/20)],sol:`${m(h0+' + '+fmt(v0*v0/20)+' = '+fmt(h0+v0*v0/20)+' m')}.`},
+ {q:'Через какое время после броска мяч упадёт на землю?',f:[fld('t','s',(v0+vf)/G)],sol:`${m('t = ('+v0+' + '+vf+')/10 = '+fmt((v0+vf)/G)+' s')}.`},
+ {q:'Чему равен модуль скорости мяча непосредственно перед ударом?',f:[fld('v','m/s',vf)],sol:`${m('v = √(v₀² + 2gh) = '+vf+' m/s')}.`}]};});
+add(5,'Мяч вверх, камень вниз',25,()=>{const v0=R.pick([10,20,25]),t=R.pick([1,1.5,2]),H=v0*t,y=v0*t-5*t*t;
+ return{text:`Одновременно с земли бросают вертикально вверх мяч со скоростью ${m(v0+' m/s')} и отпускают без начальной скорости камень с высоты ${m(H+' m')} прямо над ним.`,
+ parts:[{q:'Через какое время они встретятся?',f:[fld('t','s',t)],sol:`Расстояние между ними уменьшается со скоростью ${m(v0+' m/s')} (ускорение у них одинаковое): ${m('t = H/v₀ = '+t+' s')}.`},
+ {q:'На какой высоте они встретятся?',f:[fld('y','m',y)],sol:`${m('y = v₀t − 5t² = '+fmt(y)+' m')}.`},
+ {q:'Какова скорость мяча в момент встречи (со знаком, вверх — положительное направление)?',f:[fld('v','m/s',v0-10*t)],sol:`${m('v = v₀ − gt = '+fmt(v0-10*t)+' m/s')}.`}]};});
+add(5,'Поездка между светофорами',25,()=>{const a=R.pick([2,2.5,4]),t1=R.pick([4,6,8]),t2=R.pick([10,20]),v=a*t1,b=R.pick([4,5]),t3=v/b,d=v*t1/2+v*t2+v*t3/2;
+ return{text:`Автомобиль трогается с места у светофора, разгоняется с ускорением ${m(a+' m/s²')} в течение ${m(t1+' s')}, затем ${m(t2+' s')} едет с постоянной скоростью и тормозит с ускорением ${m(b+' m/s²')} (по модулю) до следующего светофора.`,
+ parts:[{q:'Чему равна максимальная скорость?',f:[fld('v','m/s',v)],sol:`${m('v = at = '+v+' m/s')}.`},
+ {q:'Чему равно расстояние между светофорами?',f:[fld('d','m',d)],sol:`${m(fmt(v*t1/2)+' + '+fmt(v*t2)+' + '+fmt(v*t3/2)+' = '+fmt(d)+' m')}.`},
+ {q:'Чему равна средняя скорость?',f:[fld('v̄','m/s',d/(t1+t2+t3))],sol:`${m('t = '+fmt(t1+t2+t3)+' s')}, ${m('v̄ = '+fmt(d/(t1+t2+t3))+' m/s')}.`}]};});
+add(5,'Автобус догоняет автомобиль',25,()=>{const v=R.pick([10,15,20]),a=R.pick([1,2,2.5]),t=2*v/a;
+ return{text:`В тот момент, когда мимо автобуса проезжает автомобиль с постоянной скоростью ${m(v+' m/s')}, автобус трогается с места с ускорением ${m(a+' m/s²')} в том же направлении.`,
+ parts:[{q:'Через какое время автобус догонит автомобиль?',f:[fld('t','s',t)],sol:`${m('vt = ½at²')} ⇒ ${m('t = 2v/a = '+fmt(t)+' s')}.`},
+ {q:'Какова тогда скорость автобуса?',f:[fld('v_B','m/s',a*t)],sol:`${m('v = at = '+fmt(a*t)+' m/s')}, вдвое больше скорости автомобиля.`},
+ {q:'Чему равно наибольшее расстояние между ними до момента, когда автобус догонит автомобиль?',f:[fld('d','m',v*v/(2*a))],sol:`Когда скорости равны (${m('t = v/a')}): ${m('d = v²/(2a) = '+fmt(v*v/(2*a))+' m')}.`}]};});
+add(5,'Ракета разгоняется, затем летит свободно',25,()=>{const a=R.pick([10,20,30]),t1=R.pick([2,3,4]),v=a*t1,h1=a*t1*t1/2;
+ return{text:`Игрушечная ракета взлетает вертикально из состояния покоя с ускорением ${m(a+' m/s²')} в течение ${m(t1+' s')}. Затем топливо заканчивается.`,
+ parts:[{q:'Какими будут её скорость и высота в момент, когда закончится топливо?',f:[fld('v','m/s',v),fld('h₁','m',h1)],sol:`${m('v = '+v+' m/s')}, ${m('h₁ = ½at² = '+h1+' m')}.`},
+ {q:'Чему равна максимальная высота?',f:[fld('H','m',h1+v*v/20)],sol:`Ракета поднимается ещё на ${m(v*v/20+' m')}: ${m('H = '+(h1+v*v/20)+' m')}.`},
+ {q:'Сколько времени проходит от старта до верхней точки?',f:[fld('t','s',t1+v/10)],sol:`${m(t1+' + '+v/10+' = '+(t1+v/10)+' s')}.`}]};});
+add(5,'Автомобиль и мотоцикл',25,()=>{const v=R.pick([10,15,20,25]),a=R.pick([2,2.5,4,5]),t=2*v/a;
+ return{text:`Автомобиль едет с постоянной скоростью ${m(v+' m/s')}. В момент, когда он проезжает мимо стоящего мотоцикла, мотоцикл начинает двигаться за ним с постоянным ускорением ${m(a+' m/s²')}.`,fig:road([{x:90,lab:'мотоцикл',col:'#0f766e'},{x:210,lab:'автомобиль',col:'#dc2626',v:1,vl:'v'}]),
+ parts:[{q:'Через какое время мотоцикл догонит автомобиль?',f:[fld('t','s',t)],sol:`${m(v+'t = ½·'+a+'t² ⇒ t = '+fmt(t)+' s')}.`},
+ {q:'Какое расстояние они прошли до встречи?',f:[fld('x','m',v*t)],sol:`${m('x = '+v+'·'+fmt(t)+' = '+fmt(v*t)+' m')}.`},
+ {q:'Какова скорость мотоцикла в момент встречи?',f:[fld('v','m/s',2*v)],sol:`${m('v = at = '+fmt(2*v)+' m/s')}.`},
+ {q:'Чему равно наибольшее расстояние между ними до встречи?',f:[fld('Δx','m',v*v/2/a)],sol:`Когда скорости равны, ${m('t = '+fmt(v/a)+' s')}: ${m('Δx = '+v+'·'+fmt(v/a)+' − ½·'+a+'·'+fmt(v/a)+'² = '+fmt(v*v/2/a)+' m')}.`}]};});
+add(5,'Два мяча встречаются в воздухе',25,()=>{const v0=R.pick([10,15,20,25]),t=R.pick([0.5,1,1.5,2].filter(x=>x<2*v0/G-0.1)),H=v0*t,y=v0*t-5*t*t;
+ return{text:`Мяч A брошен с земли вертикально вверх со скоростью ${m(v0+' m/s')}. В тот же момент с высоты ${m(fmt(H)+' m')}, точно над A, отпускают без начальной скорости мяч B.`,
+ parts:[{q:'Через какое время мячи встретятся?',f:[fld('t','s',t)],sol:`${m('y_A = '+v0+'t − 5t²')}, ${m('y_B = '+fmt(H)+' − 5t²')}. ${m('y_A = y_B ⇒ t = '+fmt(H)+'/'+v0+' = '+fmt(t)+' s')}.`},
+ {q:'На какой высоте они встретятся?',f:[fld('y','m',y)],sol:`${m('y = '+v0+'·'+fmt(t)+' − 5·'+fmt(t)+'² = '+fmt(y)+' m')}.`},
+ {q:'Какова скорость каждого мяча в момент встречи (вверх — положительное направление)?',f:[fld('v_A','m/s',v0-G*t),fld('v_B','m/s',-G*t)],sol:`${m('v_A = '+v0+' − 10·'+fmt(t)+' = '+fmt(v0-G*t)+' m/s')}, ${m('v_B = −10·'+fmt(t)+' = '+fmt(-G*t)+' m/s')}.`}]};});
+add(5,'Успеет ли автомобиль остановиться?',25,()=>{const vk=R.pick([54,72,90]),v=vk/3.6,tr=R.pick([0.5,0.8,1]),a=R.pick([4,5,6]),S=v*tr+v*v/2/a,D=Math.round(S*R.pick([0.75,0.85])),amin=v*v/2/(D-v*tr);
+ return{text:`Водитель едет со скоростью ${m(vk+' km/h')} и замечает препятствие на расстоянии ${m(D+' m')}. Его время реакции ${m(tr+' s')}, а тормоза обеспечивают замедление ${m(a+' m/s²')}.`,
+ parts:[{q:'Чему равен остановочный путь автомобиля?',f:[fld('S','m',S)],sol:`${m('S = '+fmt(v)+'·'+tr+' + '+fmt(v)+'²/(2·'+a+') = '+fmt(S)+' m')}, это больше ${m(D+' m')}, поэтому автомобиль не успеет остановиться.`},
+ {q:'Какое наименьшее замедление нужно, чтобы остановиться точно у препятствия?',f:[fld('a','m/s²',amin)],sol:`На торможение остаётся ${m(D+' − '+fmt(v*tr)+' = '+fmt(D-v*tr)+' m')}. ${m('a = v²/(2d) = '+fmt(v*v)+'/(2·'+fmt(D-v*tr)+') = '+fmt(amin)+' m/s²')}.`}]};});
+add(5,'Уравнения движения двух тел',25,()=>{let c,t,vA,x0;do{c=R.pick([1,2]);t=R.pick([4,5,6,8,10]);vA=R.pick([2,4,5,6]);x0=c*t*t-vA*t;}while(x0<=0);
+ return{text:`Координаты двух тел заданы уравнениями ${m('x_A(t) = '+x0+' + '+vA+'t')} и ${m('x_B(t) = '+c+'t²')} (в метрах и секундах).`,
+ parts:[{q:'Чему равны ускорение тела B и его начальная скорость?',f:[fld('a_B','m/s²',2*c),fld('v₀B','m/s',0)],sol:`${m('½a = '+c+' ⇒ a = '+2*c+' m/s²')}, а слагаемого с ${m('t')} нет, поэтому ${m('v₀ = 0')}.`},
+ {q:'В какой момент и в какой точке тела встречаются?',f:[fld('t','s',t),fld('x','m',c*t*t)],sol:`${m(c+'t² − '+vA+'t − '+x0+' = 0')} ⇒ ${m('t = '+t+' s')} (второй корень отрицательный), ${m('x = '+c*t*t+' m')}.`},
+ {q:'Какова скорость тела B в момент встречи?',f:[fld('v_B','m/s',2*c*t)],sol:`${m('v_B = '+2*c+'·'+t+' = '+2*c*t+' m/s')}.`}]};});
+
+
+/* ---------- UI ---------- */
+const LEVELS=[{n:1,h:'Уровень 1',s:'Равномерное движение (1–10)'},{n:2,h:'Уровень 2',s:'Равноускоренное движение (11–20)'},{n:3,h:'Уровень 3',s:'Падение и вертикальный бросок (21–30)'},{n:4,h:'Уровень 4',s:'Графики и таблицы (31–40)'},{n:5,h:'Уровень 5',s:'Багрут (41–50)'},{n:0,h:'Все (50)',s:'Все уровни'}];
+let level=+(new URLSearchParams(location.search).get('level'))||1;if(level<0||level>5)level=1;
+const state=new Map(); // template index -> {data, solved:Set}
+function num(s){s=String(s).trim().replace(',','.').replace(/[−–]/g,'-').replace(/\s/g,'').replace(/[*·×]10\^/,'e');if(s==='')return NaN;return Number(s);}
+function ok(x,v){return Math.abs(x-v)<=Math.max(0.02*Math.abs(v),0.011);}
+function build(i){const t=T[i];state.set(i,{d:t.gen(),solved:new Set()});}
+function cardHTML(i,qn){const t=T[i],st=state.get(i),d=st.d;
+ return `<div class="q" data-i="${i}"><div class="qh"><h2>Задача ${i+1}: ${t.title}</h2><span class="pts">${t.pts} баллов</span><button class="btn ghost sm" data-act="new">Новые числа</button></div>
+ <div class="txt">${d.text}</div>${d.fig?`<div class="fig">${d.fig}</div>`:''}
+ ${d.parts.map((p,j)=>`<div class="part" data-j="${j}"><div class="pq">${d.parts.length>1?`<b>${'абвгд'[j]}.</b> `:''}${p.q}</div>
+  <div class="fields">${p.f.map((f,k)=>`<label class="f"><span class="m">${f.name} =</span><input inputmode="decimal" data-k="${k}"><span class="u">${f.unit}</span></label>`).join('')}
+  <button class="btn sm" data-act="check">Проверить</button><button class="btn ghost sm" data-act="sol">Решение</button><span class="msg"></span></div>
+  <div class="sol" hidden>${p.sol}</div></div>`).join('')}</div>`;}
+function shown(){return T.map((t,i)=>i).filter(i=>level===0||T[i].lvl===level);}
+function render(){
+ document.getElementById('levels').innerHTML=LEVELS.map(l=>`<button class="lv ${l.n===level?'on':''}" data-l="${l.n}"><b>${l.h}</b><span>${l.s}</span></button>`).join('');
+ const ids=shown();ids.forEach(i=>{if(!state.has(i))build(i);});
+ document.getElementById('list').innerHTML=ids.map((i,qn)=>cardHTML(i,qn)).join('');score();}
+function score(){const ids=shown();let tot=0,got=0,np=0,ns=0;
+ ids.forEach(i=>{const t=T[i],st=state.get(i),n=st.d.parts.length;tot+=t.pts;np+=n;ns+=st.solved.size;got+=t.pts*st.solved.size/n;});
+ document.getElementById('score').textContent=`Решено пунктов: ${ns} из ${np} • Баллы: ${Math.round(got)} / ${tot}`;}
+document.getElementById('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;level=+b.dataset.l;render();});
+document.getElementById('allnew').addEventListener('click',()=>{shown().forEach(build);render();});
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.q'),i=+card.dataset.i,st=state.get(i);
+ if(b.dataset.act==='new'){build(i);card.outerHTML=cardHTML(i);score();return;}
+ const part=b.closest('.part'),j=+part.dataset.j,p=st.d.parts[j];
+ if(b.dataset.act==='sol'){const s=part.querySelector('.sol');s.hidden=!s.hidden;b.textContent=s.hidden?'Решение':'Скрыть решение';return;}
+ if(b.dataset.act==='check'){let all=true;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good)all=false;});
+  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'Верно! Молодцы!':'Неточно, попробуйте ещё раз';
+  if(all)st.solved.add(j);score();}});
+document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
+render();
+RACE_SETUP(num,ok);
+WORKSHEET_SETUP(shown,()=>level);
+/* ---------- printable worksheet: versions A/B with fresh numbers + answer key ---------- */
+function WORKSHEET_SETUP(shownIds,levelNow){
+const bar=document.querySelector('.bar');if(!bar)return;
+const wb=document.createElement('button');wb.className='btn ghost';wb.id='wsGo';wb.textContent='🖨 Лист заданий для печати';
+bar.insertBefore(wb,document.getElementById('score'));
+wb.onclick=()=>{
+ const ids=shownIds();const nDef=Math.min(6,ids.length);
+ const n=parseInt(prompt(`Сколько задач в каждом варианте? (1–${ids.length}, из уровня, открытого сейчас)`,nDef),10);if(!n||n<1)return;
+ const nv=parseInt(prompt('Сколько вариантов? (1 = только А, 2 = А и Б, 3 = А, Б, В)','2'),10)||2;
+ const full=confirm('Добавить полные решения в лист ответов?\n(ОК = полные решения, Отмена = только окончательные ответы)');
+ const pick=ids.slice().sort(()=>Math.random()-0.5).slice(0,Math.min(n,ids.length)).sort((a,b)=>a-b);
+ const VN='АБВГД',PN='абвгд',title=(document.querySelector('h1')||{}).textContent||document.title;
+ const vers=[];for(let v=0;v<Math.min(nv,5);v++)vers.push(pick.map(i=>({i,t:T[i],d:T[i].gen()})));
+ const esc=s=>String(s).replace(/</g,'&lt;');
+ let h='';
+ vers.forEach((qs,v)=>{h+=`<section class="sheet"><div class="hd"><b>${esc(title)}</b><span>Вариант ${VN[v]}</span></div><div class="who">Имя: ____________________ &nbsp; Класс: ______ &nbsp; Дата: __________</div>`;
+  qs.forEach((q,k)=>{h+=`<div class="ex"><h3>${k+1}. ${q.t.title} <small>(${q.t.pts} баллов)</small></h3><div class="txt">${q.d.text}</div>${q.d.fig?`<div class="fig">${q.d.fig}</div>`:''}`;
+   q.d.parts.forEach((p,j)=>{h+=`<div class="pt">${q.d.parts.length>1?`<b>${PN[j]}.</b> `:''}${p.q}<div class="ans">${p.f.map(f=>`<span class="m">${f.name} =</span> ______________ <span class="m">${f.unit}</span>`).join(' &nbsp;&nbsp; ')}</div></div>`;});
+   h+='</div>';});
+  h+='</section>';});
+ h+=`<section class="sheet key"><div class="hd"><b>Лист ответов</b><span>${esc(title)}</span></div>`;
+ vers.forEach((qs,v)=>{h+=`<h2>Вариант ${VN[v]}</h2>`;qs.forEach((q,k)=>{h+=`<div class="ka"><b>${k+1}. ${q.t.title}</b>`;
+   q.d.parts.forEach((p,j)=>{h+=`<div>${q.d.parts.length>1?PN[j]+'. ':''}${p.f.map(f=>`<span class="m">${f.name} = ${fmt(f.val)} ${f.unit}</span>`).join(' ; ')}</div>${full?`<div class="sol">${p.sol}</div>`:''}`;});
+   h+='</div>';});});
+ h+='</section>';
+ const css=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>`<link rel="stylesheet" href="${l.href}">`).join('');
+ const w=window.open('','_blank');if(!w){alert('Браузер заблокировал новое окно. Разрешите всплывающие окна для этого сайта и попробуйте ещё раз.');return;}
+ w.document.write(`<!DOCTYPE html><html lang="ru" dir="ltr"><head><meta charset="UTF-8"><title>Лист заданий – ${esc(title)}</title>${css}<style>
+ body{background:#fff;font-family:Rubik,system-ui,Arial,sans-serif;max-width:820px;margin:0 auto;padding:14px;font-size:15px}.sheet{page-break-after:always;margin-bottom:30px}
+ .hd{display:flex;justify-content:space-between;border-bottom:2px solid #1d2433;padding-bottom:6px;margin-bottom:8px;font-size:17px}
+ .who{margin:6px 0 14px}.ex{border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin:10px 0;page-break-inside:avoid}
+ .ex h3{margin:0 0 6px;font-size:16px}.pt{margin:8px 0}.ans{margin:10px 0 4px;line-height:2.2}
+ .ka{margin:8px 0;padding:6px 0;border-bottom:1px solid #e2e8f0}.sol{font-size:13px}
+ .noprint{position:sticky;top:0;background:#fff;padding:6px 0;text-align:center}
+ @media print{.noprint{display:none}body{padding:0}}</style></head><body><div class="noprint"><button onclick="print()" style="font:700 16px Rubik,sans-serif;padding:8px 22px;border-radius:999px;border:0;background:#1d4ed8;color:#fff;cursor:pointer">🖨 Печать / сохранить в PDF</button></div>${h}</body></html>`);
+ w.document.close();
+};
+}
+
+/* ---------- race mode: 2 minutes of short one-step problems ---------- */
+function RACE_SETUP(num,ok){
+const DUR=120,KEY='genrace:'+location.pathname,maxL=Math.max(...T.map(t=>t.lvl));
+const pool=[];T.forEach((t,i)=>{if(t.lvl>=maxL)return;try{const d=t.gen();if(d.parts[0].f.length===1)pool.push(i);}catch(e){}});
+if(pool.length<5)return;
+const best=()=>{try{return +(localStorage.getItem(KEY)||0);}catch(e){return 0;}};
+const bar=document.querySelector('.bar');
+const rb=document.createElement('button');rb.className='btn race-go';rb.id='raceGo';
+const lab=()=>{rb.innerHTML='🏁 Гонка 2 минуты'+(best()?` <small>рекорд: ${best()}</small>`:'');};lab();
+bar.insertBefore(rb,document.getElementById('score'));
+const box=document.createElement('div');box.id='race';box.className='race';box.hidden=true;document.body.appendChild(box);
+let left,timer,sc,good,streak,cnt,cur,mist,last=-1,busy=false;
+function pick(){const cap=Math.min(maxL-1,1+Math.floor(cnt/4));let c=pool.filter(i=>T[i].lvl<=cap&&i!==last);if(!c.length)c=pool.filter(i=>i!==last);const i=R.pick(c);last=i;return i;}
+function hud(){box.querySelector('#rT').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');box.querySelector('#rS').textContent=sc;box.querySelector('#rG').textContent=good;
+ const st=box.querySelector('#rK');st.textContent=streak;st.parentNode.classList.toggle('hot',streak>=3);}
+function next(){const i=pick(),d=T[i].gen(),p=d.parts[0],f=p.f[0];cur={i,d,p,f};cnt++;
+ box.querySelector('#rQ').innerHTML=`<div class="rtitle">${T[i].title}</div><div class="txt">${d.text}</div>${d.fig?`<div class="fig">${d.fig}</div>`:''}<div class="pq">${p.q}</div>
+ <div class="fields"><label class="f"><span class="m">${f.name} =</span><input id="rIn" inputmode="decimal" autocomplete="off"><span class="u">${f.unit}</span></label>
+ <button class="btn" id="rOk">✓</button><button class="btn ghost" id="rSkip">Пропустить</button></div>`;
+ const inp=box.querySelector('#rIn');inp.focus();busy=false;}
+function flash(t,cls){const fb=box.querySelector('#rF');fb.className='rfb '+cls;fb.innerHTML=t;fb.hidden=false;clearTimeout(fb._t);fb._t=setTimeout(()=>fb.hidden=true,1400);}
+function answer(skip){if(busy||!cur)return;const x=skip?NaN:num(box.querySelector('#rIn').value);
+ if(!skip&&isNaN(x)){box.querySelector('#rIn').focus();return;}busy=true;
+ if(!skip&&ok(x,cur.f.val)){streak++;good++;const b=streak===3?50:streak===5?100:streak===10?200:0;sc+=100+b;flash('Верно! +100'+(b?` <b>бонус за серию +${b}</b>`:''),'ok');}
+ else{streak=0;mist.push({c:cur,x:skip?'пропуск':box.querySelector('#rIn').value});flash(`${skip?'Пропущено.':'Неверно.'} Ответ: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
+ hud();setTimeout(next,skip?300:(box.querySelector('#rF').classList.contains('ok')?350:1300));}
+function start(){left=DUR;sc=0;good=0;streak=0;cnt=0;mist=[];last=-1;
+ box.innerHTML=`<div class="rin"><div class="rhud"><div><small>Время</small><b id="rT"></b></div><div><small>Очки</small><b id="rS"></b></div><div><small>Верных</small><b id="rG"></b></div><div class="rk"><small>Серия</small><b id="rK"></b></div>
+ <button class="btn ghost sm" id="rStop">Закончить</button></div><div class="rbest">Ваш рекорд: ${best()}</div><div id="rF" class="rfb" hidden></div><div id="rQ" class="q"></div></div>`;
+ box.hidden=false;document.body.classList.add('racing');hud();next();
+ box.querySelector('#rStop').onclick=end;
+ timer=setInterval(()=>{left--;hud();if(left<=0)end();},1000);}
+function end(){clearInterval(timer);const rec=sc>best();if(rec){try{localStorage.setItem(KEY,String(sc));}catch(e){}}
+ box.innerHTML=`<div class="rin"><div class="q rend"><h2>🏁 Гонка окончена</h2>
+ <div class="rbig">${sc} <small>очков</small></div><div>Верно: ${good} из ${cnt}${rec&&sc>0?' • <b class="rnew">Новый рекорд!</b>':' • Ваш рекорд: '+best()}</div>
+ <div class="rbtns"><button class="btn" id="rAgain">Новая гонка</button><button class="btn ghost" id="rBack">Назад к тренировке</button></div></div>
+ ${mist.length?`<h3 class="rmh">Ваши ошибки (${mist.length})</h3>`+mist.map(o=>`<div class="q"><div class="rtitle">${T[o.c.i].title}</div><div class="txt">${o.c.d.text}</div>${o.c.d.fig?`<div class="fig">${o.c.d.fig}</div>`:''}<div class="pq">${o.c.p.q}</div>
+ <div>Ваш ответ: <span class="m">${o.x||'—'}</span> • Правильный ответ: <span class="m">${fmt(o.c.f.val)} ${o.c.f.unit}</span></div><div class="sol">${o.c.p.sol}</div></div>`).join(''):''}</div>`;
+ box.querySelector('#rAgain').onclick=start;box.querySelector('#rBack').onclick=()=>{box.hidden=true;document.body.classList.remove('racing');lab();};cur=null;window.scrollTo(0,0);}
+rb.onclick=start;
+function intro(){box.innerHTML=`<div class="rin"><div class="q rend"><h2>🏁 Гонка 2 минуты: ${document.title.replace('Генератор задач: ','')}</h2>
+ <p>Короткие задачи в одно действие. Каждый верный ответ — <b>100 очков</b>. Бонус за серию: 3 подряд <b>+50</b>, 5 подряд <b>+100</b>, 10 подряд <b>+200</b>. Ошибка или пропуск обнуляют серию.</p>
+ <p>Ваш рекорд на этом устройстве: <b>${best()}</b></p>
+ <div class="rbtns"><button class="btn" id="rAgain">Начать гонку</button><button class="btn ghost" id="rBack">Тренировка без времени</button></div></div></div>`;
+ box.hidden=false;document.body.classList.add('racing');
+ box.querySelector('#rAgain').onclick=start;box.querySelector('#rBack').onclick=()=>{box.hidden=true;document.body.classList.remove('racing');lab();};}
+if(new URLSearchParams(location.search).get('race'))intro();
+box.addEventListener('click',e=>{if(e.target.id==='rOk')answer(false);else if(e.target.id==='rSkip')answer(true);});
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rIn')answer(false);});
+window.GEN_RACE={pool,start,end,get cur(){return cur;}};
+}
+
+
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="kinematics_practice_generator.html" data-label="עב" defer></script>
+</body>
+</html>

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция по кинематике – прямолинейное движение</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--x:#2563eb;--v:#16a34a;--a:#dc2626;--avg:#7c3aed}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0;font-weight:800}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;padding:8px 14px;border-radius:999px;background:#2f3950;color:#cfd6e6;font:inherit;font-weight:500;cursor:pointer}
+.tab.on{background:#fff;color:#1d2433;font-weight:700}
+main{max-width:1450px;margin:0 auto;padding:12px;display:grid;grid-template-columns:350px 1fr;gap:12px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-size:16px;margin:0 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;font-weight:500}
+.row input[type=range]{width:100%}
+.val{direction:ltr;font-weight:700;unicode-bidi:isolate}
+.note{color:var(--mute);font-size:13px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font:inherit;cursor:pointer;font-weight:500}
+button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.checks label{display:flex;gap:5px;align-items:center;cursor:pointer}
+canvas{width:100%;display:block;direction:ltr}
+#track{height:190px}
+.read{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+@media(max-width:700px){.read{grid-template-columns:repeat(3,1fr)}}
+.read div{background:#f6f7fb;border-radius:10px;padding:6px;text-align:center}
+.read b{display:block;direction:ltr;font-size:16px}
+.read span{font-size:12px;color:var(--mute)}
+.g{display:grid;grid-template-columns:330px 1fr;gap:12px;align-items:stretch}
+@media(max-width:800px){.g{grid-template-columns:1fr}}
+.g canvas{height:220px;cursor:crosshair}
+.mean{font-size:14px;line-height:1.5}
+.mean ul{margin:0;padding-inline-start:18px}
+.mean li{margin:3px 0}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;color:#fff;font-weight:700;font-size:13px}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;font-size:16px;white-space:nowrap}
+.fbox{background:#f6f7fb;border-radius:10px;padding:8px 10px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:7px 10px;font-size:13.5px;margin-top:6px}
+.res{background:#eef4ff;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px}
+.legend{font-size:12.5px;color:var(--mute);margin-top:4px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:3px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Кинематика – прямолинейное движение</h1>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section class="col">
+    <div class="card">
+      <h2>Параметры</h2>
+      <div class="row" id="r-x0"><label><span id="l-x0">Начальная координата x₀ (m)</span><span class="val" id="v-x0"></span></label><input type="range" id="s-x0"></div>
+      <div class="row" id="r-v0"><label><span>Начальная скорость v₀ (m/s)</span><span class="val" id="v-v0"></span></label><input type="range" id="s-v0"></div>
+      <div class="row" id="r-a"><label><span>Ускорение a (m/s²)</span><span class="val" id="v-a"></span></label><input type="range" id="s-a"></div>
+      <div class="row" id="r-T"><label><span>Время движения (s)</span><span class="val" id="v-T"></span></label><input type="range" id="s-T" min="2" max="15" step="0.5"></div>
+      <div id="lockNote" class="note"></div>
+      <div class="checks">
+        <label><input type="checkbox" id="c-tan" checked>Касательная</label>
+        <label><input type="checkbox" id="c-area" checked>Площадь</label>
+        <label><input type="checkbox" id="c-avg">Средняя скорость</label>
+        <label><input type="checkbox" id="c-str" checked>Следы (стробоскоп)</label>
+      </div>
+      <div id="avgBox" style="display:none">
+        <div class="row"><label><span>t₁ (s)</span><span class="val" id="v-t1"></span></label><input type="range" id="s-t1" step="0.1" min="0"></div>
+        <div class="row"><label><span>t₂ (s)</span><span class="val" id="v-t2"></span></label><input type="range" id="s-t2" step="0.1" min="0"></div>
+      </div>
+      <div class="note">Положительное направление: вправо (горизонтальное движение) / вверх (вертикальное движение). g = 10 m/s².</div>
+    </div>
+    <div class="card" id="formulas"></div>
+  </section>
+
+  <section class="col">
+    <div class="card">
+      <canvas id="track"></canvas>
+      <div class="btns" style="margin-top:6px">
+        <button class="b main" id="play">▶ Пуск</button>
+        <button class="b" id="reset">⟲ В начало</button>
+        <label>Скорость симуляции
+          <select id="speed"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+        </label>
+        <input type="range" id="s-t" min="0" step="0.01" style="flex:1;min-width:140px">
+      </div>
+      <div class="read" id="read"></div>
+    </div>
+
+    <div class="card g">
+      <div class="mean" id="m-x"></div>
+      <div><canvas id="gx"></canvas><div class="legend" id="lg-x"></div></div>
+    </div>
+    <div class="card g">
+      <div class="mean" id="m-v"></div>
+      <div><canvas id="gv"></canvas><div class="legend" id="lg-v"></div></div>
+    </div>
+    <div class="card g">
+      <div class="mean" id="m-a"></div>
+      <div><canvas id="ga"></canvas><div class="legend" id="lg-a"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* canvas text: Latin/number labels left-to-right, RTL-script labels right-to-left (fixes −20 → 20−, (°) θ etc.) */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+
+const g=10;
+const MODES={
+  uniform:{lbl:'Постоянная скорость',vert:false,x0:-20,v0:8,a:0,T:6,lockA:true,x0r:[-50,50,1],v0r:[-15,15,0.5],ar:[-6,6,0.5]},
+  accel:{lbl:'Постоянное ускорение',vert:false,x0:0,v0:-6,a:3,T:8,x0r:[-50,50,1],v0r:[-15,15,0.5],ar:[-6,6,0.5]},
+  avg:{lbl:'Средняя скорость',vert:false,x0:0,v0:-6,a:3,T:8,avg:true,x0r:[-50,50,1],v0r:[-15,15,0.5],ar:[-6,6,0.5]},
+  free:{lbl:'Свободное падение',vert:true,x0:45,v0:0,a:-g,lockA:true,lockV:true,x0r:[5,100,1],v0r:[0,0,1],ar:[-g,-g,1]},
+  throw:{lbl:'Вертикальный бросок',vert:true,x0:0,v0:20,a:-g,lockA:true,x0r:[0,60,1],v0r:[-20,30,1],ar:[-g,-g,1]}
+};
+const S={mode:'accel',x0:0,v0:-6,a:3,T:8,t:0,play:false,speed:1,tan:true,area:true,avg:false,str:true,t1:1,t2:5};
+const $=id=>document.getElementById(id);
+const pos=t=>S.x0+S.v0*t+0.5*S.a*t*t, vel=t=>S.v0+S.a*t;
+const M=()=>MODES[S.mode];
+const sym=()=>M().vert?'y':'x';
+function fmt(n,d=2){if(!isFinite(n))return '—';let s=(Math.abs(n)<1e-9?0:n).toFixed(d);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s}
+function eq(s){return '<span class="eq">'+s+'</span>'}
+function nice(r){if(r<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(r))),f=r/e;return (f<1.5?1:f<3?2:f<7?5:10)*e}
+
+/* ---------- physics helpers ---------- */
+function computeT(){if(M().vert){const d=S.v0*S.v0+2*g*S.x0;S.T=Math.max(0.05,(S.v0+Math.sqrt(Math.max(0,d)))/g);}}
+function turnT(){if(S.a===0)return null;const tt=-S.v0/S.a;return (tt>1e-6&&tt<S.T-1e-6)?tt:null}
+function rootsX(){const r=[];const A=0.5*S.a,B=S.v0,C=S.x0;
+  if(Math.abs(A)<1e-12){if(B!==0)r.push(-C/B)}else{const D=B*B-4*A*C;if(D>=0){r.push((-B+Math.sqrt(D))/(2*A),(-B-Math.sqrt(D))/(2*A))}}
+  return [...new Set(r.map(x=>+x.toFixed(6)))].filter(t=>t>1e-6&&t<=S.T+1e-6).sort((a,b)=>a-b)}
+function pathLen(t){const tt=S.a!==0?-S.v0/S.a:null;if(tt!==null&&tt>0&&tt<t)return Math.abs(pos(tt)-S.x0)+Math.abs(pos(t)-pos(tt));return Math.abs(pos(t)-S.x0)}
+function rangeOf(fn,inc0=true){let mn=inc0?0:Infinity,mx=inc0?0:-Infinity;for(let i=0;i<=200;i++){const v=fn(S.T*i/200);mn=Math.min(mn,v);mx=Math.max(mx,v)}let p=(mx-mn)*0.12;if(p<1e-9){p=1}return[mn-p,mx+p]}
+
+/* ---------- UI build ---------- */
+const tabs=$('tabs');
+for(const k in MODES){const b=document.createElement('button');b.className='tab';b.textContent=MODES[k].lbl;b.dataset.k=k;b.onclick=()=>setMode(k);tabs.appendChild(b)}
+function setSlider(id,[mn,mx,st],val){const s=$('s-'+id);s.min=mn;s.max=mx;s.step=st;s.value=val}
+function setMode(k){
+  S.mode=k;const m=M();S.x0=m.x0;S.v0=m.v0;S.a=m.a;if(!m.vert)S.T=m.T;S.avg=!!m.avg;$('c-avg').checked=S.avg;
+  computeT();S.t=0;S.play=false;
+  setSlider('x0',m.x0r,S.x0);setSlider('v0',m.v0r,S.v0);setSlider('a',m.ar,S.a);$('s-T').value=S.T;
+  $('r-a').style.display=m.lockA?'none':'';$('r-v0').style.display=m.lockV?'none':'';$('r-T').style.display=m.vert?'none':'';
+  $('l-x0').textContent=m.vert?'Начальная высота h₀ (m)':'Начальная координата x₀ (m)';
+  let n=[];if(k==='uniform')n.push('a = 0 (постоянная скорость)');if(m.vert)n.push('a = −g = −10 m/s² (постоянно)');if(k==='free')n.push('v₀ = 0 (отпускаем из состояния покоя)');if(m.vert)n.push('Движение продолжается до удара о землю');
+  $('lockNote').innerHTML=n.join(' · ');
+  S.t1=+(S.T*0.15).toFixed(1);S.t2=+(S.T*0.7).toFixed(1);
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  syncAvg();buildFormulas();render();
+}
+function syncAvg(){$('avgBox').style.display=S.avg?'':'none';for(const id of['t1','t2']){const s=$('s-'+id);s.max=S.T;S[id]=Math.min(S[id],S.T);s.value=S[id]}$('s-t').max=S.T;}
+['x0','v0','a'].forEach(id=>$('s-'+id).addEventListener('input',e=>{S[id]=+e.target.value;
+  if(S.mode==='throw'&&S.x0===0&&S.v0<1){S.v0=1;$('s-v0').value=1}
+  const oldT=S.T;computeT();if(S.T!==oldT)syncAvg();S.t=Math.min(S.t,S.T);buildFormulas();render()}));
+$('s-T').addEventListener('input',e=>{S.T=+e.target.value;S.t=Math.min(S.t,S.T);syncAvg();buildFormulas();render()});
+['t1','t2'].forEach(id=>$('s-'+id).addEventListener('input',e=>{S[id]=+e.target.value;buildFormulas();render()}));
+$('c-tan').onchange=e=>{S.tan=e.target.checked;render()};
+$('c-area').onchange=e=>{S.area=e.target.checked;render()};
+$('c-str').onchange=e=>{S.str=e.target.checked;render()};
+$('c-avg').onchange=e=>{S.avg=e.target.checked;syncAvg();buildFormulas();render()};
+$('s-t').addEventListener('input',e=>{S.t=+e.target.value;S.play=false;updPlay();render()});
+$('speed').onchange=e=>S.speed=+e.target.value;
+$('play').onclick=()=>{if(S.t>=S.T-1e-6)S.t=0;S.play=!S.play;updPlay();last=performance.now();if(S.play)requestAnimationFrame(loop)};
+$('reset').onclick=()=>{S.t=0;S.play=false;updPlay();render()};
+function updPlay(){$('play').textContent=S.play?'⏸ Пауза':'▶ Пуск'}
+let last=0;
+function loop(now){if(!S.play)return;const dt=Math.min(0.05,(now-last)/1000);last=now;S.t+=dt*S.speed;if(S.t>=S.T){S.t=S.T;S.play=false;updPlay()}render();if(S.play)requestAnimationFrame(loop)}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv){const d=window.devicePixelRatio||1,r=cv.getBoundingClientRect();const W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);return{ctx,w:r.width,h:r.height}}
+const PAD={L:54,R:18,T:16,B:30};
+const GM={};
+function axHeadC(c,x,y,d,col){c.save();c.setLineDash([]);c.fillStyle=col;c.beginPath();if(d==='r'){c.moveTo(x+2,y);c.lineTo(x-8,y-4.5);c.lineTo(x-8,y+4.5);}else{c.moveTo(x,y-2);c.lineTo(x-4.5,y+8);c.lineTo(x+4.5,y+8);}c.closePath();c.fill();c.restore();}
+function axes(cv,ymin,ymax,ylab,col){
+  const {ctx,w,h}=setup(cv);const L=PAD.L,R=PAD.R,Tp=PAD.T,B=PAD.B;
+  const X=t=>L+(t/S.T)*(w-L-R),Y=y=>Tp+(ymax-y)/(ymax-ymin)*(h-Tp-B);
+  ctx.font='12px Rubik, sans-serif';ctx.lineWidth=1;ctx.strokeStyle='#eceff5';ctx.fillStyle='#5b6478';
+  const ys=nice((ymax-ymin)/5);ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let y=Math.ceil(ymin/ys)*ys;y<=ymax+1e-9;y+=ys){ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(w-R,Y(y));ctx.stroke();ctx.fillText(fmt(y,2),L-6,Y(y))}
+  const ts=nice(S.T/8);ctx.textAlign='center';ctx.textBaseline='top';
+  for(let t=0;t<=S.T+1e-9;t+=ts){ctx.beginPath();ctx.moveTo(X(t),Tp);ctx.lineTo(X(t),h-B);ctx.stroke();ctx.fillText(fmt(t,2),X(t),h-B+5)}
+  ctx.strokeStyle='#1d2433';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(w-R,Y(0));ctx.moveTo(L,Tp);ctx.lineTo(L,h-B);ctx.stroke();axHeadC(ctx,w-R+4,Y(0),'r','#1d2433');axHeadC(ctx,L,Tp-4,'u','#1d2433');
+  ctx.font='bold 13px Rubik, sans-serif';ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(ylab,L+6,2);
+  ctx.fillStyle='#1d2433';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('t (s)',w-R,Y(0)-3);
+  const G={ctx,w,h,X,Y,L,R,Tp,B};GM[cv.id]=G;return G}
+function clipPlot(G){const c=G.ctx;c.save();c.beginPath();c.rect(G.L,G.Tp,G.w-G.L-G.R,G.h-G.Tp-G.B);c.clip()}
+function curve(G,fn,col,ta=0,tb=S.T,lw=3,dash=[]){const c=G.ctx;c.save();c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash);c.beginPath();for(let i=0;i<=200;i++){const t=ta+(tb-ta)*i/200;const p=[G.X(t),G.Y(fn(t))];i?c.lineTo(...p):c.moveTo(...p)}c.stroke();c.restore()}
+function fillArea(G,fn,ta,tb,cp,cn){if(tb-ta<1e-6)return;const c=G.ctx;c.save();c.beginPath();c.moveTo(G.X(ta),G.Y(0));for(let i=0;i<=80;i++){const t=ta+(tb-ta)*i/80;c.lineTo(G.X(t),G.Y(fn(t)))}c.lineTo(G.X(tb),G.Y(0));c.closePath();c.clip();c.fillStyle=cp;c.fillRect(0,0,G.w,G.Y(0));c.fillStyle=cn;c.fillRect(0,G.Y(0),G.w,G.h);c.restore()}
+function mark(G,t,y,txt,col,up=true){const c=G.ctx,px=G.X(t),py=G.Y(y);c.save();c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,py,5.5,0,7);c.fill();c.stroke();
+  if(txt){c.font='bold 12px Rubik, sans-serif';const tw=c.measureText(txt).width+10;let bx=px+8;if(bx+tw>G.w-2)bx=px-8-tw;if(bx<2)bx=2;let by=up?py-24:py+6;if(by<PAD.T+4)by=py+6;if(by+18>G.h)by=py-24;
+    c.fillStyle='rgba(255,255,255,.92)';c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.roundRect?c.roundRect(bx,by,tw,18,5):c.rect(bx,by,tw,18);c.fill();c.stroke();c.fillStyle=col;c.textAlign='left';c.textBaseline='middle';c.fillText(txt,bx+5,by+9.5)}c.restore()}
+function cursor(G,t){const c=G.ctx;c.save();c.strokeStyle='#94a3b8';c.setLineDash([4,4]);c.lineWidth=1;c.beginPath();c.moveTo(G.X(t),G.Tp);c.lineTo(G.X(t),G.h-G.B);c.stroke();c.restore()}
+function arrow(c,x1,y1,x2,y2,col,lbl){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return;const an=Math.atan2(y2-y1,x2-x1);c.save();c.strokeStyle=c.fillStyle=col;c.lineWidth=3.5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-9*Math.cos(an),y2-9*Math.sin(an));c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-12*Math.cos(an-0.45),y2-12*Math.sin(an-0.45));c.lineTo(x2-12*Math.cos(an+0.45),y2-12*Math.sin(an+0.45));c.fill();
+  if(lbl){c.font='bold 14px Rubik, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(lbl,x2+14*Math.cos(an)+(Math.abs(Math.cos(an))<0.3?14:0),y2+14*Math.sin(an))}c.restore()}
+
+/* ---------- track ---------- */
+function drawTrack(){
+  const cv=$('track'),m=M();cv.style.height=(m.vert?330:190)+'px';const {ctx:c,w,h}=setup(cv);
+  const [mn,mx]=rangeOf(pos);const vmax=Math.max(1,...[0,S.T,S.T/2].map(t=>Math.abs(vel(t))));
+  const dts=S.T<=4?0.25:S.T<=8?0.5:1;
+  c.font='12px Rubik, sans-serif';
+  if(!m.vert){
+    const P=x=>40+(x-mn)/(mx-mn)*(w-80),ry=h*0.7;
+    c.fillStyle='#e8ebf2';c.fillRect(20,ry,w-40,10);
+    const st=nice((mx-mn)/10);c.fillStyle='#5b6478';c.strokeStyle='#5b6478';c.textAlign='center';c.textBaseline='top';
+    for(let x=Math.ceil(mn/st)*st;x<=mx;x+=st){c.beginPath();c.moveTo(P(x),ry+10);c.lineTo(P(x),ry+16);c.stroke();c.fillText(fmt(x,1),P(x),ry+18)}
+    c.fillStyle='#1d2433';c.font='bold 12px Rubik';c.fillText('x (m)',w-30,ry+34);
+    c.strokeStyle='#1d2433';c.lineWidth=2;c.beginPath();c.moveTo(P(0),ry-30);c.lineTo(P(0),ry+10);c.stroke();
+    c.strokeStyle='#64748b';c.setLineDash([3,3]);c.beginPath();c.moveTo(P(S.x0),ry-36);c.lineTo(P(S.x0),ry);c.stroke();c.setLineDash([]);c.fillStyle='#64748b';c.font='12px Rubik';c.textBaseline='bottom';c.fillText('x₀',P(S.x0),ry-38);
+    if(S.str){for(let k=0;k*dts<=S.t+1e-9;k++){c.fillStyle='rgba(37,99,235,.18)';c.beginPath();c.arc(P(pos(k*dts)),ry-14,7,0,7);c.fill()}}
+    const bx=P(pos(S.t)),by=ry-16;c.fillStyle='#2563eb';c.beginPath();c.arc(bx,by,13,0,7);c.fill();
+    arrow(c,bx,by-30,bx+vel(S.t)/vmax*110,by-30,'#16a34a','v');
+    if(S.a!==0)arrow(c,bx,by-58,bx+S.a/6*70,by-58,'#dc2626','a');
+    if(S.str){c.fillStyle='#5b6478';c.textAlign='right';c.textBaseline='top';c.font='12px Rubik';c.fillText('Следы каждые '+dts+' s',w-8,6)}
+  }else{
+    const top=mx,P=y=>h-34-(y)/(top)*(h-60),cx=w*0.5;
+    c.fillStyle='#a16207';c.fillRect(0,h-34,w,6);c.fillStyle='#d9f99d';c.fillRect(0,h-28,w,28);
+    const st=nice(top/8);c.strokeStyle='#5b6478';c.fillStyle='#5b6478';c.textAlign='right';c.textBaseline='middle';
+    c.beginPath();c.moveTo(cx-90,P(0));c.lineTo(cx-90,P(top));c.stroke();
+    for(let y=0;y<=top;y+=st){c.beginPath();c.moveTo(cx-96,P(y));c.lineTo(cx-90,P(y));c.stroke();c.fillText(fmt(y,1),cx-100,P(y))}
+    c.font='bold 12px Rubik';c.fillStyle='#1d2433';c.fillText('y (m)',cx-100,P(top)-4>10?P(top)-14:12);
+    if(S.x0>0){c.fillStyle='#94a3b8';c.fillRect(cx-60,P(S.x0)+14,40,6);c.fillRect(cx-60,P(S.x0)+14,6,P(0)-P(S.x0)-14)}
+    if(S.mode==='throw'&&S.v0>0){const H=S.x0+S.v0*S.v0/(2*g);c.strokeStyle='#7c3aed';c.setLineDash([5,4]);c.beginPath();c.moveTo(cx-80,P(H));c.lineTo(cx+120,P(H));c.stroke();c.setLineDash([]);c.fillStyle='#7c3aed';c.textAlign='left';c.font='bold 12px Rubik';c.fillText('H = '+fmt(H,2)+' m',cx+60,P(H)-10)}
+    if(S.str){for(let k=0;k*dts<=S.t+1e-9;k++){const tk=k*dts;c.fillStyle='rgba(37,99,235,.2)';c.beginPath();c.arc(cx+(vel(tk)<0?10:-10),P(pos(tk)),7,0,7);c.fill()}}
+    const by=P(pos(S.t));c.fillStyle='#2563eb';c.beginPath();c.arc(cx,by,12,0,7);c.fill();
+    arrow(c,cx+34,by,cx+34,by-vel(S.t)/vmax*90,'#16a34a','v');
+    arrow(c,cx-34,by,cx-34,by+55,'#dc2626','g');
+    if(S.str){c.fillStyle='#5b6478';c.textAlign='right';c.textBaseline='top';c.font='12px Rubik';c.fillText('Следы каждые '+dts+' s (подъём слева, спуск справа)',w-8,6)}
+  }
+}
+
+/* ---------- graphs ---------- */
+function drawGraphs(){
+  const s=sym(),t=S.t,tt=turnT(),roots=rootsX(),m=M();
+  // x-t
+  let [a0,a1]=rangeOf(pos);let G=axes($('gx'),a0,a1,s+' (m)','#2563eb');
+  clipPlot(G);
+  curve(G,pos,'rgba(37,99,235,.25)',0,S.T,3);curve(G,pos,'#2563eb',0,t,3);
+  if(S.avg&&S.t2!==S.t1){const sl=(pos(S.t2)-pos(S.t1))/(S.t2-S.t1);curve(G,q=>pos(S.t1)+sl*(q-S.t1),'#7c3aed',0,S.T,2,[6,4]);}
+  if(S.tan){const v=vel(t),d=S.T*0.2;curve(G,q=>pos(t)+v*(q-t),'#16a34a',Math.max(0,t-d),Math.min(S.T,t+d),2.5,[7,4])}
+  cursor(G,t);G.ctx.restore();
+  mark(G,0,S.x0,s+'₀ = '+fmt(S.x0),'#1d2433',true);
+  roots.forEach(r=>mark(G,r,0,'t = '+fmt(r)+' s','#0f766e',false));
+  if(tt!==null)mark(G,tt,pos(tt),'v = 0 , '+s+' = '+fmt(pos(tt)),'#7c3aed',S.a<0);
+  if(S.avg){mark(G,S.t1,pos(S.t1),'','#7c3aed');mark(G,S.t2,pos(S.t2),'','#7c3aed')}
+  mark(G,t,pos(t),'','#2563eb');
+  // v-t
+  [a0,a1]=rangeOf(vel);G=axes($('gv'),a0,a1,'v (m/s)','#16a34a');
+  if(S.area)fillArea(G,vel,0,t,'rgba(37,99,235,.22)','rgba(249,115,22,.30)');
+  if(S.avg&&S.t2>S.t1){fillArea(G,vel,S.t1,S.t2,'rgba(124,58,237,.18)','rgba(124,58,237,.18)');const va=(pos(S.t2)-pos(S.t1))/(S.t2-S.t1);clipPlot(G);curve(G,()=>va,'#7c3aed',S.t1,S.t2,2.5,[6,4]);G.ctx.restore()}
+  clipPlot(G);curve(G,vel,'rgba(22,163,74,.25)');curve(G,vel,'#16a34a',0,t);cursor(G,t);G.ctx.restore();
+  mark(G,0,S.v0,'v₀ = '+fmt(S.v0),'#1d2433',S.v0>=0);
+  if(tt!==null)mark(G,tt,0,'t = '+fmt(tt)+' s','#7c3aed',S.a<0);
+  mark(G,t,vel(t),'','#16a34a');
+  // a-t
+  const pa=Math.max(1,Math.abs(S.a)*0.3);G=axes($('ga'),Math.min(0,S.a)-pa,Math.max(0,S.a)+pa,'a (m/s²)','#dc2626');
+  if(S.area)fillArea(G,()=>S.a,0,t,'rgba(22,163,74,.22)','rgba(22,163,74,.22)');
+  clipPlot(G);curve(G,()=>S.a,'rgba(220,38,38,.25)');curve(G,()=>S.a,'#dc2626',0,t);cursor(G,t);G.ctx.restore();
+  mark(G,0,S.a,'a = '+fmt(S.a),'#1d2433',S.a>=0);
+  $('lg-x').innerHTML='<span class="sw" style="background:#16a34a"></span>касательная (наклон = v) '+(S.avg?'· <span class="sw" style="background:#7c3aed"></span>хорда (наклон = средняя скорость) ':'')+'· нажмите на график или проведите по нему, чтобы выбрать момент времени';
+  $('lg-v').innerHTML='<span class="sw" style="background:rgba(37,99,235,.35)"></span>положительная площадь &nbsp;<span class="sw" style="background:rgba(249,115,22,.45)"></span>отрицательная площадь (= перемещение Δ'+s+')'+(S.avg?' · <span class="sw" style="background:#7c3aed"></span>линия средней скорости':'');
+  $('lg-a').innerHTML='<span class="sw" style="background:rgba(22,163,74,.35)"></span>площадь = изменение скорости Δv';
+}
+['gx','gv','ga'].forEach(id=>{const cv=$(id);const f=e=>{if(e.type==='pointermove'&&!e.buttons)return;const G=GM[id];if(!G)return;const r=cv.getBoundingClientRect();let t=(e.clientX-r.left-G.L)/(G.w-G.L-G.R)*S.T;S.t=Math.max(0,Math.min(S.T,t));S.play=false;updPlay();render()};cv.addEventListener('pointerdown',f);cv.addEventListener('pointermove',f)});
+
+/* ---------- texts ---------- */
+function meaning(){
+  const s=sym(),t=S.t,tt=turnT(),roots=rootsX(),m=M(),v=vel(t),dx=pos(t)-S.x0;
+  const shape=S.a===0?'Прямая → постоянный наклон → постоянная скорость.':(S.a>0?'Парабола ветвями вверх, «улыбка» (a>0): наклон растёт.':'Парабола ветвями вниз, «грусть» (a<0): наклон уменьшается.');
+  let x='<h3><span class="tag" style="background:#2563eb">'+s+'–t</span> График координаты от времени</h3><ul>';
+  x+='<li><b>Наклон</b> (касательной) = <b>мгновенная скорость</b>. Сейчас: '+eq('v = '+fmt(v)+' m/s')+'. '+shape+'</li>';
+  x+='<li><b>Площадь</b> под графиком <b>не имеет</b> физического смысла.</li>';
+  x+='<li><b>Пересечение с осью '+s+'</b> (t = 0): '+(m.vert?'начальная высота':'начальная координата')+' '+eq(s+'₀ = '+fmt(S.x0)+' m')+'.</li>';
+  x+='<li><b>Пересечение с осью t</b> ('+s+' = 0): '+(roots.length?(m.vert?'тело ударяется о землю при ':'тело проходит через начало координат при ')+roots.map(r=>eq('t = '+fmt(r)+' s')).join(', '):'нет – за время движения тело не проходит через начало координат')+'.</li>';
+  if(S.a!==0)x+='<li><b>Вершина</b> (наклон 0): '+(tt!==null?'v = 0 – '+(S.mode==='throw'?'<b>максимальная высота</b> ':'тело на мгновение останавливается и <b>меняет направление</b> ')+'при '+eq('t = '+fmt(tt)+' s')+', '+eq(s+' = '+fmt(pos(tt))+' m'):'вне интервала времени – направление не меняется')+'.</li>';
+  if(S.avg&&S.t2!==S.t1)x+='<li style="color:#7c3aed"><b>Наклон хорды</b> между t₁ и t₂ = <b>средняя скорость</b> = '+eq(fmt((pos(S.t2)-pos(S.t1))/(S.t2-S.t1))+' m/s')+'.</li>';
+  x+='</ul>';
+  let vv='<h3><span class="tag" style="background:#16a34a">v–t</span> График скорости от времени</h3><ul>';
+  vv+='<li><b>Наклон</b> = <b>ускорение</b>: '+eq('a = Δv/Δt = '+fmt(S.a)+' m/s²')+'. '+(S.a===0?'Горизонтальная прямая → a = 0.':'Прямая → постоянное ускорение.')+'</li>';
+  vv+='<li><b>Площадь</b> между графиком и осью t = <b>перемещение</b>. Над осью – положительная, под осью – отрицательная. От 0 до t: '+eq('Δ'+s+' = '+fmt(dx)+' m')+'; путь (сумма площадей по модулю) = '+eq(fmt(pathLen(t))+' m')+'.</li>';
+  vv+='<li><b>Пересечение с осью v</b>: начальная скорость '+eq('v₀ = '+fmt(S.v0)+' m/s')+'.</li>';
+  vv+='<li><b>Пересечение с осью t</b> (v = 0): '+(tt!==null?'мгновенная остановка и <b>смена направления</b> при '+eq('t = '+fmt(tt)+' s')+(S.mode==='throw'?' – это верхняя точка':''):'нет – скорость не меняет знак, тело не меняет направление')+'.</li>';
+  vv+='<li><b>График над осью / под осью</b>: знак v = направление движения. '+(S.a!==0?'|v| растёт, когда v и a одного знака (разгон), и уменьшается, когда их знаки противоположны (торможение).':'')+'</li>';
+  if(S.avg&&S.t2>S.t1)vv+='<li style="color:#7c3aed">Средняя скорость = высота прямоугольника, площадь которого равна площади под графиком между t₁ и t₂.</li>';
+  vv+='</ul>';
+  let a='<h3><span class="tag" style="background:#dc2626">a–t</span> График ускорения от времени</h3><ul>';
+  a+='<li><b>Наклон</b> = скорость изменения ускорения. Здесь 0 – ускорение постоянно (во всех движениях этой программы).</li>';
+  a+='<li><b>Площадь</b> = <b>изменение скорости</b>: '+eq('Δv = a·t = '+fmt(S.a*t)+' m/s')+' (проверка: '+eq(fmt(vel(t))+' − '+fmt(S.v0)+' = '+fmt(vel(t)-S.v0))+').</li>';
+  a+='<li><b>Пересечение с осью a</b>: '+eq('a = '+fmt(S.a)+' m/s²')+'.</li>';
+  if(m.vert)a+='<li><b>Обратите внимание:</b> ускорение равно −g и при подъёме, и при спуске, и <b>в верхней точке</b> (там v = 0, но a ≠ 0!).</li>';
+  a+='</ul>';
+  $('m-x').innerHTML=x;$('m-v').innerHTML=vv;$('m-a').innerHTML=a;
+}
+function readouts(){
+  const s=sym(),t=S.t;
+  const it=[['t',fmt(t)+' s','время'],[s,fmt(pos(t))+' m',M().vert?'высота':'координата'],['v',fmt(vel(t))+' m/s','скорость'],['a',fmt(S.a)+' m/s²','ускорение'],['Δ'+s,fmt(pos(t)-S.x0)+' m','перемещение'],['d',fmt(pathLen(t))+' m','путь']];
+  $('read').innerHTML=it.map(([k,v,l])=>'<div><span>'+l+'</span><b>'+v+'</b></div>').join('');
+  $('s-t').value=t;['x0','v0','a'].forEach(id=>$('v-'+id).textContent=fmt(S[id]));$('v-T').textContent=fmt(S.T)+' s';$('v-t1').textContent=fmt(S.t1);$('v-t2').textContent=fmt(S.t2);
+}
+function buildFormulas(){
+  const k=S.mode,f=$('formulas');let h='<h2>Формулы – и когда их применять</h2>';
+  if(k==='uniform'){
+    h+='<div class="fbox">'+eq('x = x₀ + v·t')+'<br>'+eq('Δx = v·Δt')+' &nbsp; '+eq('v = const ,  a = 0')+'</div>';
+    h+='<p>Применяются, когда скорость <b>не меняется</b> – ни по модулю, ни по направлению. Знак v задаёт направление движения.</p>';
+    h+='<div class="res">Графики: '+eq('x–t')+' – прямая, '+eq('v–t')+' – горизонтальная прямая, '+eq('a–t')+' – на оси.<br>Следы – равные расстояния за равные промежутки времени.</div>';
+    h+='<div class="warn">Два тела: точка пересечения графиков x–t = <b>встреча</b> (одна и та же координата в один и тот же момент). Пересечение графиков v–t = только <b>одинаковая скорость</b>, а не встреча!</div>';
+  }else if(k==='accel'||k==='avg'){
+    h+='<table><tr><th>Формула</th><th>Не содержит</th><th>Когда</th></tr>'+
+      '<tr><td>'+eq('v = v₀ + a·t')+'</td><td>Δx</td><td>нет данных и вопроса о координате</td></tr>'+
+      '<tr><td>'+eq('x = x₀ + v₀t + ½at²')+'</td><td>v</td><td>конечная скорость неизвестна и не нужна</td></tr>'+
+      '<tr><td>'+eq('v² = v₀² + 2a·Δx')+'</td><td>t</td><td>времени нет ни в данных, ни в вопросе</td></tr>'+
+      '<tr><td>'+eq('Δx = ½(v₀+v)·t')+'</td><td>a</td><td>ускорения нет</td></tr></table>';
+    h+='<p class="note">Правило: выпишите данные и неизвестное и выберите формулу, в которой нет величины, которая не дана и не спрашивается.</p>';
+    const tt=turnT();
+    h+='<div class="res">Сейчас: '+eq('v₀ = '+fmt(S.v0)+' , a = '+fmt(S.a))+'<br>'+(tt!==null?'тело останавливается и меняет направление при '+eq('t = −v₀/a = '+fmt(tt)+' s'):'за время движения направление не меняется')+'</div>';
+    h+='<div class="warn">a < 0 <b>не</b> означает «торможение»! Тело тормозит, когда знаки v и a противоположны.</div>';
+  }
+  if(k==='avg'||(S.avg&&(k==='accel'||k==='uniform'||k==='free'||k==='throw'))){
+    const s=sym(),d=S.t2-S.t1;const va=d?(pos(S.t2)-pos(S.t1))/d:NaN;let dist=Math.abs(pos(S.t2)-pos(S.t1));const tc=S.a?-S.v0/S.a:null;if(tc!==null&&tc>S.t1&&tc<S.t2)dist=Math.abs(pos(tc)-pos(S.t1))+Math.abs(pos(S.t2)-pos(tc));
+    h+='<h3 style="margin-top:10px;color:#7c3aed">Средняя скорость</h3><div class="fbox">'+eq('v̄ = Δ'+s+' / Δt')+' – всегда<br>'+eq('v̄ = (v₁ + v₂)/2')+' – только при постоянном ускорении</div>';
+    h+='<div class="res">Между '+eq('t₁ = '+fmt(S.t1))+' и '+eq('t₂ = '+fmt(S.t2))+':<br>'+eq('v̄ = ('+fmt(pos(S.t2))+' − '+fmt(pos(S.t1))+')/'+fmt(d)+' = '+fmt(va)+' m/s')+'<br>Проверка: '+eq('(v₁+v₂)/2 = ('+fmt(vel(S.t1))+' + '+fmt(vel(S.t2))+')/2 = '+fmt((vel(S.t1)+vel(S.t2))/2))+'<br>= мгновенная скорость в середине интервала: '+eq('v('+fmt((S.t1+S.t2)/2)+') = '+fmt(vel((S.t1+S.t2)/2)))+'<br>средняя путевая скорость (путь/время): '+eq(fmt(d?dist/d:NaN)+' m/s')+'</div>';
+    h+='<div class="warn">Если тело сменило направление, то путь/время ≠ |Δx|/время. Подвигайте t₁, t₂ вокруг точки остановки и посмотрите.</div>';
+  }
+  if(k==='free'){
+    const T=Math.sqrt(2*S.x0/g);
+    h+='<div class="fbox">Ось y направлена вверх, '+eq('a = −g')+'<br>'+eq('y = h − ½g t²')+'<br>'+eq('v = −g t')+'<br>'+eq('v² = 2g(h − y)')+'</div>';
+    h+='<div class="res">'+eq('h = '+fmt(S.x0)+' m')+'<br>Время падения '+eq('t = √(2h/g) = '+fmt(T)+' s')+'<br>Скорость при ударе '+eq('|v| = √(2gh) = '+fmt(Math.sqrt(2*g*S.x0))+' m/s')+'</div>';
+    h+='<div class="warn">Масса не влияет (если пренебречь сопротивлением воздуха). Расстояния за каждую следующую секунду относятся как 1:3:5:7 – это видно по следам.</div>';
+  }
+  if(k==='throw'){
+    h+='<div class="fbox">'+eq('y = h₀ + v₀t − ½g t²')+'<br>'+eq('v = v₀ − g t')+'<br>'+eq('v² = v₀² − 2g(y − h₀)')+'</div>';
+    if(S.v0>0){const tu=S.v0/g,H=S.x0+S.v0*S.v0/(2*g);
+      h+='<div class="res">В верхней точке: '+eq('v = 0')+'<br>Время подъёма '+eq('t = v₀/g = '+fmt(tu)+' s')+'<br>Максимальная высота '+eq('H = h₀ + v₀²/2g = '+fmt(H)+' m')+'<br>Полное время до земли '+eq(fmt(S.T)+' s')+'<br>Скорость при ударе '+eq(fmt(vel(S.T))+' m/s')+'</div>';}
+    else h+='<div class="res">Бросок вниз (v₀ < 0): верхней точки нет, '+eq('|v|')+' только растёт.</div>';
+    h+='<div class="warn">Симметрия (при h₀ = 0): время подъёма = время спуска, а при возвращении на высоту броска скорость равна начальной по модулю и противоположна по направлению. В верхней точке v = 0, но a = −g!</div>';
+  }
+  f.innerHTML=h;
+}
+function render(){readouts();drawTrack();drawGraphs();meaning()}
+window.addEventListener('resize',render);
+setMode('accel');
+</script>
+<!-- ============ QUESTIONS (learning unit) ============ -->
+<style>
+.sqwrap{max-width:1450px;margin:0 auto;padding:0 12px 40px;font-family:Rubik,system-ui,sans-serif}
+.sqwrap>h2{font-size:20px;margin:18px 4px 4px}
+.sqwrap>p{margin:0 4px 12px;color:#5b6478}
+.sqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sq{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:12px 14px}
+.sq h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+.sq .sqn{display:inline-block;background:#1D4ED8;color:#fff;border-radius:8px;padding:0 8px;margin-inline-end:6px}
+.sqo{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid #e3e6ee;border-radius:10px;margin:5px 0;cursor:pointer;line-height:1.4;font-size:15px}
+.sqo input{margin-top:4px}
+.sqo.good{background:#dcfce7;border-color:#86efac}
+.sqo.badc{background:#fee2e2;border-color:#fca5a5}
+.sqb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sqb button{border:1px solid #e3e6ee;background:#fff;border-radius:10px;padding:6px 11px;font:inherit;cursor:pointer;font-weight:500}
+.sqb button.m{background:#1d2433;color:#fff;border-color:#1d2433}
+.sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
+.sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
+</style>
+<section class="sqwrap" dir="ltr">
+  <h2>Вопросы к симуляции</h2>
+  <p>Сначала ответьте сами, затем нажмите «Проверить в симуляции» и убедитесь.</p>
+  <div class="sqgrid" id="sqlist"></div>
+</section>
+<script>
+function renderSQ(Q){
+  const el=document.getElementById('sqlist');
+  el.innerHTML=Q.map((q,i)=>`<div class="sq"><h3><span class="sqn">${i+1}</span>${q.txt}</h3>
+  ${q.o.map((o,j)=>`<label class="sqo"><input type="radio" name="sq${i}" value="${j}"><span>${o}</span></label>`).join('')}
+  <div class="sqb"><button class="m" data-sqc="${i}">Проверить</button><button data-sqt="${i}">🔬 Проверить в симуляции</button></div>
+  <div class="sqfb h" id="sqfb${i}"></div></div>`).join('');
+  el.querySelectorAll('[data-sqc]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.sqc,q=Q[i],s=el.querySelector(`input[name=sq${i}]:checked`),fb=document.getElementById('sqfb'+i);
+    if(!s){fb.className='sqfb no';fb.textContent='Сначала выберите ответ.';return;}
+    el.querySelectorAll(`input[name=sq${i}]`).forEach(r=>{const l=r.parentNode;l.classList.remove('good','badc');
+      if(+r.value===q.c)l.classList.add('good');else if(r.checked)l.classList.add('badc');});
+    const ok=+s.value===q.c;fb.className='sqfb '+(ok?'ok':'no');fb.innerHTML=(ok?'✔ Верно! ':'✘ Неверно. ')+q.ex;});
+  el.querySelectorAll('[data-sqt]').forEach(b=>b.onclick=()=>{Q[+b.dataset.sqt].go();window.scrollTo({top:0,behavior:'smooth'});});
+}
+function KS(mode,o){setMode(mode);for(const k in o){S[k]=o[k];const s=document.getElementById('s-'+k);if(s)s.value=o[k];}
+  computeT();syncAvg();S.t=0;buildFormulas();render();}
+renderSQ([
+ {txt:'Тело начинает движение с <span class="eq">v₀ = −6 m/s</span> и ускорением <span class="eq">a = +3 m/s²</span>. Что происходит в момент t = 2 s?',
+  o:['Тело приходит в начало координат','Тело на мгновение останавливается и меняет направление','Ускорение обращается в ноль','Ничего особенного'],c:1,
+  ex:'<span class="eq">v = −6 + 3t = 0</span> при t = 2 s: это вершина параболы x-t и точка пересечения графика v-t с осью времени. Ускорение не меняется. В симуляции: запустите и посмотрите, как тело останавливается и возвращается.',
+  go:()=>KS('accel',{x0:0,v0:-6,a:3,T:8})},
+ {txt:'То же тело (<span class="eq">v₀ = −6</span>, <span class="eq">a = 3</span>). Оно тормозит или разгоняется в первые две секунды?',
+  o:['Разгоняется, потому что ускорение положительное','Тормозит, потому что скорость и ускорение направлены противоположно','Разгоняется, потому что скорость отрицательная','Движется с постоянной скоростью'],c:1,
+  ex:'Тело тормозит, когда знаки v и a противоположны. После t = 2 s оба положительны, и тело разгоняется. В симуляции: следите за длиной стрелки скорости.',
+  go:()=>KS('accel',{x0:0,v0:-6,a:3,T:8})},
+ {txt:'Дан график v-t тела с <span class="eq">v₀ = 10 m/s</span> и <span class="eq">a = −2 m/s²</span> за 8 s. Чему равно перемещение?',
+  o:['34 m','16 m','25 m','40 m'],c:1,
+  ex:'Площадь над осью (0–5 s) равна 25 m, а площадь под осью (5–8 s) равна 9 m. В перемещении площадь под осью берётся со знаком минус: <span class="eq">25 − 9 = 16 m</span>. Проверка: <span class="eq">x = 10·8 − 8² = 16 m</span>. 34 m – это путь, а не перемещение.',
+  go:()=>KS('accel',{x0:0,v0:10,a:-2,T:8})},
+ {txt:'Тело движется равномерно: <span class="eq">x₀ = −20 m</span>, <span class="eq">v = 8 m/s</span>. Когда график x-t пересекает ось времени?',
+  o:['t = 8 s','t = 2.5 s','t = 20 s','Не пересекает'],c:1,
+  ex:'<span class="eq">0 = −20 + 8t</span> ⇒ <span class="eq">t = 2.5 s</span>: тело проходит через начало координат. В симуляции: остановите время на 2.5 s.',
+  go:()=>KS('uniform',{x0:-20,v0:8,T:6})},
+ {txt:'Мяч бросили вверх с земли со скоростью 20 m/s. Чему равно его ускорение в верхней точке?',
+  o:['0','−10 m/s²','+10 m/s²','−20 m/s²'],c:1,
+  ex:'График v-t вертикального броска – одна прямая с наклоном −10 на протяжении всего движения, в том числе в верхней точке (t = 2 s). Там равна нулю только скорость.',
+  go:()=>KS('throw',{x0:0,v0:20})},
+ {txt:'Камень падает без начальной скорости с высоты 45 m. Что видно по следам (стробоскоп) за равные промежутки времени?',
+  o:['Расстояния одинаковые','Расстояния растут: 1 : 3 : 5 …','Расстояния уменьшаются','Расстояния каждый раз удваиваются'],c:1,
+  ex:'<span class="eq">y = 5t²</span>: за первую, вторую и третью секунды тело проходит 5, 15, 25 m. Время падения <span class="eq">√(2h/g) = 3 s</span>.',
+  go:()=>KS('free',{x0:45})},
+]);
+</script>
+
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="kinematics_simulation.html" data-label="עב" defer></script>
+</body>
+</html>

@@ -12,7 +12,8 @@
   // Feedback bot. When set, the button opens https://t.me/<bot>?start=<page>, where <page> is the
   // open page's file name without .html. Leave '' to use FEEDBACK_URL above (the fallback).
   var FEEDBACK_BOT = 'ilya_physics_bot';
-  var FEEDBACK_LABEL = 'מצאתם טעות? יש לכם רעיון לשיפור?';
+  var RU = (document.documentElement.lang || '').slice(0, 2) === 'ru';
+  var FEEDBACK_LABEL = RU ? 'Нашли ошибку? Есть идея, как сделать лучше?' : 'מצאתם טעות? יש לכם רעיון לשיפור?';
   var SOCIAL = [
     { cls: 'yt', name: 'YouTube', url: 'https://www.youtube.com/channel/UCFCnyVs2tbpuKKlRgMwGtDQ',
       svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>' },
@@ -87,7 +88,7 @@
 
     var bar = document.createElement('div');
     bar.className = 'brand-bar';
-    bar.setAttribute('aria-label', 'רשתות חברתיות ומשוב');
+    bar.setAttribute('aria-label', RU ? 'Соцсети и обратная связь' : 'רשתות חברתיות ומשוב');
     SOCIAL.forEach(function (s) {
       var a = document.createElement('a');
       a.className = 'brand-soc ' + s.cls;
@@ -113,8 +114,8 @@
       var logo = document.createElement('a');
       logo.className = 'brand-logo';
       logo.href = new URL('../index.html', base).href;
-      logo.title = 'איליה וינוקור | פיזיקה';
-      logo.innerHTML = '<img src="' + new URL('logo-96.png', base).href + '" alt="איליה וינוקור">';
+      logo.title = RU ? 'Илья Винокур | физика' : 'איליה וינוקור | פיזיקה';
+      logo.innerHTML = '<img src="' + new URL('logo-96.png', base).href + '" alt="' + (RU ? 'Илья Винокур' : 'איליה וינוקור') + '">';
       top.insertBefore(logo, top.firstChild);
       top.appendChild(bar);
     } else {

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: кинематика</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Назад к кинематике</a></header>
+<div class="wrap">
+<p class="intro">Карточек по всей теме: <b id="cnt"></b>. Прочитайте вопрос, ответьте про себя, переверните карточку и честно отметьте: <b>знаю</b> или <b>не знаю</b>. Карточка, которую вы не знали, вернётся ещё в этом же круге и снова завтра. Карточка, которую вы знали, вернётся через день, а потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Изучаются: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "kinematics", "title": "Кинематика", "back": "index_ru.html", "color": "#1D4ED8", "sections": ["а. Равномерное движение", "б. Равноускоренное движение", "в. Свободное падение и вертикальный бросок", "г. Движение на плоскости (броски)"], "cards": [{"s": 0, "k": "Понятие", "q": "Что такое перемещение?", "a": "Вектор, соединяющий начальное положение тела с его конечным положением. На прямой: <span class=\"eq\">Δx = x_final − x_initial<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? Тело, вернувшееся в исходную точку после длинного пути, совершило большое перемещение.", "a": "Неверно. Перемещение равно нулю, потому что конечная координата равна начальной. А вот пройденный путь действительно длинный."}, {"s": 0, "k": "Понятие", "q": "Что такое равномерное движение?", "a": "Движение, при котором тело совершает равные перемещения за равные промежутки времени: скорость постоянна по модулю и по направлению, поэтому движение прямолинейное."}, {"s": 0, "k": "Расчёт", "q": "Тело движется из <span class=\"eq\">x = 12 m<\/span> в <span class=\"eq\">x = −3 m<\/span>. Чему равно перемещение?", "a": "<span class=\"eq\">Δx = −3 − 12 = −15 m<\/span>: 15 m в отрицательном направлении оси."}, {"s": 0, "k": "Формула", "q": "Как определяют скорость?", "a": "Как быстроту изменения координаты: <span class=\"eq\">v = Δx / Δt<\/span>. Скорость — вектор (модуль и направление), измеряется в m/s."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? Отрицательная скорость означает, что тело движется медленно.", "a": "Неверно. Знак указывает направление: тело движется против направления, выбранного положительным."}, {"s": 0, "k": "Формула", "q": "Как вычисляют среднюю скорость?", "a": "Полное перемещение, делённое на полное время: <span class=\"eq\">v̄ = Δx_total / t_total<\/span>."}, {"s": 0, "k": "Расчёт", "q": "Сколько это 72 км/ч в м/с? А 54 км/ч?", "a": "Делим на 3,6: <span class=\"eq\">72/3.6 = 20 m/s<\/span>, <span class=\"eq\">54/3.6 = 15 m/s<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Два автомобиля едут со скоростью 15 m/s, один на север, другой на юг. Одинаковая ли у них скорость?", "a": "Нет. Модули скоростей одинаковые, но направления разные, поэтому скорости различны."}, {"s": 0, "k": "Формула", "q": "Каково уравнение координаты при равномерном движении?", "a": "<span class=\"eq\">x = x₀ + v·t<\/span>: x — координата, x₀ — начальная координата, v — скорость, t — время."}, {"s": 0, "k": "График", "q": "Что показывают наклон графика x(t) при равномерном движении и его пересечение с вертикальной осью?", "a": "Наклон — это скорость. Пересечение с осью координаты — это начальная координата <span class=\"eq\">x₀<\/span>."}, {"s": 0, "k": "График", "q": "График x-t — убывающая прямая. Что можно сказать о движении?", "a": "Равномерное движение (постоянная скорость) в отрицательном направлении оси: наклон отрицательный."}, {"s": 0, "k": "График", "q": "Как выглядит график v(t) при равномерном движении?", "a": "Горизонтальная прямая, параллельная оси времени. Над осью — скорость положительная, под ней — отрицательная."}, {"s": 0, "k": "Ловушка", "q": "Верно или неверно? В точке пересечения двух графиков x-t скорости тел равны.", "a": "Неверно. В точке пересечения тела встречаются (одна и та же координата). Скорости равны там, где равны наклоны."}, {"s": 0, "k": "Расчёт", "q": "A выезжает из <span class=\"eq\">x = 0<\/span> со скоростью 20 m/s, а B в тот же момент из <span class=\"eq\">x = 300 m<\/span> ему навстречу со скоростью 10 m/s. Когда и где они встретятся?", "a": "<span class=\"eq\">20t = 300 − 10t<\/span> ⇒ <span class=\"eq\">t = 10 s<\/span>, <span class=\"eq\">x = 200 m<\/span>."}, {"s": 0, "k": "Ловушка", "q": "Бегун пробежал круг длиной 400 m за 50 s и вернулся на старт. Равна ли его средняя скорость 8 m/s?", "a": "Нет. Перемещение равно нулю, поэтому и средняя скорость равна нулю. 8 m/s — это путь, делённый на время."}, {"s": 0, "k": "Ловушка", "q": "Половина пути со скоростью 30 км/ч и половина — 60 км/ч. Равна ли средняя скорость 45 км/ч?", "a": "Нет, она равна 40 км/ч. Вторую половину проезжают за меньшее время. Всегда: полное перемещение, делённое на полное время."}, {"s": 1, "k": "Формула", "q": "Как определяют ускорение и в каких единицах его измеряют?", "a": "<span class=\"eq\">a = Δv / Δt<\/span>: быстрота изменения скорости, в единицах <span class=\"eq\">m/s²<\/span>."}, {"s": 1, "k": "Понятие", "q": "Что означает «ускорение равно 4 m/s²»?", "a": "Каждую секунду скорость тела меняется на 4 m/s."}, {"s": 1, "k": "Понятие", "q": "Когда тело разгоняется, а когда тормозит?", "a": "Если скорость и ускорение направлены в одну сторону, модуль скорости растёт. Если противоположно — модуль скорости уменьшается."}, {"s": 1, "k": "Ловушка", "q": "Верно или неверно? Отрицательное ускорение всегда означает торможение.", "a": "Неверно. Знак зависит от направления оси. Если <span class=\"eq\">v &lt; 0<\/span> и <span class=\"eq\">a &lt; 0<\/span>, тело разгоняется в отрицательном направлении."}, {"s": 1, "k": "Формула", "q": "Каковы уравнения координаты и скорости при равноускоренном движении?", "a": "<span class=\"eq\">x = x₀ + v₀t + ½at²<\/span><br><span class=\"eq\">v = v₀ + at<\/span><br>x₀, v₀ — начальные координата и скорость, a — ускорение."}, {"s": 1, "k": "Формула", "q": "Какое уравнение связывает скорость и координату без времени?", "a": "<span class=\"eq\">v² = v₀² + 2a(x − x₀)<\/span>."}, {"s": 1, "k": "Формула", "q": "Как вычисляют среднюю скорость при равноускоренном движении?", "a": "<span class=\"eq\">v̄ = (v₀ + v)/2<\/span>: среднее начальной и конечной скоростей (только при постоянном ускорении)."}, {"s": 1, "k": "График", "q": "Что показывают на графике v(t) наклон, пересечение с вертикальной осью и площадь?", "a": "Наклон — это ускорение, пересечение — начальная скорость, а площадь между графиком и осью времени — перемещение."}, {"s": 1, "k": "График", "q": "Что показывает площадь под графиком a(t)?", "a": "Изменение скорости <span class=\"eq\">Δv<\/span>."}, {"s": 1, "k": "График", "q": "Как выглядит график x(t) при равноускоренном движении и что даёт наклон касательной?", "a": "Парабола. Наклон касательной в точке — это мгновенная скорость в этот момент."}, {"s": 1, "k": "Ловушка", "q": "Верно или неверно? Площадь под графиком v-t — это всегда путь, пройденный телом.", "a": "Неверно. Площадь — это перемещение: площадь под осью времени берётся со знаком минус. Путь — это сумма модулей площадей."}, {"s": 1, "k": "Расчёт", "q": "Автомобиль разгоняется из состояния покоя с ускорением 3 m/s² в течение 4 s. Какова его скорость и какой путь он прошёл?", "a": "<span class=\"eq\">v = 3·4 = 12 m/s<\/span>, <span class=\"eq\">x = ½·3·4² = 24 m<\/span>."}, {"s": 1, "k": "Расчёт", "q": "На графике v-t прямая опускается от 10 m/s до 0 за 5 s. Каковы ускорение и перемещение?", "a": "Наклон: <span class=\"eq\">a = −10/5 = −2 m/s²<\/span>. Площадь треугольника: <span class=\"eq\">½·5·10 = 25 m<\/span>."}, {"s": 1, "k": "Понятие", "q": "Движение состоит из двух участков с разными ускорениями. Как связать участки между собой?", "a": "Для каждого участка записывают отдельное уравнение. Конечные скорость и координата одного участка — это начальные для следующего."}, {"s": 1, "k": "Ловушка", "q": "Какое время подставляют в уравнения второго участка движения?", "a": "Время от начала участка, а не от начала всего движения. Иначе ответ будет неверным."}, {"s": 2, "k": "Понятие", "q": "Каковы положительное направление и ускорение при вертикальном броске по договорённости, принятой на сайте?", "a": "Положительная ось направлена вверх, поэтому <span class=\"eq\">a = −g = −10 m/s²<\/span> и при подъёме, и при спуске."}, {"s": 2, "k": "Формула", "q": "Каковы уравнения движения при вертикальном броске (ось направлена вверх)?", "a": "<span class=\"eq\">y = y₀ + v₀t − 5t²<\/span><br><span class=\"eq\">v = v₀ − 10t<\/span><br><span class=\"eq\">v² = v₀² − 20(y − y₀)<\/span>"}, {"s": 2, "k": "Формула", "q": "Каковы время подъёма и максимальная высота тела, брошенного вверх со скоростью v₀?", "a": "<span class=\"eq\">t = v₀/g<\/span>, <span class=\"eq\">H = v₀²/2g<\/span> над точкой броска. В верхней точке <span class=\"eq\">v = 0<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? В верхней точке ускорение мяча, брошенного вверх, равно нулю.", "a": "Неверно. Скорость равна нулю, но ускорение по-прежнему <span class=\"eq\">−10 m/s²<\/span>. Иначе мяч так и остался бы висеть в воздухе."}, {"s": 2, "k": "Расчёт", "q": "Мяч бросили вверх с земли со скоростью 20 m/s. Когда он достигнет верхней точки и на какой высоте?", "a": "<span class=\"eq\">t = 20/10 = 2 s<\/span>, <span class=\"eq\">H = 20²/20 = 20 m<\/span>."}, {"s": 2, "k": "Расчёт", "q": "Тот же мяч (20 m/s вверх): когда он вернётся на землю и с какой скоростью?", "a": "<span class=\"eq\">0 = 20t − 5t²<\/span> ⇒ <span class=\"eq\">t = 4 s<\/span>. <span class=\"eq\">v = 20 − 40 = −20 m/s<\/span>: тот же модуль, направление вниз."}, {"s": 2, "k": "Расчёт", "q": "Камень роняют с высоты 45 m. Сколько времени он будет падать?", "a": "<span class=\"eq\">45 = 5t²<\/span> ⇒ <span class=\"eq\">t = 3 s<\/span>."}, {"s": 2, "k": "Ловушка", "q": "Тело отпускают с поднимающегося воздушного шара. Начинает ли оно движение из состояния покоя?", "a": "Нет. Его начальная скорость равна скорости шара и направлена вверх."}, {"s": 2, "k": "Ловушка", "q": "Верно или неверно? Если пренебречь сопротивлением воздуха, тяжёлое тело падает с бо́льшим ускорением, чем лёгкое.", "a": "Неверно. Все тела падают с одинаковым ускорением g."}, {"s": 2, "k": "Понятие", "q": "Ось направлена вниз. Какой знак у ускорения, пока мяч поднимается?", "a": "Положительный: <span class=\"eq\">a = +10 m/s²<\/span>, и при подъёме, и при спуске."}, {"s": 3, "k": "Понятие", "q": "В чём состоит принцип независимости движений?", "a": "Горизонтальное и вертикальное движения не влияют друг на друга: каждое рассчитывают отдельно, а время общее."}, {"s": 3, "k": "Понятие", "q": "Горизонтальный бросок: что происходит со скоростью по оси x и со скоростью по оси y?", "a": "Горизонтальная скорость постоянна. Вертикальная скорость начинается с нуля и растёт по модулю."}, {"s": 3, "k": "Формула", "q": "Как найти модуль и направление скорости по её составляющим?", "a": "<span class=\"eq\">v = √(vx² + vy²)<\/span>, а угол над горизонтом: <span class=\"eq\">tanθ = vy/vx<\/span>."}, {"s": 3, "k": "Формула", "q": "Как разложить начальную скорость при броске под углом α к горизонту?", "a": "<span class=\"eq\">v0x = v₀cosα<\/span>, <span class=\"eq\">v0y = v₀sinα<\/span>."}, {"s": 3, "k": "Формула", "q": "Каковы уравнения движения при броске под углом к горизонту (ось y направлена вверх)?", "a": "<span class=\"eq\">x = v₀cosα·t<\/span><br><span class=\"eq\">y = y₀ + v₀sinα·t − 5t²<\/span><br><span class=\"eq\">vy = v₀sinα − 10t<\/span>"}, {"s": 3, "k": "Формула", "q": "Чему равна дальность полёта при броске под углом к горизонту, если бросок и приземление на одной высоте?", "a": "<span class=\"eq\">R = v₀²·sin2α / g<\/span>. Дальность максимальна при <span class=\"eq\">α = 45°<\/span>."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? В верхней точке при броске под углом к горизонту скорость равна нулю.", "a": "Неверно. В ноль обращается только вертикальная составляющая. Остаётся <span class=\"eq\">vx = v₀cosα<\/span>, а ускорение равно g и направлено вниз."}, {"s": 3, "k": "Ловушка", "q": "Верно или неверно? Угол 45° всегда даёт максимальную дальность полёта.", "a": "Неверно. Только когда бросок и приземление происходят на одной высоте. С высокого обрыва наилучший угол меньше 45°."}, {"s": 3, "k": "Расчёт", "q": "Какой угол броска даёт ту же дальность полёта, что и 20°?", "a": "70°: углы, симметричные относительно 45°, дают одинаковую дальность."}, {"s": 3, "k": "Ловушка", "q": "Один мяч бросают горизонтально, а другой в тот же момент роняют с той же высоты. Кто первым ударится о землю?", "a": "Оба одновременно. Горизонтальная скорость не влияет на вертикальное движение."}, {"s": 3, "k": "Расчёт", "q": "Мяч бросили горизонтально со скоростью 8 m/s с высоты 20 m. Сколько времени он в воздухе и на каком расстоянии по горизонтали упадёт?", "a": "<span class=\"eq\">20 = 5t²<\/span> ⇒ <span class=\"eq\">t = 2 s<\/span>. <span class=\"eq\">x = 8·2 = 16 m<\/span>."}, {"s": 3, "k": "Расчёт", "q": "Мяч бросили со скоростью 20 m/s под углом 30° к горизонту. Чему равны vx и v0y?", "a": "<span class=\"eq\">vx = 20cos30° ≈ 17.3 m/s<\/span>, <span class=\"eq\">v0y = 20sin30° = 10 m/s<\/span>."}, {"s": 3, "k": "Понятие", "q": "Что говорит симметрия параболы о времени и скоростях?", "a": "Между двумя высотами время подъёма равно времени спуска. В двух точках на одной высоте модуль скорости одинаков."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех тем.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   Простое интервальное повторение (система Лейтнера): «не знаю» возвращает карточку в ячейку 0, и она повторяется в том же круге через несколько карточек,
+   «знаю» продвигает её на одну ячейку, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // вернётся через 3–5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дн.`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг пройден!</h3><p>«Знаю»: <b>${tally.k}</b>, «не знаю»: <b>${tally.u}</b>, всего карточек: ${tally.seen.size}.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё, что вы выучили, пока помнится.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этом разделе нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">К следующему кругу →</button>':'<button class="b main" id="allNow">Всё равно потренировать все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">новая</span>':(x.b===0?'<span class="tg bad">повтор</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ Не знаю<small>скоро вернётся</small></button><button class="yes" id="bYes">✓ Знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этой темы?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowLeft'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowRight'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="kinematics_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>

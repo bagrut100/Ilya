@@ -13,6 +13,10 @@
   try { if (window.parent !== window && window.parent.location.host === location.host) return; } catch (e) { }
   if (window.__siteSearch) return;
   window.__siteSearch = true;
+  // Russian pages (<html lang="ru">) get the interface in Russian; the index itself stays the same.
+  var RU = (document.documentElement.lang || '').slice(0, 2) === 'ru';
+  var DIR = RU ? 'ltr' : 'rtl';
+  var HINT = RU ? 'Искать можно на иврите, по-русски или по-английски: тема, закон, фамилия учёного или год багрута. Материалы сайта на иврите.' : 'אפשר לחפש בעברית, ברוסית או באנגלית: נושא, חוק, שם של מדען או שנת בגרות.';
 
   var script = document.currentScript;
   var LINK_ONLY = !!(script && script.hasAttribute('data-link-only'));
@@ -327,7 +331,7 @@
     'background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.22);color:#cbd5e1;font:500 1.02rem Heebo,system-ui,sans-serif;text-align:start}' +
     '.ss-bar:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.4)}' +
     '.ss-bar kbd{margin-inline-start:auto;font:600 .72rem system-ui;opacity:.6;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:1px 6px}' +
-    '.ss-back{position:fixed;inset:0;z-index:1000;background:rgba(10,14,22,.55);display:none;align-items:flex-start;justify-content:center;padding:5vh 10px 10px;direction:rtl}' +
+    '.ss-back{position:fixed;inset:0;z-index:1000;background:rgba(10,14,22,.55);display:none;align-items:flex-start;justify-content:center;padding:5vh 10px 10px;direction:' + DIR + '}' +
     '.ss-back.on{display:flex}' +
     '.ss-box{width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;background:#fff;color:#111827;border-radius:16px;' +
     'box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden;font-family:Heebo,system-ui,sans-serif}' +
@@ -354,11 +358,11 @@
     '.ss-link.low{bottom:12px}' +
     '.ss-link.small{width:32px;height:32px;line-height:32px;font-size:14px;opacity:.55;bottom:10px;inset-inline-end:10px}' +
     '.ss-link.small:hover{opacity:1}' +
-    '.ss-toast{position:fixed;z-index:1001;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;direction:rtl;' +
+    '.ss-toast{position:fixed;z-index:1001;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;direction:' + DIR + ';' +
     'font:600 .95rem Heebo,system-ui,sans-serif;padding:9px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92vw;' +
     'opacity:0;transition:opacity .2s;pointer-events:none}' +
     '.ss-toast.on{opacity:1}' +
-    '.ss-copybox{position:fixed;inset:0;z-index:1002;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
+    '.ss-copybox{position:fixed;inset:0;z-index:1002;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;padding:12px;direction:' + DIR + '}' +
     '.ss-copybox div{background:#fff;color:#111827;border-radius:14px;padding:16px;width:100%;max-width:520px;font:500 .95rem Heebo,system-ui,sans-serif;' +
     'box-shadow:0 20px 60px rgba(0,0,0,.45)}' +
     '.ss-copybox input{width:100%;box-sizing:border-box;direction:ltr;font:500 .9rem system-ui,sans-serif;padding:8px;margin:10px 0;border:1px solid #d1d5db;border-radius:8px}' +
@@ -366,7 +370,8 @@
     '@media print{.ss-fab,.ss-back,.ss-bar,.ss-link,.ss-toast{display:none!important}}';
 
   var back, input, list, info, chips, active = -1, links = [], lastQ = '';
-  var EXAMPLES = ['קירכהוף', 'חוק לנץ', 'זריקה אופקית', 'מחצית חיים', 'בגרות 2018', 'Кирхгоф'];
+  var EXAMPLES = RU ? ['Кирхгоф', 'закон Ленца', 'горизонтальный бросок', 'свободное падение', 'ускорение'] :
+    ['קירכהוף', 'חוק לנץ', 'זריקה אופקית', 'מחצית חיים', 'בגרות 2018', 'Кирхгоф'];
 
   /* ---------- copy the page's link ---------- */
   var toastEl, toastTimer;
@@ -400,7 +405,7 @@
   function showBox(text) {   // last resort: the link in a box, selected, to copy by hand
     var box = document.createElement('div');
     box.className = 'ss-copybox';
-    box.innerHTML = '<div>קשה לי להעתיק אוטומטית. הקישור מסומן, אפשר להעתיק אותו:<input type="text" readonly><button type="button">סגירה</button></div>';
+    box.innerHTML = (RU ? '<div>Не получилось скопировать автоматически. Ссылка выделена, её можно скопировать:<input type="text" readonly><button type="button">Закрыть</button></div>' : '<div>קשה לי להעתיק אוטומטית. הקישור מסומן, אפשר להעתיק אותו:<input type="text" readonly><button type="button">סגירה</button></div>');
     var inp = box.querySelector('input');
     inp.value = text;
     box.querySelector('button').addEventListener('click', function () { box.remove(); });
@@ -411,7 +416,7 @@
   }
   function copyLink() {
     var text = pageLink();
-    function done() { toast('הקישור הועתק ✓'); }
+    function done() { toast(RU ? 'Ссылка скопирована ✓' : 'הקישור הועתק ✓'); }
     function fallback() { if (oldCopy(text)) done(); else showBox(text); }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
@@ -420,8 +425,8 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'ss-link' + (cls ? ' ' + cls : '');
-    b.title = 'העתקת הקישור לדף הזה';
-    b.setAttribute('aria-label', 'העתקת הקישור לדף הזה');
+    b.title = RU ? 'Скопировать ссылку на эту страницу' : 'העתקת הקישור לדף הזה';
+    b.setAttribute('aria-label', b.title);
     b.textContent = '🔗';
     b.addEventListener('click', copyLink);
     document.body.appendChild(b);
@@ -441,11 +446,11 @@
     back = document.createElement('div');
     back.className = 'ss-back';
     back.setAttribute('role', 'dialog');
-    back.setAttribute('aria-label', 'חיפוש באתר');
+    back.setAttribute('aria-label', RU ? 'Поиск по сайту' : 'חיפוש באתר');
     back.innerHTML = '<div class="ss-box"><div class="ss-top"><span aria-hidden="true">🔍</span>' +
-      '<input type="search" placeholder="מה לחפש? למשל: קירכהוף" autocomplete="off" spellcheck="false" aria-label="חיפוש באתר">' +
-      '<button class="ss-x" type="button">סגירה</button></div>' +
-      '<div class="ss-info">אפשר לחפש בעברית, ברוסית או באנגלית: נושא, חוק, שם של מדען או שנת בגרות.</div>' +
+      (RU ? '<input type="search" placeholder="Что искать? Например: Кирхгоф" autocomplete="off" spellcheck="false" aria-label="Поиск по сайту">' : '<input type="search" placeholder="מה לחפש? למשל: קירכהוף" autocomplete="off" spellcheck="false" aria-label="חיפוש באתר">') +
+      '<button class="ss-x" type="button">' + (RU ? 'Закрыть' : 'סגירה') + '</button></div>' +
+      '<div class="ss-info">' + HINT + '</div>' +
       '<div class="ss-chips"></div><div class="ss-list"></div></div>';
     document.body.appendChild(back);
     input = back.querySelector('input');
@@ -471,7 +476,7 @@
       var bar = document.createElement('button');
       bar.type = 'button';
       bar.className = 'ss-bar';
-      bar.innerHTML = '<span aria-hidden="true">🔍</span><span>חיפוש בכל האתר: נושא, חוק, בגרות…</span><kbd>Ctrl K</kbd>';
+      bar.innerHTML = '<span aria-hidden="true">🔍</span><span>' + (RU ? 'Поиск по всему сайту: тема, закон, багрут…' : 'חיפוש בכל האתר: נושא, חוק, בגרות…') + '</span><kbd>Ctrl K</kbd>';
       bar.addEventListener('click', open);
       slot.appendChild(bar);
       addLinkButton('low');
@@ -479,8 +484,8 @@
       var fab = document.createElement('button');
       fab.type = 'button';
       fab.className = 'ss-fab';
-      fab.title = 'חיפוש באתר (Ctrl+K)';
-      fab.setAttribute('aria-label', 'חיפוש באתר');
+      fab.title = RU ? 'Поиск по сайту (Ctrl+K)' : 'חיפוש באתר (Ctrl+K)';
+      fab.setAttribute('aria-label', RU ? 'Поиск по сайту' : 'חיפוש באתר');
       fab.textContent = '🔍';
       fab.addEventListener('click', open);
       document.body.appendChild(fab);
@@ -504,7 +509,7 @@
     input.focus();
     input.select();
     document.documentElement.style.overflow = 'hidden';
-    load().then(update, function () { list.innerHTML = '<div class="ss-info">לא הצלחתי לטעון את החיפוש. נסו שוב בעוד רגע.</div>'; });
+    load().then(update, function () { list.innerHTML = '<div class="ss-info">' + (RU ? 'Не удалось загрузить поиск. Попробуйте ещё раз чуть позже.' : 'לא הצלחתי לטעון את החיפוש. נסו שוב בעוד רגע.') + '</div>'; });
   }
   function close() {
     back.classList.remove('on');
@@ -536,14 +541,14 @@
     active = -1;
     chips.style.display = q ? 'none' : '';
     if (!q) {
-      info.textContent = 'אפשר לחפש בעברית, ברוסית או באנגלית: נושא, חוק, שם של מדען או שנת בגרות.';
+      info.textContent = HINT;
       list.innerHTML = '';
       links = [];
       return;
     }
     var res = search(q);
-    info.textContent = res.length ? (res.length >= MAX ? 'יותר מ-' + (MAX - 1) + ' תוצאות, הנה המתאימות ביותר' : res.length + ' תוצאות') :
-      'לא נמצא דבר. נסו מילה אחרת או כתיב אחר.';
+    info.textContent = res.length ? (res.length >= MAX ? (RU ? 'Больше ' + (MAX - 1) + ' результатов, вот самые подходящие' : 'יותר מ-' + (MAX - 1) + ' תוצאות, הנה המתאימות ביותר') : res.length + (RU ? ' результ.' : ' תוצאות')) :
+      (RU ? 'Ничего не найдено. Попробуйте другое слово или другое написание.' : 'לא נמצא דבר. נסו מילה אחרת או כתיב אחר.');
     list.innerHTML = res.map(function (r) {
       var d = r.o.d, sets = r.sets;
       var snip = snippet(d.d || '', sets) || snippet(d.x || '', sets) || esc(d.d || '');
