@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виртуальный опыт: удлинение пружины и действующая на неё сила</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.lens{max-width:220px;margin:0 auto}.mass{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mass output{font:800 22px Consolas,monospace;direction:ltr;background:#0f172a;color:#4ade80;border-radius:10px;padding:4px 12px;min-width:96px;text-align:center}
+button.opt svg{background:#fbfcff;border:1px solid #e5e7eb;border-radius:8px}</style>
+</head>
+<body>
+<header><h1>Виртуальный опыт: удлинение пружины и действующая на неё сила</h1><a href="index_ru.html">← Назад к лабораторным опытам</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab_ru.js"></script>
+<script>
+'use strict';
+const g=9.81,NEED=5,NEEDC=4,MMAX=500;
+/* У каждого ученика немного другая пружина: k0 = жёсткость всей пружины (N/m), L0 = её длина в свободном состоянии (m). Это скрытые значения. */
+const NEW=()=>({k0:+(18+Math.random()*12).toFixed(1),L0:+(0.19+Math.random()*0.02).toFixed(4),m:0,fr:0.5,A:{L0:null,rows:[]},B:{L0:null,rows:[]},C:{cfg:'1',r:{1:[],2:[],3:[]},L0:{}},q:{},comp:{}});
+let st=loadState('spring-vlab-v1',NEW());
+const TABS=[['T','Цель и теория'],['A','Часть А: полная длина'],['B','Часть Б: укороченная рабочая длина'],['C','Часть В: последовательно и параллельно'],['Q','Вопросы и выводы'],['R','Отчёт об опыте']];
+let tab='T',raf=0,cur=null;
+const FS=E('F<sub>sp</sub>'),CFG={1:'Одна пружина',2:'Две пружины последовательно',3:'Две пружины параллельно'},COL={1:'#1d4ed8',2:'#16a34a',3:'#d97706'};
+/* Система в каждой вкладке: L0 (m), k (N/m), Fl = сила, при которой достигается предел упругости (N) */
+function app(k){const Fl=0.8*st.k0*st.L0;
+ if(k==='B')return {L0:st.L0*st.fr,k:st.k0/st.fr,Fl};
+ if(k==='C'){const c=st.C.cfg;if(c==='2')return {L0:2*st.L0,k:st.k0/2,Fl};if(c==='3')return {L0:st.L0,k:2*st.k0,Fl:2*Fl};}
+ return {L0:st.L0,k:st.k0,Fl};}
+const ext=(a,F)=>F/a.k+(F>a.Fl?(F-a.Fl)/a.k*1.8:0);
+const key=()=>tab+(tab==='B'?st.fr:'')+(tab==='C'?st.C.cfg:'');
+const eqPos=(a,F)=>a.L0+ext(a,F)+gauss()*0.0004; // Положение равновесия: немного шума (неустойчивый держатель, угол зрения)
+const now=()=>performance.now();
+function pos(t){if(!cur)return 0;const d=(t-cur.t0)/1000;return cur.e+cur.A*Math.exp(-d/0.7)*Math.cos(2*Math.PI*1.3*d);}
+function atRest(){return !cur||Math.abs(cur.A)*Math.exp(-(now()-cur.t0)/700)<0.0003;}
+const reading=()=>Math.round(cur.e*1000)/10; // Правильное показание в см по миллиметровым делениям
+const sc=()=>tab==='C'?420:700; // Пикселей на метр
+
+/* ===== Рисунок ===== */
+function coil(c,x,y1,y2,n,w,col){const h=6,L=y2-y1-2*h;c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.moveTo(x,y1);c.lineTo(x,y1+h);for(let i=0;i<n;i++){c.lineTo(x+w/2,y1+h+L*(i+.25)/n);c.lineTo(x-w/2,y1+h+L*(i+.75)/n);}c.lineTo(x,y2-h);c.lineTo(x,y2);c.stroke();}
+function scene(){const cv=$('cv');if(!cv||!cur)return;const c=cv.getContext('2d'),s=sc(),P=pos(now()),xs=290,xr=400,a=app(tab);
+ c.clearRect(0,0,640,460);c.direction='ltr';c.textAlign='center';
+ c.fillStyle='#64748b';c.fillRect(40,446,230,10);c.fillRect(70,24,10,424);c.fillRect(70,24,250,12);
+ let yz=36;
+ if(tab==='B'){const yc=36+(1-st.fr)*st.L0*s;coil(c,xs,36,yc,Math.round(24*(1-st.fr)),18,'#cbd5e1');c.fillStyle='#475569';c.fillRect(80,yc-4,xs-62-80+40,8);c.fillRect(xs-26,yc-7,52,14);c.fillStyle='#fff';c.font='700 11px Rubik';c.fillText('Зажим',xs,yc+4);yz=yc;}
+ const yb=yz+P*s,cfg=tab==='C'?st.C.cfg:'1';
+ if(tab==='A')coil(c,xs,yz,yb,24,22,'#334155');
+ else if(tab==='B')coil(c,xs,yz+7,yb,Math.round(24*st.fr),22,'#334155');
+ else if(cfg==='1')coil(c,xs,yz,yb,24,18,'#334155');
+ else if(cfg==='2'){const ym=yz+(yb-yz)/2;coil(c,xs,yz,ym-3,24,18,'#334155');c.strokeStyle='#0f172a';c.lineWidth=2;c.beginPath();c.arc(xs,ym,4,0,7);c.stroke();coil(c,xs,ym+3,yb,24,18,'#334155');}
+ else{c.fillStyle='#475569';c.fillRect(xs-30,yz,60,6);coil(c,xs-20,yz+6,yb-4,24,14,'#334155');coil(c,xs+20,yz+6,yb-4,24,14,'#334155');c.fillRect(xs-30,yb-4,60,6);}
+ // Грузы
+ const n=Math.round(st.m/50);c.strokeStyle='#0f172a';c.lineWidth=2;c.beginPath();c.moveTo(xs,yb);c.lineTo(xs,yb+8);c.stroke();
+ for(let i=0;i<n;i++){c.fillStyle=i%2?'#f59e0b':'#fbbf24';c.fillRect(xs-17,yb+8+i*7,34,7);c.strokeStyle='#92400e';c.lineWidth=1;c.strokeRect(xs-17,yb+8+i*7,34,7);}
+ if(n){c.fillStyle='#0f172a';c.font='700 14px Rubik';c.textAlign='right';c.fillText(st.m+' g',xs-24,yb+14+n*3.5);c.textAlign='center';}
+ // Указатель нижнего конца и линейка
+ c.strokeStyle='#dc2626';c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.moveTo(xs+14,yb);c.lineTo(xr,yb);c.stroke();c.setLineDash([]);
+ c.fillStyle='#fef9c3';c.fillRect(xr,yz-6,34,452-yz);c.strokeStyle='#a16207';c.lineWidth=1;c.strokeRect(xr,yz-6,34,452-yz);
+ c.fillStyle='#713f12';c.font='600 11px Rubik';c.textAlign='left';const st5=tab==='C'?10:5;
+ for(let i=0;yz+i/100*s<450;i++){const y=yz+i/100*s;c.fillRect(xr,y,i%st5===0?14:i%5===0?10:6,1.2);if(i%st5===0)c.fillText(i+(i===0?' cm':''),xr+38,y+4);}
+ c.textAlign='center';c.fillStyle='#334155';c.font='600 13px Rubik';c.fillText(tab==='C'?CFG[cfg]:tab==='B'?'Рабочая длина: '+(st.fr===0.5?'Половина':'Три четверти'):'Полная длина',520,440);
+ if(st.m/1000*g>a.Fl){c.fillStyle='#b91c1c';c.font='800 15px Rubik';c.fillText('⚠ За пределом упругости',520,410);}
+ lens(P);}
+function lens(P){const cv=$('lens');if(!cv)return;const c=cv.getContext('2d'),W=220,H=250,cc=cur.e,k=7000,Y=v=>H/2+(v-cc)*k;c.clearRect(0,0,W,H);c.direction='ltr';
+ c.fillStyle='#fef9c3';c.fillRect(0,0,W,H);c.fillStyle='#713f12';c.font='700 16px Rubik';c.textAlign='left';
+ for(let i=Math.floor((cc-0.02)*1000);i<=Math.ceil((cc+0.02)*1000);i++){const y=Y(i/1000);if(y<-5||y>H+5)continue;const L=i%10===0?46:i%5===0?30:18;c.fillRect(0,y-0.7,L,1.4);if(i%10===0)c.fillText(String(i/10),52,y+6);}
+ const y=Y(P);c.strokeStyle='#dc2626';c.lineWidth=2.5;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.fillStyle='#dc2626';c.font='700 12px Rubik';c.textAlign='right';c.fillText('Нижний конец',W-6,y-6);
+ c.fillStyle='#64748b';c.font='600 12px Rubik';c.fillText('cm',W-6,16);}
+function loop(){cancelAnimationFrame(raf);const step=()=>{if(!$('cv'))return;scene();if(!atRest())raf=requestAnimationFrame(step);else upd();};raf=requestAnimationFrame(step);}
+function setMass(m){const a=app(tab),old=pos(now());st.m=m;const e=eqPos(a,m/1000*g);cur={k:key(),e,A:old-e,t0:now()};save();upd();loop();}
+function canRec(){if(tab==='C')return true;const o=st[tab];return o.L0!==null&&!o.rows.some(r=>r.pend);}
+function upd(){if(!$('mo'))return;const a=app(tab),r=atRest(),over=st.m/1000*g>a.Fl;$('mo').textContent=st.m+' g';$('mm').disabled=st.m<=0;$('mp').disabled=st.m>=MMAX;
+ $('stat').innerHTML=over?'<div class="fb no"><b>⚠ Вы вышли за предел упругости.</b> Пружина удлиняется больше ожидаемого и может деформироваться навсегда. При таком измерении закон уже не действует, и оно не попадёт в таблицу. Снимите грузы.</div>':r?'<span class="note">✓ Пружина в покое. Можно читать линейку.</span>':'<span class="note">⏳ Пружина колеблется. Измеряют только когда она в покое.</span>';
+ $('rec').disabled=!r||over||!canRec();}
+
+/* ===== Таблицы и результаты ===== */
+const span=r=>{const m=r.map(q=>q.m);return m.length?Math.max(...m)/Math.min(...m):0;};
+function res(k){const o=st[k];if(o.L0===null||o.rows.length<NEED||o.rows.some(r=>r.pend)||span(o.rows)<3)return null;const p=o.rows.map(r=>[r.m*g,(r.L-o.L0)/100]),l=fit(p);return {p,l,k:1/l.k};}
+function resC(c){const r=st.C.r[c],L0=st.C.L0[c];if(L0==null||r.length<NEEDC)return null;const p=r.map(q=>[q.m*g,(q.L-L0)/100]),l=fit(p);return {p,l,k:1/l.k};}
+function table(rows,L0){return `<p>${E('L<sub>0</sub> = '+(L0===null||L0===undefined?'?':f(L0,1)+' cm'))}</p><div class="tw"><table class="m"><tr><th>#</th><th>m (kg)</th><th>F<sub>sp</sub> (N)</th><th>L (cm)</th><th>ΔL (cm)</th></tr>`+
+ (rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${f(r.m,3)}</td><td>${r.pend?'?':f(r.m*g,3)}</td><td>${f(r.L,1)}</td><td>${L0==null?'':f(r.L-L0,1)}</td></tr>`).join(''):'<tr><td colspan="5" class="note">Измерений пока нет</td></tr>')+'</table></div>';}
+const eqn=l=>`<span class="f eq">ΔL = ${f(l.k,4)}·F ${l.b<0?'−':'+'} ${Math.abs(l.b).toFixed(4)}</span>`;
+
+function measureCard(k){const o=k==='C'?null:st[k],L0=k==='C'?st.C.L0[st.C.cfg]:o.L0,pend=o&&o.rows.find(r=>r.pend);
+ return `<div class="card"><h3><span class="step">${k==='C'?2:2}</span>Измерения</h3><div class="grid"><canvas id="cv" width="640" height="460"></canvas><div>
+ <div class="mass"><b>Подвешенная масса</b><button class="b" id="mm">−50 g</button><output id="mo">${st.m} g</output><button class="b" id="mp">+50 g</button></div>
+ <div class="note" style="margin:4px 0">Грузы по ${E('50 g')}. Масса держателя включена.</div>
+ <p style="margin:6px 0 2px"><b>Увеличительное стекло на линейке</b> <span class="note">(Малое деление = ${E('1 mm')})</span></p><canvas id="lens" class="lens" width="220" height="250"></canvas>
+ <div id="stat" style="margin-top:6px"></div>
+ <div class="row"><button class="b main" id="rec">✎ Записать измерение</button><button class="b" id="undo">↺ Удалить последнее</button></div><div id="msg"></div></div></div>
+ ${k!=='C'&&L0===null?`<div class="fb i"><b>Первое измерение: длина в свободном состоянии ${E('L<sub>0</sub>')}.</b> Без грузов дождитесь, пока пружина будет в покое, и прочитайте в увеличительное стекло положение нижнего конца (красная черта) с точностью до миллиметра.<div class="row"><span class="eq">L<sub>0</sub> =</span><input class="num" id="l0in" inputmode="decimal" aria-label="недеформированная длина"><span class="eq">cm</span><button class="b main" id="l0chk">Запишите</button></div><div id="l0fb"></div></div>`:''}
+ ${pend?`<div class="fb i"><b>Первую силу вычислите сами.</b> Подвешенная масса ${E('m = '+Math.round(pend.m*1000)+' g')}, и ${E('F<sub>sp</sub> = mg')} при ${E('g = 9.81 m/s²')}.<div class="row"><span class="eq">F<sub>sp</sub> =</span><input class="num" id="fin" inputmode="decimal" aria-label="Сила"><span class="eq">N</span><button class="b main" id="fchk">Проверить</button><button class="b" id="fshow">Покажите мне</button></div><div id="ffb"></div></div>`:''}</div>`;}
+
+function lab(k){const o=st[k],r=res(k),ra=k==='B'&&res('A'),n=o.rows.length,lock=o.L0!==null||n;
+ const intro=k==='A'?`<p>Используется вся длина пружины. Сначала измеряют ${E('L<sub>0</sub>')}, длину в свободном состоянии (без груза). Затем подвешивают грузы и каждый раз измеряют длину пружины ${E('L')}: от точки подвеса (нуль линейки) до нижнего конца. Нужно не менее ${NEED} измерений с разными массами в широком диапазоне.</p>`
+ :`<p>Теперь зажим держит пружину за один из витков, и растягивается только часть ниже зажима: <b>рабочая длина короче</b>. Часть выше зажима не растягивается. Нуль линейки на высоте зажима. Выберите рабочую длину и измеряйте, как в части А.</p><div class="row"><b>Рабочая длина:</b><button class="b ${st.fr===0.5?'main':''}" data-fr="0.5" ${lock?'disabled':''}>половина пружины</button><button class="b ${st.fr===0.75?'main':''}" data-fr="0.75" ${lock?'disabled':''}>три четверти пружины</button></div>${lock?'<div class="note">После начала измерений изменить нельзя. Чтобы удалить все измерения части: "Удалить последнее" до конца.</div>':''}`;
+ return `<div class="card"><h2>${k==='A'?'Часть А: пружина полной длины':'Часть Б: укороченная рабочая длина'}</h2>${intro}</div>
+ <div class="card"><h3><span class="step">1</span>Гипотеза</h3>${k==='A'?mc('hA','Подвешивают вдвое больший груз (сила растёт в 2 раза). Что будет с удлинением ΔL?',['Вырастет в 2 раза','Увеличится в 4 раза','Не изменится','Длина пружины L увеличится в 2 раза'],'Проверим. Обратите внимание на различие между '+E('L')+', длиной пружины и '+E('ΔL')+', изменением длины.'):mc('hB','Тот же груз висит на пружине, рабочая длина которой вдвое меньше. Что будет с удлинением?',['Уменьшится вдвое','Вырастет в 2 раза','Не изменится','Уменьшится в 4 раза'],'Каждый виток удлиняется на столько же, но витков вдвое меньше. Проверим.')}</div>
+ ${measureCard(k)}
+ <div class="card"><h3><span class="step">3</span>Таблица результатов</h3>${table(o.rows,o.L0)}<div class="note">${n>=NEED&&span(o.rows)<3?'<b>Диапазон слишком узок.</b> Большая масса должна быть хотя бы в 3 раза больше маленькой.':'После первого вычисления компьютер считает '+E('F<sub>sp</sub> = mg')+' и '+E('ΔL = L − L<sub>0</sub>')+' сам.'}</div></div>
+ ${!r?`<div class="card lock"><h3><span class="step">4</span>График и обработка</h3>Открывается после ${NEED} измерений в широком диапазоне.</div>`:`
+ <div class="card"><h3><span class="step">4</span>График: ${E('ΔL')} в зависимости от ${FS}</h3>${graph(r.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'Удлинение в зависимости от силы',more:ra?[{p:ra.p,c:'#16a34a'}]:[]})}${ra?'<div class="note">Зелёный: полная длина (часть А). Синий и красный: укороченная.</div>':''}
+  <p>Уравнение линии тренда (${E('ΔL')} в метрах, ${E('F')} в ньютонах): ${eqn(r.l)}</p>
+  <p>по закону Гука ${E('F = k·ΔL')}, то есть ${E('ΔL = (1/k)·F')}: прямая через начало координат, а наклон равен ${E('1/k')}.</p>
+  ${nq('k'+k,'Чему равна жёсткость пружины по наклону?','N/m')}</div>
+ <div class="card"><h3><span class="step">5</span>Вывод</h3>${k==='A'?mc('cA','Каков вывод из части А?',['Удлинение прямо пропорционально силе: ΔL = F/k','Длина пружины L прямо пропорциональна силе','Удлинение постоянно','Удлинение обратно пропорционально силе'],'Точки лежат на прямой, проходящей (приближённо) через начало координат. Это закон Гука в пределах упругости.'):
+  (ra?`<table class="v"><tr><th></th><th>Полная длина</th><th>Короткая длина</th><th>Отношение</th></tr><tr><td>${E('L<sub>0</sub> (cm)')}</td><td>${E(f(st.A.L0,1))}</td><td>${E(f(o.L0,1))}</td><td>${E('L<sub>0а</sub>/L<sub>0б</sub> = '+f(st.A.L0/o.L0,2))}</td></tr><tr><td>${E('k (N/m)')}</td><td>${E(f(ra.k,1))}</td><td>${E(f(r.k,1))}</td><td>${E('k<sub>б</sub>/k<sub>а</sub> = '+f(r.k/ra.k,2))}</td></tr></table>`:'<p class="note">Выполните и часть А, чтобы сравнить.</p>')+
+  mc('gB','Показывать ли обе рабочие длины в одних осях?',['Да: так сразу видно, какая прямая круче, и сравнивают наклоны','Нет: каждому графику нужны свои оси','Это совсем не важно','Да, но только если у обеих пружин одинаковая L0'],'В одних осях (с легендой) сравнение прямое. Нужно только, чтобы диапазоны были похожи.')+
+  mc('cB','Каков вывод из части Б?',['Чем короче рабочая длина, тем больше жёсткость: k обратно пропорциональна рабочей длине','Жёсткость не зависит от рабочей длины','Чем короче рабочая длина, тем меньше жёсткость','Короткий участок удлиняется сильнее'],'Каждый виток при данной силе удлиняется одинаково. В половине пружины вдвое меньше витков, поэтому и удлинение вдвое меньше: '+E('k')+' вдвое.')}</div>`}
+ <button class="b main" id="nx">${k==='A'?'К части Б ←':'К части В ←'}</button>`;}
+
+function mini(sl,same){const W=170,H=112,L=24,B=20,T=10,R=10,X=x=>L+x*(W-L-R),Y=y=>H-B-y*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="direction:ltr;display:block;margin:4px auto"><line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#0f172a" stroke-width="1.4"/><line x1="${L}" y1="${H-B}" x2="${L}" y2="${T-4}" stroke="#0f172a" stroke-width="1.4"/><polygon points="${W-R+2},${H-B} ${W-R-5},${H-B-3} ${W-R-5},${H-B+3}" fill="#0f172a"/><polygon points="${L},${T-6} ${L-3},${T+1} ${L+3},${T+1}" fill="#0f172a"/><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" font-weight="700">F<tspan font-size="8" dy="2">sp</tspan><tspan dy="-2"> (N)</tspan></text><text x="${L+5}" y="${T+4}" font-size="11" font-weight="700">ΔL (m)</text>`;
+ Object.keys(sl).forEach((n,i)=>{const m=sl[n],x1=Math.min(1,1/m),y1=m*x1;s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(y1)}" stroke="${same?'#334155':COL[n]}" stroke-width="2.4"/>`;if(!same||i===0)s+=`<text x="${X(x1)-(x1<1?0:4)}" y="${Y(y1)+(x1<1?-4:-5)}" text-anchor="${x1<1?'middle':'end'}" font-size="11" font-weight="700" fill="${same?'#334155':COL[n]}">${same?'(1) (2) (3)':'('+n+')'}</text>`;});
+ return s+'</svg>';}
+function partC(){const c=st.C.cfg,rr=st.C.r[c],L0=st.C.L0[c],R={1:resC('1'),2:resC('2'),3:resC('3')},main=R[1];
+ const more=['2','3'].filter(x=>R[x]).map(x=>({p:R[x].p,c:COL[x]}));
+ return `<div class="card"><h2>Часть В: две пружины последовательно и параллельно</h2><p>У вас есть две пружины, одинаковые с пружиной из части А, с той же жёсткостью. Опыт проводят три раза: с одной пружиной, с двумя пружинами, соединёнными последовательно (одна под другой), и с двумя пружинами параллельно (рядом, груз подвешен на стержне, соединяющем их концы). В каждом случае: ${E('L<sub>0</sub>')} без груза (здесь записывается автоматически) и не менее ${NEEDC} измерений.</p>
+ <div class="row">${['1','2','3'].map(x=>`<button class="b ${c===x?'main':''}" data-cfg="${x}">${CFG[x]} ${resC(x)?'✓':'('+st.C.r[x].length+')'}</button>`).join('')}</div></div>
+ <div class="card"><h3><span class="step">1</span>Гипотеза</h3>${mc('hC','Один и тот же груз подвешивают на две пружины последовательно. Каким будет общее удлинение по сравнению с одной пружиной?',['В 2 раза больше: каждая пружина растягивается полной силой и удлиняется как одиночная','Вдвое меньше: сила делится между двумя пружинами','Такое же удлинение','в 4 раза'],'При последовательном соединении через каждую пружину передаётся вся сила. При параллельном, напротив, каждая пружина несёт половину силы. Проверим.')}</div>
+ ${measureCard('C')}
+ <div class="card"><h3><span class="step">3</span>Таблица: ${CFG[c]}</h3>${table(rr,L0==null?null:L0)}</div>
+ ${!main?`<div class="card lock"><h3><span class="step">4</span>График</h3>Открывается после ${NEEDC} измерений с одной пружиной. Каждый следующий измеренный случай добавится на график.</div>`:`
+ <div class="card"><h3><span class="step">4</span>Общий график: ${E('ΔL')} в зависимости от ${FS}</h3>${graph(main.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'Последовательно и параллельно',more})}
+ <div class="note">Синий и красный: одна пружина. Зелёный: последовательно. Оранжевый: параллельно.</div>
+ <table class="v"><tr><th></th>${['1','2','3'].map(x=>`<th>${CFG[x]}</th>`).join('')}</tr><tr><td>${E('k (N/m)')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k,1)):'?'}</td>`).join('')}</tr><tr><td>${E('k/k<sub>1</sub>')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k/main.k,2)):'?'}</td>`).join('')}</tr></table></div>`}
+ <div class="card"><h3><span class="step">5</span>Вопрос 11 инструкции: какой график подходит?</h3><p>(1) одна пружина, (2) две пружины последовательно, (3) две пружины параллельно.</p>
+ ${mc('gC','Какой вариант правильно описывает три графика ΔL в зависимости от Fsp?',[mini({1:.45,2:.9,3:.225}),mini({1:.45,2:.225,3:.9}),mini({1:.45,2:.45,3:.45},1),mini({1:.3,2:1.2,3:.075})],'При последовательном соединении каждая пружина несёт всю силу, и удлинения складываются: '+E('ΔL = 2F/k')+', эквивалентная жёсткость '+E('k/2')+', наклон вдвое больше. При параллельном каждая пружина несёт '+E('F/2')+': '+E('ΔL = F/(2k)')+', жёсткость '+E('2k')+', наклон вдвое меньше.')}
+ ${mc('wC','Почему удлинение двух параллельных пружин вдвое меньше, чем одной?',['Каждая пружина несёт половину силы и поэтому удлиняется вдвое меньше','Две пружины весят больше','Сила в каждой пружине вдвое больше','Параллельные пружины короче'],'В равновесии нижнего стержня: '+E('2F<sub>1</sub> = mg')+'. каждая пружина удлиняется '+E('F<sub>1</sub>/k = mg/(2k)')+'.')}</div>
+ <button class="b main" id="nx">К вопросам ←</button>`;}
+
+const theory=()=>`<div class="card"><h2>Цель опыта</h2><p>исследовать, как зависит ${E('ΔL')}, изменение длины пружины по сравнению со свободным состоянием, от величины силы ${FS} приложенной к каждому из её концов, и проверить, как рабочая длина пружины влияет на эту зависимость. <b>Свободное состояние</b>: на пружину не действует сила.</p></div>
+<div class="card"><h2>Наблюдение и гипотеза (задания 1–3)</h2><p>Пружину держат за два конца и осторожно тянут в противоположные стороны: пружина удлиняется, и чем сильнее тянут, тем больше она удлиняется. Когда отпускают, она возвращается к своей длине. Если держать за один конец и примерно за середину пружины (<b>рабочая длина</b> короче), нужно тянуть сильнее, чтобы получить то же удлинение: пружина "жёстче" а не тяжелее.</p>
+${mc('h1','Что можно предположить о зависимости ΔL от Fsp?',['ΔL растёт, когда растёт Fsp, и, возможно, прямо пропорционально','ΔL уменьшается, когда растёт Fsp','ΔL не зависит от Fsp','Длина пружины L прямо пропорциональна Fsp'],'Хорошая гипотеза говорит, что произойдёт и почему: пружина "сопротивляется" растяжению с силой, растущей по мере того, как её растягивают сильнее.')}
+${mc('h2','Та же сила Fsp на пружине того же вида, но более короткой. Что будет с ΔL?',['ΔL будет меньше','ΔL будет больше','ΔL Не изменится','Короткая пружина совсем не удлинится'],'В наблюдении короткая пружина удлинилась меньше при таком же усилии.')}</div>
+<div class="card"><h2>Установка и переменные (задание 4)</h2><p>Пружина висит вертикально: верхний конец на штативе, а к нижнему подвешивают грузы. Свободное состояние: без груза. Вертикальная линейка рядом с пружиной, нуль в точке подвеса.</p>
+<table class="v"><tr><th>Изменяем (независимая)</th><th>Измеряем (зависимая)</th><th>Постоянно (контроль)</th></tr><tr><td>${FS}, через подвешенную массу</td><td>удлинение ${E('ΔL = L − L<sub>0</sub>')}</td><td>одна и та же пружина и та же рабочая длина в каждой серии, тот же нуль на линейке, измерение только в покое, в пределах упругости</td></tr></table></div>
+<div class="card"><h2>почему ${E('F<sub>sp</sub> = mg')}? (задание 5б)</h2><p>На груз в покое действуют две силы: сила тяжести ${E('mg')} вниз и сила, с которой пружина действует на него, вверх. По <b>первому закону</b> Ньютона (покой, равнодействующая равна нулю) они равны по модулю. По <b>Третий закон</b>, груз действует на пружину силой, равной по модулю силе, с которой пружина действует на него. Поэтому:</p><p><span class="f eq">F<sub>sp</sub> = mg</span></p><p>масса пружины пренебрежимо мала, поэтому и штатив тянет верхний конец с силой, равной по модулю ${FS}: на оба конца действует сила одной и той же величины. Теория (закон Гука): ${E('F<sub>sp</sub> = k·ΔL')}, Когда ${E('k')} это <b>жёсткость</b> пружины, в единицах ${E('N/m')}.</p></div>
+<div class="card"><h2>Измерительные приборы и диапазон измерений (задания 5–7)</h2><ul><li>${E('L')}: Линейка, чувствительность ${E('1 mm')}. ${E('L<sub>0</sub>')} измеряется той же линейкой.</li><li>Масса: весы, а затем ${E('F<sub>sp</sub> = mg')}.</li><li>преимущество вертикальной пружины: сила известна по весу, и нет трения о стол (горизонтальная пружина лежит на столе и тащится по нему).</li></ul>
+${mc('h3','Точность линейки 1 mm. Какого порядка должны быть значения ΔL?',['Около 10 cm','Несколько миллиметров','Около 1 cm','Несколько метров'],'Неопределённость отсчёта около'+E('1 mm')+'. От'+E('ΔL ≈ 10 cm')+' это относительная погрешность около 1%, а при отдельных миллиметрах погрешность почти 100%. Метры уже за пределом упругости такой пружины.')}
+<p>Для нашей пружины (${E('k')} Между ${E('18')} и ${E('30 N/m')}) удлинение около ${E('10 cm')} требует силы около ${E('2–3 N')}: Грузы по ${E('50 g')} до ${E('250 g')} шагами по ${E('50 g')}, то есть 5 измерений и больше. <b>Максимальное значение</b> ограничено пределом упругости: выше него пружина деформируется навсегда и зависимость уже не линейна.</p><button class="b main" id="start">Начинаем часть А ←</button></div>`;
+
+const QN=[
+ ['q1','Какая величина в опыте независимая, а какая зависимая?',['Независимая: Fsp. Зависимая: ΔL','Независимая: ΔL. Зависимая: Fsp','Независимая: L0. Зависимая: L','Независимая: k. Зависимая: ΔL'],'Силу задают (выбирают груз), а удлинение измеряют как следствие.'],
+ ['q2','С помощью каких законов показывают, что Fsp = mg, когда груз в покое?',['Первый закон (равнодействующая на груз равна нулю) и третий закон (сила груза на пружину)','Только второй закон: F = ma','Только закон Гука','сохранения энергии'],'Первый закон даёт: пружина тянет груз с'+E('mg')+'. Третий закон: груз тянет пружину с той же по модулю силой.'],
+ ['q3','В чём преимущество вертикальной пружины перед горизонтальной?',['Сила известна (вес), и нет трения о поверхность','Пружина удлиняется сильнее','Не нужно измерять L0','Можно измерять во время колебаний'],'Для горизонтальной пружины нужен динамометр, и мешает трение о стол.'],
+ ['q4','Точность линейки 1 mm. Почему не стоит работать с удлинениями в отдельные миллиметры?',['Относительная погрешность будет очень большой','Пружина выйдет за предел упругости','График не пройдёт через начало координат','Закон Гука не действует при малых силах'],'От'+E('ΔL = 3 mm')+' Погрешность в '+E('1 mm')+' составляет около 33%. При'+E('10 cm')+' она 1%.'],
+ ['q5','Что ограничивает максимальную массу, которую стоит подвешивать?',['Предел упругости: выше него пружина деформируется навсегда и зависимость уже не линейна','Только длина линейки','Весы','Ограничения нет'],'За пределом упругости пружина не возвращается к своей длине, и точки отклоняются от прямой. Проверьте в опыте с большой массой.'],
+ ['q6','Ученик построил график L (длины пружины) в зависимости от Fsp вместо ΔL. Как будет выглядеть график?',['Прямая с тем же наклоном, пересекающая вертикальную ось в L0','прямую линию через начало координат','Горизонтальная прямая','Кривая'],E('L = L<sub>0</sub> + F/k')+'. Наклон не меняется, поэтому из него всё ещё можно найти '+E('k')+'.'],
+ ['q7','На графике ΔL (m) в зависимости от Fsp (N) наклон 0.040 m/N. Чему равна жёсткость?',['25 N/m','0.040 N/m','4.0 N/m','40 N/m'],E('k = 1/Наклон = 1/0.040 = 25 N/m')+'. Если оси поменяны местами (сила в зависимости от удлинения), сам наклон равен '+E('k')+'.'],
+ ['q8','Тот же груз подвешивают на половину той же пружины. Что верно?',['Удлинение вдвое меньше, а жёсткость вдвое больше','Удлинение вдвое больше, а жёсткость вдвое меньше','Удлинение и жёсткость не меняются','Удлинение вдвое меньше, а жёсткость не меняется'],'Каждый виток несёт всю силу и удлиняется как прежде, но витков вдвое меньше.'],
+ ['q9','Пружину жёсткостью k разрезают на три равные части. Чему равна жёсткость каждой части?',['3k','k/3','k','9k'],E('k')+' Обратно пропорциональна рабочей длине.'],
+ ['q10','Две одинаковые пружины (жёсткость k): один раз последовательно, другой параллельно. Чему равны эквивалентные жёсткости?',['Последовательно k/2, параллельно 2k','Последовательно 2k, параллельно k/2','В обоих случаях 2k','В обоих случаях k/2'],'При последовательном соединении каждая пружина несёт всю силу, и удлинения складываются. При параллельном каждая пружина несёт половину силы.'],
+ ['q11','Линия тренда проходит не точно через начало координат. Какое объяснение разумно?',['Погрешности измерений, например в отсчёте L0','Закон Гука неверен','Жёсткость меняется при каждом измерении','Сила не равна весу'],'Ошибка в отсчёте '+E('L<sub>0</sub>')+' сдвигает все удлинения на одну и ту же величину. Наклон, а значит и '+E('k')+', почти не меняется. У некоторых пружин есть и начальное натяжение между витками.'],
+ ['q12','Почему измеряют только когда пружина в покое?',['Только в покое Fsp = mg; при колебаниях длина пружины всё время меняется','Чтобы пружина не нагревалась','Потому что линейка движется','Это не имеет значения'],'При колебаниях груз движется с ускорением, поэтому сила пружины отличается от'+E('mg')+' (второй закон).']
+];
+
+function report(){const a=res('A'),b=res('B'),miss=x=>`<p class="note">Ещё не выполнены ${NEED} измерения в{x}.</p>`,R={1:resC('1'),2:resC('2'),3:resC('3')};
+ return reportHead()+`<div class="card"><h2>Опыт: удлинение пружины в зависимости от действующей на неё силы</h2><p><b>Цель:</b> исследовать, как зависит ${E('ΔL')} со скоростью ${FS}, и как влияет рабочая длина. <b>Метод:</b> Вертикальная пружина на штативе, грузы шагами по ${E('50 g')}, ${E('F<sub>sp</sub> = mg')} (первый и третий законы Ньютона), длину измеряют линейкой с чувствительностью ${E('1 mm')}. <b>Теория:</b> ${E('F<sub>sp</sub> = k·ΔL')}.</p></div>
+ <div class="card"><h3>Часть А: полная длина</h3>${a?table(st.A.rows,st.A.L0)+graph(a.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'Часть А'})+`<p>${eqn(a.l)}, поэтому ${E('k = 1/'+f(a.l.k,4)+' = '+f(a.k,1)+' N/m')}.</p>`:miss('Часть А')}</div>
+ <div class="card"><h3>Часть Б: укороченная рабочая длина (${st.fr===0.5?'Половина':'Три четверти'})</h3>${b?table(st.B.rows,st.B.L0)+graph(b.p,{xl:'F (N)',yl:'ΔL (m)',line:true,title:'Часть Б',more:a?[{p:a.p,c:'#16a34a'}]:[]})+(a?'<div class="note">Зелёный: полная длина.</div>':'')+`<p>${eqn(b.l)}, поэтому ${E('k = '+f(b.k,1)+' N/m')}.</p>`:miss('Часть Б')}</div>
+ ${R[1]?`<div class="card"><h3>Часть В: последовательно и параллельно</h3><table class="v"><tr><th></th>${['1','2','3'].map(x=>`<th>${CFG[x]}</th>`).join('')}</tr><tr><td>${E('k (N/m)')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k,1)):'не измерено'}</td>`).join('')}</tr><tr><td>${E('k/k<sub>1</sub>')}</td>${['1','2','3'].map(x=>`<td>${R[x]?E(f(R[x].k/R[1].k,2)):''}</td>`).join('')}</tr></table><p>По теории: последовательно ${E('k/2')}, параллельно ${E('2k')}.</p></div>`:''}
+ <div class="card"><h3>Выводы</h3>${a&&b?`<p>В пределах упругости удлинение прямо пропорционально силе (закон Гука). Укорочение рабочей длины в ${E(f(st.A.L0/st.B.L0,2))} увеличило жёсткость в ${E(f(b.k/a.k,2))}: ${E('k')} Обратно пропорциональна рабочей длине.</p>`:'<p class="note">Выводы появятся после частей А и Б.</p>'}<p><b>Источники погрешности в настоящем опыте:</b> отсчёт по линейке (угол зрения, ${E('1 mm')}), отсчёт до того, как пружина успокоилась, ошибка в ${E('L<sub>0</sub>')}, массы грузов неточны, масса самой пружины, выход за предел упругости.</p></div>`;}
+
+function bindLab(k){const o=k==='C'?null:st[k],msg=t=>{$('msg').innerHTML=`<div class="fb no">${t}</div>`;};
+ if(!cur||cur.k!==key()){st.m=0;cur={k:key(),e:eqPos(app(k),0),A:0,t0:0};}
+ $('mm').onclick=()=>setMass(Math.max(0,st.m-50));$('mp').onclick=()=>setMass(Math.min(MMAX,st.m+50));
+ const un=()=>{['kA','kB'].forEach(z=>delete st.comp[z]);};
+ $('undo').disabled=k==='C'?!st.C.r[st.C.cfg].length&&st.C.L0[st.C.cfg]==null:!o.rows.length&&o.L0===null;
+ $('undo').onclick=()=>{if(k==='C'){const c=st.C.cfg;if(st.C.r[c].length)st.C.r[c].pop();else delete st.C.L0[c];}else{if(o.rows.length)o.rows.pop();else o.L0=null;un();}draw(true);};
+ $('rec').onclick=()=>{const F=st.m/1000*g,a=app(k);if(!atRest())return msg('Пружина ещё колеблется. Дождитесь, пока она остановится.');if(F>a.Fl)return msg('За пределом упругости. Снимите грузы.');
+  if(k==='C'){const c=st.C.cfg,r=st.C.r[c];if(st.m===0){if(st.C.L0[c]!=null)return msg(E('L<sub>0</sub>')+' Уже измерено. Подвесьте груз.');st.C.L0[c]=reading();return draw(true);}
+   if(st.C.L0[c]==null)return msg('Сначала измеряют '+E('L<sub>0</sub>')+': снимите все грузы и запишите.');if(r.some(q=>Math.abs(q.m*1000-st.m)<.5))return msg('Вы уже измеряли с этой массой. Измените массу.');if(r.length>=8)return msg('В этом случае измерений достаточно.');
+   r.push({m:st.m/1000,L:reading()});return draw(true);}
+  if(st.m===0)return msg('Подвесьте груз.');if(o.rows.some(q=>Math.abs(q.m*1000-st.m)<.5))return msg('Вы уже измеряли с этой массой. Измените массу.');if(o.rows.length>=10)return msg('Измерений достаточно.');
+  o.rows.push({m:st.m/1000,L:reading(),pend:!o.rows.length});un();draw(true);};
+ if($('l0chk')){const run=()=>{const v=parseFloat($('l0in').value.replace(',','.')),fb=t=>{$('l0fb').innerHTML=`<div class="fb no">${t}</div>`;};
+   if(st.m>0)return fb('Сначала снимите все грузы: '+E('L<sub>0</sub>')+' это длина без силы.');if(!atRest())return fb('Дождитесь, пока пружина успокоится.');if(isNaN(v))return fb('Введите число в сантиметрах.');
+   const t=reading();if(Math.abs(v-t)<=0.1001){o.L0=Math.round(v*10)/10;draw(true);}else fb(Math.abs(v*10-t)<=1.001||Math.abs(v/10-t)<=0.1001?'Проверьте единицы: требуются сантиметры.':'Прочитайте снова: числа — сантиметры, а каждое малое деление — '+E('1 mm')+'. Красная черта показывает нижний конец.');};
+  $('l0chk').onclick=run;$('l0in').onkeydown=e=>{if(e.key==='Enter')run();};}
+ if($('fchk')){const r=o.rows.find(q=>q.pend),F0=r.m*g,fin=()=>{r.pend=false;draw(true);};$('fshow').onclick=fin;
+  $('fchk').onclick=()=>{const v=parseFloat($('fin').value.replace(',','.'));if(Math.abs(v-F0)/F0<=.02)fin();else $('ffb').innerHTML=`<div class="fb no">${isNaN(v)?'Введите число.':Math.abs(v-F0*1000)/(F0*1000)<.02?'Переведите граммы в килограммы: '+E('1 g = 0.001 kg')+'.':Math.abs(v-r.m)/r.m<.02?'это масса. Нужно умножить на'+E('g')+'.':Math.abs(v-r.m*1000)<1?'Переведите в килограммы и умножьте на'+E('g')+'.':'Массу в килограммах умножают на'+E('9.81 m/s²')+'.'}</div>`;};
+  $('fin').onkeydown=e=>{if(e.key==='Enter')$('fchk').click();};}
+ scene();upd();if(!atRest())loop();}
+
+function draw(keep){cancelAnimationFrame(raf);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.m=0;cur=null;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('A');}
+ else if(tab==='A'||tab==='B'){const k=tab;P.innerHTML=lab(k);bindLab(k);
+  document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{st.fr=+b.dataset.fr;st.m=0;cur=null;save();draw(true);});
+  const r=res(k);if(r)bindNQ('k'+k,r.k,.03,'Наклон равен '+E('1/k')+', поэтому '+E('k = 1/Наклон')+'.','В уравнении '+E('ΔL = (1/k)·F')+' Наклон равен '+E('1/k')+'. Внимание: '+E('ΔL')+' В метрах.');
+  $('nx').onclick=go(k==='A'?'B':'C');}
+ else if(tab==='C'){P.innerHTML=partC();bindLab('C');document.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>{st.C.cfg=b.dataset.cfg;st.m=0;cur=null;save();draw(true);});$('nx').onclick=go('Q');}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="spring_virtual_lab.html" data-label="עב" defer></script>
+</body>
+</html>
