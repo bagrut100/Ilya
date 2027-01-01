@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Силы и законы Ньютона</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* layout: a dynamics bench page. sticky bar, one reading column, a free-body diagram at the centre of each topic. red = applied force / tension, blue = gravity, green = normal, copper = friction and UI accent. */
+:root{
+  --bg:#f2f4f7; --paper:#ffffff; --soft:#eef1f5; --ink:#17202c; --mut:#5a6576; --line:#d8dee7; --grid:#e9edf3;
+  --pos:#cf3328; --neg:#2860c4; --acc:#a85a14; --acc-ink:#ffffff; --fieldln:#3a4557;
+  --ok:#14713f; --ok-bg:#e2f3e9; --no:#b3261e; --no-bg:#fbe7e5; --warn:#7a4a00; --warn-bg:#fff2d6;
+  --shadow:0 1px 2px rgba(23,32,44,.05),0 8px 24px rgba(23,32,44,.07);
+  --fd:"Secular One","Assistant",system-ui,sans-serif;
+  --fb:"Assistant","Arial Hebrew",system-ui,sans-serif;
+  --fm:"STIX Two Text","Cambria Math","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0d1117; --paper:#151b24; --soft:#1b2330; --ink:#e6ebf2; --mut:#9aa5b6; --line:#2a3342; --grid:#1c2431;
+  --pos:#ff6a5c; --neg:#6aa1ff; --acc:#f0a14a; --acc-ink:#1a1206; --fieldln:#b7c2d4;
+  --ok:#5fd394; --ok-bg:#122b1d; --no:#ff8b80; --no-bg:#371816; --warn:#f2c46e; --warn-bg:#2e240f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.7 var(--fb);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1040px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-left:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{text-decoration:none;margin-inline-end:auto;display:flex;align-items:center;gap:10px;font:400 1.3rem/1 var(--fd)}
+.brand i{display:inline-flex;gap:3px}
+.brand i b{width:12px;height:12px;border-radius:50%;display:block}
+.nl{font-weight:700;font-size:.95rem;text-decoration:none;padding:8px 12px;border-radius:999px}
+.nl:hover,.nl[aria-current]{background:var(--soft)}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700;font-size:.95rem;line-height:1.3;display:inline-flex;align-items:center;gap:6px;min-height:40px;text-decoration:none}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:.88rem}
+.btn.pos{color:var(--pos)} .btn.neg{color:var(--neg)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:32px;align-items:center;padding-block:34px 20px}
+.eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--acc)}
+.hero h1{font-size:clamp(2.3rem,6vw,3.6rem);margin-block:6px 12px}
+.hero h1 .p{color:var(--pos)} .hero h1 .n{color:var(--neg)}
+.lead{font-size:1.1rem;color:var(--mut);max-width:32em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hfig{margin:0;min-width:0}
+.hfig .stage canvas{height:300px}
+.hfig figcaption{font-size:.86rem;color:var(--mut);margin-top:8px}
+.secth{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-top:22px;flex-wrap:wrap}
+.secth h2{font-size:1.6rem}
+.secth span{color:var(--mut);font-size:.92rem}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-content:start;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;transition:border-color .15s,transform .15s}
+.tc:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tn{font:400 1.5rem/1.1 var(--fd);color:var(--acc);font-variant-numeric:tabular-nums}
+.tc b{font-size:1.08rem;line-height:1.35}
+.tc .ts{grid-column:2;color:var(--mut);font-size:.9rem;line-height:1.45}
+.tc .pg{grid-column:2;margin-top:8px;font-size:.8rem;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.pg em{font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* topic */
+.th{padding-block:24px 12px}
+.crumb{font-size:.88rem;font-weight:700;color:var(--acc);text-decoration:none}
+.th h1{font-size:clamp(1.9rem,5vw,2.7rem);margin-block:4px 4px}
+.th p{color:var(--mut);font-size:1.05rem}
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:5;background:var(--bg);display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px 16px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;flex:1 0 auto;min-height:46px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.panel{padding-block:22px 8px;display:grid;gap:22px;min-width:0}
+.prose{max-width:66ch;display:grid;gap:12px;font-size:1.05rem}
+.prose p,.ex p,.q p,.sol p,.trap p{min-width:0;overflow-wrap:anywhere}
+.panel h2{font-size:1.3rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.fc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;text-align:center;min-width:0;display:grid;gap:4px;align-content:center}
+.fc small{color:var(--mut);font-size:.86rem;line-height:1.45}
+.trap{background:var(--warn-bg);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:6px}
+.trap h2{font-size:1.1rem;color:var(--warn)}
+.tips{background:var(--paper);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:14px;padding:16px 18px;max-width:72ch;display:grid;gap:8px}
+.tips h2{font-size:1.1rem;color:var(--acc)}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.tips li{position:relative;padding-inline-start:22px;min-width:0;overflow-wrap:anywhere}
+.tips li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:9px;height:9px;border-radius:50%;border:2px solid var(--acc)}
+
+/* lab */
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow)}
+.stage canvas{display:block;width:100%;height:380px;touch-action:none;cursor:grab}
+.stage canvas.g{height:190px;cursor:default;border-top:1px solid var(--line)}
+.hint{position:absolute;inset-inline-end:10px;top:8px;font-size:.78rem;color:var(--mut);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 10px;pointer-events:none;max-width:calc(100% - 20px)}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simbar .lab{font-size:.88rem;color:var(--mut);font-weight:600}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper);cursor:pointer}
+.tgl input{accent-color:var(--acc);margin:0}
+.ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 26px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;min-width:0}
+.ctl .cl{font-size:.95rem;font-weight:600}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);direction:ltr;unicode-bidi:isolate}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.outs{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.outs div{background:var(--soft);border-radius:10px;padding:8px 12px;min-width:0}
+.outs dt{font-size:.82rem;color:var(--mut);line-height:1.4}
+.outs dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.02rem;direction:ltr;text-align:right;font-family:var(--fm)}
+.note{font-size:.9rem;color:var(--mut);max-width:72ch}
+
+/* example */
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;max-width:80ch}
+.ex h3,.qn{font:700 .82rem/1.3 var(--fb);letter-spacing:.06em;color:var(--acc)}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gf>div{background:var(--soft);border-radius:10px;padding:10px 14px;min-width:0;display:grid;gap:4px}
+.steps{margin:0;padding-inline-start:1.4em;display:grid;gap:12px}
+.steps li{min-width:0}
+.steps li::marker{font-family:var(--fd);color:var(--acc)}
+.chk{background:var(--ok-bg);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.chk h3{color:var(--ok)}
+
+/* practice */
+.lvl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lvl h2{font-size:1.25rem}
+.lvl span{color:var(--mut);font-size:.9rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;max-width:80ch}
+.q.adv{border-inline-start:4px solid var(--acc)}
+.qn{display:flex;justify-content:space-between;gap:8px}
+.qn .st{letter-spacing:0;font-weight:700}
+.qn .st.ok{color:var(--ok)}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;text-align:start;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);line-height:1.5}
+.opt:hover:not([disabled]){border-color:var(--acc)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg);font-weight:700}
+.opt.no{border-color:var(--no);background:var(--no-bg);color:var(--mut)}
+.fb{font-size:.97rem;padding:10px 14px;border-radius:10px;background:var(--soft)}
+.fb.ok{background:var(--ok-bg)} .fb.no{background:var(--no-bg)}
+.ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ansrow input{width:10em;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:1rem;direction:ltr;text-align:left}
+.ansrow .u{color:var(--mut);font-weight:600;direction:ltr;unicode-bidi:isolate}
+.tip{font-size:.84rem;color:var(--mut)}
+.sol{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.98rem;display:grid;gap:8px}
+.fig{max-width:360px;width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.score{font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-block:18px;margin-top:10px}
+
+/* formulas */
+.ftab{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ftab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ftab td.fx{text-align:center;width:46%}
+.ftab small{display:block;color:var(--mut);font-size:.85rem}
+.ftab a{font-size:.84rem;font-weight:700;color:var(--acc);text-decoration:none}
+.tscroll{overflow-x:auto}
+.foot{color:var(--mut);font-size:.86rem;padding-block:24px 34px;border-top:1px solid var(--line);margin-top:30px}
+
+/* math */
+.mx{font-family:var(--fm);font-size:1.08em;direction:ltr;unicode-bidi:isolate;display:inline-block;line-height:1.3;white-space:nowrap}
+.mx i{font-style:italic}
+.mx.fx{display:block;text-align:center;font-size:1.3rem;overflow-x:auto;overflow-y:hidden;padding:6px 2px;max-width:100%}
+.mx sup,.mx sub{font-size:.68em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.95em}
+.fr>span:first-child{border-bottom:1.2px solid currentColor;padding:0 .25em .08em}
+.fr>span:last-child{padding:.08em .25em 0}
+.pq{color:var(--pos);font-weight:700} .nq{color:var(--neg);font-weight:700}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:18px;padding-block:22px 10px}
+  .gf{grid-template-columns:1fr}
+  .stage canvas{height:320px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+html,body{margin:0;padding:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+.stage canvas.trk{height:150px;cursor:default}
+.stage canvas.trk.tall{height:230px}
+.stage canvas.g{height:230px}
+.hint{font-size:.76rem}
+.vc{position:relative;display:inline-block}
+.vc::after{content:"→";position:absolute;left:0;right:0;top:-.58em;text-align:center;font-size:.62em;font-style:normal;line-height:1}
+.ftab .mx.fx{padding-top:14px}
+.btn.sm.pri .mx{color:inherit}
+</style></head><body>
+<div dir="ltr" lang="ru">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#"><i aria-hidden="true"><b style="background:var(--pos)"></b><b style="background:var(--neg)"></b></i>Силы и законы Ньютона</a>
+  <a class="nl" href="#" id="nav-home">Темы</a>
+  <a class="nl" href="#formulas" id="nav-f">Формулы</a>
+</div></header>
+<main id="app"></main>
+<footer class="wrap foot">Учебный модуль по динамике, физика 5 единиц. Обозначения по листу "Формулы и данные по физике". В расчётах: <span class="mx"><i>g</i> = 10 m/s<sup>2</sup></span>, <span class="mx">sin37° = 0.6</span>, <span class="mx">cos37° = 0.8</span>.</footer>
+</div>
+<script>
+document.documentElement.lang='ru';document.documentElement.dir='ltr';
+const G=10;
+const m=s=>`<span class="mx">${s}</span>`;
+const M=s=>`<div class="mx fx">${s}</div>`;
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const ov=s=>`<span style="text-decoration:overline">${s}</span>`;
+const mus='<i>μ</i><sub>s</sub>',muk='<i>μ</i><sub>k</sub>',SF='Σ<i>F</i>',Fsp='<i>F</i><sub>sp</sub>',dl='Δ<i>ℓ</i>',th='<i>θ</i>',vec=x=>`<span class="vc"><i>${x}</i></span>`;
+const v0='<i>v</i><sub>0</sub>', x0='<i>x</i><sub>0</sub>', y0='<i>y</i><sub>0</sub>', half=fr('1','2');
+const sq=s=>`${s}<sup>2</sup>`;
+
+/* ---------- number formatting ---------- */
+function fmt(x,d=3){
+  if(!isFinite(x))return '—'; if(Math.abs(x)<1e-30)return '0';
+  const a=Math.abs(x);
+  if(a>=1e4||a<1e-2){let e=Math.floor(Math.log10(a));let mn=+(x/10**e).toPrecision(d);if(Math.abs(mn)>=10){mn=+(mn/10).toPrecision(d);e++}return (String(mn)+'·10<sup>'+e+'</sup>').replace(/-/g,'−')}
+  return String(+x.toPrecision(d)).replace('-','−');
+}
+function parseNum(s){
+  if(!s)return NaN; s=s.trim().replace(/[−–]/g,'-').replace(/\s/g,'').replace(/,/g,'.');
+  s=s.replace(/(?:\*|x|×|·)10\^?\(?(-?\d+)\)?/i,'e$1').replace(/^10\^\(?(-?\d+)\)?$/,'1e$1');
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?parseFloat(s):NaN;
+}
+/* ---------- storage ---------- */
+let solved={};
+try{solved=JSON.parse(localStorage.getItem('dyn-solved')||'{}')||{}}catch(e){solved={}}
+function markSolved(id){solved[id]=1;try{localStorage.setItem('dyn-solved',JSON.stringify(solved))}catch(e){}}
+
+/* ---------- canvas helpers ---------- */
+function tok(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();return{paper:g('--paper'),ink:g('--ink'),mut:g('--mut'),line:g('--line'),grid:g('--grid'),pos:g('--pos'),neg:g('--neg'),acc:g('--acc'),fl:g('--fieldln'),ok:g('--ok'),soft:g('--soft')}}
+function arrow(ctx,x1,y1,x2,y2,col,w=2,head=8){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*head*.6,y2-Math.sin(a)*head*.6);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-head*Math.cos(a-.42),y2-head*Math.sin(a-.42));ctx.lineTo(x2-head*Math.cos(a+.42),y2-head*Math.sin(a+.42));ctx.closePath();ctx.fill()}
+function font(ctx,sz,w=700){ctx.font=`${w} ${sz}px Assistant, system-ui, sans-serif`}
+const nf=v=>String(+(+v).toFixed(6)).replace('-','−');
+const sg=(v,d=3)=>(v>0?'+':'')+fmt(v,d);
+function niceStep(r,n){const raw=r/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+
+let scenes=[],anims=[];
+function killScenes(){scenes.forEach(s=>s.ro&&s.ro.disconnect());scenes=[];anims.forEach(a=>a.stop());anims=[]}
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+const redrawAll=()=>scenes.forEach(s=>s.draw());
+themeMQ.addEventListener&&themeMQ.addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function Canvas(cv,drawFn){
+  const o={cv,ctx:cv.getContext('2d'),W:0,H:0,draw(){if(!o.W)return;const c=o.ctx;c.setTransform(o.dpr,0,0,o.dpr,0,0);c.direction='ltr';const t=tok();c.fillStyle=t.paper;c.fillRect(0,0,o.W,o.H);drawFn(c,t,o)}};
+  o.resize=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;o.dpr=Math.min(2,devicePixelRatio||1);o.W=r.width;o.H=r.height;cv.width=Math.round(r.width*o.dpr);cv.height=Math.round(r.height*o.dpr);o.onResize&&o.onResize();o.draw()};
+  o.ro=new ResizeObserver(o.resize);o.ro.observe(cv);scenes.push(o);return o;
+}
+
+/* one graph inside rectangle R. o:{tmax,name,series:[{f,col}],tnow?,ymin?,ymax?,shade?,tan?,marks?} */
+function graph(ctx,t,R,o){
+  const l=R.x+40,r=R.x+R.w-12,top=R.y+28,bot=R.y+R.h-22,T=o.tmax,N=240;
+  let lo=0,hi=0;
+  if(o.ymin!==undefined){lo=o.ymin;hi=o.ymax}
+  if(!o.fix)for(const s of o.series)for(let i=0;i<=N;i++){const v=s.f(T*i/N);if(v<lo)lo=v;if(v>hi)hi=v}
+  if(hi-lo<1e-9)hi=lo+1;
+  const stp=niceStep(hi-lo,R.h<210?3:5);lo=Math.floor(lo/stp+1e-9)*stp;hi=Math.ceil(hi/stp-1e-9)*stp;
+  const X=tt=>l+tt/T*(r-l),Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+  font(ctx,11,600);ctx.lineWidth=1;ctx.textAlign='right';
+  for(let v=lo;v<=hi+stp/2;v+=stp){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(l,Y(v));ctx.lineTo(r,Y(v));ctx.stroke();ctx.fillStyle=t.mut;ctx.fillText(nf(v),l-5,Y(v)+4)}
+  const ts=niceStep(T,(r-l)<230?4:6);ctx.textAlign='center';
+  for(let v=0;v<=T+1e-9;v+=ts){ctx.strokeStyle=t.grid;ctx.beginPath();ctx.moveTo(X(v),top);ctx.lineTo(X(v),bot);ctx.stroke();if(v>0&&X(v)<r-(o.xl?54:30)){ctx.fillStyle=t.mut;ctx.fillText(nf(v),X(v),bot+15)}}
+  ctx.strokeStyle=t.mut;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(l,top-8);ctx.lineTo(l,bot);ctx.moveTo(l,Y(0));ctx.lineTo(r,Y(0));ctx.stroke();
+  font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='left';ctx.fillText(o.name,l+6,R.y+15);ctx.textAlign='right';ctx.fillStyle=t.mut;ctx.fillText(o.xl||'t (s)',r,bot+15);
+  ctx.save();ctx.beginPath();ctx.rect(l-1,top-10,r-l+3,bot-top+20);ctx.clip();
+  if(o.shade&&o.tnow>0){const s=o.series[0],xe=X(o.tnow);ctx.globalAlpha=.22;for(let px=Math.round(l);px<xe;px++){const w=Math.min(1,xe-px),v=s.f(Math.max(0,(px+w/2-l)/(r-l)*T));ctx.fillStyle=v>=0?t[s.col]:t.mut;ctx.fillRect(px,Math.min(Y(0),Y(v)),w,Math.abs(Y(v)-Y(0)))}ctx.globalAlpha=1}
+  for(const s of o.series){const path=t1=>{ctx.beginPath();const n=Math.max(2,Math.ceil(N*t1/T));for(let i=0;i<=n;i++){const tt=t1*i/n;i?ctx.lineTo(X(tt),Y(s.f(tt))):ctx.moveTo(X(tt),Y(s.f(tt)))}ctx.stroke()};
+    ctx.strokeStyle=t[s.col];
+    if(o.tnow===undefined){ctx.lineWidth=2.5;path(T)}else{ctx.lineWidth=1.4;ctx.globalAlpha=.35;path(T);ctx.globalAlpha=1;ctx.lineWidth=2.7;if(o.tnow>0)path(o.tnow)}}
+  if(o.tan&&o.tnow!==undefined){const s=o.series[0],h=T/2000,tn=o.tnow,a=Math.max(0,tn-h),b=Math.min(T,tn+h),k=(s.f(b)-s.f(a))/(b-a),d=T*.15;ctx.strokeStyle=t.ink;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(X(tn-d),Y(s.f(tn)-k*d));ctx.lineTo(X(tn+d),Y(s.f(tn)+k*d));ctx.stroke()}
+  ctx.restore();
+  if(o.marks)for(const p of o.marks){ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillStyle=t.paper;ctx.beginPath();ctx.arc(X(p.t),Y(p.v),5.5,0,7);ctx.fill();ctx.stroke()}
+  if(o.tnow!==undefined)for(const s of o.series){ctx.fillStyle=t[s.col];ctx.strokeStyle=t.paper;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(o.tnow),Y(s.f(o.tnow)),5,0,7);ctx.fill();ctx.stroke()}
+  return{X,Y,lo,hi,l,r,top,bot};
+}
+
+/* ---------- DOM builders ---------- */
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+let uid=0;
+function slider(host,label,min,max,step,val,show,on){const id='s'+(++uid);const n=el(`<div class="ctl"><label class="cl" for="${id}">${label}</label><output for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`);const inp=n.querySelector('input'),out=n.querySelector('output');const f=()=>{out.innerHTML=show(+inp.value);on(+inp.value)};inp.addEventListener('input',f);out.innerHTML=show(val);host.appendChild(n);return{set(v){inp.value=v;out.innerHTML=show(v)},el:inp}}
+function outs(host,items){const dl=el(`<dl class="outs"></dl>`);const ref={};for(const[k,lab]of items){const d=el(`<div><dt>${lab}</dt><dd>—</dd></div>`);dl.appendChild(d);ref[k]=d.querySelector('dd')}host.appendChild(dl);return(k,v)=>{ref[k].innerHTML=v}}
+function toggle(host,label,val,on){const id='t'+(++uid);const n=el(`<label class="tgl" for="${id}"><input type="checkbox" id="${id}" ${val?'checked':''}>${label}</label>`);n.querySelector('input').addEventListener('change',e=>on(e.target.checked));host.appendChild(n);return n.querySelector('input')}
+
+/* play / pause / scrub */
+function Runner(host,tmaxFn,onT){
+  const bar=el(`<div class="simbar"><button class="btn sm pri" data-a="play">▶ Пуск</button><button class="btn sm" data-a="reset">⟲ Вернуться в начало</button></div>`);
+  const ctl=el('<div class="ctls"></div>');host.append(bar,ctl);
+  const R={t:0,playing:false,raf:0,last:0,bar};const pb=bar.querySelector('[data-a=play]');
+  const sl=slider(ctl,'Время t (можно перетаскивать)',0,1000,1,0,v=>fmt(v/1000*tmaxFn(),3)+' s',v=>{R.pause();R.t=v/1000*tmaxFn();onT()});
+  R.sync=()=>{const tm=tmaxFn();if(R.t>tm)R.t=tm;sl.set(Math.round(R.t/tm*1000))};
+  R.pause=()=>{if(R.playing){const tm=tmaxFn();R.t=Math.round(R.t/tm*1000)/1000*tm}R.playing=false;cancelAnimationFrame(R.raf);pb.textContent='▶ Пуск'};R.stop=R.pause;
+  const step=ts=>{if(!R.playing)return;if(!document.body.contains(bar)){R.pause();return}const dt=Math.min(.05,(ts-R.last)/1000);R.last=ts;const tm=tmaxFn();R.t+=dt*Math.max(1,tm/10);if(R.t>=tm){R.t=tm;onT();R.pause();return}onT();R.raf=requestAnimationFrame(step)};
+  R.play=()=>{if(R.t>=tmaxFn()-1e-9)R.t=0;R.playing=true;R.last=performance.now();pb.textContent='⏸ Стоп';R.raf=requestAnimationFrame(step)};
+  pb.onclick=()=>{if(R.playing){R.pause();onT()}else R.play()};
+  bar.querySelector('[data-a=reset]').onclick=()=>{R.pause();R.t=0;onT()};
+  anims.push(R);return R;
+}
+
+/* horizontal track + graphs. o:{aria,ariaG,hint,tmax(),bodies(),graphs(B),outs,read(t,set,B),showA} */
+function HSim(host,o){
+  host.innerHTML=`<div class="stage"><canvas class="trk" aria-label="${o.aria}"></canvas><canvas class="g" aria-label="${o.ariaG}"></canvas><span class="hint">${o.hint}</span></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas');let top,g;
+  const redraw=()=>{run.sync();top.draw();g.draw()};
+  const run=Runner(host,o.tmax,()=>redraw());
+  const ctls=el('<div class="ctls"></div>');host.appendChild(ctls);
+  const set=outs(host,o.outs);
+  top=Canvas(c1,(ctx,t,cv)=>{const T=o.tmax(),B=o.bodies(),tn=Math.min(run.t,T);
+    let lo=0,hi=0,vm=1e-9;for(const b of B)for(let i=0;i<=80;i++){const x=b.x(T*i/80),v=Math.abs(b.v(T*i/80));if(x<lo)lo=x;if(x>hi)hi=x;if(v>vm)vm=v}
+    if(hi-lo<1)hi=lo+1;const stp=niceStep(hi-lo,cv.W<520?5:9);lo=Math.floor(lo/stp+1e-9)*stp;hi=Math.ceil(hi/stp-1e-9)*stp;
+    const l=30,r=cv.W-62,y=cv.H-32,X=x=>l+(x-lo)/(hi-lo)*(r-l);
+    arrow(ctx,l-16,y,r+24,y,t.mut,1.3,7);font(ctx,11,600);ctx.textAlign='center';
+    for(let x=lo;x<=hi+stp/2;x+=stp){const z=Math.abs(x)<1e-9;ctx.strokeStyle=z?t.ink:t.mut;ctx.lineWidth=z?2.2:1;ctx.beginPath();ctx.moveTo(X(x),y-(z?8:5));ctx.lineTo(X(x),y+(z?8:5));ctx.stroke();ctx.fillStyle=z?t.ink:t.mut;ctx.fillText(nf(x),X(x),y+21)}
+    font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='right';ctx.fillText('x (m)',cv.W-6,y+21);
+    const dt=niceStep(T,10);
+    B.forEach((b,i)=>{const yb=y-24-i*34,c=t[b.col];ctx.fillStyle=c;ctx.globalAlpha=.4;for(let k=0;k*dt<=tn+1e-9;k++){ctx.beginPath();ctx.arc(X(b.x(k*dt)),yb,3.2,0,7);ctx.fill()}ctx.globalAlpha=1;
+      const xb=X(b.x(tn)),L=b.v(tn)/vm*72;if(Math.abs(L)>3)arrow(ctx,xb+Math.sign(L)*12,yb,xb+Math.sign(L)*12+L,yb,c,2.6,8);
+      ctx.fillStyle=c;ctx.beginPath();ctx.arc(xb,yb,11,0,7);ctx.fill();if(b.label){ctx.fillStyle=t.paper;font(ctx,12,800);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.label,xb,yb+.5);ctx.textBaseline='alphabetic'}
+      if(o.showA&&b.a){const a=b.a(tn);if(Math.abs(a)>1e-9){const La=Math.sign(a)*(18+Math.min(42,Math.abs(a)*6));arrow(ctx,xb,yb-21,xb+La,yb-21,t.ink,2,7);font(ctx,12,700);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText('a',xb+La/2,yb-27)}}});
+    o.read(tn,set,B)});
+  g=Canvas(c2,(ctx,t,cv)=>{const T=o.tmax(),B=o.bodies(),gs=o.graphs(B),st=g.stacked;
+    gs.forEach((gr,i)=>{const R=st?{x:0,y:i*cv.H/gs.length,w:cv.W,h:cv.H/gs.length}:{x:i*cv.W/gs.length,y:0,w:cv.W/gs.length,h:cv.H};graph(ctx,t,R,Object.assign({tmax:T,tnow:Math.min(run.t,T)},gr))})});
+  const ng=o.graphs(o.bodies()).length;
+  g.onResize=()=>{g.stacked=g.W/ng<250;const h=g.stacked?ng*190:230;if(Math.abs(g.H-h)>1)c2.style.height=h+'px'};
+  return{run,ctls,set,redraw,bar:run.bar};
+}
+
+/* vertical scene: ball on the left, y(t) on the right with the same height scale */
+function vscene(ctx,t,cv,o){
+  const gx=cv.W<480?88:120;
+  const G1=graph(ctx,t,{x:gx,y:0,w:cv.W-gx,h:cv.H},{tmax:o.T,tnow:o.tn,name:'y (m)',series:[{f:o.y,col:'pos'}],ymin:0,ymax:1,marks:o.marks});
+  const Y=G1.Y,xb=gx*.58,tw=gx*.3;
+  if(o.y0>0){ctx.fillStyle=t.soft;ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.fillRect(10,Y(o.y0),tw,Y(0)-Y(o.y0));ctx.strokeRect(10,Y(o.y0),tw,Y(0)-Y(o.y0))}
+  ctx.strokeStyle=t.mut;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(6,Y(0));ctx.lineTo(gx-4,Y(0));ctx.stroke();
+  ctx.lineWidth=1;for(let x=14;x<gx-6;x+=9){ctx.beginPath();ctx.moveTo(x,Y(0));ctx.lineTo(x-6,Y(0)+7);ctx.stroke()}
+  let vm=1e-9;for(let i=0;i<=40;i++)vm=Math.max(vm,Math.abs(o.v(o.T*i/40)));
+  const dt=niceStep(o.T,10);ctx.fillStyle=t.pos;ctx.globalAlpha=.4;for(let k=0;k*dt<=o.tn+1e-9;k++){ctx.beginPath();ctx.arc(xb,Y(o.y(k*dt)),3,0,7);ctx.fill()}ctx.globalAlpha=1;
+  const yb=Y(o.y(o.tn)),L=o.v(o.tn)/vm*58;
+  ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xb+10,yb);ctx.lineTo(G1.X(o.tn),yb);ctx.stroke();ctx.setLineDash([]);
+  if(Math.abs(L)>3)arrow(ctx,xb+17,yb,xb+17,yb-L,t.pos,2.6,8);
+  ctx.fillStyle=t.pos;ctx.beginPath();ctx.arc(xb,yb,9,0,7);ctx.fill();
+}
+function VSim(host,o){
+  host.innerHTML=`<div class="stage"><canvas aria-label="${o.aria}"></canvas><canvas class="g" aria-label="График скорости в зависимости от времени"></canvas></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas');let top,g;
+  const redraw=()=>{run.sync();top.draw();g.draw()};
+  const run=Runner(host,o.tmax,()=>redraw());
+  const ctls=el('<div class="ctls"></div>');host.appendChild(ctls);
+  const set=outs(host,o.outs);
+  top=Canvas(c1,(ctx,t,cv)=>{const T=o.tmax(),tn=Math.min(run.t,T);vscene(ctx,t,cv,{y:o.y,v:o.v,T,tn,y0:o.y0(),marks:o.marks&&o.marks()});o.read(tn,set)});
+  g=Canvas(c2,(ctx,t,cv)=>{const T=o.tmax(),gx=cv.W<480?88:120;graph(ctx,t,{x:gx,y:0,w:cv.W-gx,h:cv.H},{tmax:T,tnow:Math.min(run.t,T),name:'v (m/s)',series:[{f:o.v,col:'pos'}],shade:true});
+    font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='left';ctx.fillText('a = −10',8,cv.H/2-4);ctx.fillText('m/s²',8,cv.H/2+12)});
+  return{run,ctls,set,redraw,bar:run.bar};
+}
+/* ---------- force-diagram helpers ---------- */
+const D=Math.PI/180,cz=v=>Math.abs(v)<1e-9?0:v,fN=v=>fmt(cz(v))+' N';
+function fv(ctx,x,y,dx,dy,col,label,w=3){const L=Math.hypot(dx,dy);if(L<4)return;arrow(ctx,x,y,x+dx,y+dy,col,w,10);if(label){font(ctx,13,800);ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';const k=(L+16)/L;ctx.fillText(label,x+dx*k,y+dy*k);ctx.textBaseline='alphabetic'}}
+function box(ctx,t,x,y,w,h,lab){ctx.fillStyle=t.soft;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeRect(x-w/2,y-h/2,w,h);if(lab){font(ctx,13,800);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,x,y);ctx.textBaseline='alphabetic'}}
+function ground(ctx,t,x1,x2,y,up){ctx.strokeStyle=t.mut;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.lineWidth=1;for(let x=x1+8;x<x2;x+=10){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+(up?-7:7));ctx.stroke()}}
+function aArrow(ctx,t,x,y,dx,dy,a){if(Math.abs(a)<1e-9)return;const L=18+Math.min(46,Math.abs(a)*5),s=Math.sign(a);arrow(ctx,x,y,x+dx*L*s,y+dy*L*s,t.ink,2,7);font(ctx,12,800);ctx.fillStyle=t.ink;ctx.textAlign='center';ctx.fillText('a',x+dx*L*s/2-dy*10,y+dy*L*s/2-Math.abs(dx)*7+dx*0)}
+/* static scene with sliders. o:{aria,hint,h,bar,outs,draw(ctx,t,cv,set),gdraw,ariaG} */
+function SSim(host,o){
+  host.innerHTML=`<div class="stage"><canvas style="cursor:default${o.h?';height:'+o.h+'px':''}" aria-label="${o.aria}"></canvas>${o.gdraw?`<canvas class="g" aria-label="${o.ariaG}"></canvas>`:''}${o.hint?`<span class="hint">${o.hint}</span>`:''}</div>${o.bar?'<div class="simbar"></div>':''}<div class="ctls"></div>`;
+  const[c1,c2]=host.querySelectorAll('canvas');const bar=host.querySelector('.simbar'),ctls=host.querySelector('.ctls');const set=outs(host,o.outs);let top,g;
+  top=Canvas(c1,(ctx,t,cv)=>{o.draw(ctx,t,cv,set);g&&g.draw()});
+  if(c2)g=Canvas(c2,(ctx,t,cv)=>o.gdraw(ctx,t,cv));
+  return{bar,ctls,set,redraw:()=>top.draw(),cv:c1};
+}
+const exBtn=(host,txt,fn,preset)=>{const b=el(`<div class="simbar"><button class="btn sm">${txt}</button></div>`);b.firstElementChild.onclick=fn;host.appendChild(b);if(preset)fn()};
+const note=(host,h)=>host.appendChild(el(`<p class="note">${h}</p>`));
+const u=h=>`<bdi dir="ltr">${h}</bdi>`,rt=h=>`<bdi dir="ltr">${h}</bdi>`;
+const mps=v=>sg(v)+' m/s', ms2=v=>sg(cz(v))+' m/s²', mm=v=>sg(v)+' m';
+
+function incl(st){const th=st.th*D,W=st.m*G,par=W*Math.sin(th),N=W*Math.cos(th),fs=st.us*N,fk=st.uk*N,mov=par>fs+1e-9;return{th,W,par,N,fs,fk,mov,f:mov?fk:par,a:mov?(par-fk)/st.m:0}}
+function inclDraw(ctx,t,cv,st,comp){const q=incl(st),th=q.th,L=Math.min(cv.W*.78,460,(cv.H-120)/Math.max(.2,Math.sin(th))),cx=cv.W/2,cy=cv.H/2+34;
+  const A=[cx-L*Math.cos(th)/2,cy+L*Math.sin(th)/2],B=[cx+L*Math.cos(th)/2,cy-L*Math.sin(th)/2];
+  ctx.fillStyle=t.soft;ctx.strokeStyle=t.mut;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(B[0],A[1]);ctx.closePath();ctx.fill();ctx.stroke();
+  if(st.th>5){ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(A[0],A[1],36,-th,0);ctx.stroke();font(ctx,13,800);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('θ',A[0]+50*Math.cos(th/2),A[1]-50*Math.sin(th/2)+5)}
+  const uu=[Math.cos(th),-Math.sin(th)],n=[-Math.sin(th),-Math.cos(th)],bs=40,c=[cx+n[0]*bs/2,cy+n[1]*bs/2];
+  ctx.save();ctx.translate(c[0],c[1]);ctx.rotate(-th);ctx.fillStyle=t.paper;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillRect(-bs/2-7,-bs/2,bs+14,bs);ctx.strokeRect(-bs/2-7,-bs/2,bs+14,bs);ctx.restore();
+  const sc=Math.min(100,cv.H*.27)/q.W;
+  if(comp&&st.th>0){ctx.setLineDash([5,4]);arrow(ctx,c[0],c[1],c[0]-uu[0]*q.par*sc,c[1]-uu[1]*q.par*sc,t.neg,1.6,8);arrow(ctx,c[0],c[1],c[0]-n[0]*q.N*sc,c[1]-n[1]*q.N*sc,t.neg,1.6,8);ctx.strokeStyle=t.mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(c[0]-uu[0]*q.par*sc,c[1]-uu[1]*q.par*sc);ctx.lineTo(c[0],c[1]+q.W*sc);ctx.lineTo(c[0]-n[0]*q.N*sc,c[1]-n[1]*q.N*sc);ctx.stroke();ctx.setLineDash([]);
+    font(ctx,11,700);ctx.fillStyle=t.neg;ctx.textAlign='right';if(q.par*sc>26)ctx.fillText('mg sinθ',c[0]-uu[0]*q.par*sc-6,c[1]-uu[1]*q.par*sc+4);ctx.textAlign='left';if(q.N*sc>26)ctx.fillText('mg cosθ',c[0]-n[0]*q.N*sc+7,c[1]-n[1]*q.N*sc+12)}
+  fv(ctx,c[0],c[1],0,q.W*sc,t.neg,'mg');fv(ctx,c[0],c[1],n[0]*q.N*sc,n[1]*q.N*sc,t.ok,'N');
+  if(q.f>1e-9)fv(ctx,c[0],c[1],uu[0]*q.f*sc,uu[1]*q.f*sc,t.acc,'f');
+  if(q.mov)aArrow(ctx,t,c[0]+n[0]*34-uu[0]*40,c[1]+n[1]*34-uu[1]*40,-uu[0],-uu[1],q.a);
+  return q}
+
+/* ---------- simulations ---------- */
+const SIMS={
+force(host,preset){
+  const st={F1:10,a1:0,F2:8,a2:120,par:true};
+  const S=SSim(host,{bar:true,aria:'Две силы, действующие на тело, и их равнодействующая',hint:'Красная и синяя: силы · тёмная: равнодействующая',
+    outs:[['x','Проекция равнодействующей на ось x'],['y','Проекция равнодействующей на ось y'],['r','Модуль равнодействующей'],['d','Направление равнодействующей (угол от оси x)']],
+    draw(ctx,t,cv,set){const cx=cv.W/2,cy=cv.H/2,sc=Math.min(cv.W,cv.H)*.45/26;
+      ctx.strokeStyle=t.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(10,cy);ctx.lineTo(cv.W-10,cy);ctx.moveTo(cx,34);ctx.lineTo(cx,cv.H-10);ctx.stroke();font(ctx,12,700);ctx.fillStyle=t.mut;ctx.textAlign='right';ctx.fillText('x',cv.W-12,cy-6);ctx.textAlign='left';ctx.fillText('y',cx+6,46);
+      const v=(F,a)=>[F*Math.cos(a*D),F*Math.sin(a*D)],[ax,ay]=v(st.F1,st.a1),[bx,by]=v(st.F2,st.a2),rx=ax+bx,ry=ay+by;
+      if(st.par){ctx.setLineDash([4,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx+ax*sc,cy-ay*sc);ctx.lineTo(cx+rx*sc,cy-ry*sc);ctx.lineTo(cx+bx*sc,cy-by*sc);ctx.stroke();ctx.setLineDash([])}
+      fv(ctx,cx,cy,rx*sc,-ry*sc,t.ink,'ΣF',3.6);fv(ctx,cx,cy,ax*sc,-ay*sc,t.pos,'F₁');fv(ctx,cx,cy,bx*sc,-by*sc,t.neg,'F₂');
+      ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill();
+      const R=Math.hypot(rx,ry);set('x',sg(cz(rx))+' N');set('y',sg(cz(ry))+' N');set('r',fN(R));set('d',R<1e-6?'—':fmt(((Math.atan2(ry,rx)/D)%360+360)%360)+'°')}});
+  toggle(S.bar,'Правило параллелограмма',true,v=>{st.par=v;S.redraw()});
+  const s=[slider(S.ctls,'Модуль силы F₁',0,20,1,st.F1,v=>v+' N',v=>{st.F1=v;S.redraw()}),slider(S.ctls,'Направление F₁ (угол от оси x)',0,355,5,st.a1,v=>v+'°',v=>{st.a1=v;S.redraw()}),
+    slider(S.ctls,'Модуль силы F₂',0,20,1,st.F2,v=>v+' N',v=>{st.F2=v;S.redraw()}),slider(S.ctls,'Направление F₂ (угол от оси x)',0,355,5,st.a2,v=>v+'°',v=>{st.a2=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('F₁ = 10 N')} в направлении ${u('0°')}, ${u('F₂ = 8 N')} в направлении ${u('120°')}`,()=>{Object.assign(st,{F1:10,a1:0,F2:8,a2:120});[10,0,8,120].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Углы отсчитываются от положительного направления оси x против часовой стрелки. Попробуйте две равные силы в противоположных направлениях, а потом те же силы под прямым углом друг к другу: модуль равнодействующей зависит от угла между силами.');
+},
+law1(host,preset){
+  const st={m:6,a:53,b:37};
+  const S=SSim(host,{aria:'Груз подвешен на двух нитях, привязанных к потолку',hint:'Силы, действующие на узел',
+    outs:[['w','Сила тяжести mg'],['t1','Натяжение T₁'],['t2','Натяжение T₂'],['h','Горизонтальные составляющие: T₁cosα | T₂cosβ'],['v','Вертикальные составляющие: T₁sinα + T₂sinβ']],
+    draw(ctx,t,cv,set){const cx=cv.W/2,top=44,drop=Math.min(150,cv.W*.2),ky=top+drop,a=st.a*D,b=st.b*D,W=st.m*G,T1=W*Math.cos(b)/Math.sin(a+b),T2=W*Math.cos(a)/Math.sin(a+b);
+      const A=[cx-drop/Math.tan(a),top],B=[cx+drop/Math.tan(b),top];ground(ctx,t,Math.max(6,A[0]-40),Math.min(cv.W-6,B[0]+40),top,true);
+      ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(cx,ky);ctx.lineTo(B[0],B[1]);ctx.moveTo(cx,ky);ctx.lineTo(cx,ky+112);ctx.stroke();box(ctx,t,cx,ky+130,50,36,'m');
+      font(ctx,13,800);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('α',A[0]+26*Math.cos(a/2)+4,top+26*Math.sin(a/2)+8);ctx.fillText('β',B[0]-26*Math.cos(b/2)-4,top+26*Math.sin(b/2)+8);
+      const sc=92/Math.max(T1,T2,W);
+      fv(ctx,cx,ky,0,W*sc,t.ink,'mg');fv(ctx,cx,ky,-Math.cos(a)*T1*sc,-Math.sin(a)*T1*sc,t.pos,'T₁');fv(ctx,cx,ky,Math.cos(b)*T2*sc,-Math.sin(b)*T2*sc,t.neg,'T₂');
+      ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(cx,ky,4.5,0,7);ctx.fill();
+      set('w',fN(W));set('t1',fN(T1));set('t2',fN(T2));set('h',fmt(T1*Math.cos(a))+' N | '+fmt(T2*Math.cos(b))+' N');set('v',fmt(T1*Math.sin(a)+T2*Math.sin(b))+' N')}});
+  const s=[slider(S.ctls,'Масса груза m',1,10,.5,st.m,v=>v+' kg',v=>{st.m=v;S.redraw()}),slider(S.ctls,'Угол левой нити α (к горизонту)',25,80,1,st.a,v=>v+'°',v=>{st.a=v;S.redraw()}),slider(S.ctls,'Угол правой нити β (к горизонту)',25,80,1,st.b,v=>v+'°',v=>{st.b=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('m = 6 kg')}, ${u('α = 53°')}, ${u('β = 37°')}`,()=>{Object.assign(st,{m:6,a:53,b:37});[6,53,37].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Система покоится, поэтому равнодействующая сил на узле равна нулю: горизонтальные составляющие двух натяжений равны, а сумма вертикальных равна mg. Уменьшайте оба угла и смотрите, как растут натяжения. Более крутая нить берёт на себя большую часть веса.');
+},
+law2(host,preset){
+  const st={F1:20,F2:8,m:4},a=()=>(st.F1-st.F2)/st.m;
+  const H=HSim(host,{aria:'Тело на гладкой поверхности под действием двух горизонтальных сил',ariaG:'График скорости и график ускорения от времени',hint:'Цветная стрелка: скорость · тёмная: ускорение',showA:true,
+    tmax:()=>8,bodies:()=>[{x:t=>.5*a()*t*t,v:t=>a()*t,a:()=>a(),col:'pos'}],
+    graphs:B=>[{name:'v (m/s)',series:[{f:B[0].v,col:'pos'}]},{name:'a (m/s²)',series:[{f:B[0].a,col:'neg'}],ymin:-5,ymax:5}],
+    outs:[['f','Равнодействующая ΣF = F₁ − F₂'],['a','Ускорение a = ΣF/m'],['t','Время t'],['v','Скорость v'],['x','Перемещение Δx']],
+    read(t,set){set('f',sg(st.F1-st.F2)+' N');set('a',ms2(a()));set('t',fmt(t)+' s');set('v',mps(cz(a()*t)));set('x',mm(cz(.5*a()*t*t)))}});
+  const s=[slider(H.ctls,'Сила F₁ (вправо)',0,30,1,st.F1,v=>v+' N',v=>{st.F1=v;H.redraw()}),slider(H.ctls,'Сила F₂ (влево)',0,30,1,st.F2,v=>v+' N',v=>{st.F2=v;H.redraw()}),slider(H.ctls,'Масса тела m',1,10,.5,st.m,v=>v+' kg',v=>{st.m=v;H.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('F₁ = 20 N')}, ${u('F₂ = 8 N')}, ${u('m = 4 kg')}`,()=>{Object.assign(st,{F1:20,F2:8,m:4});[20,8,4].forEach((v,i)=>s[i].set(v));H.run.pause();H.run.t=0;H.redraw()},preset);
+  note(host,'Тело начинает из покоя на гладкой поверхности, положительное направление оси вправо. Удвойте равнодействующую — ускорение удвоится. Удвойте массу — ускорение уменьшится в 2 раза. Когда силы равны, равнодействующая ноль и тело остаётся в покое.');
+},
+law3(host,preset){
+  const st={F:30,m1:6,m2:4,rev:false};
+  const S=SSim(host,{bar:true,h:330,aria:'Два прижатых ящика на гладкой поверхности и сила, которая их толкает',hint:'Зелёная и оранжевая: пара сил между ящиками',
+    outs:[['a','Ускорение двух ящиков'],['n12','Сила, с которой 1 действует на 2'],['n21','Сила, с которой 2 действует на 1'],['s1','Равнодействующая на ящике 1'],['s2','Равнодействующая на ящике 2']],
+    draw(ctx,t,cv,set){const gy=cv.H-50,s1=46+7*st.m1,s2=46+7*st.m2,xi=cv.W/2+(s1-s2)/2,a=st.F/(st.m1+st.m2),Nc=(st.rev?st.m1:st.m2)*a,sc=Math.max(.5,Math.min(2.2,(cv.W/2-Math.max(s1,s2)-40)/60)),dir=st.rev?-1:1,tp=gy-Math.max(s1,s2);
+      ground(ctx,t,10,cv.W-10,gy);box(ctx,t,xi-s1/2,gy-s1/2,s1,s1,'1');box(ctx,t,xi+s2/2,gy-s2/2,s2,s2,'2');
+      if(st.rev)fv(ctx,xi+s2+5+st.F*sc,gy-s2/2,-st.F*sc,0,t.pos,'');else fv(ctx,xi-s1-5-st.F*sc,gy-s1/2,st.F*sc,0,t.pos,'');
+      if(st.F>0){font(ctx,13,800);ctx.fillStyle=t.pos;ctx.textAlign='center';ctx.fillText('F',st.rev?xi+s2+5+st.F*sc/2:xi-s1-5-st.F*sc/2,gy-(st.rev?s2:s1)/2-9)}
+      ctx.setLineDash([3,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xi,tp-44);ctx.lineTo(xi,gy);ctx.stroke();ctx.setLineDash([]);
+      fv(ctx,xi,tp-14,Nc*sc,0,t.ok,'');fv(ctx,xi,tp-34,-Nc*sc,0,t.acc,'');
+      if(Nc*sc>4){font(ctx,11,800);ctx.textAlign='left';ctx.fillStyle=t.ok;ctx.fillText('F(1→2)',xi+Nc*sc+6,tp-10);ctx.textAlign='right';ctx.fillStyle=t.acc;ctx.fillText('F(2→1)',xi-Nc*sc-6,tp-30)}
+      aArrow(ctx,t,cv.W/2-dir*20,tp-62,dir,0,a);
+      const w=v=>cz(v)===0?'0':fmt(Math.abs(v))+' N '+(v>0?'вправо':'влево');
+      set('a',cz(a)===0?'0':fmt(a)+' m/s² '+(st.rev?'влево':'вправо'));set('n12',w(Nc));set('n21',w(-Nc));set('s1',w(dir*st.m1*a));set('s2',w(dir*st.m2*a))}});
+  const tg=toggle(S.bar,'Сила F толкает со стороны ящика 2',false,v=>{st.rev=v;S.redraw()});
+  const s=[slider(S.ctls,'Толкающая сила F',0,60,2,st.F,v=>v+' N',v=>{st.F=v;S.redraw()}),slider(S.ctls,'Масса ящика 1',1,10,1,st.m1,v=>v+' kg',v=>{st.m1=v;S.redraw()}),slider(S.ctls,'Масса ящика 2',1,10,1,st.m2,v=>v+' kg',v=>{st.m2=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('F = 30 N')}, ${u('m₁ = 6 kg')}, ${u('m₂ = 4 kg')}`,()=>{Object.assign(st,{F:30,m1:6,m2:4,rev:false});tg.checked=false;[30,6,4].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Поверхность гладкая. Две силы между ящиками всегда равны по модулю и противоположны по направлению при любых массах и любой силе. Они действуют на два разных тела и поэтому не компенсируют друг друга. Поменяйте сторону, с которой толкают: контактная сила изменится, потому что теперь она должна разгонять другой ящик.');
+},
+weight(host,preset){
+  const st={m:60,a:2};
+  const S=SSim(host,{bar:true,aria:'Человек стоит на весах в лифте',hint:'Синяя: сила тяжести · зелёная: нормальная сила',
+    outs:[['w','Сила тяжести mg'],['n','Нормальная сила N (показание весов)'],['s','Равнодействующая N − mg = ma'],['f','Ощущение']],
+    draw(ctx,t,cv,set){const cx=cv.W/2,x1=cx-88,x2=cx+88,y1=34,fl=cv.H-34,W=st.m*G,N=Math.max(0,st.m*(G+st.a)),sc=.07;
+      ctx.strokeStyle=t.mut;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,y1);ctx.stroke();ctx.strokeStyle=t.ink;ctx.lineWidth=2.5;ctx.strokeRect(x1,y1,x2-x1,fl-y1);
+      ctx.fillStyle=t.acc;ctx.fillRect(cx-44,fl-16,88,16);font(ctx,11,800);ctx.fillStyle=t.paper;ctx.textAlign='center';ctx.fillText(fmt(N)+' N',cx,fl-4);
+      const ft=fl-16;ctx.fillStyle=t.soft;ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.fillRect(cx-15,ft-88,30,88);ctx.strokeRect(cx-15,ft-88,30,88);ctx.beginPath();ctx.arc(cx,ft-104,14,0,7);ctx.fill();ctx.stroke();
+      fv(ctx,cx-34,ft-76,0,W*sc,t.neg,'');font(ctx,13,800);ctx.fillStyle=t.neg;ctx.textAlign='right';ctx.fillText('mg',cx-42,ft-76+W*sc/2+4);fv(ctx,cx+34,ft,0,-N*sc,t.ok,'N');
+      if(st.a)aArrow(ctx,t,x2+26,cv.H/2+Math.sign(st.a)*20,0,-1,st.a);else{font(ctx,12,800);ctx.fillStyle=t.mut;ctx.textAlign='center';ctx.fillText('a = 0',Math.min(cv.W-24,x2+30),cv.H/2)}
+      set('w',fN(W));set('n',fN(N));set('s',sg(cz(N-W))+' N');set('f',rt(st.a<=-G?'Невесомость: N = 0':st.a<0?'Легче обычного: N меньше mg':st.a>0?'Тяжелее обычного: N больше mg':'Обычно: N = mg'))}});
+  const s=[slider(S.ctls,'Масса человека m',40,100,5,st.m,v=>v+' kg',v=>{st.m=v;S.redraw()}),slider(S.ctls,'Ускорение лифта a (положительное: вверх)',-10,5,.5,st.a,ms2,v=>{st.a=v;S.redraw()})];
+  [['Покой или постоянная скорость',0],['Свободное падение',-10]].forEach(([n,a])=>{const b=el(`<button class="btn sm">${n}</button>`);b.onclick=()=>{st.a=a;s[1].set(a);S.redraw()};S.bar.appendChild(b)});
+  exBtn(host,`Загрузка примера: ${u('m = 60 kg')}, ${u('a = +2 m/s²')}`,()=>{st.m=60;st.a=2;s[0].set(60);s[1].set(2);S.redraw()},preset);
+  note(host,'Ось направлена вверх. Показание весов зависит только от ускорения, а не от направления движения: лифт, который поднимается и замедляется, и лифт, который спускается и разгоняется, оба имеют ускорение вниз, и в обоих весы показывают меньше mg.');
+},
+spring(host,preset){
+  const st={k:100,m:.5},L0=.2,dl=()=>st.m*G/st.k;
+  const S=SSim(host,{aria:'Груз подвешен на вертикальной пружине',ariaG:'График силы упругости в зависимости от удлинения',hint:'Оранжевая: сила упругости · синяя: сила тяжести',
+    outs:[['d','Удлинение Δℓ'],['l','Длина пружины '+u('ℓ = ℓ₀ + Δℓ')],['f','Сила упругости kΔℓ'],['w','Сила тяжести mg']],
+    draw(ctx,t,cv,set){const cx=cv.W/2,top=26,pm=(cv.H-top-64)/.62,ye=top+(L0+dl())*pm,y0=top+L0*pm;ground(ctx,t,cx-70,cx+70,top,true);
+      ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,top);const n=14,a=top+8,b=ye-8;ctx.lineTo(cx,a);for(let i=0;i<n;i++)ctx.lineTo(cx+(i%2?-13:13),a+(b-a)*(i+.5)/n);ctx.lineTo(cx,b);ctx.lineTo(cx,ye);ctx.stroke();box(ctx,t,cx,ye+18,52,36,'m');
+      ctx.setLineDash([4,4]);ctx.strokeStyle=t.mut;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx-90,y0);ctx.lineTo(cx+100,y0);ctx.moveTo(cx+34,ye);ctx.lineTo(cx+100,ye);ctx.stroke();ctx.setLineDash([]);
+      font(ctx,12,800);ctx.fillStyle=t.mut;ctx.textAlign='right';ctx.fillText('ℓ₀',cx-94,y0+4);if(ye-y0>16){ctx.strokeStyle=t.mut;ctx.beginPath();ctx.moveTo(cx+88,y0);ctx.lineTo(cx+88,ye);ctx.stroke();ctx.textAlign='left';ctx.fillText('Δℓ',cx+104,(y0+ye)/2+4)}
+      const sc=3;fv(ctx,cx-52,ye+18,0,-st.m*G*sc,t.acc,'Fsp');fv(ctx,cx-52,ye+18,0,st.m*G*sc,t.neg,'mg');
+      set('d',fmt(dl()*100)+' cm');set('l',fmt((L0+dl())*100)+' cm');set('f',fN(st.k*dl()));set('w',fN(st.m*G))},
+    gdraw(ctx,t,cv){graph(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{tmax:.4,xl:'Δℓ (m)',name:'Fsp (N)',series:[{f:x=>st.k*x,col:'acc'}],tnow:Math.min(.4,dl()),ymin:0,ymax:20,fix:true})}});
+  const s=[slider(S.ctls,'Жёсткость пружины k',50,400,10,st.k,v=>v+' N/m',v=>{st.k=v;S.redraw()}),slider(S.ctls,'Масса груза m',.1,2,.1,st.m,v=>v+' kg',v=>{st.m=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('k = 100 N/m')}, ${u('m = 0.5 kg')}`,()=>{st.k=100;st.m=.5;s[0].set(100);s[1].set(.5);S.redraw()},preset);
+  note(host,'Длина недеформированной пружины '+u('ℓ₀ = 20 cm')+', и груз висит в покое, поэтому kΔℓ = mg. На графике наклон прямой равен жёсткости k: более жёсткая пружина даёт более крутую прямую и меньшее удлинение при том же грузе.');
+},
+friction(host,preset){
+  const st={F:30,m:10,us:.5,uk:.4};
+  const q=()=>{const N=st.m*G,fs=st.us*N,fk=st.uk*N,mov=st.F>fs+1e-9;return{N,fs,fk,mov,f:mov?fk:st.F,a:mov?(st.F-fk)/st.m:0}};
+  const S=SSim(host,{h:290,aria:'Ящик на горизонтальном полу, который тянут горизонтальной силой',ariaG:'График силы трения в зависимости от тянущей силы',hint:'Красная: тянущая сила · оранжевая: трение',
+    outs:[['n','Нормальная сила N'],['fs','Максимальное трение покоя μₛN'],['fk','Трение скольжения μₖN'],['f','Сила трения сейчас'],['s','Состояние'],['a','Ускорение']],
+    draw(ctx,t,cv,set){const r=q(),cx=cv.W/2,gy=cv.H-76,cy=gy-30,sc=Math.min((cv.W/2-74)/Math.max(st.F,r.fs,10),78/r.N);
+      ground(ctx,t,10,cv.W-10,gy);box(ctx,t,cx,cy,92,60,'m');
+      fv(ctx,cx+46,cy,st.F*sc,0,t.pos,'F');fv(ctx,cx-46,gy-7,-r.f*sc,0,t.acc,'f');fv(ctx,cx,cy-30,0,-r.N*sc,t.ok,'N');fv(ctx,cx,cy,0,r.N*sc,t.neg,'mg');
+      if(r.mov)aArrow(ctx,t,cx+60,cy-52,1,0,r.a);
+      set('n',fN(r.N));set('fs',fN(r.fs));set('fk',fN(r.fk));set('f',fN(r.f));set('s',rt(r.mov?'Скользит: трение скольжения':st.F===0?'Покоится: трение не нужно':'Покоится: трение покоя уравновешивает F'));set('a',ms2(r.a))},
+    gdraw(ctx,t,cv){const r=q();graph(ctx,t,{x:0,y:0,w:cv.W,h:cv.H},{tmax:100,xl:'F (N)',name:'f (N)',series:[{f:F=>F<=r.fs?F:r.fk,col:'acc'}],tnow:st.F})}});
+  const s=[slider(S.ctls,'Тянущая сила F',0,100,1,st.F,v=>v+' N',v=>{st.F=v;S.redraw()}),slider(S.ctls,'Масса ящика m',1,20,1,st.m,v=>v+' kg',v=>{st.m=v;S.redraw()}),
+    slider(S.ctls,'Коэффициент трения покоя μₛ',.1,1,.05,st.us,v=>fmt(v),v=>{st.us=v;if(st.uk>v){st.uk=v;s[3].set(v)}S.redraw()}),slider(S.ctls,'Коэффициент трения скольжения μₖ',.05,1,.05,st.uk,v=>fmt(v),v=>{st.uk=v;if(st.us<v){st.us=v;s[2].set(v)}S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('m = 10 kg')}, ${u('μₛ = 0.5')}, ${u('μₖ = 0.4')}, ${u('F = 30 N')}`,()=>{Object.assign(st,{F:30,m:10,us:.5,uk:.4});[30,10,.5,.4].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Медленно увеличивайте F от нуля. Пока ящик покоится, трение покоя растёт вместе с F и в точности равно ей. Когда F превышает максимальное значение μₛN, ящик начинает скользить и трение падает до постоянного значения μₖN. На графике видны рост, скачок вниз и горизонтальная линия.');
+},
+incline(host,preset){
+  const st={th:37,m:2,us:.4,uk:.25,comp:true};
+  const S=SSim(host,{bar:true,aria:'Ящик на наклонной плоскости и действующие на него силы',hint:'Синяя: тяжесть · зелёная: нормаль · оранжевая: трение',
+    outs:[['p','Составляющая тяжести вдоль склона mg sinθ'],['n','Нормальная сила N = mg cosθ'],['fs','Максимальное трение покоя μₛN'],['f','Сила трения сейчас'],['s','Состояние'],['a','Ускорение вниз по склону']],
+    draw(ctx,t,cv,set){const r=inclDraw(ctx,t,cv,st,st.comp);set('p',fN(r.par));set('n',fN(r.N));set('fs',fN(r.fs));set('f',fN(r.f));set('s',rt(r.mov?'Скользит вниз по склону':st.th===0?'Покоится на горизонтальной поверхности':'Покоится: трение покоя уравновешивает mg sinθ'));set('a',ms2(r.a))}});
+  const tg=toggle(S.bar,'Разложение силы тяжести на составляющие',true,v=>{st.comp=v;S.redraw()});
+  const s=[slider(S.ctls,'Угол склона θ',0,60,1,st.th,v=>v+'°',v=>{st.th=v;S.redraw()}),slider(S.ctls,'Масса ящика m',1,10,.5,st.m,v=>v+' kg',v=>{st.m=v;S.redraw()}),
+    slider(S.ctls,'Коэффициент трения покоя μₛ',0,1,.05,st.us,v=>fmt(v),v=>{st.us=v;if(st.uk>v){st.uk=v;s[3].set(v)}S.redraw()}),slider(S.ctls,'Коэффициент трения скольжения μₖ',0,1,.05,st.uk,v=>fmt(v),v=>{st.uk=v;if(st.us<v){st.us=v;s[2].set(v)}S.redraw()})];
+  const b=el(`<button class="btn sm">Гладкий склон</button>`);b.onclick=()=>{st.us=0;st.uk=0;s[2].set(0);s[3].set(0);S.redraw()};S.bar.appendChild(b);
+  exBtn(host,`Загрузка примера: ${u('θ = 37°')}, ${u('m = 2 kg')}, ${u('μₛ = 0.4')}, ${u('μₖ = 0.25')}`,()=>{Object.assign(st,{th:37,m:2,us:.4,uk:.25});[37,2,.4,.25].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Ящик отпускают из состояния покоя. Постепенно увеличивайте угол: составляющая тяжести вдоль склона растёт, нормаль уменьшается, и ящик начинает скользить, когда tanθ превышает μₛ. Меняйте массу: силы меняются, а ускорение нет.');
+},
+tension(host,preset){
+  const st={m1:3,m2:2,mu:.2};
+  const q=()=>{const W2=st.m2*G,fm=st.mu*st.m1*G,mov=W2>fm+1e-9,a=mov?(W2-fm)/(st.m1+st.m2):0;return{W2,mov,a,T:mov?st.m2*(G-a):W2,f:mov?fm:W2}};
+  const S=SSim(host,{h:370,aria:'Тело на столе, связанное нитью через блок с подвешенным телом',hint:'Красная: натяжение · оранжевая: трение · синяя: тяжесть',
+    outs:[['a','Ускорение системы'],['t','Натяжение нити T'],['f','Трение на тело 1'],['w','Сила тяжести тела 2'],['s','Состояние']],
+    draw(ctx,t,cv,set){const r=q(),ty=128,px=cv.W*.66,b1x=px-Math.min(cv.W*.28,210),b1y=ty-22,b2x=px+18,b2y=ty+132,sc=60/Math.max(st.m1*G,r.W2);
+      ctx.fillStyle=t.soft;ctx.strokeStyle=t.mut;ctx.lineWidth=1.5;ctx.fillRect(16,ty,px-16,14);ctx.strokeRect(16,ty,px-16,14);ctx.fillRect(px-46,ty+14,16,cv.H-ty-30);ctx.strokeRect(px-46,ty+14,16,cv.H-ty-30);
+      ctx.strokeStyle=t.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b1x+36,b1y);ctx.lineTo(px+6,b1y);ctx.moveTo(b2x,ty-10);ctx.lineTo(b2x,b2y-22);ctx.stroke();ctx.fillStyle=t.paper;ctx.beginPath();ctx.arc(px+6,ty-10,12,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=t.ink;ctx.beginPath();ctx.arc(px+6,ty-10,2.5,0,7);ctx.fill();
+      box(ctx,t,b1x,b1y,72,44,'1');box(ctx,t,b2x,b2y,52,44,'2');
+      fv(ctx,b1x+36,b1y,r.T*sc,0,t.pos,'T');fv(ctx,b1x-36,ty-7,-r.f*sc,0,t.acc,'f');fv(ctx,b1x,b1y-22,0,-st.m1*G*sc,t.ok,'N');fv(ctx,b1x,b1y,0,st.m1*G*sc,t.neg,'m₁g');
+      fv(ctx,b2x,b2y-22,0,-r.T*sc,t.pos,'T');fv(ctx,b2x,b2y,0,r.W2*sc,t.neg,'m₂g');
+      if(r.mov){aArrow(ctx,t,b1x-50,b1y-46,1,0,r.a);aArrow(ctx,t,Math.min(cv.W-22,b2x+48),b2y-10,0,1,r.a)}
+      set('a',ms2(r.a).replace('+',''));set('t',fN(r.T));set('f',fN(r.f));set('w',fN(r.W2));set('s',rt(r.mov?'Система ускоряется: тело 2 опускается':'Покоится: трение покоя уравновешивает натяжение'))}});
+  const s=[slider(S.ctls,'Масса тела 1 (на столе)',.5,10,.5,st.m1,v=>v+' kg',v=>{st.m1=v;S.redraw()}),slider(S.ctls,'Масса тела 2 (подвешенного)',.5,10,.5,st.m2,v=>v+' kg',v=>{st.m2=v;S.redraw()}),slider(S.ctls,'Коэффициент трения между телом 1 и столом μ',0,1,.05,st.mu,v=>fmt(v),v=>{st.mu=v;S.redraw()})];
+  exBtn(host,`Загрузка примера: ${u('m₁ = 3 kg')}, ${u('m₂ = 2 kg')}, ${u('μ = 0.2')}`,()=>{Object.assign(st,{m1:3,m2:2,mu:.2});[3,2,.2].forEach((v,i)=>s[i].set(v));S.redraw()},preset);
+  note(host,'Нить и блок идеальные, поэтому натяжение на обоих концах нити одинаково, а ускорения тел равны по модулю. В симуляции коэффициенты трения покоя и скольжения равны. Обратите внимание: когда система ускоряется, натяжение меньше силы тяжести тела 2. Сделайте трение нулевым, чтобы получить гладкий стол.');
+}
+};
+
+
+/* ---------- content ---------- */
+const s37=`${m('sin37° = 0.6')}, ${m('cos37° = 0.8')}`;
+const T=[
+{id:'force',title:'Силы и равнодействующая',sub:'Сила — это вектор: у неё есть модуль и направление, и складывают её по составляющим',
+ intro:[
+ `<b>Сила</b> это действие одного тела на другое: толчок, тяга, растяжение. У каждой силы есть тело, которое её прикладывает, и тело, на которое она действует. Единица силы — ньютон, ${m('N')}.`,
+ `Сила — это <b>вектор</b>: Чтобы описать её, нужны и модуль, и направление. Поэтому силу рисуют стрелкой. Первое, что делают в любой задаче по динамике, это <b>схема сил</b>: Рисуем тело и на нём по стрелке на каждую действующую силу.`,
+ `<b>Равнодействующая</b> ${m(SF)} это векторная сумма всех сил, действующих на тело. Когда все силы на одной прямой, выбираем положительное направление и складываем со знаками.`,
+ `Когда силы не на одной прямой, <b>раскладываем на составляющие</b>. Сила с модулем ${m('<i>F</i>')} направленная под углом ${m(th)} к оси x, раскладывается на ${m(`<i>F</i><sub>x</sub> = <i>F</i> cos${th}`)} и на ${m(`<i>F</i><sub>y</sub> = <i>F</i> sin${th}`)}.`,
+ `Отдельно складываем составляющие по x и по y. Модуль равнодействующей получается из теоремы Пифагора, а её направление из ${m(`tan<i>α</i> = ${fr(`${SF}<sub>y</sub>`,`${SF}<sub>x</sub>`)}`)}.`],
+ formulas:[[`<i>F</i><sub>x</sub> = <i>F</i> cos${th}`,'составляющая по оси x, когда θ отсчитывается от оси x'],[`<i>F</i><sub>y</sub> = <i>F</i> sin${th}`,'составляющая по оси y'],[`${SF} = √(${SF}<sub>x</sub><sup>2</sup> + ${SF}<sub>y</sub><sup>2</sup>)`,'Модуль равнодействующей'],[`tan<i>α</i> = ${fr(`${SF}<sub>y</sub>`,`${SF}<sub>x</sub>`)}`,'направление равнодействующей относительно оси x']],
+ trap:[`3 ньютона и ещё 4 ньютона — это 7 ньютонов?`,`Только если обе силы действуют в одном направлении. Если в противоположных, равнодействующая равна ${m('1 N')}, а если перпендикулярны, равнодействующая равна ${m('5 N')}. Модуль равнодействующей двух сил может быть любым от их разности до их суммы, в зависимости от угла между ними.`],
+ ex:{given:[`На тело действуют две силы в плоскости`,`${m('<i>F</i><sub>1</sub> = 10 N')} в положительном направлении оси x`,`${m('<i>F</i><sub>2</sub> = 8 N')} под углом ${m('120°')} к оси x`],ask:[`а. Каковы составляющие ${m('<i>F</i><sub>2</sub>')}?`,`б. Каковы составляющие равнодействующей?`,`в. Каков модуль равнодействующей?`,`г. Каково направление равнодействующей?`],
+  steps:[
+  `<b>Пункт а.</b> ${M('<i>F</i><sub>2x</sub> = 8·cos120° = −4 N &nbsp;,&nbsp; <i>F</i><sub>2y</sub> = 8·sin120° = 6.93 N')} Составляющая по x отрицательна, потому что сила направлена влево.`,
+  `<b>Пункт б.</b> У силы ${m('<i>F</i><sub>1</sub>')} есть только x-составляющая. Складываем составляющую с составляющей: ${M(`${SF}<sub>x</sub> = 10 − 4 = 6 N &nbsp;,&nbsp; ${SF}<sub>y</sub> = 0 + 6.93 = 6.93 N`)}`,
+  `<b>Пункт в.</b> ${M(`${SF} = √(6<sup>2</sup> + 6.93<sup>2</sup>) = √84 ≈ 9.17 N`)}`,
+  `<b>Пункт г.</b> ${M(`tan<i>α</i> = ${fr('6.93','6')} = 1.155 &nbsp;⟹&nbsp; <i>α</i> ≈ 49°`)} Обе составляющие положительны, значит равнодействующая в первой четверти.`],
+  check:`Модуль равнодействующей (${m('9.17 N')}) лежит между разностью ${m('10 − 8 = 2 N')} и суммой ${m('10 + 8 = 18 N')}, как и ожидалось.`},
+ qs:[
+ {l:'b',t:'num',q:`На тело действуют сила ${m('12 N')} вправо и сила ${m('7 N')} влево. Положительное направление вправо. Чему равна равнодействующая?`,a:5,u:'N',s:`${m(`${SF} = 12 − 7 = +5 N`)}, вправо.`},
+ {l:'b',t:'num',q:`Две силы, ${m('3 N')} и ${m('4 N')}, действуют на тело перпендикулярно друг другу. Каков модуль равнодействующей?`,a:5,u:'N',s:`${m(`${SF} = √(3<sup>2</sup> + 4<sup>2</sup>) = 5 N`)}.`},
+ {l:'b',t:'num',q:`Сила ${m('20 N')} действует под углом ${m('30°')} к горизонту. Чему равна её горизонтальная составляющая?`,a:17.3,u:'N',s:`${m('<i>F</i><sub>x</sub> = 20·cos30° = 17.3 N')}. Вертикальная составляющая равна ${m('20·sin30° = 10 N')}.`},
+ {l:'b',t:'mc',q:`На тело действуют две силы, ${m('6 N')} и ${m('10 N')}. Какое из следующих значений <b>не</b> может быть модулем равнодействующей?`,o:[m('4 N'),m('10 N'),m('16 N'),m('18 N')],a:3,s:`Равнодействующая лежит между разностью ${m('10 − 6 = 4 N')} (силы противоположны) и суммой ${m('16 N')} (силы в одном направлении). ${m('18 N')} вне этого диапазона.`},
+ {l:'a',t:'num',q:`На тело действуют три силы: ${m('20 N')} в направлении ${m('0°')}, ${m('15 N')} в направлении ${m('90°')} и ${m('10 N')} в направлении ${m('180°')} (углы от оси x). Каков модуль равнодействующей?`,a:18,u:'N',s:`${m(`${SF}<sub>x</sub> = 20 − 10 = 10 N`)}, ${m(`${SF}<sub>y</sub> = 15 N`)}.<br>${m(`${SF} = √(10<sup>2</sup> + 15<sup>2</sup>) = √325 ≈ 18 N`)}.`},
+ {l:'a',t:'num',q:`Продолжение предыдущего вопроса: какой угол между равнодействующей и осью x? (в градусах)`,a:56.3,u:'°',s:`${m(`tan<i>α</i> = ${fr('15','10')} = 1.5`)}, поэтому ${m('<i>α</i> ≈ 56°')}.`},
+ {l:'a',t:'num',q:`Две силы, модуль каждой из которых ${m('10 N')} действуют на тело, угол между ними ${m('120°')}. Каков модуль равнодействующей?`,a:10,u:'N',s:`Направляем ось x по биссектрисе угла. Каждая сила составляет с ней угол ${m('60°')}: составляющие по y компенсируются, а по x складываются: ${m('2·10·cos60° = 10 N')}.`}
+ ]},
+{id:'law1',title:'Первый закон Ньютона',sub:'Инерция и равновесие: когда равнодействующая ноль, скорость не меняется',
+ intro:[
+ `<b>Первый закон Ньютона:</b> тело, на которое действует равнодействующая, равная нулю, остаётся в покое или продолжает двигаться прямолинейно с постоянной скоростью.`,
+ `Это свойство называется <b>инерцией</b> (инертностью): тело "сопротивляется" изменению своей скорости. Масса — мера инертности: чем больше масса, тем труднее изменить скорость.`,
+ `Отсюда следует, что сила не нужна, чтобы <b>сохранять</b> движение. Сила нужна только, чтобы <b>изменить</b> его: разогнать, затормозить или повернуть.`,
+ `Закон работает и в обратную сторону: если известно, что тело покоится или движется с постоянной скоростью, равнодействующая сил на него <b>обязана</b> быть равна нулю. Такое состояние называется <b>равновесием</b>.`,
+ `В равновесии равнодействующая обращается в ноль по каждой оси отдельно: ${m(`${SF}<sub>x</sub> = 0`)} и также ${m(`${SF}<sub>y</sub> = 0`)}. Это два уравнения, с их помощью находят неизвестные силы.`],
+ formulas:[[`${SF} = 0 &nbsp;⟺&nbsp; <i>v</i> постоянна`,'покой или постоянная скорость по прямой'],[`${SF}<sub>x</sub> = 0`,'условие равновесия по оси x'],[`${SF}<sub>y</sub> = 0`,'условие равновесия по оси y']],
+ trap:[`Чтобы тело продолжало двигаться, его нужно всё время толкать?`,`В повседневной жизни так кажется, потому что почти всегда действует трение. Когда перестают толкать тележку, она останавливается из-за трения, а не потому, что у неё "кончилась сила". Без трения она продолжала бы с той же скоростью. Когда тележку толкают с постоянной скоростью, толчок лишь уравновешивает трение, и равнодействующая равна нулю.`],
+ ex:{given:[`Груз массой ${m('6 kg')} висит в покое на двух нитях, привязанных к потолку`,`Левая нить составляет угол ${m('53°')} с потолком, а правая угол ${m('37°')}`,`${m('<i>g</i> = 10 m/s<sup>2</sup>')}, ${s37}`],ask:[`а. Какие силы действуют на узел?`,`б. Каковы уравнения равновесия?`,`в. Каково натяжение каждой нити?`],
+  steps:[
+  `<b>Пункт а.</b> Три силы: ${m('<i>T</i><sub>1</sub>')} вдоль левой нити, ${m('<i>T</i><sub>2</sub>')} вдоль правой нити и вертикальная нить, тянущая вниз с силой, равной ${m('<i>mg</i> = 60 N')}.`,
+  `<b>Пункт б.</b> Раскладываем натяжения на составляющие. Ось x вправо, ось y вверх: ${M(`${SF}<sub>x</sub> = 0: &nbsp; <i>T</i><sub>2</sub>cos37° − <i>T</i><sub>1</sub>cos53° = 0`)} ${M(`${SF}<sub>y</sub> = 0: &nbsp; <i>T</i><sub>1</sub>sin53° + <i>T</i><sub>2</sub>sin37° − 60 = 0`)}`,
+  `<b>Пункт в.</b> Из первого уравнения: ${m('0.8<i>T</i><sub>2</sub> = 0.6<i>T</i><sub>1</sub>')}, то есть ${m(`<i>T</i><sub>1</sub> = ${fr('4','3')}<i>T</i><sub>2</sub>`)}. Подставляем во второе: ${M(`0.8·${fr('4','3')}<i>T</i><sub>2</sub> + 0.6<i>T</i><sub>2</sub> = 60 &nbsp;⟹&nbsp; ${fr('5','3')}<i>T</i><sub>2</sub> = 60 &nbsp;⟹&nbsp; <i>T</i><sub>2</sub> = 36 N`)} поэтому ${m('<i>T</i><sub>1</sub> = 48 N')}.`],
+  check:`Нити перпендикулярны друг другу (${m('53° + 37° = 90°')}), поэтому ${m('48<sup>2</sup> + 36<sup>2</sup> = 60<sup>2</sup>')}. Более крутая нить имеет большее натяжение.`},
+ qs:[
+ {l:'b',t:'mc',q:`Космический корабль находится очень далеко от всех звёзд, двигатели выключены. Что с ним будет?`,o:['Он будет постепенно замедляться, пока не остановится','Он продолжит двигаться прямолинейно с постоянной скоростью','Он будет ускоряться','Он сразу остановится'],a:1,s:`На корабль не действует ни одна сила, поэтому равнодействующая ноль. По первому закону он продолжает с той же скоростью в том же направлении.`},
+ {l:'b',t:'num',q:`Тащат ящик по горизонтальному полу <b>При постоянной скорости</b> горизонтальной силой ${m('40 N')}. Чему равен модуль силы трения, действующей на ящик?`,a:40,u:'N',s:`Постоянная скорость означает ${m(`${SF} = 0`)}. По горизонтали действуют только тянущая сила и трение, поэтому они равны по модулю: ${m('40 N')}.`},
+ {l:'b',t:'mc',q:`Автобус резко тормозит, и стоящих пассажиров "бросает" вперёд. Как это объяснить?`,o:['Сила толкает их вперёд во время торможения','Они по инерции продолжают движение, пока автобус замедляется','Их сила тяжести растёт во время торможения','Автобус тянет их вперёд'],a:1,s:`Никакая сила не толкает пассажиров вперёд. Они просто продолжают двигаться с той скоростью, что у них была, а автобус под ними замедляется.`},
+ {l:'b',t:'num',q:`Люстра массой ${m('3 kg')} висит в покое на одной вертикальной нити. Чему равно натяжение нити?`,a:30,u:'N',s:`Равновесие по вертикальной оси: ${m('<i>T</i> = <i>mg</i> = 3·10 = 30 N')}.`},
+ {l:'a',t:'num',q:`Парашютист, масса которого (вместе со снаряжением) ${m('80 kg')} спускается с постоянной скоростью. Чему равна сила сопротивления воздуха?`,a:800,u:'N',s:`Скорость постоянна, поэтому равнодействующая ноль: сопротивление воздуха уравновешивает силу тяжести, ${m('<i>mg</i> = 800 N')}.`},
+ {l:'a',t:'num',q:`Тело массой ${m('4 kg')} висит в покое на двух симметричных нитях. Каждая нить составляет угол ${m('30°')} с горизонтом. Чему равно натяжение каждой нити?`,a:40,u:'N',s:`По вертикальной оси: ${m('2<i>T</i> sin30° = <i>mg</i>')}, то есть ${m('2<i>T</i>·0.5 = 40')}, поэтому ${m('<i>T</i> = 40 N')}. Натяжение каждой нити здесь равно всему весу.`},
+ {l:'a',t:'num',q:`Тело массой ${m('5 kg')} висит на нити. Его тянут в сторону горизонтальной силой ${m('<i>F</i>')} пока нить не составит угол ${m('37°')} с вертикалью, и тело покоится. Чему равна ${m('<i>F</i>')}?`,a:37.5,u:'N',s:`По вертикали: ${m('<i>T</i> cos37° = <i>mg</i> = 50 N')}. По горизонтали: ${m('<i>T</i> sin37° = <i>F</i>')}.<br>Делим уравнения: ${m('<i>F</i> = <i>mg</i> tan37° = 50·0.75 = 37.5 N')}.`},
+ {l:'a',t:'mc',q:`Груз висит на двух симметричных нитях. Точки крепления раздвигают так, что нити становятся более горизонтальными. Что происходит с натяжением нитей?`,o:['Уменьшается','Не меняется','Увеличивается','Обращается в ноль'],a:2,s:`${m(`<i>T</i> = ${fr('<i>mg</i>',`2 sin${th}`)}`)}, Когда ${m(th)} угол к горизонту. Когда угол мал, то и ${m(`sin${th}`)} мал, поэтому натяжение растёт. Почти горизонтальной нити нужно огромное натяжение, чтобы дать нужную вертикальную составляющую.`}
+ ]},
+{id:'law2',title:'Второй закон Ньютона',sub:'Равнодействующая определяет ускорение',
+ intro:[
+ `<b>Второй закон Ньютона:</b> ${m(`${SF} = <i>ma</i>`)}. равнодействующая сил, действующих на тело, равна произведению его массы на его ускорение.`,
+ `Ускорение всегда направлено <b>по равнодействующей</b>. Оно прямо пропорционально равнодействующей и обратно пропорционально массе: вдвое большая равнодействующая даёт вдвое большее ускорение, а вдвое большая масса — вдвое меньшее. Отсюда и единица: ${m('1 N = 1 kg·m/s<sup>2</sup>')}.`,
+ `Это векторное уравнение, поэтому его записывают для каждой оси отдельно: ${m(`${SF}<sub>x</sub> = <i>ma</i><sub>x</sub>`)} и ${m(`${SF}<sub>y</sub> = <i>ma</i><sub>y</sub>`)}. Удобно направить одну ось по ускорению, тогда по другой оси равнодействующая равна нулю.`,
+ `Равнодействующая определяет <b>ускорение</b>, а не скорость. Тело может двигаться вправо, когда равнодействующая направлена влево: оно просто замедляется.`,
+ `Второй закон связывает динамику с кинематикой. По силам находят ускорение, а по ускорению — скорость и координату с помощью формул движения. И наоборот: по движению находят ускорение, а по нему силу.`],
+ formulas:[[`${SF} = <i>ma</i>`,'Второй закон Ньютона'],[`${SF}<sub>x</sub> = <i>ma</i><sub>x</sub>`,'по оси x'],[`${SF}<sub>y</sub> = <i>ma</i><sub>y</sub>`,'по оси y'],[`<i>a</i> = ${fr(SF,'<i>m</i>')}`,'ускорение по силам']],
+ trap:[`Тело всегда движется в направлении действующей на него силы?`,`Нет. Равнодействующая определяет направление <b>ускорение</b>, а не направление движения. Брошенный вверх мяч движется вверх, хотя единственная действующая на него сила, тяжести, направлена вниз. Тормозящая машина движется вперёд, а равнодействующая направлена назад.`],
+ ex:{given:[`Ящик массой ${m('4 kg')} покоится на гладкой горизонтальной поверхности`,`К нему прикладывают силу ${m('<i>F</i><sub>1</sub> = 20 N')} вправо и силу ${m('<i>F</i><sub>2</sub> = 8 N')} влево`],ask:[`а. Чему равно ускорение ящика?`,`б. Какова его скорость через ${m('5 s')}?`,`в. Каково его перемещение за эти ${m('5 s')} (от начала движения)?`,`г. В момент ${m('<i>t</i> = 5 s')} перестают прикладывать силу ${m('<i>F</i><sub>1</sub>')}. Чему равно ускорение теперь и через какое время скорость обратится в ноль?`],
+  steps:[
+  `<b>Пункт а.</b> Ось x вправо. По вертикали нормаль уравновешивает силу тяжести. По горизонтали: ${M(`${SF} = 20 − 8 = 12 N &nbsp;⟹&nbsp; <i>a</i> = ${fr('12','4')} = 3 m/s<sup>2</sup>`)}`,
+  `<b>Пункт б.</b> ${M(`<i>v</i> = ${v0} + <i>at</i> = 0 + 3·5 = 15 m/s`)}`,
+  `<b>Пункт в.</b> ${M(`Δ<i>x</i> = ${half}<i>at</i><sup>2</sup> = ${half}·3·5<sup>2</sup> = 37.5 m`)}`,
+  `<b>Пункт г.</b> Остаётся только ${m('<i>F</i><sub>2</sub>')}, направленная влево: ${M(`<i>a</i> = ${fr('−8','4')} = −2 m/s<sup>2</sup>`)} Ящик продолжает двигаться вправо и замедляется. Скорость обращается в ноль через ${m(`${fr('15','2')} = 7.5 s`)}.`],
+  check:`В пункте г ящик движется вправо, а равнодействующая направлена влево. Противоречия нет: равнодействующая определяет ускорение, а не направление движения.`},
+ qs:[
+ {l:'b',t:'num',q:`Равнодействующая сил на тело массой ${m('3 kg')} равна ${m('12 N')}. Чему равно ускорение тела?`,a:4,u:'m/s²',s:`${m(`<i>a</i> = ${fr(SF,'<i>m</i>')} = ${fr('12','3')} = 4 m/s<sup>2</sup>`)}.`},
+ {l:'b',t:'num',q:`Машина массой ${m('1200 kg')} разгоняется с ускорением ${m('2.5 m/s<sup>2</sup>')}. Чему равна действующая на неё равнодействующая?`,a:3000,u:'N',s:`${m(`${SF} = <i>ma</i> = 1200·2.5 = 3000 N`)}.`},
+ {l:'b',t:'mc',q:`Равнодействующую на тело удваивают и массу тела тоже удваивают. Что происходит с ускорением?`,o:['Увеличивается в 4 раза','Увеличивается в 2 раза','Не меняется','Уменьшается в 2 раза'],a:2,s:`${m(`<i>a</i> = ${fr(SF,'<i>m</i>')}`)}. Удвоились и числитель, и знаменатель, поэтому ускорение не изменилось.`},
+ {l:'b',t:'num',q:`На тело массой ${m('2 kg')}, на гладкой поверхности действуют сила ${m('10 N')} вправо и сила ${m('4 N')} влево. Чему равно ускорение тела?`,a:3,u:'m/s²',s:`${m(`${SF} = 10 − 4 = 6 N`)}, ${m(`<i>a</i> = ${fr('6','2')} = 3 m/s<sup>2</sup>`)}, вправо.`},
+ {l:'a',t:'num',q:`Машина массой ${m('1000 kg')} едет со скоростью ${m('20 m/s')}. Водитель тормозит, и машина останавливается через ${m('50 m')} с постоянным ускорением. Чему равен модуль тормозящей силы?`,a:4000,u:'N',s:`<b>Кинематика:</b> ${m(`0 = 20<sup>2</sup> + 2<i>a</i>·50`)}, поэтому ${m('<i>a</i> = −4 m/s<sup>2</sup>')}.<br><b>Динамика:</b> ${m(`|${SF}| = <i>m</i>|<i>a</i>| = 1000·4 = 4000 N`)}, в направлении против движения.`},
+ {l:'a',t:'num',q:`Ящик массой ${m('6 kg')} тянут по гладкой горизонтальной поверхности с силой ${m('30 N')} направленной под углом ${m('37°')} к горизонту. Чему равно ускорение ящика? (${s37})`,a:4,u:'m/s²',s:`Ящик разгоняет только горизонтальная составляющая силы: ${m('<i>F</i><sub>x</sub> = 30·0.8 = 24 N')}.<br>${m(`<i>a</i> = ${fr('24','6')} = 4 m/s<sup>2</sup>`)}.`},
+ {l:'a',t:'num',q:`Тело массой ${m('5 kg')} разгоняется из состояния покоя до ${m('12 m/s')} за ${m('4 s')}. На него действуют тянущая сила ${m('<i>F</i>')} и постоянная сила сопротивления ${m('10 N')}. Чему равен модуль ${m('<i>F</i>')}?`,a:25,u:'N',s:`${m(`<i>a</i> = ${fr('12','4')} = 3 m/s<sup>2</sup>`)}.<br>${m('<i>F</i> − 10 = 5·3')}, поэтому ${m('<i>F</i> = 25 N')}.`},
+ {l:'a',t:'mc',q:`Тело движется вправо, и его скорость уменьшается. Куда направлена действующая на него равнодействующая?`,o:['вправо','влево','Равнодействующая равна нулю','Определить невозможно'],a:1,s:`Тело замедляется, поэтому ускорение противоположно скорости: направлено влево. Равнодействующая всегда направлена по ускорению.`}
+ ]},
+{id:'law3',title:'Третий закон Ньютона',sub:'Силы появляются парами: действие и противодействие',
+ intro:[
+ `<b>Третий закон Ньютона:</b> когда тело А действует силой на тело Б, тело Б действует на тело А силой, равной по модулю и противоположной по направлению: ${m(`${vec('F')}<sub>1,2</sub> = −${vec('F')}<sub>2,1</sub>`)}.`,
+ `Две силы пары действуют на <b>два разных тела</b>. поэтому они никогда не компенсируют друг друга и никогда не появляются вместе на одной схеме сил.`,
+ `Две силы пары всегда <b>одной природы</b>: обе силы тяготения или обе контактные. Пару узнают по формулировке: "«сила, с которой А действует на Б» » и «сила, с которой Б действует на А».`,
+ `Силы равны, но их действие может быть совершенно разным, потому что ${m(`<i>a</i> = ${fr('<i>F</i>','<i>m</i>')}`)}: Одна и та же сила даёт лёгкому телу большое ускорение, а тяжёлому малое.`,
+ `Закон верен всегда: и когда тела ускоряются, и когда массы сильно различаются, и когда только одно из тел "активно".`],
+ formulas:[[`${vec('F')}<sub>1,2</sub> = −${vec('F')}<sub>2,1</sub>`,'равны по модулю, противоположны по направлению и действуют на разные тела']],
+ trap:[`Нормальная сила — это противодействие силе тяжести?`,`Нет. На книгу, лежащую на столе, действуют сила тяжести и нормальная сила, и они равны по модулю. Но это не пара по третьему закону: обе действуют на <b>одно и то же тело</b>, и они разной природы. Они равны потому, что книга в равновесии (первый закон). Противодействие силе тяжести — сила, с которой книга притягивает Землю. Противодействие нормальной силе — сила, с которой книга давит на стол.`],
+ ex:{given:[`Два прижатых ящика на гладкой горизонтальной поверхности: ${m('<i>m</i><sub>1</sub> = 6 kg')} и ${m('<i>m</i><sub>2</sub> = 4 kg')}`,`Горизонтальная сила ${m('<i>F</i> = 30 N')} толкает ящик 1 в сторону ящика 2`],ask:[`а. Чему равно ускорение ящиков?`,`б. С какой силой ящик 1 действует на ящик 2?`,`в. С какой силой ящик 2 действует на ящик 1?`,`г. Какой была бы контактная сила, если бы та же сила толкала с другой стороны, на ящик 2?`],
+  steps:[
+  `<b>Пункт а.</b> Ящики движутся вместе, поэтому рассматриваем их как одно тело массой ${m('10 kg')}: ${M(`<i>a</i> = ${fr('<i>F</i>','<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>')} = ${fr('30','10')} = 3 m/s<sup>2</sup>`)}`,
+  `<b>Пункт б.</b> Схема сил только для ящика 2. По горизонтали на него действует только сила со стороны ящика 1: ${M('<i>F</i><sub>1→2</sub> = <i>m</i><sub>2</sub><i>a</i> = 4·3 = 12 N')} вправо.`,
+  `<b>Пункт в.</b> По третьему закону: ${m('12 N')}, влево.`,
+  `<b>Пункт г.</b> Ускорение не меняется, ${m('3 m/s<sup>2</sup>')}. Теперь контактная сила — единственная, разгоняющая ящик 1: ${M('<i>F</i><sub>2→1</sub> = <i>m</i><sub>1</sub><i>a</i> = 6·3 = 18 N')}`],
+  check:`Второй закон для ящика 1 в пунктах а–в: ${m('30 − 12 = 18 N = 6·3')}. Контактная сила меньше ${m('<i>F</i>')}, потому что часть ${m('<i>F</i>')} "остаётся" на разгон ящика 1.`},
+ qs:[
+ {l:'b',t:'mc',q:`Книга лежит на столе. Земля притягивает книгу силой тяжести. Какая сила является противодействием этой силе по третьему закону?`,o:['Нормальная сила, с которой стол действует на книгу','Сила, с которой книга притягивает Землю','Сила, с которой книга давит на стол','Сила трения между книгой и столом'],a:1,s:`"Земля притягивает книгу" ↔ "книга притягивает Землю". Две силы тяготения, на два разных тела.`},
+ {l:'b',t:'mc',q:`Комар ударяется в лобовое стекло едущей машины. Как соотносится сила, действующая со стороны стекла на комара, с силой, действующей со стороны комара на стекло?`,o:['Гораздо больше','Меньше','Такой же','Зависит от скорости машины'],a:2,s:`Это пара сил по третьему закону, поэтому они равны по модулю. Результат так различается из-за огромной разницы масс: одна и та же сила даёт комару огромное ускорение, а машине ничтожное.`},
+ {l:'b',t:'num',q:`Человек массой ${m('70 kg')} стоит неподвижно на полу. С какой силой он действует на пол?`,a:700,u:'N',s:`Человек в равновесии, поэтому нормальная сила пола на него равна ${m('<i>mg</i> = 700 N')}. По третьему закону он давит на пол с такой же силой, ${m('700 N')}, вниз.`},
+ {l:'b',t:'mc',q:`Почему две силы пары "действия и противодействия" не компенсируют друг друга?`,o:['Потому что они не в точности равны по модулю','Потому что они действуют на два разных тела','Потому что они действуют не одновременно','Потому что одна из них всегда сильнее'],a:1,s:`Силы могут компенсироваться, только если действуют на одно тело. Каждая сила пары стоит на схеме сил своего тела.`},
+ {l:'a',t:'num',q:`Два конькобежца стоят на гладком льду. Конькобежец A массой ${m('50 kg')}, толкает конькобежца B массой ${m('75 kg')}, с силой ${m('150 N')}. Чему равен модуль ускорения A во время толчка?`,a:3,u:'m/s²',s:`По третьему закону B действует на A с силой ${m('150 N')} в противоположную сторону.<br>${m(`<i>a</i><sub>A</sub> = ${fr('150','50')} = 3 m/s<sup>2</sup>`)}. Ускорение B меньше: ${m(`${fr('150','75')} = 2 m/s<sup>2</sup>`)}.`},
+ {l:'a',t:'num',q:`Два прижатых ящика на гладкой поверхности: ${m('<i>m</i><sub>1</sub> = 2 kg')} и ${m('<i>m</i><sub>2</sub> = 8 kg')}. Горизонтальная сила ${m('50 N')} толкает ящик 1 в сторону ящика 2. Чему равна контактная сила между ящиками?`,a:40,u:'N',s:`${m(`<i>a</i> = ${fr('50','2 + 8')} = 5 m/s<sup>2</sup>`)}.<br>Контактная сила разгоняет ящик 2: ${m('8·5 = 40 N')}.`},
+ {l:'a',t:'num',q:`Те же ящики, но теперь сила ${m('50 N')} толкает ящик 2 в сторону ящика 1. Чему равна контактная сила?`,a:10,u:'N',s:`Ускорение не изменилось, ${m('5 m/s<sup>2</sup>')}. Теперь контактная сила разгоняет ящик 1, лёгкий: ${m('2·5 = 10 N')}.`},
+ {l:'a',t:'mc',q:`Лошадь тянет телегу, а телега тянет лошадь с равной и противоположной силой. Как же телега всё-таки начинает двигаться?`,o:['Лошадь тянет чуть сильнее, чем телега тянет её','Эти силы действуют на разные тела. На телегу действует тяга лошади, и она больше сил, которые ей противодействуют','Третий закон неверен, когда тела ускоряются','Телега начинает тянуть только после того, как лошадь уже движется'],a:1,s:`Проверяем каждое тело отдельно. На телегу: лошадь тянет вперёд, трение мешает. Если тяга больше, телега ускоряется. На лошадь: телега тянет назад, а земля толкает её вперёд (трение). Силы одной пары никогда не бывают на одной схеме.`}
+ ]},
+{id:'weight',title:'Сила тяжести и нормальная сила',sub:'Масса, вес и что показывают весы в лифте',
+ intro:[
+ `<b>Сила тяжести</b> это сила, с которой Земля притягивает любое тело. Она направлена вниз, а её модуль ${m('<i>mg</i>')}. Она действует всегда: и когда тело в воздухе, и когда оно ускоряется.`,
+ `<b>Масса и вес — это разные вещи.</b> Масса, в килограммах, — свойство тела и не зависит от места. Вес — это сила, в ньютонах, и он зависит от ${m('<i>g</i>')}. На Луне масса астронавта не меняется, а вес меньше примерно в 6 раз.`,
+ `<b>Нормальная сила</b> ${m('<i>N</i>')} это сила, с которой поверхность действует на касающееся её тело. Она всегда перпендикулярна поверхности и выталкивает тело от неё.`,
+ `У нормальной силы <b>нет формулы</b> своей. Она ровно такая, какая нужна, и находят её из второго закона. Только в простом случае (тело на горизонтальной поверхности без других вертикальных сил и без вертикального ускорения) получается ${m('<i>N</i> = <i>mg</i>')}.`,
+ `Весы (пружинные) показывают нормальную силу, а не силу тяжести. В лифте с ускорением ${m('<i>a</i>')} (ось вверх): ${m('<i>N</i> − <i>mg</i> = <i>ma</i>')}, поэтому ${m('<i>N</i> = <i>m</i>(<i>g</i> + <i>a</i>)')}. При свободном падении ${m('<i>a</i> = −<i>g</i>')} и ${m('<i>N</i> = 0')}: это и есть ощущение невесомости.`],
+ formulas:[[`<i>F</i> = <i>mg</i>`,'модуль силы тяжести'],[`<i>N</i> − <i>mg</i> = <i>ma</i>`,'второй закон по вертикальной оси (ось вверх)'],[`<i>N</i> = <i>m</i>(<i>g</i> + <i>a</i>)`,'нормальная сила в лифте с ускорением <i>a</i>']],
+ trap:[`Нормальная сила всегда равна mg?`,`Нет. Нормальная сила равна ${m('<i>mg</i>')} только на горизонтальной поверхности, без других вертикальных сил и без вертикального ускорения. Когда на тело давят сверху, она растёт, когда тянут вверх — уменьшается, на склоне она равна ${m(`<i>mg</i> cos${th}`)}, а в ускоряющемся лифте ${m('<i>m</i>(<i>g</i> + <i>a</i>)')}. Её всегда находят из уравнения второго закона.`],
+ ex:{given:[`Человек массой ${m('60 kg')} стоит на весах в лифте`,`${m('<i>g</i> = 10 m/s<sup>2</sup>')}, Ось направлена вверх`],ask:[`Что показывают весы (в ньютонах) в каждом случае?`,`а. Лифт покоится или движется с постоянной скоростью`,`б. Лифт ускоряется вверх с ускорением ${m('2 m/s<sup>2</sup>')}`,`в. Лифт поднимается и замедляется, модуль ускорения ${m('2 m/s<sup>2</sup>')}`,`г. Трос лифта оборвался, и он свободно падает`],
+  steps:[
+  `<b>Общее уравнение.</b> На человека действуют ${m('<i>N</i>')} вверх и ${m('<i>mg</i> = 600 N')} вниз: ${M('<i>N</i> − <i>mg</i> = <i>ma</i> &nbsp;⟹&nbsp; <i>N</i> = <i>m</i>(<i>g</i> + <i>a</i>)')}`,
+  `<b>Пункт а.</b> ${m('<i>a</i> = 0')}: ${m('<i>N</i> = 60·10 = 600 N')}. Между покоем и постоянной скоростью разницы нет.`,
+  `<b>Пункт б.</b> ${m('<i>a</i> = +2')}: ${m('<i>N</i> = 60·(10 + 2) = 720 N')}.`,
+  `<b>Пункт в.</b> Лифт движется вверх и замедляется, поэтому ускорение направлено вниз, ${m('<i>a</i> = −2')}: ${m('<i>N</i> = 60·(10 − 2) = 480 N')}.`,
+  `<b>Пункт г.</b> ${m('<i>a</i> = −10')}: ${m('<i>N</i> = 60·(10 − 10) = 0')}. Человек и весы падают вместе, и он на них не давит.`],
+  check:`Ускорение вверх увеличивает показание, ускорение вниз уменьшает. Само направление движения не важно: в пункте в лифт поднимается, а показание меньше ${m('<i>mg</i>')}.`},
+ qs:[
+ {l:'b',t:'num',q:`Чему равен модуль силы тяжести, действующей на тело массой ${m('5 kg')}?`,a:50,u:'N',s:`${m('<i>mg</i> = 5·10 = 50 N')}.`},
+ {l:'b',t:'mc',q:`Астронавт летит с Земли на Луну. Что происходит с его массой и весом?`,o:['Масса уменьшается, а вес не меняется','Масса не меняется, а вес уменьшается','Обе уменьшаются','Оба не меняются'],a:1,s:`Масса — свойство тела. Вес ${m('<i>mg</i>')} зависит от ${m('<i>g</i>')}, которое на Луне меньше примерно в 6 раз.`},
+ {l:'b',t:'num',q:`Ящик массой ${m('8 kg')} лежит на горизонтальном полу. На него давят сверху вертикальной силой ${m('20 N')}. Чему равна нормальная сила?`,a:100,u:'N',s:`Равновесие по вертикальной оси: ${m('<i>N</i> = <i>mg</i> + 20 = 80 + 20 = 100 N')}.`},
+ {l:'b',t:'num',q:`Человек массой ${m('70 kg')} стоит на весах в лифте, поднимающемся с постоянной скоростью ${m('3 m/s')}. Что показывают весы, в ньютонах?`,a:700,u:'N',s:`Постоянная скорость означает ${m('<i>a</i> = 0')}, поэтому ${m('<i>N</i> = <i>mg</i> = 700 N')}. Сама скорость не влияет.`},
+ {l:'a',t:'num',q:`Человек массой ${m('50 kg')} стоит на весах в лифте, который ускоряется <b>вниз</b> с ускорением ${m('2 m/s<sup>2</sup>')}. Что показывают весы?`,a:400,u:'N',s:`Ось вверх, ${m('<i>a</i> = −2')}: ${m('<i>N</i> = 50·(10 − 2) = 400 N')}.`},
+ {l:'a',t:'num',q:`Человек массой ${m('75 kg')} стоит на весах в лифте, и весы показывают ${m('900 N')}. Чему равно ускорение лифта? (ось вверх, со знаком)`,a:2,u:'m/s²',s:`${m('<i>N</i> − <i>mg</i> = <i>ma</i>')}: ${m('900 − 750 = 75<i>a</i>')}, поэтому ${m('<i>a</i> = +2 m/s<sup>2</sup>')}, вверх. По этим данным нельзя узнать, поднимается лифт или спускается.`},
+ {l:'a',t:'num',q:`Ящик массой ${m('10 kg')} лежит на полу. Его тянут вверх вертикальной нитью с силой ${m('40 N')}, и он остаётся на полу. Чему равна нормальная сила?`,a:60,u:'N',s:`Равновесие: ${m('<i>N</i> + 40 = 100')}, поэтому ${m('<i>N</i> = 60 N')}. Нить берёт на себя часть веса.`},
+ {l:'a',t:'mc',q:`Лифт спускается и замедляется, чтобы остановиться на первом этаже. Как соотносится показание весов с ${m('<i>mg</i>')}?`,o:['Меньше mg','Равно mg','Больше mg','Ноль'],a:2,s:`Лифт движется вниз и замедляется, поэтому его ускорение направлено <b>вверх</b>. По ${m('<i>N</i> = <i>m</i>(<i>g</i> + <i>a</i>)')} при ${m('<i>a</i>')} положительном показание больше ${m('<i>mg</i>')}.`}
+ ]},
+{id:'spring',title:'Сила упругости и закон Гука',sub:'Пружина действует с силой, пропорциональной её удлинению',
+ intro:[
+ `Растянутая или сжатая пружина действует силой на прикреплённое к ней тело. Эта сила, <b>сила упругости</b>, всегда направлена так, чтобы вернуть пружину к недеформированной длине.`,
+ `<b>Закон Гука:</b> ${m(`${Fsp} = <i>k</i>${dl}`)}. модуль силы пропорционален ${m(dl)}, то есть изменению длины пружины по сравнению с недеформированной: ${m(`${dl} = <i>ℓ</i> − <i>ℓ</i><sub>0</sub>`)}.`,
+ `${m('<i>k</i>')} это <b>жёсткость пружины</b>, в единицах ${m('N/m')}. Жёсткая пружина — пружина с большим коэффициентом: нужна большая сила, чтобы немного её растянуть.`,
+ `График силы упругости в зависимости от удлинения — прямая через начало координат, её наклон равен ${m('<i>k</i>')}.`,
+ `Когда тело висит в покое на вертикальной пружине, сила упругости уравновешивает силу тяжести: ${m(`<i>k</i>${dl} = <i>mg</i>`)}. На этом принципе устроен динамометр.`],
+ formulas:[[`${Fsp} = <i>k</i>${dl}`,'закон Гука: модуль силы упругости'],[`${dl} = <i>ℓ</i> − <i>ℓ</i><sub>0</sub>`,'удлинение: длина минус недеформированная длина'],[`<i>k</i>${dl} = <i>mg</i>`,'тело висит в покое на пружине']],
+ trap:[`В закон Гука подставляют длину пружины?`,`Нет. Подставляют <b>удлинение</b> ${m(dl)}, то есть насколько изменилась длина по сравнению с недеформированной. Пружина с недеформированной длиной ${m('20 cm')} растянутая до длины ${m('25 cm')} удлинилась всего на ${m('5 cm')} И не забываем переводить в метры: ${m('5 cm = 0.05 m')}.`],
+ ex:{given:[`Пружина с недеформированной длиной ${m('20 cm')} висит вертикально`,`На неё подвешивают груз ${m('0.5 kg')}, и в покое её длина ${m('25 cm')}`],ask:[`а. Чему равна жёсткость пружины?`,`б. Какой будет длина пружины, если подвесить ${m('0.8 kg')}?`,`в. Какая масса растянет пружину до длины ${m('32 cm')}?`],
+  steps:[
+  `<b>Пункт а.</b> Удлинение: ${m(`${dl} = 25 − 20 = 5 cm = 0.05 m`)}. В равновесии ${m(`<i>k</i>${dl} = <i>mg</i>`)}: ${M(`<i>k</i> = ${fr('<i>mg</i>',dl)} = ${fr('0.5·10','0.05')} = 100 N/m`)}`,
+  `<b>Пункт б.</b> ${M(`${dl} = ${fr('<i>mg</i>','<i>k</i>')} = ${fr('0.8·10','100')} = 0.08 m = 8 cm`)} Длина: ${m('20 + 8 = 28 cm')}.`,
+  `<b>Пункт в.</b> ${m(`${dl} = 32 − 20 = 12 cm = 0.12 m`)}. ${M(`<i>m</i> = ${fr(`<i>k</i>${dl}`,'<i>g</i>')} = ${fr('100·0.12','10')} = 1.2 kg`)}`],
+  check:`Удлинение пропорционально массе: ${m('0.5 kg')} дают ${m('5 cm')}, ${m('0.8 kg')} дают ${m('8 cm')}, ${m('1.2 kg')} дают ${m('12 cm')}. Каждые ${m('0.1 kg')} добавляют один сантиметр.`},
+ qs:[
+ {l:'b',t:'num',q:`Пружина с жёсткостью ${m('200 N/m')} растянута на ${m('5 cm')}. Чему равна сила упругости?`,a:10,u:'N',s:`${m(`${Fsp} = <i>k</i>${dl} = 200·0.05 = 10 N`)}.`},
+ {l:'b',t:'num',q:`Сила ${m('6 N')} растягивает пружину на ${m('3 cm')}. Чему равна жёсткость пружины?`,a:200,u:'N/m',s:`${m(`<i>k</i> = ${fr(Fsp,dl)} = ${fr('6','0.03')} = 200 N/m`)}.`},
+ {l:'b',t:'mc',q:`Что показывает наклон графика силы упругости в зависимости от удлинения?`,o:['Недеформированную длину пружины','Жёсткость пружины','Массу подвешенного груза','Длину пружины'],a:1,s:`${m(`${Fsp} = <i>k</i>${dl}`)} это уравнение прямой через начало координат, наклон которой ${m('<i>k</i>')}.`},
+ {l:'b',t:'num',q:`Груз ${m('0.2 kg')} подвешивают на пружину с жёсткостью ${m('50 N/m')}. На сколько сантиметров удлинится пружина?`,a:4,u:'cm',s:`${m(`${dl} = ${fr('<i>mg</i>','<i>k</i>')} = ${fr('2','50')} = 0.04 m = 4 cm`)}.`},
+ {l:'a',t:'num',q:`Пружина с недеформированной длиной ${m('15 cm')} и жёсткостью ${m('80 N/m')} висит вертикально. Какова её длина, когда на ней в покое висит груз ${m('0.4 kg')}? (в сантиметрах)`,a:20,u:'cm',s:`${m(`${dl} = ${fr('0.4·10','80')} = 0.05 m = 5 cm`)}.<br>Длина: ${m('15 + 5 = 20 cm')}.`},
+ {l:'a',t:'num',q:`Тело массой ${m('2 kg')} лежит на гладкой горизонтальной поверхности и прикреплено к горизонтальной пружине с жёсткостью ${m('100 N/m')}. Пружину растягивают на ${m('10 cm')} и отпускают. Чему равно ускорение тела в момент отпускания?`,a:5,u:'m/s²',s:`Сила упругости — единственная горизонтальная сила: ${m(`${Fsp} = 100·0.1 = 10 N`)}.<br>${m(`<i>a</i> = ${fr('10','2')} = 5 m/s<sup>2</sup>`)}. По мере укорочения пружины сила уменьшается, поэтому ускорение не постоянно.`},
+ {l:'a',t:'num',q:`Тело массой ${m('1 kg')} висит на пружине с жёсткостью ${m('250 N/m')}, в лифте, ускоряющемся вверх с ускорением ${m('2.5 m/s<sup>2</sup>')}. Тело покоится относительно лифта. На сколько сантиметров растянута пружина?`,a:5,u:'cm',s:`Тело ускоряется вместе с лифтом: ${m(`<i>k</i>${dl} − <i>mg</i> = <i>ma</i>`)}.<br>${m(`<i>k</i>${dl} = 1·(10 + 2.5) = 12.5 N`)}, поэтому ${m(`${dl} = ${fr('12.5','250')} = 0.05 m = 5 cm`)}. В покоящемся лифте удлинение было всего ${m('4 cm')}.`}
+ ]},
+{id:'friction',title:'Сила трения',sub:'Трение покоя, которое подстраивается, и постоянное трение скольжения',
+ intro:[
+ `<b>трение</b> это сила, с которой поверхность действует на касающееся её тело. Она параллельна поверхности и противодействует скольжению поверхностей друг по другу или их стремлению скользить.`,
+ `<b>Трение покоя</b> действует, когда скольжения нет. Его модуль не постоянен: он в точности такой, какой нужен, чтобы не допустить скольжения, до максимального значения. Поэтому его записывают неравенством: ${m(`<i>f</i><sub>s</sub> ≤ ${mus}<i>N</i>`)}.`,
+ `<b>Трение скольжения</b> действует, когда тело скользит. Его модуль постоянен, ${m(`<i>f</i><sub>k</sub> = ${muk}<i>N</i>`)}, а направление противоположно скольжению.`,
+ `${m(mus)} и ${m(muk)} это <b>коэффициенты трения</b>, числа без единиц, зависящие от пары поверхностей. Обычно ${m(`${muk} &lt; ${mus}`)}: легче продолжать двигать тело, чем сдвинуть его с места.`,
+ `В формулах стоит <b>Нормальная сила</b> ${m('<i>N</i>')}, а не ${m('<i>mg</i>')}. Прежде чем считать трение, находим нормальную силу из уравнения по оси, перпендикулярной поверхности.`],
+ formulas:[[`<i>f</i><sub>s</sub> ≤ ${mus}<i>N</i>`,'трение покоя: такое, какое нужно, до максимума'],[`<i>f</i><sub>s,max</sub> = ${mus}<i>N</i>`,'максимальное трение покоя: на грани скольжения'],[`<i>f</i><sub>k</sub> = ${muk}<i>N</i>`,'трение скольжения: постоянно, против скольжения']],
+ trap:[`Трение покоя всегда равно μₛN?`,`Нет. ${m(`${mus}<i>N</i>`)} это лишь <b>максимальное</b>. значение. Если тяжёлый ящик толкают с силой ${m('10 N')} и он не движется, трение покоя равно в точности ${m('10 N')}, даже если максимально возможное равно ${m('50 N')}. Трение покоя находят из условия равновесия и только потом проверяют, что оно не превышает максимума.`],
+ ex:{given:[`Ящик массой ${m('10 kg')} лежит на горизонтальном полу`,`${m(`${mus} = 0.5`)}, ${m(`${muk} = 0.4`)}. Ящик тянут горизонтальной силой ${m('<i>F</i>')}`],ask:[`а. Чему равна сила трения при ${m('<i>F</i> = 30 N')}?`,`б. Какая наименьшая сила сдвинет ящик?`,`в. Чему равно ускорение ящика при ${m('<i>F</i> = 70 N')}?`,`г. Когда скорость ящика ${m('6 m/s')} его перестают тянуть. Какой путь он пройдёт до остановки?`],
+  steps:[
+  `<b>Нормальная сила.</b> По вертикали ускорения нет: ${m('<i>N</i> = <i>mg</i> = 100 N')}. отсюда ${m(`<i>f</i><sub>s,max</sub> = 0.5·100 = 50 N`)} и ${m(`<i>f</i><sub>k</sub> = 0.4·100 = 40 N`)}.`,
+  `<b>Пункт а.</b> ${m('30 N')} меньше максимума ${m('50 N')}, поэтому ящик остаётся в покое, и трение покоя уравновешивает ${m('<i>F</i>')}: ${m('<i>f</i><sub>s</sub> = 30 N')}.`,
+  `<b>Пункт б.</b> Ящик сдвинется, когда ${m('<i>F</i>')} превысит максимальное трение покоя: ${m('<i>F</i> = 50 N')}.`,
+  `<b>Пункт в.</b> Ящик скользит, и трение скольжения: ${M(`<i>F</i> − <i>f</i><sub>k</sub> = <i>ma</i> &nbsp;⟹&nbsp; <i>a</i> = ${fr('70 − 40','10')} = 3 m/s<sup>2</sup>`)}`,
+  `<b>Пункт г.</b> Теперь по горизонтали действует только трение скольжения: ${m(`<i>a</i> = −${fr('40','10')} = −4 m/s<sup>2</sup>`)}. ${M(`0 = 6<sup>2</sup> + 2·(−4)·Δ<i>x</i> &nbsp;⟹&nbsp; Δ<i>x</i> = 4.5 m`)}`],
+  check:`В пункте г ускорение равно ${m(`−${muk}<i>g</i> = −4 m/s<sup>2</sup>`)}, и оно не зависит от массы ящика. В симуляции виден скачок трения от ${m('50 N')} У силы ${m('40 N')} как только ящик начинает скользить.`},
+ qs:[
+ {l:'b',t:'num',q:`Ящик массой ${m('20 kg')} скользит по горизонтальному полу. Коэффициент трения скольжения ${m('0.3')}. Чему равна сила трения?`,a:60,u:'N',s:`${m('<i>N</i> = <i>mg</i> = 200 N')}, ${m(`<i>f</i><sub>k</sub> = ${muk}<i>N</i> = 0.3·200 = 60 N`)}.`},
+ {l:'b',t:'num',q:`Ящик массой ${m('5 kg')} лежит на полу, коэффициент трения покоя ${m('0.6')}. Его толкают горизонтальной силой ${m('12 N')}, и он не движется. Чему равна сила трения?`,a:12,u:'N',s:`Ящик покоится, поэтому трение покоя уравновешивает толкающую силу: ${m('12 N')}. Максимально возможное значение, ${m('0.6·50 = 30 N')}, здесь ни при чём.`},
+ {l:'b',t:'mc',q:`Куда направлена сила трения скольжения, действующая на скользящее по поверхности тело?`,o:['По направлению движения тела','Против скольжения тела по поверхности','Перпендикулярно поверхности','Всегда вниз'],a:1,s:`Трение скольжения параллельно поверхности и противодействует скольжению.`},
+ {l:'b',t:'num',q:`Ящик массой ${m('8 kg')} лежит на горизонтальном полу, коэффициент трения покоя ${m('0.5')}. Какая наименьшая горизонтальная сила нужна, чтобы его сдвинуть?`,a:40,u:'N',s:`${m(`<i>f</i><sub>s,max</sub> = ${mus}<i>N</i> = 0.5·80 = 40 N`)}.`},
+ {l:'a',t:'num',q:`Шайба скользит по льду с начальной скоростью ${m('8 m/s')} и останавливается через ${m('40 m')}. Чему равен коэффициент трения скольжения между ней и льдом?`,a:.08,u:'',s:`<b>Кинематика:</b> ${m('0 = 8<sup>2</sup> + 2<i>a</i>·40')}, поэтому ${m('<i>a</i> = −0.8 m/s<sup>2</sup>')}.<br><b>Динамика:</b> Единственная горизонтальная сила — трение: ${m(`${muk}<i>mg</i> = <i>m</i>|<i>a</i>|`)}, поэтому ${m(`${muk} = ${fr('0.8','10')} = 0.08`)}. масса сокращается.`},
+ {l:'a',t:'num',q:`Ящик массой ${m('10 kg')} по горизонтальному полу с силой ${m('50 N')}, направленной под углом ${m('37°')} к горизонту. Коэффициент трения скольжения ${m('0.2')}. Чему равно ускорение ящика? (${s37})`,a:2.6,u:'m/s²',s:`<b>По вертикали:</b> ${m('<i>N</i> + 50·0.6 = 100')}, поэтому ${m('<i>N</i> = 70 N')}. Сила под углом уменьшает нормальную силу.<br><b>Трение:</b> ${m('<i>f</i><sub>k</sub> = 0.2·70 = 14 N')}.<br><b>По горизонтали:</b> ${m('50·0.8 − 14 = 10<i>a</i>')}, поэтому ${m('<i>a</i> = 2.6 m/s<sup>2</sup>')}.`},
+ {l:'a',t:'num',q:`Машина едет со скоростью ${m('20 m/s')} по горизонтальной дороге. Коэффициент трения покоя между шинами и дорогой ${m('0.8')}. Каков наименьший тормозной путь без проскальзывания колёс?`,a:25,u:'m',s:`Наибольшая тормозящая сила — максимальное трение покоя: ${m(`${mus}<i>mg</i> = <i>m</i>|<i>a</i>|`)}, поэтому ${m('|<i>a</i>| = 0.8·10 = 8 m/s<sup>2</sup>')}.<br>${m(`Δ<i>x</i> = ${fr('20<sup>2</sup>','2·8')} = 25 m`)}.`},
+ {l:'a',t:'mc',q:`Ящик лежит на полу кузова грузовика. Грузовик ускоряется вперёд, а ящик не скользит. Куда направлена действующая на ящик сила трения?`,o:['Вперёд, по ускорению','Назад, против движения','Трение на него не действует','направлено вверх'],a:0,s:`Ящик ускоряется вперёд вместе с грузовиком, поэтому равнодействующая на него направлена вперёд. Единственная горизонтальная сила на нём — трение покоя со стороны пола кузова, поэтому она направлена <b>вперёд</b>. Трение противодействует скольжению ящика назад относительно грузовика.`}
+ ]},
+{id:'incline',title:'Наклонная плоскость',sub:'Оси вдоль склона и разложение силы тяжести',
+ intro:[
+ `На наклонной плоскости тело движется вдоль склона. Поэтому выбираем <b>ось x вдоль склона</b> а ось y перпендикулярно ему. Тогда всё ускорение по оси x, а по оси y равнодействующая ноль.`,
+ `В этих осях нормальная сила и трение уже лежат на осях, и только <b>Сила тяжести</b> нужно разложить. Составляющая вдоль склона, вниз, равна ${m(`<i>mg</i> sin${th}`)}. Составляющая, перпендикулярная склону, равна ${m(`<i>mg</i> cos${th}`)}.`,
+ `По перпендикулярной оси: ${m(`<i>N</i> = <i>mg</i> cos${th}`)} (когда других сил по этой оси нет). Чем круче склон, тем меньше нормальная сила.`,
+ `<b>Гладкий склон:</b> ${m(`<i>a</i> = <i>g</i> sin${th}`)}, вниз по склону. Ускорение не зависит от массы.`,
+ `<b>С трением:</b> тело, скользящее вниз, ускоряется с ${m(`<i>a</i> = <i>g</i>(sin${th} − ${muk}cos${th})`)}. Тело, поднимающееся по склону, тормозит сильнее, потому что и составляющая тяжести, и трение направлены вниз. Тело, лежащее на склоне, остаётся в покое, пока ${m(`tan${th} ≤ ${mus}`)}.`],
+ formulas:[[`<i>mg</i> sin${th}`,'составляющая силы тяжести вдоль склона'],[`<i>N</i> = <i>mg</i> cos${th}`,'Нормальная сила'],[`<i>a</i> = <i>g</i> sin${th}`,'ускорение на гладком склоне'],[`<i>a</i> = <i>g</i>(sin${th} − ${muk}cos${th})`,'скольжение вниз по склону с трением'],[`tan${th} = ${mus}`,'угол, при котором тело начинает скользить']],
+ trap:[`И на склоне нормальная сила равна mg?`,`Нет. На склоне нормальная сила уравновешивает только составляющую тяжести, перпендикулярную склону, поэтому ${m(`<i>N</i> = <i>mg</i> cos${th}`)}, меньше ${m('<i>mg</i>')}. Поэтому и трение на склоне меньше, чем на горизонтальной поверхности: ${m(`<i>f</i><sub>k</sub> = ${muk}<i>mg</i> cos${th}`)}.`],
+ ex:{given:[`Ящик массой ${m('2 kg')} отпускают из состояния покоя на склоне с углом ${m('37°')}`,`${m(`${mus} = 0.4`)}, ${m(`${muk} = 0.25`)}, ${s37}`],ask:[`а. Будет ли ящик скользить?`,`б. Чему равны нормальная сила и сила трения?`,`в. Чему равно ускорение ящика?`,`г. Какова его скорость после того, как он проскользил ${m('2 m')} вдоль склона?`],
+  steps:[
+  `<b>Пункт а.</b> ${m('tan37° = 0.75')}, и это больше ${m(`${mus} = 0.4`)}. Трение покоя не может удержать ящик, и он скользит.`,
+  `<b>Пункт б.</b> Ось y перпендикулярно склону: ${M('<i>N</i> = <i>mg</i> cos37° = 20·0.8 = 16 N')} ${M(`<i>f</i><sub>k</sub> = ${muk}<i>N</i> = 0.25·16 = 4 N`)} Трение направлено вверх по склону.`,
+  `<b>Пункт в.</b> Ось x вниз по склону: ${M(`<i>mg</i> sin37° − <i>f</i><sub>k</sub> = <i>ma</i> &nbsp;⟹&nbsp; <i>a</i> = ${fr('12 − 4','2')} = 4 m/s<sup>2</sup>`)}`,
+  `<b>Пункт г.</b> ${M(`<i>v</i><sup>2</sup> = 0 + 2·4·2 = 16 &nbsp;⟹&nbsp; <i>v</i> = 4 m/s`)}`],
+  check:`По общей формуле: ${m('<i>a</i> = 10·(0.6 − 0.25·0.8) = 4 m/s<sup>2</sup>')}. На гладком склоне ускорение было бы ${m('6 m/s<sup>2</sup>')}, так что трение его уменьшило.`},
+ qs:[
+ {l:'b',t:'num',q:`Тело массой ${m('5 kg')} находится на склоне с углом ${m('30°')}. Чему равна составляющая силы тяжести вдоль склона?`,a:25,u:'N',s:`${m(`<i>mg</i> sin30° = 50·0.5 = 25 N`)}.`},
+ {l:'b',t:'num',q:`Тело массой ${m('4 kg')} находится на склоне с углом ${m('60°')}. Чему равна нормальная сила?`,a:20,u:'N',s:`${m(`<i>N</i> = <i>mg</i> cos60° = 40·0.5 = 20 N`)}.`},
+ {l:'b',t:'num',q:`Чему равно ускорение тела, скользящего по гладкому склону с углом ${m('30°')}?`,a:5,u:'m/s²',s:`${m(`<i>a</i> = <i>g</i> sin30° = 10·0.5 = 5 m/s<sup>2</sup>`)}.`},
+ {l:'b',t:'mc',q:`Два тела разной массы скользят по одному и тому же гладкому склону. Что верно?`,o:['Тяжёлое тело ускоряется сильнее','Лёгкое тело ускоряется сильнее','У обоих одинаковое ускорение','Зависит от длины склона'],a:2,s:`${m(`<i>a</i> = <i>g</i> sin${th}`)}. Масса сокращается: большая сила действует на большую массу в той же пропорции.`},
+ {l:'a',t:'num',q:`Тело лежит на доске. Угол доски постепенно увеличивают, и тело начинает скользить, когда угол достигает ${m('35°')}. Чему равен коэффициент трения покоя?`,a:.7,u:'',s:`На грани скольжения ${m(`<i>mg</i> sin${th} = ${mus}<i>mg</i> cos${th}`)}, поэтому ${m(`${mus} = tan35° = 0.70`)}.`},
+ {l:'a',t:'num',q:`Тело запускают вверх по гладкому склону с углом ${m('30°')}, с начальной скоростью ${m('10 m/s')}. Какой путь вдоль склона оно пройдёт до мгновенной остановки?`,a:10,u:'m',s:`Ось вверх по склону: ${m('<i>a</i> = −<i>g</i> sin30° = −5 m/s<sup>2</sup>')}.<br>${m(`0 = 10<sup>2</sup> − 2·5·Δ<i>x</i>`)}, поэтому ${m('Δ<i>x</i> = 10 m')}.`},
+ {l:'a',t:'num',q:`Тело скользит вниз по склону с углом ${m('53°')}. Коэффициент трения скольжения ${m('0.5')}. Чему равно его ускорение? (${m('sin53° = 0.8')}, ${m('cos53° = 0.6')})`,a:5,u:'m/s²',s:`${m(`<i>a</i> = <i>g</i>(sin${th} − ${muk}cos${th}) = 10·(0.8 − 0.5·0.6) = 5 m/s<sup>2</sup>`)}.`},
+ {l:'a',t:'num',q:`Тело массой ${m('3 kg')} тянут вверх по гладкому склону с углом ${m('30°')}, <b>При постоянной скорости</b>, силой, параллельной склону. Чему равен модуль силы?`,a:15,u:'N',s:`Скорость постоянна, поэтому равнодействующая вдоль склона ноль: ${m('<i>F</i> = <i>mg</i> sin30° = 30·0.5 = 15 N')}. Это всего половина веса: в этом выигрыш наклонной плоскости.`}
+ ]},
+{id:'tension',title:'Натяжение и системы тел',sub:'Нить, связывающая тела: одно натяжение и одинаковый модуль ускорения',
+ intro:[
+ `Натянутая нить тянет привязанное к ней тело с силой, называемой <b>Натяжение</b>, ${m('<i>T</i>')}. Эта сила действует вдоль нити и всегда тянет. Нить не может толкать.`,
+ `В задачах предполагают <b>идеальную нить</b> (без массы, нерастяжимую) и<b>идеальный блок</b> (без массы и трения). Отсюда два вывода: натяжение одинаково по всей нити, и у всех связанных с ней тел одинаковый модуль ускорения.`,
+ `<b>Метод решения:</b> рисуем отдельную схему сил для каждого тела. Для каждого выбираем ось по направлению его движения и записываем второй закон. Получаем два уравнения с двумя неизвестными, ${m('<i>a</i>')} и ${m('<i>T</i>')}. Когда складывают уравнения, натяжение сокращается.`,
+ `<b>Быстрая проверка:</b> рассматриваем всю систему как одно тело. Ускорение равно сумме внешних сил вдоль направления движения, делённой на сумму масс.`,
+ `Когда подвешенное тело ускоряется вниз, натяжение нити <b>Уменьшается</b> силы его тяжести. Они равны, только когда ускорение ноль.`],
+ formulas:[[`<i>m</i><sub>2</sub><i>g</i> − <i>T</i> = <i>m</i><sub>2</sub><i>a</i>`,'подвешенное тело (ось вниз)'],[`<i>T</i> − <i>f</i> = <i>m</i><sub>1</sub><i>a</i>`,'тело на столе'],[`<i>a</i> = ${fr('<i>m</i><sub>2</sub><i>g</i> − <i>f</i>','<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>')}`,'получается сложением двух уравнений'],[`<i>a</i> = ${fr('(<i>m</i><sub>2</sub> − <i>m</i><sub>1</sub>)<i>g</i>','<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>')}`,'Два тела подвешены по обе стороны блока']],
+ trap:[`Равно ли натяжение весу подвешенного тела?`,`Только когда система покоится или движется с постоянной скоростью. Если подвешенное тело ускоряется вниз, равнодействующая на него направлена вниз, поэтому ${m('<i>T</i> &lt; <i>m</i><sub>2</sub><i>g</i>')}. Частая ошибка — подставить ${m('<i>T</i> = <i>m</i><sub>2</sub><i>g</i>')} в уравнение тела на столе и получить слишком большое ускорение.`],
+ ex:{given:[`Тело 1 массой ${m('3 kg')}, лежит на горизонтальном столе. ${m(`${muk} = 0.2`)}`,`Оно связано нитью через блок на краю стола с подвешенным телом 2 массой ${m('2 kg')}`,`Систему отпускают из состояния покоя, и она начинает двигаться`],ask:[`а. Чему равно ускорение системы?`,`б. Чему равно натяжение нити?`,`в. Какова скорость тел после того, как тело 2 опустилось на ${m('1.4 m')}?`],
+  steps:[
+  `<b>Тело 1.</b> По вертикали: ${m('<i>N</i> = <i>m</i><sub>1</sub><i>g</i> = 30 N')}, поэтому ${m('<i>f</i><sub>k</sub> = 0.2·30 = 6 N')}. Горизонтальная ось в сторону блока: ${M('<i>T</i> − 6 = 3<i>a</i>')}`,
+  `<b>Тело 2.</b> Ось вниз: ${M('20 − <i>T</i> = 2<i>a</i>')}`,
+  `<b>Пункт а.</b> Складываем уравнения, натяжение сокращается: ${M(`20 − 6 = 5<i>a</i> &nbsp;⟹&nbsp; <i>a</i> = 2.8 m/s<sup>2</sup>`)}`,
+  `<b>Пункт б.</b> Подставляем в уравнение тела 2: ${M('<i>T</i> = 20 − 2·2.8 = 14.4 N')}`,
+  `<b>Пункт в.</b> ${M('<i>v</i><sup>2</sup> = 0 + 2·2.8·1.4 = 7.84 &nbsp;⟹&nbsp; <i>v</i> = 2.8 m/s')}`],
+  check:`В уравнении тела 1: ${m('14.4 − 6 = 8.4 N = 3·2.8')}. Натяжение (${m('14.4 N')}) меньше силы тяжести тела 2 (${m('20 N')}), как и должно быть, когда оно ускоряется вниз.`},
+ qs:[
+ {l:'b',t:'num',q:`Два тела, ${m('2 kg')} и ${m('3 kg')}, связаны друг с другом нитью и лежат на гладкой горизонтальной поверхности. Тянут тело ${m('3 kg')} горизонтальной силой ${m('20 N')}, так, что нить натянута. Чему равно ускорение тел?`,a:4,u:'m/s²',s:`Тела движутся вместе: ${m(`<i>a</i> = ${fr('20','2 + 3')} = 4 m/s<sup>2</sup>`)}.`},
+ {l:'b',t:'num',q:`Продолжение предыдущего вопроса: чему равно натяжение нити между телами?`,a:8,u:'N',s:`Нить — единственная горизонтальная сила на теле ${m('2 kg')}: ${m('<i>T</i> = 2·4 = 8 N')}.`},
+ {l:'b',t:'mc',q:`Идеальная нить перекинута через идеальный блок, на каждом конце привязано тело. Что верно про натяжение по обе стороны блока?`,o:['Оно одинаково с обеих сторон','Оно больше со стороны тяжёлого тела','Оно больше со стороны лёгкого тела','Оно одинаково, только когда система покоится'],a:0,s:`При идеальной нити и идеальном блоке натяжение одинаково по всей нити, даже когда система ускоряется.`},
+ {l:'b',t:'num',q:`Тело массой ${m('4 kg')} висит в покое на вертикальной нити. Чему равно натяжение нити?`,a:40,u:'N',s:`Равновесие: ${m('<i>T</i> = <i>mg</i> = 40 N')}.`},
+ {l:'a',t:'num',q:`Два тела, ${m('3 kg')} и ${m('2 kg')}, подвешены по обе стороны идеального блока и отпущены. Чему равен модуль их ускорения?`,a:2,u:'m/s²',s:`${m(`<i>a</i> = ${fr('(3 − 2)·10','3 + 2')} = 2 m/s<sup>2</sup>`)}. Тяжёлое опускается, лёгкое поднимается.`},
+ {l:'a',t:'num',q:`Продолжение предыдущего вопроса: чему равно натяжение нити?`,a:24,u:'N',s:`Для лёгкого тела, ось вверх: ${m('<i>T</i> − 20 = 2·2')}, поэтому ${m('<i>T</i> = 24 N')}. Проверка по тяжёлому телу: ${m('30 − 24 = 6 N = 3·2')}. Натяжение лежит между двумя весами.`},
+ {l:'a',t:'num',q:`Тело массой ${m('4 kg')} лежит на горизонтальном столе <b>гладком</b>, и связано нитью через блок с подвешенным телом массой ${m('1 kg')}. Чему равно натяжение нити во время движения?`,a:8,u:'N',s:`${m(`<i>a</i> = ${fr('1·10','4 + 1')} = 2 m/s<sup>2</sup>`)}.<br>Нить — единственная горизонтальная сила на теле, лежащем на столе: ${m('<i>T</i> = 4·2 = 8 N')}, меньше веса подвешенного тела (${m('10 N')}).`},
+ {l:'a',t:'num',q:`Лифт массой ${m('500 kg')} висит на тросе и ускоряется вверх с ускорением ${m('1.5 m/s<sup>2</sup>')}. Чему равно натяжение троса?`,a:5750,u:'N',s:`Ось вверх: ${m('<i>T</i> − <i>mg</i> = <i>ma</i>')}, поэтому ${m('<i>T</i> = 500·(10 + 1.5) = 5750 N')}.`}
+ ]}
+];
+
+/* ---------- solving tips per topic ---------- */
+const TIPS={
+force:[
+ `<b>Начинайте со схемы сил:</b> нарисуйте тело и для каждой силы стрелку из него с названием. Для каждой силы спросите, "кто её прикладывает?". Если ответа нет, силы не существует.`,
+ `<b>Выбирайте оси</b> до разложения. Удачный выбор — тот, при котором большинство сил уже лежат на осях.`,
+ `<b>Знак составляющей определяется направлением:</b> составляющая, направленная в отрицательную сторону оси, получает минус.`,
+ `<b>Обращайте внимание, от чего отсчитан угол.</b> Если от оси x, то составляющая по x идёт с cos. Если от оси y, роли меняются.`,
+ `<b>Проверка:</b> модуль равнодействующей двух сил всегда лежит между их разностью и суммой.`],
+law1:[
+ `<b>Ключевые слова:</b> "в покое", "При постоянной скорости", "в равновесии". все они переводятся в ${m(`${SF} = 0`)}.`,
+ `<b>Два уравнения:</b> ${m(`${SF}<sub>x</sub> = 0`)} и ${m(`${SF}<sub>y</sub> = 0`)}. поэтому можно найти не больше двух неизвестных сил.`,
+ `<b>Тело, висящее на нескольких нитях:</b> схему сил рисуют для узла, где сходятся все нити.`,
+ `<b>Проверяйте, от чего отсчитан угол:</b> от горизонтали, потолка или вертикали. От этого зависит, где sin, а где cos.`,
+ `<b>Постоянная скорость — это не "постоянная сила".</b> Если скорость постоянна, силы уравновешены.`],
+law2:[
+ `<b>Порядок работы:</b> схема сил, выбор оси по ускорению, уравнение ${m(`${SF} = <i>ma</i>`)} по каждой оси, затем решение.`,
+ `<b>В левой части уравнения пишут только настоящие силы.</b> ${m('<i>ma</i>')} это не сила, и на схеме её не рисуют.`,
+ `<b>Сила по направлению оси получает плюс,</b> а сила против направления оси — минус.`,
+ `<b>Задача, где есть и движение, и силы:</b> ускорение — это мост. От сил к ускорению и дальше к кинематике, или наоборот.`,
+ `<b>Сила под углом:</b> разложите её. Составляющая вдоль движения разгоняет, а перпендикулярная меняет нормальную силу.`,
+ `<b>Когда силы меняются посреди движения,</b> разбивайте на этапы. У каждого этапа своё ускорение.`],
+law3:[
+ `<b>Формулируйте словами:</b> "«сила, с которой А действует на Б». вторая сила пары получается перестановкой А и Б.`,
+ `<b>Две силы, действующие на одно тело, не являются парой</b> по третьему закону, даже если они равны и противоположны.`,
+ `<b>Прижатые тела:</b> ускорение находят из всей системы, а контактную силу — из схемы сил только одного тела.`,
+ `<b>Выбирайте удобное тело:</b> чтобы найти контактную силу, запишите второй закон для тела, на которое действует меньше сил.`,
+ `<b>Силы равны, ускорения разные:</b> найдя силу, делите на массу каждого тела отдельно.`],
+weight:[
+ `<b>Сила тяжести есть на каждой схеме сил,</b> всегда вниз, всегда ${m('<i>mg</i>')}, даже когда тело ускоряется.`,
+ `<b>Нормальную силу не угадывают.</b> Записывают второй закон по оси, перпендикулярной поверхности, и решают.`,
+ `<b>"Что показывают весы?"</b> означает "Чему равна нормальная сила?".`,
+ `<b>В лифте сначала определяют направление ускорения,</b> а не направление движения. "поднимается и замедляется" означает ускорение вниз.`,
+ `<b>Дополнительная вертикальная сила</b> (нажатие сверху, тяга нитью, вертикальная составляющая силы под углом) меняет нормальную силу.`],
+spring:[
+ `<b>Переводите сантиметры в метры</b> перед подстановкой в закон Гука, потому что ${m('<i>k</i>')} дано в ${m('N/m')}.`,
+ `<b>Различайте длину и удлинение.</b> Если дана длина пружины, вычтите из неё недеформированную длину.`,
+ `<b>Тело висит в покое:</b> ${m(`<i>k</i>${dl} = <i>mg</i>`)}. если тело ускоряется, запишите полный второй закон.`,
+ `<b>По графику силы в зависимости от удлинения:</b> жёсткость — это наклон. Выберите две далёкие точки на прямой.`,
+ `<b>Задачи на отношения:</b> удлинение пропорционально силе. Вдвое большая сила даёт вдвое большее удлинение.`],
+friction:[
+ `<b>Сначала определите, скользит ли тело.</b> Если да, трение скольжения, ${m(`${muk}<i>N</i>`)}. Если нет, трение покоя, и его находят из равновесия.`,
+ `<b>Не уверены?</b> Предположите, что тело покоится, посчитайте нужное трение и сравните с максимумом ${m(`${mus}<i>N</i>`)}.`,
+ `<b>Сначала находят N, потом трение.</b> Сила под углом меняет нормальную силу, а значит и трение.`,
+ `<b>Направление трения:</b> против скольжения или против направления, в котором тело скользило бы без трения. Это не всегда против направления движения тела.`,
+ `<b>Тело скользит и останавливается на горизонтальной поверхности:</b> ${m(`|<i>a</i>| = ${muk}<i>g</i>`)}, независимо от массы.`,
+ `<b>"«Наименьшая сила, чтобы сдвинуть»</b> » и «на грани скольжения» означают, что трение покоя максимально.`],
+incline:[
+ `<b>Оси:</b> x вдоль склона, а y перпендикулярно ему. Раскладывать нужно только силу тяжести.`,
+ `<b>sin вдоль склона, cos перпендикулярно ему.</b> Проверка: при нулевом угле составляющей вдоль склона нет, и действительно ${m('sin0° = 0')}.`,
+ `<b>Явно указывайте положительное направление</b> оси x: вниз или вверх по склону.`,
+ `<b>Направление трения зависит от направления движения:</b> у спускающегося тела трение направлено вверх по склону, у поднимающегося — вниз.`,
+ `<b>Подъём, а затем спуск по склону с трением:</b> два разных ускорения, поэтому два отдельных этапа.`,
+ `<b>Будет ли тело скользить?</b> Сравниваем ${m(`tan${th}`)} У силы ${m(mus)}.`],
+tension:[
+ `<b>Отдельная схема сил для каждого тела.</b> Не рисуйте всю систему на одной схеме.`,
+ `<b>У каждого тела ось по направлению его движения.</b> Так у обоих тел одно ускорение с одним знаком.`,
+ `<b>Одна и та же буква T в обоих уравнениях.</b> Складываем их, и натяжение сокращается.`,
+ `<b>Не подставляйте ${m('<i>T</i> = <i>mg</i>')}</b> для подвешенного тела, которое ускоряется.`,
+ `<b>Проверка:</b> Ускорение равно сумме внешних сил вдоль движения, делённой на общую массу. Затем подставьте ${m('<i>a</i>')} в оба уравнения и убедитесь, что получается одно и то же натяжение.`,
+ `<b>Если есть трение покоя,</b> сначала проверьте, движется ли система вообще.`]
+};
+
+/* ---------- rendering ---------- */
+const app=document.getElementById('app');
+function topicStats(t){const b=t.qs.filter(q=>q.l==='b'),a=t.qs.filter(q=>q.l==='a');const s=l=>l.filter(q=>solved[t.id+'-'+t.qs.indexOf(q)]).length;return{b:b.length,a:a.length,sb:s(b),sa:s(a)}}
+function home(){
+  app.innerHTML=`<div class="wrap"><section class="hero"><div><div class="eyebrow">Физика 5 единиц · Механика · Динамика</div><h1>Силы и законы <span class="p">Ньютона</span></h1><p class="lead">Учебный модуль по динамике: равнодействующая, три закона Ньютона, тяжесть и нормаль, пружина, трение, наклонная плоскость и системы тел. В каждой теме краткое объяснение, симуляция со схемой сил, пошагово разобранный пример и вопросы двух уровней: базового и продвинутого.</p><div class="cta"><a class="btn pri" href="#force">Начать с равнодействующей</a><a class="btn" href="#formulas">Лист формул</a></div></div>
+  <figure class="hfig"><div class="stage"><canvas style="cursor:ns-resize" aria-label="Ящик на наклонной плоскости с действующими на него силами"></canvas><span class="hint">Тяните вверх и вниз, чтобы менять угол</span></div><figcaption>Ящик на наклонной плоскости. Сила тяжести (синяя) раскладывается на составляющую вдоль склона и перпендикулярную ему. Нормальная сила зелёная, трение оранжевое.</figcaption></figure></section>
+  <div class="secth"><h2>Темы в порядке изучения</h2><span>Прогресс сохраняется в этом браузере</span></div>
+  <div class="tg">${T.map((t,i)=>{const s=topicStats(t);return `<a class="tc" href="#${t.id}"><span class="tn">${i+1}</span><b>${t.title}</b><span class="ts">${t.sub}</span><span class="pg"><span>базовые <em>${s.sb}/${s.b}</em></span><span>продвинутые <em>${s.sa}/${s.a}</em></span></span></a>`}).join('')}</div></div>`;
+  const st={th:30,m:2,us:.3,uk:.2},cv=app.querySelector('canvas');const c=Canvas(cv,(ctx,t,o)=>inclDraw(ctx,t,o,st,true));
+  let dr=false;const mv=e=>{const r=cv.getBoundingClientRect();st.th=Math.round(Math.max(5,Math.min(55,60*(1-(e.clientY-r.top)/r.height))));c.draw()};
+  cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);mv(e);e.preventDefault()});cv.addEventListener('pointermove',e=>dr&&mv(e));cv.addEventListener('pointerup',()=>dr=false);cv.addEventListener('pointercancel',()=>dr=false);
+}
+function formulas(){
+  const rows=[
+  ['модуль силы тяготения',`<i>F</i> = <i>mg</i>`,'weight'],
+  ['закон Гука (модуль силы упругости)',`${Fsp} = <i>k</i>${dl}`,'spring'],
+  ['модуль силы трения покоя',`<i>f</i><sub>s</sub> ≤ ${mus}<i>N</i>`,'friction'],
+  ['модуль силы трения скольжения',`<i>f</i><sub>k</sub> = ${muk}<i>N</i>`,'friction'],
+  ['Второй закон Ньютона',`Σ${vec('F')} = <i>m</i>${vec('a')}`,'law2'],
+  ['Третий закон Ньютона',`${vec('F')}<sub>1,2</sub> = −${vec('F')}<sub>2,1</sub>`,'law3']];
+  const tt=id=>T.find(t=>t.id===id).title;
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>Лист формул</h1><p>Формулы по теме "Динамика" в том виде, в каком они стоят на листе "Формулы и данные по физике" для экзамена на багрут, со ссылкой на тему, где используется каждая.</p></div>
+  <div class="tscroll"><table class="ftab"><tbody>${rows.map(r=>`<tr><td>${r[0]}<small><a href="#${r[2]}">← ${tt(r[2])}</a></small></td><td class="fx">${M(r[1])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="secth"><h2>Результаты, которые стоит помнить</h2><span>следуют из формул выше и не приведены на листе</span></div>
+  <div class="fgrid" style="margin-top:14px"><div class="fc">${M(`${SF} = 0`)}<small>первый закон: покой или постоянная скорость</small></div><div class="fc">${M(`<i>N</i> = <i>m</i>(<i>g</i> + <i>a</i>)`)}<small>нормальная сила в лифте (ось вверх)</small></div><div class="fc">${M(`<i>N</i> = <i>mg</i> cos${th}`)}<small>нормальная сила на наклонной плоскости</small></div><div class="fc">${M(`<i>a</i> = <i>g</i> sin${th}`)}<small>ускорение на гладком склоне</small></div><div class="fc">${M(`<i>a</i> = <i>g</i>(sin${th} − ${muk}cos${th})`)}<small>скольжение вниз по склону с трением</small></div><div class="fc">${M(`tan${th} = ${mus}`)}<small>угол, при котором тело начинает скользить</small></div><div class="fc">${M('<i>g</i> = 10 m/s<sup>2</sup>')}<small>В расчётах этого модуля (более точное значение: 9.8)</small></div><div class="fc">${M('sin37° = 0.6 , cos37° = 0.8')}<small>и соответственно ${m('sin53° = 0.8')}, ${m('cos53° = 0.6')}</small></div></div></div>`;
+}
+let curTab='learn';
+function topic(id,tab){
+  const i=T.findIndex(t=>t.id===id),t=T[i];curTab=tab||'learn';
+  const tabs=[['learn','Объяснение'],['sim','Симуляция'],['ex','Разобранный пример'],['qs','Тренировка']];
+  app.innerHTML=`<div class="wrap"><div class="th"><a class="crumb" href="#">Все темы</a><h1>${i+1}. ${t.title}</h1><p>${t.sub}</p></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${k===curTab}">${l}</button>`).join('')}</div>
+  <div class="panel" id="panel"></div>
+  <nav class="pn">${i>0?`<a class="btn" href="#${T[i-1].id}">→ ${T[i-1].title}</a>`:'<span></span>'}${i<T.length-1?`<a class="btn pri" href="#${T[i+1].id}">${T[i+1].title} ←</a>`:`<a class="btn pri" href="#formulas">К листу формул →</a>`}</nav></div>`;
+  app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{curTab=b.dataset.t;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));panel(t,curTab)});
+  panel(t,curTab);
+}
+function panel(t,tab,preset){
+  killScenes();const p=document.getElementById('panel');
+  if(tab==='learn'){p.innerHTML=`<div class="prose">${t.intro.map(x=>`<p>${x}</p>`).join('')}</div>${t.formulas.length?`<div><h2>Формулы по этой теме</h2><div class="fgrid">${t.formulas.map(f=>`<div class="fc">${M(f[0])}<small>${f[1]}</small></div>`).join('')}</div></div>`:''}${TIPS[t.id]?`<div class="tips"><h2>Советы по решению</h2><ul>${TIPS[t.id].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}<div class="trap"><h2>${t.trap[0]}</h2><p>${t.trap[1]}</p></div><div><button class="btn pri" data-go="sim">К симуляции →</button></div>`}
+  if(tab==='sim'){p.innerHTML='<div class="panel" style="padding:0" id="simhost"></div>';SIMS[t.id](p.querySelector('#simhost'),preset)}
+  if(tab==='ex'){const e=t.ex;p.innerHTML=`<article class="ex"><div class="gf"><div><h3>Дано</h3>${e.given.map(g=>`<p>${g}</p>`).join('')}</div><div><h3>Найти</h3>${e.ask.map(g=>`<p>${g}</p>`).join('')}</div></div><div><h3>Решение</h3><ol class="steps">${e.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div><div class="chk"><h3>Проверить</h3><p>${e.check}</p></div></article><div><button class="btn pri" data-pre="1">Открыть пример в симуляции →</button></div>`}
+  if(tab==='qs')practice(t,p);
+  p.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(t,b.dataset.go));
+  p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>setTab(t,'sim',true));
+}
+function setTab(t,k,preset){curTab=k;app.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===k));panel(t,k,preset);document.querySelector('.tabs').scrollIntoView({block:'nearest'})}
+function practice(t,p){
+  const lv=[['b','Базовые вопросы','Понимание понятий и прямая подстановка'],['a','Продвинутые вопросы','Уровень багрута, объединяют несколько идей']];
+  p.innerHTML=`<div class="score" id="score"></div>`+lv.map(([l,h,s])=>`<section class="panel" style="padding:0;gap:14px" data-l="${l}"><div class="lvl"><h2>${h}</h2><span>${s}</span></div></section>`).join('')+`<p class="note">В расчётных вопросах пишите только число, со знаком минус, когда нужно, например <span class="mx">37.5</span> или <span class="mx">0.08</span>. Ответ считается верным с точностью до 3%. Во всех вопросах <span class="mx"><i>g</i> = 10 m/s<sup>2</sup></span>, <span class="mx">sin37° = 0.6</span> и<span class="mx">cos37° = 0.8</span>.</p>`;
+  const upd=()=>{const s=topicStats(t);p.querySelector('#score').innerHTML=`Решено: базовые ${s.sb}/${s.b} · продвинутые ${s.sa}/${s.a}`};upd();
+  const n={b:0,a:0};
+  t.qs.forEach((q,qi)=>{const id=t.id+'-'+qi;n[q.l]++;const box=el(`<div class="q ${q.l==='a'?'adv':''}"><div class="qn"><span>${q.l==='a'?'продвинутая':'базовая'} ${n[q.l]}</span><span class="st ${solved[id]?'ok':''}">${solved[id]?'✓ решено':''}</span></div><p>${q.q}</p>${q.fig?q.fig():''}</div>`);
+    const st=box.querySelector('.st');const good=()=>{markSolved(id);st.textContent='✓ решено';st.classList.add('ok');upd()};
+    const sol=el(`<div class="sol" hidden><b>Решение</b><p>${q.s}</p></div>`);
+    if(q.t==='mc'){const o=el('<div class="opts"></div>');const fb=el('<div class="fb" hidden></div>');q.o.forEach((txt,k)=>{const b=el(`<button class="opt">${txt}</button>`);b.onclick=()=>{o.querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('ok')});if(k===q.a){fb.className='fb ok';fb.textContent='Верно.';good()}else{b.classList.add('no');fb.className='fb no';fb.textContent='Неверно. Правильный ответ отмечен зелёным.'}fb.hidden=false;sol.hidden=false};o.appendChild(b)});box.append(o,fb,sol)}
+    else{const fid='a'+id;const row=el(`<div class="ansrow"><label class="tip" for="${fid}">Ваш ответ:</label><input id="${fid}" inputmode="decimal" autocomplete="off"><span class="u">${q.u}</span><button class="btn sm pri">Проверить</button><button class="btn sm">Показать решение</button></div>`);const fb=el('<div class="fb" hidden></div>');const[inp]=row.querySelectorAll('input');const[chk,show]=row.querySelectorAll('button');
+      const check=()=>{const v=parseNum(inp.value);fb.hidden=false;if(isNaN(v)){fb.className='fb';fb.textContent='Не удалось прочитать число. Попробуйте, например, 12.5 или ‎−6.';return}const ok=Math.abs(v-q.a)<=Math.abs(q.a)*.03+1e-12;if(ok){fb.className='fb ok';fb.innerHTML='Верно. ';good();sol.hidden=false}else{const sign=Math.sign(v)!==Math.sign(q.a)&&v!==0;fb.className='fb no';fb.textContent=sign?'Неверный знак. Проверьте направление оси и направления сил.':Math.abs(Math.log10(Math.abs(v/q.a))%1)<.02&&(Math.abs(v/q.a)>5||Math.abs(v/q.a)<.2)?'Цифры верные, а порядок величины нет. Проверьте единицы.':'Пока нет. Попробуйте ещё раз или откройте решение.'}};
+      chk.onclick=check;inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});show.onclick=()=>{sol.hidden=!sol.hidden};box.append(row,fb,sol)}
+    p.querySelector(`[data-l="${q.l}"]`).appendChild(box)});
+}
+function route(){killScenes();const h=location.hash.replace('#','');document.getElementById('nav-f').toggleAttribute('aria-current',h==='formulas');document.getElementById('nav-home').toggleAttribute('aria-current',!h);
+  if(T.some(t=>t.id===h))topic(h);else if(h==='formulas')formulas();else home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+
+</script>
+
+<!-- TRAINER -->
+<div class="trainer" id="trainer" data-parts="A,B"></div>
+<script src="trainer_bank_ru.js"></script>
+<script src="trainer_ru.js"></script>
+<!-- /TRAINER -->
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="newton_laws.html" data-label="עב" defer></script>
+</body></html>
