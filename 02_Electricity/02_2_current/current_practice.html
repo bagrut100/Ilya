@@ -70,6 +70,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <div id="list"></div>
 </div>
 <script src="../../lib/graph.js"></script>
+<script src="../../lib/circuit.js"></script>
 <script>
 'use strict';
 const MX={"EA": ["אנרגיה: עבודה של כוח", "../../01_Mechanics/01_5_energy/energy_learning_unit.html#concepts-A"], "EF": ["אנרגיה: הספק ונצילות", "../../01_Mechanics/01_5_energy/energy_learning_unit.html#concepts-F"]};
@@ -187,6 +188,7 @@ const X=[
  ans:2.16,u:'W',h:['הנורה אינה אוהמית, לכן קוראים את הזרם בדיוק מהשורה של 6 V.'],
  s:'<span class="eq">P = VI = 6·0.36 = 2.16 W</span>. שימו לב: ההתנגדות גדלה עם המתח (10, 13.3, 16.7, 20 Ω).'}
 ];
+X.splice(X.findIndex(x=>x.id==='cg1')+1,0,...CircuitTasks('he'));
 const KEY='cur-practice-v1';
 let solved=JSON.parse(localStorage.getItem(KEY)||'{}'),lvF=0;
 const $=id=>document.getElementById(id);
@@ -201,8 +203,8 @@ function render(){
     for(const x of xs){const i=X.indexOf(x);
       h+=`<div class="card ${solved[x.id]?'solved':''}" id="c_${x.id}"><div class="head"><span class="num">${i+1}</span><span class="lv lv${x.lv}">${['','בסיסי','רגיל','רמת בגרות'][x.lv]}</span>${solved[x.id]?'<span style="color:var(--ok);font-weight:700">✔ נפתר</span>':''}</div>
       <div class="txt">${x.txt}</div>${mxl(x.mx)}
-      <div class="ansrow"><input id="in_${x.id}" placeholder="תשובה" inputmode="decimal"><span class="unit">${x.u}</span>
-      <button class="b main" data-c="${x.id}">בדיקה</button><button class="b" data-h="${x.id}">💡 רמז</button><button class="b" data-s="${x.id}">פתרון מלא</button></div>
+      ${x.circ?`${CircuitInputs(x,'נגד')}<div class="ansrow"><button class="b main" data-c="${x.id}">בדיקה</button><button class="b" data-h="${x.id}">💡 רמז</button><button class="b" data-s="${x.id}">פתרון מלא</button></div>`:`<div class="ansrow"><input id="in_${x.id}" placeholder="תשובה" inputmode="decimal"><span class="unit">${x.u}</span>
+      <button class="b main" data-c="${x.id}">בדיקה</button><button class="b" data-h="${x.id}">💡 רמז</button><button class="b" data-s="${x.id}">פתרון מלא</button></div>`}
       <div id="fb_${x.id}"></div><div id="h_${x.id}"></div><div class="sol hide" id="s_${x.id}">${x.s}</div></div>`;}
   }
   $('list').innerHTML=h;
@@ -210,9 +212,13 @@ function render(){
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>check(b.dataset.c));
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>hint(b.dataset.h));
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>$('s_'+b.dataset.s).classList.toggle('hide'));
-  document.querySelectorAll('.ansrow input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')check(inp.id.slice(3));});
+  document.querySelectorAll('.card input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')check(inp.closest('.card').id.slice(2));});
 }
-function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$('fb_'+id);
+function check(id){const x=X.find(q=>q.id===id);
+  if(x.circ){const n=CircuitCheck(x,parse),f=$('fb_'+id);
+    if(n){f.className='fb no';f.textContent=`✘ יש ${n} תאים שגויים או ריקים (מסומנים באדום).`;return;}
+    solved[id]=1;localStorage.setItem(KEY,JSON.stringify(solved));render();$('fb_'+id).className='fb ok';$('fb_'+id).textContent='✔ נכון! כל הכבוד.';return;}
+  const v=parse($('in_'+id).value),fb=$('fb_'+id);
   if(v===null){fb.className='fb no';fb.textContent='לא הצלחתי לקרוא את המספר. נסו למשל 1.5 או 2e-6.';return;}
   const ok=x.ans===0?Math.abs(v)<1e-9:Math.abs(v-x.ans)/Math.abs(x.ans)<=0.03;
   if(ok){solved[id]=1;localStorage.setItem(KEY,JSON.stringify(solved));fb.className='fb ok';fb.innerHTML='✔ נכון! כל הכבוד.';

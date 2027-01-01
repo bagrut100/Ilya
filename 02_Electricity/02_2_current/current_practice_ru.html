@@ -70,6 +70,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <div id="list"></div>
 </div>
 <script src="../../lib/graph.js"></script>
+<script src="../../lib/circuit.js"></script>
 <script>
 'use strict';
 const MX={"EA": ["Энергия: работа силы", "../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-A"], "EF": ["Энергия: мощность и КПД", "../../01_Mechanics/01_5_energy/energy_learning_unit_ru.html#concepts-F"]};
@@ -187,6 +188,7 @@ const X=[
  ans:2.16,u:'W',h:['Лампа не омическая, поэтому ток берут именно из строки 6 V.'],
  s:'<span class="eq">P = VI = 6·0.36 = 2.16 W</span>. Обратите внимание: сопротивление растёт с напряжением (10, 13.3, 16.7, 20 Ω).'}
 ];
+X.splice(X.findIndex(x=>x.id==='cg1')+1,0,...CircuitTasks('ru'));
 const KEY='cur-practice-v1';
 let solved=JSON.parse(localStorage.getItem(KEY)||'{}'),lvF=0;
 const $=id=>document.getElementById(id);
@@ -201,8 +203,8 @@ function render(){
     for(const x of xs){const i=X.indexOf(x);
       h+=`<div class="card ${solved[x.id]?'solved':''}" id="c_${x.id}"><div class="head"><span class="num">${i+1}</span><span class="lv lv${x.lv}">${['','Базовый','Обычный','Уровень багрута'][x.lv]}</span>${solved[x.id]?'<span style="color:var(--ok);font-weight:700">✔ Решено</span>':''}</div>
       <div class="txt">${x.txt}</div>${mxl(x.mx)}
-      <div class="ansrow"><input id="in_${x.id}" placeholder="Ответ" inputmode="decimal"><span class="unit">${x.u}</span>
-      <button class="b main" data-c="${x.id}">Проверить</button><button class="b" data-h="${x.id}">💡 Подсказка</button><button class="b" data-s="${x.id}">Полное решение</button></div>
+      ${x.circ?`${CircuitInputs(x,'Резистор')}<div class="ansrow"><button class="b main" data-c="${x.id}">Проверить</button><button class="b" data-h="${x.id}">💡 Подсказка</button><button class="b" data-s="${x.id}">Полное решение</button></div>`:`<div class="ansrow"><input id="in_${x.id}" placeholder="Ответ" inputmode="decimal"><span class="unit">${x.u}</span>
+      <button class="b main" data-c="${x.id}">Проверить</button><button class="b" data-h="${x.id}">💡 Подсказка</button><button class="b" data-s="${x.id}">Полное решение</button></div>`}
       <div id="fb_${x.id}"></div><div id="h_${x.id}"></div><div class="sol hide" id="s_${x.id}">${x.s}</div></div>`;}
   }
   $('list').innerHTML=h;
@@ -210,9 +212,13 @@ function render(){
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>check(b.dataset.c));
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>hint(b.dataset.h));
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>$('s_'+b.dataset.s).classList.toggle('hide'));
-  document.querySelectorAll('.ansrow input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')check(inp.id.slice(3));});
+  document.querySelectorAll('.card input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter')check(inp.closest('.card').id.slice(2));});
 }
-function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$('fb_'+id);
+function check(id){const x=X.find(q=>q.id===id);
+  if(x.circ){const n=CircuitCheck(x,parse),f=$('fb_'+id);
+    if(n){f.className='fb no';f.textContent=`✘ Неверных или пустых клеток: ${n} (они отмечены красным).`;return;}
+    solved[id]=1;localStorage.setItem(KEY,JSON.stringify(solved));render();$('fb_'+id).className='fb ok';$('fb_'+id).textContent='✔ Верно! Отлично.';return;}
+  const v=parse($('in_'+id).value),fb=$('fb_'+id);
   if(v===null){fb.className='fb no';fb.textContent='Не удалось прочитать число. Попробуйте, например, 1.5 или 2e-6.';return;}
   const ok=x.ans===0?Math.abs(v)<1e-9:Math.abs(v-x.ans)/Math.abs(x.ans)<=0.03;
   if(ok){solved[id]=1;localStorage.setItem(KEY,JSON.stringify(solved));fb.className='fb ok';fb.innerHTML='✔ Верно! Отлично.';
