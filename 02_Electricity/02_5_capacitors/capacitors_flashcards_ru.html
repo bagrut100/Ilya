@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: ёмкость и конденсаторы</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Повторение: ёмкость и конденсаторы</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "capacitors", "title": "Ёмкость и конденсаторы", "back": "index_ru.html", "color": "#4D7C0F", "sections": ["А. Конденсатор и ёмкость", "Б. Плоский конденсатор", "В. Диэлектрик", "Г. Подключён или отключён", "Д. Последовательно и параллельно", "Е. Энергия и конденсатор в цепи"], "cards": [{"s": 0, "k": "Понятие", "q": "Что такое конденсатор и что происходит в нём, когда его подключают к источнику напряжения?", "a": "Два близких проводника, изолированных друг от друга. Источник переносит электроны с пластины на пластину: на одной <span class=\"eq\">+Q<\/span> а на другой <span class=\"eq\">−Q<\/span>. полный заряд конденсатора остаётся равным нулю."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? «Заряд конденсатора» — это сумма зарядов обеих пластин.", "a": "Неверно. Это заряд одной пластины (по модулю). Сумма зарядов двух пластин всегда равна нулю."}, {"s": 0, "k": "Формула", "q": "Что такое ёмкость и какова её единица?", "a": "<span class=\"eq\">C = Q/V<\/span>: Q заряд одной пластины, V — напряжение между пластинами. Единица: фарад, <span class=\"eq\">1 F = 1 C/V<\/span>. на практике: μF, nF, pF."}, {"s": 0, "k": "Ловушка", "q": "Напряжение на конденсаторе удваивают. Растёт ли его ёмкость?", "a": "Нет. Заряд растёт в 2 раза, а отношение <span class=\"eq\">Q/V<\/span> сохраняется. Ёмкость зависит только от устройства: размера пластин, расстояния и вещества между ними."}, {"s": 0, "k": "График", "q": "Как выглядит график Q(V) конденсатора и чему равен его наклон?", "a": "Прямая через начало координат. Наклон — это ёмкость C."}, {"s": 0, "k": "Расчёт", "q": "Конденсатор 20 μF подключён к батарее 12 V. Чему равен заряд каждой пластины?", "a": "<span class=\"eq\">Q = CV = 20·10⁻⁶·12 = 2.4·10⁻⁴ C<\/span>: <span class=\"eq\">+Q<\/span> на одной пластине и <span class=\"eq\">−Q<\/span> на другой."}, {"s": 0, "k": "Расчёт", "q": "График Q(V) конденсатора — прямая, проходящая через (6 V, 3 mC). Чему равна ёмкость?", "a": "<span class=\"eq\">C = 3·10⁻³/6 = 5·10⁻⁴ F = 500 μF<\/span>."}, {"s": 0, "k": "Понятие", "q": "Заряженный конденсатор уже час подключён к батарее. Идёт ли ток в проводах?", "a": "Нет. Между пластинами изолятор. Ток идёт только во время зарядки, пока напряжение на конденсаторе не сравняется с напряжением батареи."}, {"s": 1, "k": "Формула", "q": "Чему равна ёмкость плоского конденсатора?", "a": "<span class=\"eq\">C = ε₀A/d<\/span>: A площадь каждой пластины, d — расстояние между пластинами, <span class=\"eq\">ε₀ = 8.85·10⁻¹² C²/(N·m²)<\/span>."}, {"s": 1, "k": "Формула", "q": "Каково поле между пластинами заряженного конденсатора и каково поле вне их?", "a": "Между пластинами поле однородно: <span class=\"eq\">E = σ/ε₀ = Q/(ε₀A)<\/span>, от положительной пластины к отрицательной. Вне пластин приблизительно ноль."}, {"s": 1, "k": "Формула", "q": "Какова связь поля с напряжением в плоском конденсаторе?", "a": "<span class=\"eq\">V = E·d<\/span>, <span class=\"eq\">E = V/d<\/span>. Единица поля <span class=\"eq\">V/m = N/C<\/span>."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Сила, действующая на одну пластину конденсатора, равна <span class=\"eq\">Q·E<\/span>.", "a": "Неверно. Пластина не действует силой на себя; на неё действует только поле другой пластины, <span class=\"eq\">E/2<\/span>,  <span class=\"eq\">F = Q·E/2 = Q²/(2ε₀A)<\/span>, Притяжение."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Заряженная капля возле верхней пластины испытывает большую электрическую силу, чем капля в середине.", "a": "Неверно. Поле между пластинами однородно, поэтому сила <span class=\"eq\">F = qV/d<\/span> одинакова везде."}, {"s": 1, "k": "Понятие", "q": "Каково поле одной заряженной пластины и почему между пластинами поле вдвое больше?", "a": "<span class=\"eq\">E<sub>пластины<\/sub> = σ/(2ε₀)<\/span>. Между пластинами поля двух пластин направлены одинаково и складываются; вне их они противоположны и компенсируют друг друга."}, {"s": 1, "k": "Формула", "q": "При каком условии заряженная капля висит между горизонтальными пластинами?", "a": "<span class=\"eq\">qV/d = mg<\/span> (опыт Милликена): электрическая сила равна весу."}, {"s": 1, "k": "Расчёт", "q": "Между пластинами на расстоянии 1 mm напряжение 100 V. Чему равно поле?", "a": "<span class=\"eq\">E = V/d = 100/10⁻³ = 10⁵ V/m<\/span>."}, {"s": 1, "k": "Понятие", "q": "Капля висит между пластинами. Напряжение удваивают. Чему равна равнодействующая сила на неё?", "a": "Электрическая сила становится <span class=\"eq\">2mg<\/span>, поэтому равнодействующая <span class=\"eq\">mg<\/span> Вверх."}, {"s": 1, "k": "Расчёт", "q": "на каждой пластине 2 μC, а поле между пластинами 4·10⁴ V/m. Чему равна сила между пластинами?", "a": "<span class=\"eq\">F = Q·E/2 = 2·10⁻⁶·2·10⁴ = 0.04 N<\/span>, Притяжение."}, {"s": 2, "k": "Понятие", "q": "Что происходит в диэлектрике, который вставляют между пластинами конденсатора?", "a": "Молекулы поляризуются: на поверхностях вещества появляются слои заряда, противоположные зарядам пластин, и они ослабляют поле внутри вещества. Заряд не переходит с пластины на пластину."}, {"s": 2, "k": "Формула", "q": "Чему равна ёмкость плоского конденсатора, заполненного диэлектриком?", "a": "<span class=\"eq\">C = εᵣ·ε₀A/d = εᵣ·C₀<\/span>: <span class=\"eq\">εᵣ<\/span> относительная диэлектрическая проницаемость, больше 1 и без единиц (в воздухе 1)."}, {"s": 2, "k": "Понятие", "q": "Заряд на пластинах постоянен, вставляют вещество с <span class=\"eq\">εᵣ<\/span>. Что происходит с полем и напряжением?", "a": "Оба уменьшаются в <span class=\"eq\">εᵣ<\/span>: <span class=\"eq\">E = σ/(εᵣε₀)<\/span> и <span class=\"eq\">V = Ed<\/span>."}, {"s": 2, "k": "Понятие", "q": "Диэлектрик заполняет только часть промежутка между пластинами. Когда это последовательное соединение, а когда параллельное?", "a": "Половина площади на всю толщину: два конденсатора параллельно. Половина толщины на всю площадь: два конденсатора последовательно."}, {"s": 2, "k": "Расчёт", "q": "Заполняют половину площади конденсатора (C₀ в воздухе) веществом с <span class=\"eq\">εᵣ = 3<\/span>, на всю толщину. Чему равна ёмкость?", "a": "Две половины параллельно: <span class=\"eq\">C = 3·C₀/2 + C₀/2 = 2C₀<\/span>."}, {"s": 2, "k": "Расчёт", "q": "Конденсатор 5 nF в воздухе целиком заполнен веществом с <span class=\"eq\">εᵣ = 4<\/span>. Чему равна ёмкость?", "a": "<span class=\"eq\">C = 4·5 = 20 nF<\/span>."}, {"s": 2, "k": "Понятие", "q": "Из отключённого конденсатора вынимают диэлектрик. Нужно ли совершать работу и что происходит с энергией?", "a": "Да, положительную работу: конденсатор притягивает вещество к себе. Энергия конденсатора растёт."}, {"s": 3, "k": "Понятие", "q": "Каков первый вопрос при любом изменении конденсатора (расстояния, площади, вещества)?", "a": "Подключён ли конденсатор к источнику? Подключён ⇐ V постоянно. Отключён ⇐ Q постоянен."}, {"s": 3, "k": "Ловушка", "q": "Верно или нет? В отключённом конденсаторе, когда пластины раздвигают, поле между ними уменьшается.", "a": "Неверно. <span class=\"eq\">E = Q/(εᵣε₀A)<\/span> не зависит от расстояния. Поле остаётся, а напряжение <span class=\"eq\">V = Ed<\/span> растёт."}, {"s": 3, "k": "Понятие", "q": "Конденсатор подключён к источнику. Расстояние между пластинами увеличивают в 2 раза. Что происходит с C, Q, V, E и U?", "a": "C, Q, E и U уменьшаются в 2 раза; V постоянно."}, {"s": 3, "k": "Понятие", "q": "Конденсатор отключён. Расстояние между пластинами увеличивают в 2 раза. Что происходит с C, Q, V, E и U?", "a": "C уменьшается в 2 раза; Q и E постоянны; V и U растут в 2 раза."}, {"s": 3, "k": "Понятие", "q": "Конденсатор подключён к источнику. Вставляют вещество с <span class=\"eq\">εᵣ<\/span>. Что происходит с C, Q, V, E и U?", "a": "C, Q и U растут в <span class=\"eq\">εᵣ<\/span>; V и E постоянны."}, {"s": 3, "k": "Понятие", "q": "Конденсатор отключён. Вставляют вещество с <span class=\"eq\">εᵣ<\/span>. Что происходит с C, Q, V, E и U?", "a": "C Растёт в <span class=\"eq\">εᵣ<\/span>; Q постоянен; V, E и U уменьшаются в <span class=\"eq\">εᵣ<\/span>."}, {"s": 3, "k": "Расчёт", "q": "Отключённый конденсатор заряжен до 50 V. Расстояние между пластинами уменьшают в 2 раза. Чему равно новое напряжение?", "a": "C выросла в 2 раза, а Q постоянен ⇐ <span class=\"eq\">V = 25 V<\/span>. Энергия уменьшилась в 2 раза: притягивающиеся пластины совершили работу."}, {"s": 3, "k": "Понятие", "q": "Конденсатор подключён к батарее, и вставляют вещество с <span class=\"eq\">εᵣ = 2<\/span>. Что происходит с зарядом и откуда он взялся?", "a": "Заряд вырос в 2 раза. Батарея вытолкнула дополнительный заряд, и в это время в цепи шёл ток."}, {"s": 4, "k": "Формула", "q": "Чему равна эквивалентная ёмкость параллельных конденсаторов и что у них общее?", "a": "<span class=\"eq\">C = C₁ + C₂ + …<\/span>. На всех одно и то же напряжение, а полный заряд равен сумме зарядов."}, {"s": 4, "k": "Формула", "q": "Чему равна эквивалентная ёмкость последовательных конденсаторов и что у них общее?", "a": "<span class=\"eq\">1/C = 1/C₁ + 1/C₂ + …<\/span>. На всех один и тот же заряд, а напряжения складываются."}, {"s": 4, "k": "Ловушка", "q": "Верно или нет? При последовательном соединении эквивалентная ёмкость больше каждой из ёмкостей.", "a": "Неверно. При последовательном соединении эквивалентная ёмкость меньше наименьшей. (Формулы обратны резисторным.)"}, {"s": 4, "k": "Понятие", "q": "Почему на всех последовательных конденсаторах одинаковый заряд?", "a": "Пластины между конденсаторами соединены друг с другом и изолированы от всего остального. Они были нейтральны и остаются нейтральными, поэтому <span class=\"eq\">+Q<\/span> и <span class=\"eq\">−Q<\/span> одинаковы в каждом конденсаторе."}, {"s": 4, "k": "Понятие", "q": "Как делится напряжение между двумя последовательными конденсаторами?", "a": "Обратно пропорционально ёмкости: <span class=\"eq\">V₁/V₂ = C₂/C₁<\/span>. меньший конденсатор получает большее напряжение."}, {"s": 4, "k": "Расчёт", "q": "Конденсаторы 3 μF и 6 μF последовательно подключены к батарее 18 V. Чему равны заряд и напряжение на каждом конденсаторе?", "a": "<span class=\"eq\">C = 2 μF<\/span>, <span class=\"eq\">Q = 36 μC<\/span> на каждом. <span class=\"eq\">V₁ = 12 V<\/span>, <span class=\"eq\">V₂ = 6 V<\/span>."}, {"s": 4, "k": "Расчёт", "q": "два одинаковых конденсатора по 4 μF. Чему равна эквивалентная ёмкость при последовательном и при параллельном соединении?", "a": "Последовательно: <span class=\"eq\">C/2 = 2 μF<\/span>. Параллельно: <span class=\"eq\">2C = 8 μF<\/span>."}, {"s": 4, "k": "Понятие", "q": "Заряженный конденсатор соединяют параллельно с пустым. Чему равно конечное напряжение и что происходит с энергией?", "a": "<span class=\"eq\">V = Q₀/(C₁ + C₂)<\/span> (сохранение заряда). Полная энергия уменьшается: часть превращается в тепло в проводах."}, {"s": 4, "k": "Расчёт", "q": "Конденсатор 4 μF, заряженный до 30 V, соединяют параллельно с пустым конденсатором 2 μF. Чему равно конечное напряжение?", "a": "<span class=\"eq\">Q₀ = 120 μC<\/span>, <span class=\"eq\">V = 120/6 = 20 V<\/span>."}, {"s": 4, "k": "Расчёт", "q": "2 μF заряжен до 10 V, а 3 μF заряжен до 20 V. Положительную пластину каждого соединяют с отрицательной пластиной другого. Чему равно конечное напряжение?", "a": "Заряды компенсируются: <span class=\"eq\">60 − 20 = 40 μC<\/span> на <span class=\"eq\">5 μF<\/span> ⇐ <span class=\"eq\">V = 8 V<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Последовательные конденсаторы подключены к источнику. Равен ли «заряд соединения» сумме зарядов конденсаторов?", "a": "Нет. Это Q одного конденсатора: источник переносит заряд Q только один раз."}, {"s": 5, "k": "Формула", "q": "Чему равна энергия, запасённая в конденсаторе?", "a": "<span class=\"eq\">U = ½QV = ½CV² = Q²/(2C)<\/span>, в джоулях. Она запасена в электрическом поле между пластинами."}, {"s": 5, "k": "График", "q": "Как найти энергию конденсатора по графику V(Q)?", "a": "Это площадь треугольника под графиком: <span class=\"eq\">½QV<\/span>."}, {"s": 5, "k": "Ловушка", "q": "Батарея при зарядке отдаёт <span class=\"eq\">QV<\/span>, а конденсатор запасает только <span class=\"eq\">½QV<\/span>. Противоречит ли это сохранению энергии?", "a": "Нет. Вторая половина превращается в тепло в резисторах и проводах, всегда, каким бы ни было сопротивление."}, {"s": 5, "k": "Понятие", "q": "Почему энергия конденсатора равна половине <span class=\"eq\">QV<\/span>?", "a": "Во время зарядки напряжение на конденсаторе растёт от нуля до V, и весь дополнительный заряд переносится в среднем при напряжении <span class=\"eq\">V/2<\/span>."}, {"s": 5, "k": "Понятие", "q": "Как ведёт себя конденсатор в цепи постоянного тока в установившемся режиме (спустя долгое время)?", "a": "Как разомкнутый ключ: в его ветви ток не идёт, а напряжение на нём равно напряжению между концами ветви."}, {"s": 5, "k": "Ловушка", "q": "В установившемся режиме в одной ветви с конденсатором стоит резистор. Чему равно падение напряжения на резисторе?", "a": "Нулю: в ветви с конденсатором в установившемся режиме нет тока, поэтому всё напряжение ветви — на конденсаторе."}, {"s": 5, "k": "Понятие", "q": "Как ведёт себя пустой конденсатор сразу после замыкания ключа?", "a": "Как провод: он ещё не заряжен, и напряжение на нём равно нулю."}, {"s": 5, "k": "Расчёт", "q": "Конденсатор 100 μF заряжается до 50 V. Чему равна его энергия и сколько энергии отдала батарея?", "a": "<span class=\"eq\">U = ½·10⁻⁴·2500 = 0.125 J<\/span>. батарея: <span class=\"eq\">QV = 0.25 J<\/span>; Вторая половина превратилась в тепло."}, {"s": 5, "k": "Расчёт", "q": "Батарея 12 V, резисторы 2 Ω и 4 Ω последовательно и конденсатор 5 μF параллельно резистору 4 Ω. Чему равен заряд конденсатора спустя долгое время?", "a": "<span class=\"eq\">I = 12/6 = 2 A<\/span>, На 4 Ω напряжение 8 V ⇐ <span class=\"eq\">Q = 5·10⁻⁶·8 = 40 μC<\/span>."}, {"s": 5, "k": "Расчёт", "q": "Отключённый конденсатор с энергией U. Вставляют вещество с <span class=\"eq\">εᵣ = 4<\/span>. Чему равна новая энергия?", "a": "Q постоянен, а C выросла в 4 раза: <span class=\"eq\">U' = U/4<\/span>. Поле втянуло вещество внутрь, то есть конденсатор совершил работу."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="capacitors_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>

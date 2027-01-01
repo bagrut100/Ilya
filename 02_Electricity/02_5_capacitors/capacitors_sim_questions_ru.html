@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Игры: вопросы к лаборатории конденсаторов</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-left:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 Попробуйте в симуляции: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>Играем: вопросы к симуляции</h1><a href="index_ru.html">← Назад к конденсаторам</a></header>
+<div class="wrap">
+<div class="intro">Откройте <a class="sim" href="capacitors_lab_ru.html" target="_blank" rel="noopener">симуляцию в отдельном окне ↗</a> (или во вкладке "Симуляция" вверху). Для каждого вопроса: сначала угадайте, потом проверьте в симуляции и только затем выберите ответ. После выбора появится объяснение.
+В симуляции четыре вкладки: <a class="sim" href="capacitors_lab_ru.html?m=a" target="_blank" rel="noopener">Плоский конденсатор</a> (вопросы 1–8), <a class="sim" href="capacitors_lab_ru.html?m=b" target="_blank" rel="noopener">Последовательно и параллельно</a> (9–11), <a class="sim" href="capacitors_lab_ru.html?m=c" target="_blank" rel="noopener">Соединение заряженных конденсаторов</a> (12–14) и<a class="sim" href="capacitors_lab_ru.html?m=d" target="_blank" rel="noopener">Капля между пластинами</a> (15–16).
+<div>Верно: <span id="score">0 из 16</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[{"t": "Конденсатор подключён к источнику. Расстояние между пластинами уменьшают в 2 раза. Что происходит с зарядом?", "tr": "Вкладка «Плоский конденсатор», подключён. Сохраните измерение при d = 4 mm, переведите d на 2 mm и сохраните снова.", "o": ["Увеличится в 2 раза", "Уменьшится в 2 раза", "Не меняется"], "c": 0, "e": "Ёмкость <span class=\"eq\">C = ε₀A/d</span> выросла в 2 раза, а напряжение постоянно (источник подключён), поэтому <span class=\"eq\">Q = CV</span> вырос в 2 раза. Источник вытолкнул дополнительный заряд."}, {"t": "В том же состоянии (подключён): что происходит с полем между пластинами, когда d уменьшают в 2 раза?", "tr": "Та же вкладка. Посмотрите на число стрелок и на строку «Поле E».", "o": ["Увеличится в 2 раза", "Не меняется", "Уменьшится в 2 раза"], "c": 0, "e": "<span class=\"eq\">E = V/d</span>, V постоянно, а d уменьшилось в 2 раза."}, {"t": "Конденсатор отключают от источника и увеличивают d. Что происходит с полем?", "tr": "Нажмите «Отключение от источника», затем увеличьте d. Посмотрите на красную пунктирную линию на графике.", "o": ["Не меняется", "Увеличится", "Уменьшается"], "c": 0, "e": "В отключённом конденсаторе заряд постоянен, а <span class=\"eq\">E = Q/(ε₀A)</span> не зависит от d. Число стрелок остаётся."}, {"t": "Конденсатор отключён, d увеличивают в 2 раза. Что происходит с напряжением?", "tr": "Режим «отключён». Сохраните измерение, удвойте d и сохраните снова.", "o": ["Увеличится в 2 раза", "Не меняется", "Уменьшится в 2 раза"], "c": 0, "e": "<span class=\"eq\">V = E·d</span>: Поле постоянно, а расстояние удвоено. То же самое из <span class=\"eq\">V = Q/C</span>."}, {"t": "Конденсатор отключён, d увеличивают. Что происходит с энергией?", "tr": "Режим «отключён». Посмотрите на фиолетовую линию на графике.", "o": ["Увеличивается", "Уменьшается", "Не меняется"], "c": 0, "e": "<span class=\"eq\">U = Q²/2C</span>, C уменьшается. Дополнительная энергия — это работа, которую мы совершили, раздвигая пластины."}, {"t": "Конденсатор отключён. Вставляют вещество с <span class=\"eq\">εᵣ = 3</span>. Что происходит с напряжением?", "tr": "Режим «отключён», затем «Вставить вещество».", "o": ["Уменьшается в 3 раза", "Увеличивается в 3 раза", "Не меняется"], "c": 0, "e": "C выросла в 3 раза, а Q постоянен, поэтому <span class=\"eq\">V = Q/C</span> уменьшилось в 3 раза. Поле тоже уменьшилось в 3 раза."}, {"t": "Конденсатор подключён. Вставляют вещество с <span class=\"eq\">εᵣ = 3</span>. Что происходит с зарядом?", "tr": "Подключите источник, затем «Вставить вещество».", "o": ["Увеличивается в 3 раза", "Не меняется", "Уменьшается в 3 раза"], "c": 0, "e": "V постоянно, а C выросла в 3 раза."}, {"t": "Вещество заполняет только половину площади (<span class=\"eq\">εᵣ = 3</span>). Во сколько раз выросла ёмкость по сравнению с пустым конденсатором?", "tr": "Выберите «Вещество заполняет: половину площади» и сравните C с<span class=\"eq\">εᵣ = 1</span>.", "o": ["В 2 раза", "в 3 раза", "в 1,5 раза"], "c": 0, "e": "Две половины параллельно: <span class=\"eq\">C = 3C₀/2 + C₀/2 = 2C₀</span>."}, {"t": "C₁ = 2 μF и C₂ = 6 μF последовательно на 12 V. На каком конденсаторе напряжение больше?", "tr": "Вкладка «Последовательно и параллельно», последовательно, с этими значениями.", "o": ["на C₁ (меньшем)", "на C₂ (большем)", "Такой же"], "c": 0, "e": "При последовательном соединении Q одинаков, а <span class=\"eq\">V = Q/C</span>: <span class=\"eq\">V₁ = 9 V</span>, <span class=\"eq\">V₂ = 3 V</span>."}, {"t": "Те же конденсаторы параллельно. На каком конденсаторе заряд больше?", "tr": "Переключитесь на «Параллельно».", "o": ["на C₂ (большем)", "на C₁", "Такой же"], "c": 0, "e": "При параллельном соединении V одинаково, а <span class=\"eq\">Q = CV</span>."}, {"t": "При последовательном соединении увеличивают C₂. Что происходит с напряжением на C₁?", "tr": "Последовательно: увеличьте C₂ от 1 до 10 μF.", "o": ["Увеличится", "Уменьшается", "Не меняется"], "c": 0, "e": "Эквивалентная ёмкость растёт, поэтому Q растёт, а <span class=\"eq\">V₁ = Q/C₁</span> растёт. Сумма напряжений остаётся 12 V."}, {"t": "Конденсатор 4 μF, заряженный до 30 V, соединяют с пустым конденсатором 2 μF. Чему равно общее напряжение?", "tr": "Вкладка «Соединение заряженных конденсаторов» с этими значениями, затем «Соединить конденсаторы».", "o": ["20 V", "30 V", "15 V"], "c": 0, "e": "Заряд <span class=\"eq\">120 μC</span> делится на <span class=\"eq\">6 μF</span>: <span class=\"eq\">V = 20 V</span>."}, {"t": "При том же соединении что произошло с полной энергией?", "tr": "Посмотрите на столбики внизу.", "o": ["уменьшилась на треть", "осталась", "Увеличивается"], "c": 0, "e": "до <span class=\"eq\">1.8 mJ</span>, после <span class=\"eq\">1.2 mJ</span>. <span class=\"eq\">0.6 mJ</span> превратились в тепло."}, {"t": "Соединяют два заряженных конденсатора «+ к −». Что происходит с полным зарядом?", "tr": "Зарядите оба конденсатора и выберите «+ к − и − к +».", "o": ["Заряды компенсируются", "Заряды складываются", "Заряд всегда обнуляется"], "c": 0, "e": "Положительная пластина одного соединена с отрицательной пластиной другого. Полный заряд равен разности."}, {"t": "Капля висит. Напряжение удваивают. Чему равно ускорение?", "tr": "Вкладка «Капля между пластинами»: «Настроить на зависание», удвойте V и нажмите ▶.", "o": ["g направлено вверх", "2g направлено вверх", "g вертикально вниз"], "c": 0, "e": "<span class=\"eq\">qE = 2mg</span>, равнодействующая <span class=\"eq\">mg</span> вверх, поэтому <span class=\"eq\">a = g</span>."}, {"t": "Капля висит. Начальную точку переносят близко к верхней пластине. Что произойдёт?", "tr": "\"Настроить на зависание», измените начальное положение и нажмите ▶.", "o": ["Остаётся на месте", "Поднимается к верхней пластине", "Падает"], "c": 0, "e": "Поле однородно: сила везде одна и та же."}];
+// Перемешивание порядка ответов
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+document.getElementById('score').textContent='0 из '+Q.length;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'абв'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' из '+Q.length;});
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="capacitors_sim_questions.html" data-label="עב" defer></script>
+</body>
+</html>
