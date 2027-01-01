@@ -13,6 +13,12 @@
   try { if (window.parent !== window && window.parent.location.host === location.host) return; } catch (e) { }
   if (window.__siteSearch) return;
   window.__siteSearch = true;
+  // Visit counter (GoatCounter, no cookies). It skips localhost and framed pages by itself.
+  var gc = document.createElement('script');
+  gc.async = true;
+  gc.src = 'https://gc.zgo.at/count.js';
+  gc.setAttribute('data-goatcounter', 'https://ilya-physics.goatcounter.com/count');
+  document.head.appendChild(gc);
   // Russian pages (<html lang="ru">) get the interface in Russian; the index itself stays the same.
   var RU = (document.documentElement.lang || '').slice(0, 2) === 'ru';
   var DIR = RU ? 'ltr' : 'rtl';
