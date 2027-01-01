@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виртуальный опыт: горизонтальная составляющая магнитного поля Земли (тонкая катушка и компас)</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vlab.css">
+<style>.met{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met small{display:block;font:600 13px Rubik;color:#94a3b8}
+.objs .b.on{background:#0F766E;color:#fff;border-color:#0F766E}.vd{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.vd figure{margin:0;text-align:center;font-size:14px}.vd svg{width:170px;height:170px;background:#fbfcff;border:1px solid #e3e6ee;border-radius:10px;direction:ltr}
+table.m td.bad{color:#b91c1c;font-weight:700}</style>
+</head>
+<body>
+<header><h1>Виртуальный опыт: горизонтальная составляющая магнитного поля Земли</h1><a href="index_ru.html">← Назад к лабораторным опытам</a></header>
+<div class="wrap"><div class="tabs" id="tabs"></div><div id="page"></div></div>
+<script src="vlab_ru.js"></script>
+<script>
+'use strict';
+/* по инструкции "Измерение горизонтальной составляющей магнитного поля Земли с помощью исследования магнитного поля в центре тонкой катушки".
+   У каждого ученика немного другая установка (скрытые значения): BE = горизонтальная составляющая (2.9–3.1)·10⁻⁵ T, D = настоящий диаметр (18.6–19.4 см),
+   psi = малое отклонение плоскости катушки (меньше разрешающей способности компаса), rf = относительный радиус каждого витка, добавляемого в части Б,
+   sp = постороннее поле там, где ставят катушку, it = постороннее поле возле каждого предмета на столе.
+   В центре тонкой катушки B_I = μ₀NI/(2R) = μ₀NI/D, и поле перпендикулярно плоскости катушки. */
+const MU=4e-7*Math.PI,NEED=6,NBMIN=4,WIRE=4.5,LEAD=0.4,AMAX=60;
+const BH='B<sub>E||</sub>',rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,wrap=d=>((d+540)%360+360)%360-180;
+function NEW(){const v=m=>{const a=Math.random()*2*Math.PI;return [m*Math.sin(a),m*Math.cos(a)];},D=0.186+0.008*Math.random();
+ return {hid:{BE:(2.9+0.2*Math.random())*1e-5,D,Dm:Math.round((D+gauss()*0.0006)*1000)/1000,psi:(Math.random()*2-1)*0.4,rf:Array.from({length:8},()=>1+gauss()*0.012),
+  sp:{supply:v(4e-6),leg:v(3e-6),screen:v(2e-6),far:v(1.5e-7)},it:{phone:v(2.5e-5),supply:v(1.8e-5),screen:v(8e-6),leg:v(1.2e-5),ring:[0,0],ruler:[0,0]}},
+  spot:null,Dok:false,probe:null,src:{},srcChk:false,exp:'3.0',ori:0,oI:0,seen:{},opt:null,NA:1,phi:(Math.random()<.5?-1:1)*Math.round(15+Math.random()*15),
+  I:0,sg:1,pn:0,tgt:10,A:{rows:[],part:null},B:{rows:[],part:null,N:1,IB:1.5,on:false,shift:0,rot:0},vec:true,q:{},comp:{}};}
+let st=loadState('galv-vlab-v2',NEW());
+/* B_E|| во всех текстах вопросов */
+const H=s=>String(s).replace(/B_E\|\|/g,BH),mc0=mc,nq0=nq;
+mc=(id,q,o,w)=>mc0(id,H(q),o.map(H),H(w));nq=(id,q,u)=>nq0(id,H(q),u);
+const TABS=[['T','Цель и теория'],['S','Подготовка: источники поля и цепь'],['O','Планирование части А'],['A','Часть А: угол и ток'],['B','Часть Б: угол и число витков'],['C','Получение '+BH+' и сравнение'],['Q','Вопросы и выводы'],['R','Отчёт об опыте']];
+let tab='T',raf=0,ndl=0;
+const T5=x=>x*1e5,r2=x=>Math.round(x*100)/100,NMAX=()=>Math.floor((WIRE-2*LEAD)/(Math.PI*st.hid.D)),Dcm=()=>(st.hid.Dm*100).toFixed(1);
+const SPOTS={supply:'Возле источника питания',leg:'Возле железной ножки стола',screen:'Возле экрана компьютера',far:'В центре стола, вдали от всех источников'};
+const ITEMS=[['phone','Мобильный телефон'],['supply','Источник питания'],['screen','Экран компьютера'],['leg','Железная ножка стола'],['ring','Алюминиевое кольцо катушки'],['ruler','Пластмассовая линейка']];
+
+/* ===== Физика ===== */
+const dist=()=>st.spot?st.hid.sp[st.spot]:[0,0];
+function plane(k){return k==='O'?st.ori-90+st.hid.psi:st.phi+st.hid.psi+(k==='B'?st.B.shift+st.B.rot:0);} // Плоскость катушки, градусы от севера (положительные = к востоку)
+function neff(k,N){if(k!=='B')return N;let s=0;for(let i=0;i<N;i++)s+=1/st.hid.rf[i];return s;}
+function field(k,I,N){const d=k==='O'?[0,0]:dist(),b=MU*neff(k,N)*I/st.hid.D,a=rad(plane(k)+90);return [d[0]+b*Math.sin(a),st.hid.BE+d[1]+b*Math.cos(a)];}
+function needle(k,I,N){const b=field(k,I,N);return {a:deg(Math.atan2(b[0],b[1])),m:Math.hypot(...b)};}
+const rd=(k,I,N)=>wrap(needle(k,I,N).a-plane(k)); // Показание по шкале: 0 в плоскости катушки
+function cur(){if(tab==='O')return {k:'O',I:st.oI,N:1};if(tab==='B')return {k:'B',I:st.B.on?st.B.IB*st.sg:0,N:st.B.N};return {k:'A',I:st.I*st.sg,N:st.NA};}
+const NOW=k=>k==='B'?st.B.N:st.NA;
+const zeroRd=k=>Math.round(rd(k,0,NOW(k)));
+const aligned=k=>zeroRd(k)===0;
+function shown(){const c=cur();if(Math.abs(c.I)<0.005)return Math.round(rd(c.k,0,c.N));return Math.round(rd(c.k,c.I,c.N)+st.pn);}
+function target(){const c=cur();return needle(c.k,c.I,c.N);}
+
+/* ===== Компас и катушка, вид сверху ===== */
+function compass(){const cv=$('cv');if(!cv)return;const c=cv.getContext('2d'),W=600,H=440,x=300,y=225,q=cur(),t=target(),pl=plane(q.k),card=q.k==='O'?0:pl,BE=st.hid.BE;c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='center';
+ const at=(d,r)=>[x+r*Math.sin(rad(d)),y-r*Math.cos(rad(d))];
+ c.fillStyle='#334155';c.font='800 16px Rubik';c.fillText('север',60,40);arrow(c,60,110,0,-55,'#334155','',0,0);
+ c.fillStyle='#fff';c.strokeStyle='#94a3b8';c.lineWidth=2;c.beginPath();c.arc(x,y,118,0,7);c.fill();c.stroke();
+ for(let d=0;d<360;d+=10){const z=d%30===0;c.strokeStyle='#94a3b8';c.lineWidth=z?2:1;c.beginPath();c.moveTo(...at(d+card,118));c.lineTo(...at(d+card,z?104:110));c.stroke();if(z){const p=at(d+card,91),v=d>180?360-d:d;c.fillStyle='#475569';c.font='600 12px Rubik';c.fillText(v+'°',p[0],p[1]+4);}}
+ const n=Math.min(q.N,6),p1=at(pl,185),p2=at(pl+180,185);c.lineCap='round';c.strokeStyle='#b45309';
+ for(let i=0;i<n;i++){const o=(i-(n-1)/2)*6,v=[Math.cos(rad(pl))*o,Math.sin(rad(pl))*o];c.lineWidth=4;[[p1,at(pl,122)],[p2,at(pl+180,122)]].forEach(([a,b])=>{c.beginPath();c.moveTo(a[0]+v[0],a[1]+v[1]);c.lineTo(b[0]+v[0],b[1]+v[1]);c.stroke();});c.globalAlpha=.22;c.beginPath();c.moveTo(p1[0]+v[0],p1[1]+v[1]);c.lineTo(p2[0]+v[0],p2[1]+v[1]);c.stroke();c.globalAlpha=1;}c.lineCap='butt';
+ if(Math.abs(q.I)>0.005){[[p1,q.I>0],[p2,q.I<0]].forEach(([p,up])=>{c.fillStyle='#fff';c.strokeStyle='#b45309';c.lineWidth=2.5;c.beginPath();c.arc(p[0],p[1],13,0,7);c.fill();c.stroke();if(up){c.fillStyle='#b45309';c.beginPath();c.arc(p[0],p[1],4,0,7);c.fill();}else{c.beginPath();c.moveTo(p[0]-7,p[1]-7);c.lineTo(p[0]+7,p[1]+7);c.moveTo(p[0]+7,p[1]-7);c.lineTo(p[0]-7,p[1]+7);c.stroke();}});}
+ if(q.k!=='O'&&st.spot&&st.spot!=='far'){c.fillStyle='#64748b';c.fillRect(500,196,90,50);c.fillStyle='#fff';c.font='700 13px Rubik';c.fillText({supply:'Источник питания',leg:'Железная ножка',screen:'Экран'}[st.spot],545,226);}
+ if(st.vec||q.k==='O'){const k=78/BE,b=MU*neff(q.k,q.N)*q.I/st.hid.D,a=rad(pl+90),cl=v=>Math.max(-2.2,Math.min(2.2,v)),bx=cl(b/BE)*78;
+  arrow(c,x,y,0,-78,'#16a34a','Bᴇ',-26,-2);if(Math.abs(bx)>3)arrow(c,x,y,bx*Math.sin(a),-bx*Math.cos(a),'#2563eb','Bɪ',0,20);
+  if(q.k==='O'&&Math.abs(bx)>3){const rx=bx*Math.sin(a),ry=-78-bx*Math.cos(a),L=Math.hypot(rx,ry),s=Math.min(1,170/L);c.setLineDash([6,4]);arrow(c,x,y,rx*s,ry*s,'#7c3aed','B',14,0);c.setLineDash([]);}}
+ const e=at(ndl,100),s=at(ndl+180,100),u=[Math.cos(rad(ndl))*7,Math.sin(rad(ndl))*7];c.fillStyle='#dc2626';c.beginPath();c.moveTo(...e);c.lineTo(x+u[0],y+u[1]);c.lineTo(x-u[0],y-u[1]);c.fill();c.fillStyle='#cbd5e1';c.strokeStyle='#64748b';c.lineWidth=1;c.beginPath();c.moveTo(...s);c.lineTo(x+u[0],y+u[1]);c.lineTo(x-u[0],y-u[1]);c.fill();c.stroke();c.fillStyle='#0f172a';c.beginPath();c.arc(x,y,5,0,7);c.fill();
+ c.fillStyle='#64748b';c.font='600 13px Rubik';c.fillText('Плоскость катушки (вид сверху)',x,H-6);
+ if($('mi'))$('mi').textContent=Math.abs(q.I).toFixed(2)+' A';
+ if($('ma')){if(t.m<BE*.03)$('ma').textContent='направления нет';else if(q.k==='O'){const z=Math.round(wrap(t.a));$('ma').textContent=Math.abs(z)+'° от севера';}else{const d=shown();$('ma').textContent=Math.abs(d)+'° '+(d===0?'':d>0?'(вправо)':'(влево)');}}}
+function settle(done){cancelAnimationFrame(raf);const go=()=>{if(!$('cv'))return;const t=target();let d=wrap(t.a-ndl);if(t.m<st.hid.BE*.03)d=0;if(Math.abs(d)<.15||window.VFAST){ndl+=d;compass();if(done)done();return;}ndl+=d*.16;compass();raf=requestAnimationFrame(go);};go();}
+
+/* ===== Стол: поиск источников магнитного поля ===== */
+const POS={phone:[95,95],supply:[505,95],screen:[300,52],leg:[70,285],ring:[300,270],ruler:[520,290]};
+function tableDraw(){const cv=$('tb');if(!cv)return;const c=cv.getContext('2d'),W=600,H=340;c.clearRect(0,0,W,H);c.direction='ltr';c.textAlign='center';
+ c.fillStyle='#fef3c7';c.fillRect(10,10,580,320);c.strokeStyle='#d97706';c.lineWidth=2;c.strokeRect(10,10,580,320);
+ c.font='700 13px Rubik';
+ const box=(k,w,h,col,t)=>{const p=POS[k];c.fillStyle=col;c.fillRect(p[0]-w/2,p[1]-h/2,w,h);c.fillStyle='#fff';c.fillText(t,p[0],p[1]+5);};
+ box('phone',46,74,'#334155','Телефон');box('supply',96,60,'#475569','Источник питания');box('screen',170,26,'#1e293b','Экран компьютера');box('ruler',130,18,'#93c5fd','Линейка');
+ c.fillStyle='#57534e';c.beginPath();c.arc(...POS.leg,22,0,7);c.fill();c.fillStyle='#fff';c.fillText('Железо',POS.leg[0],POS.leg[1]+5);
+ c.strokeStyle='#94a3b8';c.lineWidth=5;c.beginPath();c.ellipse(POS.ring[0],POS.ring[1],48,10,0,0,7);c.stroke();c.fillStyle='#475569';c.fillText('Алюминиевое кольцо',POS.ring[0],POS.ring[1]+30);
+ const p=st.probe?[POS[st.probe][0]+(st.probe==='screen'?0:POS[st.probe][0]<300?80:-80),POS[st.probe][1]+(st.probe==='screen'?70:st.probe==='ring'?-55:0)]:[300,170],it=st.probe?st.hid.it[st.probe]:[0,0],
+  b=[it[0],st.hid.BE+it[1]],a=Math.atan2(b[0],b[1]),r=30;
+ c.fillStyle='#fff';c.strokeStyle='#64748b';c.lineWidth=2;c.beginPath();c.arc(p[0],p[1],r+4,0,7);c.fill();c.stroke();
+ c.fillStyle='#dc2626';c.beginPath();c.moveTo(p[0]+r*Math.sin(a),p[1]-r*Math.cos(a));c.lineTo(p[0]+5*Math.cos(a),p[1]+5*Math.sin(a));c.lineTo(p[0]-5*Math.cos(a),p[1]-5*Math.sin(a));c.fill();
+ c.fillStyle='#cbd5e1';c.beginPath();c.moveTo(p[0]-r*Math.sin(a),p[1]+r*Math.cos(a));c.lineTo(p[0]+5*Math.cos(a),p[1]+5*Math.sin(a));c.lineTo(p[0]-5*Math.cos(a),p[1]-5*Math.sin(a));c.fill();
+ c.fillStyle='#334155';c.font='800 14px Rubik';c.fillText('Север ↑',555,40);
+ if($('pz'))$('pz').textContent=Math.abs(Math.round(deg(a)))+'°';}
+
+/* ===== Таблицы и результаты ===== */
+const ang=r=>r.o==='i'?r.a:(r.p+r.m)/2, xof=(k,r)=>k==='B'?r.N:r.o==='i'?(r.p+r.m)/2:r.I, tn=r=>Math.tan(rad(ang(r)));
+const v=x=>x==null?'?':x;
+function table(k){const R=st[k].rows.slice(),P=st[k].part,o=k==='A'?(R[0]?R[0].o:st.opt):null;if(P)R.push(Object.assign({pp:1},P));const n=Math.max(k==='A'?NEED:NBMIN,R.length);
+ const head=k==='B'?'<th>N</th><th>α вправо (°)</th><th>α влево (°)</th><th>α среднее (°)</th><th>tanα</th><th>калибровка перед измерением</th>':o==='i'?'<th>α (°)</th><th>I по часовой стрелке (A)</th><th>I против часовой стрелки (A)</th><th>I среднее (A)</th><th>tanα</th>':'<th>I (A)</th><th>α вправо (°)</th><th>α влево (°)</th><th>α среднее (°)</th><th>tanα</th>';
+ return `<div class="tw"><table class="m"><tr>${head}</tr>`+Array.from({length:n},(_,i)=>{const q=R[i];if(!q)return `<tr>${'<td></td>'.repeat(k==='B'?6:5)}</tr>`;const full=!q.pp;
+  if(k==='B')return `<tr><td>${q.N}</td><td>${v(q.p)}</td><td>${v(q.m)}</td><td>${full?f(ang(q),1):''}</td><td>${full?f(tn(q),3):''}</td><td class="${q.z?'':'bad'}">${q.z?'✓':'✗ не калибровано'}</td></tr>`;
+  if(o==='i')return `<tr><td>${q.a}</td><td>${q.p==null?'?':f(q.p,2)}</td><td>${q.m==null?'?':f(q.m,2)}</td><td>${full?f(xof('A',q),3):''}</td><td>${full?(q.pend?'?':f(tn(q),3)):''}</td></tr>`;
+  return `<tr><td>${f(q.I,2)}</td><td>${v(q.p)}</td><td>${v(q.m)}</td><td>${full?f(ang(q),1):''}</td><td>${full?(q.pend?'?':f(tn(q),3)):''}</td></tr>`;}).join('')+'</table></div>';}
+function spanA(){const a=st.A.rows.map(ang);return a.length?Math.max(...a)-Math.min(...a):0;}
+function res(k){const R=st[k].rows;if(st[k].part||R.some(q=>q.pend))return null;if(k==='A'&&(R.length<NEED||spanA()<25))return null;if(k==='B'&&R.length<NBMIN)return null;
+ const p=R.map(q=>[xof(k,q),tn(q)]),l=fit(p);if(!(l.k>0))return null;const B=k==='A'?MU*R[0].N/(st.hid.Dm*l.k):MU*R[0].IB/(st.hid.Dm*l.k);return {p,pa:R.map(q=>[xof(k,q),ang(q)]),l,B,rB:r2(T5(B))};}
+function expV(){const x=parseFloat(String(st.exp).replace(',','.'));return x>=2&&x<=4?x:3.0;}
+function nq2(id,val,rel,abs,okT,noT){const b=$('c_'+id);if(!b)return;const run=first=>{const x=parseFloat($('n_'+id).value.replace(',','.'));if(isNaN(x)){if(!first)$('fb_'+id).innerHTML='<div class="fb no">Введите число.</div>';return;}
+ const ok=Math.abs(x-val)<=Math.max(rel*Math.abs(val),abs);st.comp[id]={v:$('n_'+id).value,ok};save();$('fb_'+id).innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'<b>Верно.</b> '+okT:'<b>Пока нет.</b> '+noT}</div>`;};
+ b.onclick=()=>run(false);$('n_'+id).onkeydown=e=>{if(e.key==='Enter')run(false);};if(st.comp[id])run(true);}
+function eqLine(r,x){return `tanα = ${f(r.l.k,3)}·${x} ${r.l.b<0?'−':'+'} ${Math.abs(r.l.b).toFixed(3)}`;}
+
+/* ===== Вкладка 1: цель и теория ===== */
+const theory=()=>`<div class="card"><h2>Цель опыта</h2><p>исследовать магнитное поле ${E('B_I')} которое создаётся в центре тонкой катушки с током: как оно зависит от тока ${E('I')} (часть А) и от числа витков ${E('N')} (часть Б). Из исследования получают ${BH}, горизонтальную составляющую магнитного поля Земли в лаборатории, и сравнивают с ожидаемым значением.</p></div>
+<div class="card"><h2>Модель</h2><p>В центре тонкой катушки, имеющей ${E('N')} витков и радиус ${E('R')}: <span class="f eq">B<sub>I</sub> = μ₀NI / (2R)</span> и поле перпендикулярно плоскости катушки.</p>
+<p>Измерителя магнитного поля у нас нет, поэтому пользуются компасом в центре катушки. Стрелка вращается в горизонтальной плоскости и реагирует на горизонтальную составляющую ${BH} поля Земли. Катушку ставят так, чтобы ${E('B_I')} <b>перпендикулярная</b> и ${BH}, и тогда стрелка устанавливается по направлению результирующего поля, под углом ${E('α')} к направлению ${BH}:</p><p><span class="f eq">tanα = B<sub>I</sub> / B<sub>E||</sub> = μ₀NI / (2R·B<sub>E||</sub>)</span></p>
+<p>поэтому график ${E('tanα')} в зависимости от ${E('I')} это прямая через начало координат с наклоном ${E(`μ₀N/(2R·${BH})`)}, а график ${E('tanα')} в зависимости от ${E('N')} это прямая с наклоном ${E(`μ₀I/(2R·${BH})`)}.</p>
+<div class="fb no"><b>Обратите внимание на формулу.</b> ${E('B = μ₀I/(2πr)')} это формула поля возле <b>длинного прямого провода</b>, а не в центре катушки. В центре катушки нет ${E('π')} в знаменателе.</div></div>
+<div class="card"><h2>Ожидаемое значение</h2><p>${BH} в Израиле <b>примерно ${E('3.0·10⁻⁵ T')}</b>. Значение зависит от места и даты, а актуальное значение для вашего города находят в калькуляторе магнитного поля NOAA (основан на моделях IGRF и WMM). По модели IGRF, декабрь 2026: Тель-Авив около ${E('30.0 µT')}, Иерусалим ${E('30.2 µT')}, Хайфа ${E('29.6 µT')}, Беэр-Шева ${E('30.4 µT')} (${E('1 µT = 10⁻⁶ T')}). Направление: на север, к магнитному северу.</p></div>
+<div class="card"><h2>Оборудование</h2><p>длинный провод (в виртуальном опыте ${E(WIRE+' m')}), круглое кольцо, плоскость которого перпендикулярна столу (на него наматывают провод и получают тонкую катушку, диаметр около ${E('19 cm')}), источник питания (не более ${E('6 V')}), переменный резистор, цифровой амперметр (разрешающая способность ${E('0.01 A')}), соединительные провода, линейка, клейкая лента и компас (деления через каждые ${E('2°')}, читают с точностью около ${E('1°')}). из соображений безопасности ток не более ${E('5 A')}.</p>
+<table class="v"><tr><th></th><th>Изменяем</th><th>Измеряем</th><th>Постоянен</th></tr><tr><td><b>Часть А</b></td><td>Ток ${E('I')}</td><td>${E('α')} (или ${E('I')} при заранее заданном угле)</td><td>${E('N')}, ${E('R')}, ${BH}, Установка катушки</td></tr><tr><td><b>Часть Б</b></td><td>число витков ${E('N')}</td><td>${E('α')}</td><td>${E('I')}, ${E('R')}, ${BH}, Установка катушки</td></tr></table>
+<p class="note">У каждого ученика немного другая установка, поэтому ваши измерения будут отличаться от измерений товарищей. Порядок работы как в инструкции: подготовка (задания 1–3), планирование части А (задание 4), часть А (5), часть Б (6–7), получение и сравнение (8).</p><button class="b main" id="start">Начинаем с подготовки ←</button></div>`;
+
+/* ===== Вкладка 2: подготовка (задания 1–3) ===== */
+function prep(){const sr=['phone','supply','screen','leg'],chk=st.srcChk,ok=chk&&ITEMS.every(([k])=>!!st.src[k]===sr.includes(k)),locked=st.A.rows.length||st.B.rows.length||st.A.part||st.B.part;
+ return `<div class="card"><h2>Задание 1: от чего зависит ${E('B_I')}</h2><p>Вы намотали провод на кольцо и получили тонкую катушку. Пока не подключайте её к источнику напряжения.</p>
+ ${mc('s1','б. От каких величин зависит B_I, поле в центре тонкой катушки?',['От тока I, числа витков N, радиуса катушки R и проницаемости μ₀','Только от тока I','От тока I и магнитного поля Земли','Только от напряжения источника'],E('B_I = μ₀NI/(2R)')+'. В пункте б записывают все величины из формулы, не учитывая ограничения установки.')}
+ ${mc('s2','в. Какие из этих величин можно изменять в выданной вам установке?',['I (переменным резистором) и N (наматывают больше или меньше витков)','R и μ₀','Только R','Все величины'],'Произведение '+E('R')+' Изменить нельзя, потому что кольцо задано, а '+E('μ₀')+' Нет, потому что катушка находится в воздухе.')}
+ ${mc('s3','г. Какова гипотеза?',['B_I Прямо пропорционально I и N и обратно пропорционально R','B_I Прямо пропорционально R','B_I Не зависит от N, только от полного тока','B_I Обратно пропорционально I'],'По модели '+E('B_I = μ₀NI/(2R)')+'. гипотезу проверим в двух частях опыта.')}</div>
+ <div class="card"><h2>Задание 2а: магнитное поле Земли</h2>
+ ${mc('s4','(1) Компас лежит на горизонтальной поверхности в центре катушки. На какую составляющую поля Земли он реагирует?',['На горизонтальную: стрелка вращается только в горизонтальной плоскости, и вертикальная составляющая не поворачивает её в этой плоскости','На вертикальную','На обе составляющие одинаково','Ни на одну из них, только на поле катушки'],'Вертикальная составляющая действует вдоль оси вращения стрелки. Составляющую, на которую реагирует компас, обозначают '+BH+'.')}
+ <p><b>(2) Ожидаемое значение.</b> ${BH} В Израиле оно примерно ${E('3.0·10⁻⁵ T')}, зависит от места и даты. Найдите в калькуляторе магнитного поля NOAA значение для вашего города (горизонтальная составляющая, Horizontal Intensity, дана в ${E('nT')}: ${E('30000 nT = 3.0·10⁻⁵ T')}). Направление: на север. Запишите здесь значение, с которым будете сравнивать в конце:</p>
+ <div class="row"><span class="eq">B<sub>E||</sub> ожидаемое =</span><input class="num" id="expv" inputmode="decimal" value="${st.exp}" aria-label="Ожидаемое значение"><span class="eq">·10⁻⁵ T</span><span class="note">Если не измените, будем использовать ${E('3.0·10⁻⁵ T')}.</span></div>
+ <p style="margin-top:12px"><b>(3)</b> Максимальный допустимый ток ${E('5 A')}. Измерьте диаметр кольца линейкой и вычислите ${E('B_I')} когда виток один, а ток максимален.</p>
+ <div class="row"><button class="b ${st.Dok?'':'main'}" id="dm" ${st.Dok?'disabled':''}>📏 Измерьте диаметр линейкой</button>${st.Dok?`<span>Диаметр: <span class="f eq">2R = ${Dcm()} cm</span></span>`:''}</div>
+ ${st.Dok?nq('bi5','B_I при N = 1 и I = 5 A. Запишите число, умножающее 10⁻⁵ T.','·10⁻⁵ T')+mc('s5','Можно ли пренебречь полем Земли по сравнению с B_I?',['Нет: максимальное B_I примерно 3.3·10⁻⁵ T, почти как поле Земли, а при малых токах даже меньше него','Да: B_I в 100 раз больше поля Земли','Да: компас реагирует только на поле катушки','Нет, потому что поле Земли в 100 раз больше B_I'],'Стрелка показывает результирующее поле обоих. Именно поэтому можно получить '+BH+' из угла.'):''}</div>
+ <div class="card"><h2>Задание 2б: другие источники магнитного поля</h2><p>Поднесите компас к каждому предмету на столе и проверьте, отклоняется ли стрелка от севера. Потом отметьте, какие предметы являются источниками магнитного поля.</p>
+ <div class="grid"><canvas id="tb" width="600" height="340"></canvas><div><div class="clock" style="font-size:21px"><small style="display:block;font:600 13px Rubik;color:#94a3b8">Отклонение стрелки от севера</small><span id="pz"></span></div>
+ <div class="row objs"><button class="b ${!st.probe?'on':''}" data-pr="">вдали от всех</button>${ITEMS.map(([k,t])=>`<button class="b ${st.probe===k?'on':''}" data-pr="${k}">Возле ${t.replace('Алюминиевое кольцо катушки','Кольцо')}</button>`).join('')}</div></div></div>
+ <p><b>Какие из предметов являются источниками магнитного поля?</b></p><div class="row">${ITEMS.map(([k,t])=>`<label><input type="checkbox" data-src="${k}" ${st.src[k]?'checked':''}> ${t}</label>`).join('')}</div>
+ <div class="row"><button class="b" id="srcc">Проверить</button></div>${chk?`<div class="fb ${ok?'ok':'no'}">${ok?'<b>Верно.</b> Телефон (магнит в динамике), источник питания, экран и железная ножка отклоняют стрелку. Кольцо сделано из алюминия, который не магнитен, а линейка из пластмассы. Источники можно обнаружить и магнитом или приложением датчика магнитного поля в телефоне.':'<b>Пока нет.</b> Источник — это предмет, который отклоняет стрелку, когда к нему подносят компас. Проверьте каждый предмет ещё раз. Не всякий металл магнитен.'}</div>`:''}</div>
+ <div class="card"><h2>Задание 3: электрическая цепь и место катушки</h2>
+ ${mc('s6','а. Какая цепь создаёт поле в центре катушки и позволяет регулировать и измерять ток?',['Источник, переменный резистор, амперметр и катушка, всё последовательно','Источник и катушка последовательно, а амперметр параллельно катушке','Катушка подключена прямо к источнику, без резистора','Переменный резистор параллельно источнику, а катушка последовательно с амперметром'],'Переменный резистор задаёт и ограничивает ток, потому что у самой катушки сопротивление очень мало. Амперметр последовательно измеряет ток в катушке.')}
+ <p><b>б. Где вы поставите катушку?</b> (место выбирают один раз, до измерений.)</p><div class="row objs">${Object.entries(SPOTS).map(([k,t])=>`<button class="b ${st.spot===k?'on':''}" data-spot="${k}" ${locked?'disabled':''}>${t}</button>`).join('')}</div>
+ ${st.spot?`<div class="fb ${st.spot==='far'?'ok':'no'}">${st.spot==='far'?'<b>Хорошо.</b> Вдали от всех обнаруженных вами источников. Источник, резистор и амперметр ставят далеко от компаса, а идущие к катушке провода сближают друг с другом.':'<b>Внимание.</b> Это место близко к обнаруженному вами источнику магнитного поля. Компас будет измерять результирующее поле Земли и источника, и результат будет отличаться от ожидаемого. Можно выбрать другое место, пока вы не начали измерять.'}</div>`:''}</div>
+ <button class="b main" id="nx">К планированию части А ←</button>`;}
+
+/* ===== Вкладка 3: планирование части А (задание 4) ===== */
+function svgArr(x1,y1,x2,y2,col,t,dash){const a=Math.atan2(y2-y1,x2-x1),h=9;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="3" ${dash?'stroke-dasharray="5 4"':''}/><polygon points="${x2},${y2} ${x2-h*Math.cos(a-.45)},${y2-h*Math.sin(a-.45)} ${x2-h*Math.cos(a+.45)},${y2-h*Math.sin(a+.45)}" fill="${col}"/><text x="${x2+(x2>=x1?6:-6)}" y="${y2-4}" fill="${col}" font-weight="700" font-size="14" text-anchor="${x2>=x1?'start':'end'}">${t}</text>`;}
+function vdia(o){const x=85,y=120,bE=70,bI=45,a=rad(o),ix=bI*Math.sin(a),iy=-bI*Math.cos(a),rx=ix,ry=-bE+iy;let s=`<svg viewBox="0 0 170 170">`+svgArr(x,y,x,y-bE,'#16a34a','Bᴇ');
+ s+=svgArr(x,y,x+ix,y+iy,'#2563eb','Bɪ');if(Math.hypot(rx,ry)>4)s+=svgArr(x,y,x+rx,y+ry,'#7c3aed','B',1);return s+'</svg>';}
+const OBS={0:'Стрелка не двигается ни при каком токе: оба поля направлены одинаково, и результирующее всегда направлено на север. Измерять нечего.',90:'Стрелка отклоняется постепенно: чем больше ток, тем больше угол. Можно измерить много разных значений.',180:'При малых токах стрелка не двигается. При большом токе, когда B<sub>I</sub> превышает поле Земли, стрелка переворачивается на 180°. Возможны только два показания.'};
+function errSvg(){const W=560,H=300,X=a=>60+a/90*480,Y=t=>20+(7-t)/7*240;let s=`<svg class="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="tan">`;
+ [0,10,20,30,40,50,60,70,80,90].forEach(a=>s+=`<line x1="${X(a)}" x2="${X(a)}" y1="20" y2="260" stroke="#e5e7eb"/><text x="${X(a)}" y="278" text-anchor="middle">${a}</text>`);
+ [0,1,2,3,4,5,6,7].forEach(t=>s+=`<line x1="60" x2="540" y1="${Y(t)}" y2="${Y(t)}" stroke="#e5e7eb"/><text x="53" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
+ s+=`<rect x="${X(60)}" y="20" width="${X(90)-X(60)}" height="240" fill="#dc2626" opacity=".07"/>`;let d='';for(let a=0;a<=82;a+=.5)d+=`${X(a)},${Y(Math.tan(rad(a)))} `;s+=`<polyline points="${d}" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>`;
+ for(let a=10;a<=80;a+=10){const t=Math.tan(rad(a)),e=rad(2)/Math.cos(rad(a))**2;s+=`<line x1="${X(a)}" x2="${X(a)}" y1="${Y(Math.min(7,t+e))}" y2="${Y(t-e)}" stroke="#dc2626" stroke-width="2"/><line x1="${X(a)-5}" x2="${X(a)+5}" y1="${Y(t-e)}" y2="${Y(t-e)}" stroke="#dc2626" stroke-width="2"/>${t+e<7?`<line x1="${X(a)-5}" x2="${X(a)+5}" y1="${Y(t+e)}" y2="${Y(t+e)}" stroke="#dc2626" stroke-width="2"/>`:''}<circle cx="${X(a)}" cy="${Y(t)}" r="4" fill="#1d4ed8"/>`;}
+ return s+`<text class="ax" x="540" y="296" text-anchor="end">α (°)</text><text class="ax" x="64" y="14">tanα</text></svg>`;}
+function plan(){const s=st.seen,all=[0,90,180].every(o=>s[o]&&s[o].lo&&s[o].hi),locked=st.A.rows.length||st.A.part;
+ return `<div class="card"><h2>Задание 4а: как поставить катушку</h2><p>Компас в центре катушки, и пользуются его угловой шкалой. Три ученика обсуждали, как поставить катушку: ученик А предложил, чтобы угол между ${E('B_I')} и ${BH} был ${E('0°')}, ученица Б — ${E('90°')}, а ученица В — ${E('180°')}. Попробуйте все три предложения: в каждом увеличивайте ток от нуля до ${E('5 A')} (один виток) и смотрите на стрелку и на векторную диаграмму.</p>
+ <div class="grid"><canvas id="cv" width="600" height="440"></canvas><div><div class="met"><div class="clock" style="font-size:21px"><small>Амперметр</small><span id="mi"></span></div><div class="clock" style="font-size:21px"><small>Стрелка</small><span id="ma" dir="ltr"></span></div></div>
+ <div class="row objs"><b>угол между ${E('B_I')} и ${BH}:</b>${[0,90,180].map(o=>`<button class="b ${st.ori===o?'on':''}" data-ori="${o}">${o}° ${s[o]&&s[o].lo&&s[o].hi?'✓':''}</button>`).join('')}</div>
+ <div class="row"><label for="oI"><b>Ток</b></label><input type="range" id="oI" min="0" max="5" step="0.05" value="${st.oI}" style="flex:1"></div>
+ <div class="note">зелёный: ${BH}. синий: ${E('B_I')}. фиолетовый пунктир: результирующее поле, по направлению которого устанавливается стрелка.</div><div id="om"></div></div></div></div>
+ <div class="card"><h3>Что вы увидели?</h3><table class="v"><tr><th>Угол между полями</th><th>Векторная диаграмма</th><th>Что происходит со стрелкой</th></tr>${[0,90,180].map(o=>`<tr><td>${E(o+'°')}</td><td>${s[o]&&s[o].lo&&s[o].hi?`<div class="vd">${vdia(o)}</div>`:''}</td><td>${s[o]&&s[o].lo&&s[o].hi?OBS[o]:'<span class="note">вы ещё не проверили весь диапазон токов</span>'}</td></tr>`).join('')}</table>
+ ${all?mc('o1','(1) Чьё предложение вы примете?',['Ученицы Б (90°): угол непрерывно растёт с током, и tanα = B_I/B_E||','Ученика А (0°): стрелка устойчива, поэтому показание точное','Ученицы В (180°): поля противоположны, поэтому влияние самое большое','Неважно, измерять можно при любой установке'],'От'+E('0°')+' стрелка не двигается, а при'+E('180°')+' есть только два показания. При'+E('90°')+' результирующее поле — диагональ прямоугольника со сторонами '+BH+' и'+E('B_I')+', и его угол от севера меняется непрерывно.')+mc('o2','(2) При выбранной вами установке что описывает угол, который вы будете измерять?',['Угол между результирующим полем и B_E||, так что tanα = B_I/B_E||: мера B_I по отношению к полю Земли','Угол между проводом и столом','Само B_I, в градусах','Угол между B_I и катушкой'],BH+' постоянно, поэтому чем'+E('B_I')+' больше, тем больше угол. На практике: без тока поворачивают катушку, пока стрелка не окажется в её плоскости (показание '+E('0°')+').'):'<p class="note">Вопросы появятся после того, как вы проверите три установки во всём диапазоне токов.</p>'}</div>
+ <div class="card"><h2>Задание 4б–4в: ток и способ проведения измерений</h2>${mc('o3','б. Как вы будете изменять ток и как измерять его?',['Движком переменного резистора, а измеряют амперметром, включённым последовательно с катушкой','Изменяют число витков','Включают амперметр параллельно катушке','Приближают источник к компасу'],'амперметр в режиме постоянного тока и на пределе выше '+E('5 A')+'.')}
+ <p><b>в. Выберите вариант выполнения части А.</b> Приборы: цифровой амперметр с разрешающей способностью ${E('0.01 A')}, и компас с делениями через каждые ${E('2°')} и толстой стрелкой (читают с точностью около ${E('1°')}).</p>
+ <div class="row objs"><button class="b ${st.opt==='i'?'on':''}" data-opt="i" ${locked?'disabled':''}>Вариант (i): заранее задают углы и подбирают ток</button><button class="b ${st.opt==='ii'?'on':''}" data-opt="ii" ${locked?'disabled':''}>Вариант (ii): заранее задают токи и читают угол</button></div>
+ ${st.opt?`<div class="fb ${st.opt==='i'?'ok':'i'}">${st.opt==='i'?'<b>Обоснованный выбор.</b> Угол читают только когда стрелка точно на делении, и не оценивают между делениями. Ток читают по цифровому амперметру, относительная разрешающая способность которого гораздо лучше. Переменный резистор подстраивают, пока стрелка не дойдёт до заданного вами угла.':'<b>Допустимый вариант.</b> Задавать токи удобно, но угол приходится читать по грубой шкале, иногда между делениями. С цифровым амперметром вариант (i) обычно точнее. Со стрелочным амперметром, возможно, предпочтения нет.'}${locked?' (вы уже начали измерять, поэтому поменять нельзя.)':''}</div>`:''}</div>
+ <div class="card"><h2>Задание 4г–4д: изоляция переменных и получение ${BH}</h2>${mc('o4','г. Что поддерживают постоянным во всех измерениях части А?',['N, R, положение катушки, место компаса в центре и расстояние от источников поля','Ток','Угол','Только напряжение источника'],'и '+BH+' постоянно, потому что с места не сдвигаются. Число витков выбирают в начале части А.')}
+ ${mc('o5','д. Какой график вы построите, чтобы получить B_E||?',['tanα в зависимости от I: прямая через начало координат с наклоном μ₀N/(2R·B_E||)','α в зависимости от I: прямая','tanα в зависимости от 1/I','I в зависимости от α²'],'Из наклона '+E('k')+': '+E(`${BH} = μ₀N/(2R·k)`)+'.')}</div>
+ <div class="card"><h2>Задание 4е: уменьшение неопределённости</h2><p>(1) График показывает ${E('tanα')} в зависимости от ${E('α')}, с полосами погрешности в одно деление компаса (${E('δα = 2°')}). Неопределённость тангенса: <span class="f eq">δ(tanα) = δα / cos²α</span> (${E('δα')} в радианах). При больших углах малое изменение угла сильно меняет тангенс.</p>${errSvg()}
+ <div class="tw"><table class="m"><tr><th>α (°)</th>${[10,20,30,40,50,60,70,80].map(a=>`<th>${a}</th>`).join('')}</tr><tr><td>δ(tanα), δα = 1°</td>${[10,20,30,40,50,60,70,80].map(a=>`<td>${f(rad(1)/Math.cos(rad(a))**2,3)}</td>`).join('')}</tr><tr><td>δ(tanα)/tanα</td>${[10,20,30,40,50,60,70,80].map(a=>`<td>${f(2*rad(1)/Math.sin(rad(2*a))*100,1)}%</td>`).join('')}</tr></table></div>
+ <p>над ${E('60°')} неопределённость тангенса растёт очень быстро, и эти точки искажают линию тренда. При очень малых углах один градус — большая доля показания. Поэтому измеряют примерно от ${E('10°')} и ${E('60°')}. В виртуальном опыте вы не сможете записать угол выше ${E('60°')}.</p>
+ ${mc('o6','(1) Какой максимальный угол вы будете измерять?',['Около 60°','90°','30°','Ограничения нет'],'По руководству для учителя достаточно посмотреть на график и решить о '+E('α ≤ 60°')+'.')}
+ ${mc('o7','(2) Какое действие <b>не</b> уменьшает неопределённость?',['Измерить все токи в одном направлении и только потом все в противоположном','Читать компас сверху, перпендикулярно шкале','Перед каждым измерением проверять, что без тока стрелка на 0','Убрать подальше от катушки источники магнитного поля'],'Каждое измерение сразу повторяют в двух направлениях тока, не двигая движок. Так компенсируют ошибку ориентации катушки и малое постороннее поле.')}</div>
+ <button class="b main" id="nx">К части А ←</button>`;}
+
+/* ===== Вкладки 4–5: измерения ===== */
+function needSetup(k){const m=[];if(!st.Dok)m.push('измерить диаметр кольца (подготовка, задание 2а)');if(!st.spot)m.push('выбрать место для катушки (подготовка, задание 3б)');if(k==='A'&&!st.opt)m.push('выбрать вариант (i) или (ii) (планирование, задание 4в)');return m;}
+function lab(k){const A=k==='A',S=st[k],R=S.rows,n=R.length,P=S.part,pend=A?R.findIndex(r=>r.pend):-1,r=res(k),al=aligned(k),ax=st['ax'+k]||'a',need=needSetup(k),busy=n||P,o=A?(R[0]?R[0].o:st.opt):null,nmax=NMAX(),phiLk=st.A.rows.length||st.B.rows.length||st.A.part||st.B.part;
+ if(need.length)return `<div class="card"><h2>${A?'Часть А':'Часть Б'}</h2><div class="fb no">Перед измерениями нужно: ${need.join('; ')}.</div><button class="b main" id="gos">${!st.Dok||!st.spot?'К подготовке ←':'К планированию ←'}</button></div>`;
+ const side=st.sg>0?'p':'m',sideT=st.sg>0?(o==='i'&&A?'по часовой стрелке':'вправо'):(o==='i'&&A?'Против часовой стрелки':'влево');
+ let intro=A?`<p>Число витков постоянно, диаметр ${E('2R = '+Dcm()+' cm')}. ${o==='i'?'вариант (i): выбирают угол, подстраивают переменный резистор, пока стрелка не дойдёт точно до деления, и читают ток.':'вариант (ii): задают ток переменным резистором и читают угол.'} Каждое измерение выполняют дважды, в двух направлениях тока, и используют оба результата.</p>`:
+  `<p>Ток постоянен, диаметр ${E('2R = '+Dcm()+' cm')}. Начинают с одного витка и каждый раз добавляют виток, всегда в одном направлении намотки. Для каждого ${E('N')} измеряют в двух направлениях тока. Когда добавляют виток, катушка может немного сдвинуться: снова проверяют, что без тока стрелка на ${E('0°')}.</p>`;
+ let h=`<div class="card"><h2>${A?'Часть А: B<sub>I</sub> в зависимости от тока I':'Часть Б: B<sub>I</sub> в зависимости от числа витков N'}</h2>${intro}</div>
+ <div class="card"><h3><span class="step">1</span>Гипотеза</h3>${A?mc('hA','Ток увеличивают в 2 раза. Что будет с отклонением стрелки?',['tanα Увеличится в 2 раза','α Всегда увеличится в 2 раза','α Не изменится','α Уменьшится, потому что поле Земли усиливается'],E('B_I')+' увеличивается в 2 раза, а'+E(`tanα = B_I/${BH}`)+'. Проверим.'):mc('hB','Число витков удваивают при том же токе. Что будет с полем в центре?',['Увеличится в 2 раза','Не изменится, потому что ток не изменился','Уменьшится в 2 раза','Увеличится в 4 раза'],'Каждый виток добавляет такое же поле в том же направлении.')}</div>`;
+ if(A)h+=`<div class="card"><h3><span class="step">2</span>Планирование: число витков (задание 4г)</h3><div class="row objs"><b>N В части А:</b>${[1,2,3].map(N=>`<button class="b ${st.NA===N?'on':''}" data-na="${N}" ${busy?'disabled':''}>${N}</button>`).join('')}</div><p class="note" style="margin:4px 0 0">С большим числом витков большие углы достигаются при меньшем токе. Помните: угол не более ${E('60°')}, а ток не более ${E('5 A')}.</p></div>`;
+ else h+=`<div class="card"><h3><span class="step">2</span>Планирование (задание 6)</h3>${mc('pB1','а. Измените ли вы положение катушки по сравнению с частью А?',['Нет: катушка остаётся в плоскости север–юг, но после каждого витка снова проверяют калибровку','Да: поворачивают катушку на 90°','Да: ставят катушку параллельно столу','В части Б калибровать вообще не нужно'],'Так '+E('B_I')+' остаётся перпендикулярным'+BH+'. При намотке дополнительного витка катушка может сдвинуться, поэтому калибруют заново.')}
+ <p><b>б. Диапазон значений N.</b> Длина провода ${E(WIRE+' m')}, и на каждом конце нужно оставить около ${E(LEAD*100+' cm')} для подключения к цепи.</p>${nq('nmx','Какое наибольшее число витков можно намотать?','')}
+ <div class="row"><label for="IB"><b>Постоянный ток</b></label><input type="range" id="IB" min="0.5" max="3" step="0.1" value="${S.IB}" style="flex:1" ${busy?'disabled':''}><output id="IBo" style="direction:ltr;font-weight:700">${S.IB.toFixed(1)} A</output></div>
+ <p class="note" style="margin:4px 0 0">Выберите ток так, чтобы даже при наибольшем числе витков угол не превышал ${E('60°')}, и вы могли измерить не менее ${NBMIN} значений ${E('N')}. Ток можно изменить только до первого измерения.</p></div>`;
+ h+=`<div class="card"><h3><span class="step">3</span>${al?'Катушка выставлена: без тока стрелка на 0° ✓':'Направление катушки'}</h3>${al?'<p style="margin:0">Когда тока нет, стрелка лежит в плоскости катушки. Теперь '+E('B_I')+' будет перпендикулярно'+BH+'.</p>':`<p style="margin:0">Ток выключен. Поворачивайте катушку, пока стрелка не окажется <b>в плоскости катушки</b> (Показание ${E('0°')}).</p>`}
+ ${!A&&(phiLk||S.N>1)?`<div class="row"><b>Повторная калибровка после добавления витка:</b><button class="b" data-rot="-0.5">↶ Немного</button><button class="b" data-rot="0.5">↷ Немного</button><span class="note">Без тока компас показывает ${E(Math.abs(zeroRd('B'))+'°')}</span></div>`:`<div class="ctl"><label for="phi">Поворот катушки</label><input type="range" id="phi" min="-35" max="35" step="1" value="${st.phi}"><output id="phio">${st.phi}°</output></div>`}</div>
+ <div class="card"><h3><span class="step">4</span>Измерения</h3><div class="grid"><canvas id="cv" width="600" height="440"></canvas><div>
+ <div class="met"><div class="clock" style="font-size:21px"><small>Амперметр</small><span id="mi"></span></div><div class="clock" style="font-size:21px"><small>Угол по компасу</small><span id="ma" dir="ltr"></span></div></div><div class="${al||(!A&&(n||P||S.N>1))?'':'lock'}">`;
+ if(A){if(o==='i')h+=`<div class="row"><b>Заданный вами угол:</b></div><div class="row">${[10,15,20,25,30,35,40,45,50,55,60].map(a=>`<button class="b ${st.tgt===a?'main':''}" data-tg="${a}">${a}°</button>`).join('')}</div>`;
+  h+=`<div class="row"><label for="I"><b>Ток (переменный резистор)</b></label><input type="range" id="I" min="0" max="5" step="0.01" value="${st.I}" style="flex:1"></div><div class="row">${[-0.1,-0.01,0.01,0.1].map(d=>`<button class="b" data-di="${d}">${d>0?'+':'−'}${Math.abs(d).toFixed(2)} A</button>`).join('')}</div>`;}
+ else h+=`<div class="row"><b>Витков: ${S.N}</b><button class="b" id="tn" ${S.N>=nmax||P?'disabled':''}>+ Виток</button><label><input type="checkbox" id="on" ${S.on?'checked':''}> Ток ${E(S.IB.toFixed(1)+' A')}</label></div>`;
+ h+=`<div class="row"><button class="b" id="rev">⇄ Измените направление тока</button><span>Направление: <b>${sideT}</b></span><label><input type="checkbox" id="vec" ${st.vec?'checked':''}> Векторы полей</label></div>
+ <div class="row"><button class="b main" id="rec" ${pend>=0?'disabled':''}>✎ ${A&&o==='i'?'Запишите ток':'Запишите угол'} (${sideT})</button><button class="b" id="undo" ${n||P?'':'disabled'}>↺ Удалить последнее</button>${!A&&(n||P)?'<button class="b" id="restB">Разобрать и начать часть Б заново</button>':''}</div>
+ ${P?`<div class="fb i">Записано ${P.p!=null?'первое направление':'оба'}. Теперь измените направление тока${A&&o!=='i'?' (не двигая движок)':A?' и снова подстройте ток, пока стрелка не дойдёт до'+E(P.a+'°'):''} и запишите снова.</div>`:''}<div id="msg"></div></div>
+ <div class="note">⊙ ток выходит к вам (вверх), ⊗ ток входит. ${BH}: горизонтальная составляющая поля Земли. ${E('B_I')}: Поле катушки.</div></div></div>
+ ${pend>=0?`<div class="fb i"><b>Первое значение вычислите сами.</b> ${o==='i'?'угла '+E(R[pend].a+'°')+'. Вычислите его тангенс':'Отклонения: '+E(R[pend].p+'°')+' вправо и'+E(R[pend].m+'°')+' влево. Вычислите среднее, а затем его тангенс'} (калькулятор в градусах).<div class="row"><span class="eq">tanα =</span><input class="num" id="ain" inputmode="decimal" aria-label="тангенс"><button class="b main" id="achk">Проверить</button><button class="b" id="ashow">Покажите мне</button></div><div id="afb"></div></div>`:''}</div>
+ <div class="card"><h3><span class="step">5</span>Таблица результатов</h3>${table(k)}<div class="note">${A?(n>=NEED&&spanA()<25?'<b>Диапазон слишком узок.</b> Измерьте и при меньших и больших углах (до 60°).':`не меньше ${NEED} измерений, при углах примерно от ${E('10°')} и примерно до ${E('60°')} (или до максимального тока).`):`не меньше ${NBMIN} значений ${E('N')}. Наибольшее число в установке: ${E('N = '+nmax)}.`}</div></div>`;
+ if(!r)return h+`<div class="card lock"><h3><span class="step">6</span>График и обработка</h3>Открывается после ${A?NEED+' измерения в широком диапазоне':NBMIN+' Измерения'}.</div><button class="b main" id="nx">${A?'К части Б ←':'К сравнению ←'}</button>`;
+ const xl=A?(o==='i'?'I среднее (A)':'I (A)'):'N';
+ h+=`<div class="card"><h3><span class="step">6</span>График: что откладывать по вертикальной оси?</h3><div class="row"><button class="b ${ax==='a'?'main':''}" data-ax="a">угла <span class="eq">α</span> (Задание ${A?'5в':'7в'})</button><button class="b ${ax==='t'?'main':''}" data-ax="t"><span class="eq">tanα</span> (задание 8а)</button></div>
+ ${ax==='a'?graph(r.pa,{xl,yl:'α (°)',curve:x=>deg(Math.atan(r.l.k*x+r.l.b)),title:'Угол'})+`<p>Угол растёт, но каждый ${A?'Ампер':'Виток'} следующий добавляет всё меньше градусов: он не может превысить 90°. Это не прямая.</p>`+mc('d'+k,`(Задание ${A?'5г':'7г'}) Согласуется ли график с гипотезой из задания 1г?`,[`Качественно да: угол растёт с ${A?'Ток':'N'}, то есть B_I растёт. Прямую пропорциональность проверяют только по графику tanα`,`Нет: угол не прямо пропорционален ${A?'I':'N'}, поэтому гипотеза опровергнута`,`Да: угол прямо пропорционален ${A?'I':'N'}`,'Без измерителя магнитного поля узнать нельзя'],'Угол измеряет отношение '+E(`B_I/${BH}`)+' через тангенс. Перейдите к $'+E('tanα')+'.'):graph(r.p,{xl,yl:'tanα',line:true,title:'Тангенс угла'})+`<p>Уравнение линии тренда: <span class="f eq">${eqLine(r,A?'I':'N')}</span></p><p>Модель: ${E(`tanα = μ₀NI/(2R·${BH})`)}. поэтому наклон равен ${A?E(`μ₀N/(2R·${BH})`)+' (Здесь '+E('N = '+R[0].N)+')':E(`μ₀I/(2R·${BH})`)+' (Здесь '+E('I = '+R[0].IB.toFixed(1)+' A')+')'}.</p>`}</div>
+ <div class="card ${ax==='t'?'':'lock'}"><h3><span class="step">7</span>${BH} из наклона (задание 8а(${A?1:2}))</h3>${nq('b'+k,'Вычислите по наклону B_E||. Запишите число, умножающее 10⁻⁵ T.','·10⁻⁵ T')}<div class="note">${E('μ₀ = 4π·10⁻⁷ T·m/A')}, ${E('2R = '+Dcm()+' cm')}${A?', '+E('N = '+R[0].N):', '+E('I = '+R[0].IB.toFixed(1)+' A')}.</div></div>
+ <div class="card"><h3><span class="step">8</span>Вывод</h3>${A?mc('cA','Каков вывод из части А?',['Поле в центре катушки, а значит и tanα, прямо пропорционально току','Угол α прямо пропорционален току','Поле катушки не зависит от тока','tanα Обратно пропорционально току'],E('tanα ∝ I')+', поэтому '+E('B_I ∝ I')+'. Сам угол не прямо пропорционален.'):mc('cB','Каков вывод из части Б?',['Поле в центре прямо пропорционально числу витков','Поле в центре зависит только от тока','Угол α прямо пропорционален числу витков','Каждый следующий виток ослабляет поле'],E('B_I = μ₀NI/(2R)')+': Произведение '+E('NI')+' вот что определяет.')}</div>
+ <button class="b main" id="nx">${A?'К части Б ←':'К сравнению ←'}</button>`;
+ return h;}
+
+/* ===== Вкладка 6: получение и сравнение (задание 8б) ===== */
+function cmp(){const a=res('A'),b=res('B');if(!a||!b)return `<div class="card"><h2>Получение ${BH} и сравнение</h2><div class="fb no">Сначала нужно закончить график ${E('tanα')} ${!a&&!b?'в обеих частях':!a?'в части А':'в части Б'}.</div><button class="b main" id="gos">${!a?'К части А ←':'К части Б ←'}</button></div>`;
+ const e=expV();return `<div class="card"><h2>Задание 8: получение ${BH} и сравнение</h2><table class="v"><tr><th></th><th>${BH}</th></tr><tr><td>Часть А (зависимость от ${E('I')})</td><td>${E(f(a.rB,2)+'·10⁻⁵ T')}</td></tr><tr><td>Часть Б (зависимость от ${E('N')})</td><td>${E(f(b.rB,2)+'·10⁻⁵ T')}</td></tr><tr><td>Ожидаемое значение (NOAA)</td><td>${E(f(e,2)+'·10⁻⁵ T')}</td></tr></table>
+ <div class="row"><span>Ожидаемое значение для вашего города:</span><input class="num" id="expv" inputmode="decimal" value="${st.exp}" aria-label="Ожидаемое значение"><span class="eq">·10⁻⁵ T</span><button class="b" id="expok">Обновить</button></div></div>
+ <div class="card"><h3>б(1) Относительная разность двух значений</h3><p>Нет причины предпочесть одно из значений, поэтому разность сравнивают с их средним: <span class="f eq">|B<sub>а</sub> − B<sub>б</sub>| / ((B<sub>а</sub> + B<sub>б</sub>)/2) × 100%</span></p>${nq('dif','Вычислите относительную разность (в процентах).','%')}</div>
+ <div class="card"><h3>б(2) Относительная погрешность каждого значения</h3><p>Здесь сравнивают с ожидаемым значением: <span class="f eq">|B<sub>эксперим.</sub> − B<sub>ожидаемое</sub>| / B<sub>ожидаемое</sub> × 100%</span></p>${nq('erA','Относительная погрешность значения из части А (в процентах).','%')}${nq('erB','Относительная погрешность значения из части Б (в процентах).','%')}
+ <p class="note">В опыте не вычисляют неопределённость ${BH}, и поэтому значение вне интервала неопределённости модели NOAA не обязательно означает отсутствие согласия.</p></div>
+ <div class="card"><h3>б(3) Почему два значения различаются?</h3>${mc('w3','Какая причина объясняет различие и обычно большую погрешность в части Б?',['В части Б мало точек (длина провода ограничивает N), повторная калибровка после каждого витка и углы, попадающие между делениями, потому что N дискретно','В части Б ток больше, поэтому компас точнее','Магнитное поле Земли сильно изменилось между двумя частями','В части А мы не пользовались тангенсом'],'В части А катушка не двигалась, и можно было выбирать углы на делениях, а ток читать точным амперметром. Другие причины: неплотные витки, лежащие не точно на радиусе '+E('R')+', и посторонние поля.')}
+ ${st.spot&&st.spot!=='far'?`<div class="fb no">Катушка была поставлена ${SPOTS[st.spot]}. Оба значения измеряют местное горизонтальное поле, включающее и поле источника, поэтому оба могут быть далеки от значения NOAA.</div>`:''}</div>
+ <button class="b main" id="nx">К вопросам ←</button>`;}
+function cmpVals(){const a=res('A'),b=res('B'),e=expV();if(!a||!b)return null;return {a:a.rB,b:b.rB,e,d:Math.abs(a.rB-b.rB)/((a.rB+b.rB)/2)*100,ea:Math.abs(a.rB-e)/e*100,eb:Math.abs(b.rB-e)/e*100};}
+
+/* ===== Вопросы ===== */
+const QN=[
+ ['q1','Почему катушку отодвигают от остальных частей цепи, от телефона и железных предметов?',['Они создают дополнительные магнитные поля, меняющие направление стрелки','Они увеличивают сопротивление цепи','Они нагревают компас','Они полностью уничтожают поле Земли'],'Стрелка показывает результирующее поле <b>всех</b> источников. Посмотрите во вкладке подготовки, как стрелка отклоняется возле каждого источника.'],
+ ['q2','Почему компас реагирует только на горизонтальную составляющую поля Земли?',['Стрелка вращается вокруг вертикальной оси, и вертикальная составляющая не поворачивает её в горизонтальной плоскости','Потому что в Израиле вертикальная составляющая равна нулю','Потому что катушка компенсирует вертикальную составляющую','Потому что компас сделан из меди'],'В Израиле вертикальная составляющая как раз больше горизонтальной (поле наклонено примерно на $'+E('48°')+' вниз), но стрелка не может повернуться по его направлению.'],
+ ['q3','Почему катушку ставят так, что B_I перпендикулярно B_E||?',['Тогда угол непрерывно меняется с током, и tanα = B_I/B_E||','Чтобы оба поля были направлены одинаково','Чтобы ток шёл на север','Чтобы поле Земли обратилось в нуль'],'При установке '+E('0°')+' стрелка не двигается, а при'+E('180°')+' есть только два показания. На практике: без тока стрелка в плоскости катушки.'],
+ ['q4','Катушку поставили так, что угол между B_I и B_E|| равен 180°. Что покажет компас при увеличении тока?',['При малом токе отклонения не будет, а при большом (B_I > B_E||) стрелка перевернётся на 180°','Постепенное отклонение от 0° до 90°','Стрелка будет вращаться непрерывно','Отклонение 45° при любом токе'],'Результирующее поле равно '+E(`${BH} − B_I`)+' вдоль той же прямой: только на север или на юг.'],
+ ['q5','В катушке диаметром 19 cm при B_E|| = 3.0·10⁻⁵ T при каком произведении NI угол будет 45°?',['Около 4.5 A','Около 1.4 A','Около 14 A','45° получить невозможно'],'От'+E('45°')+': '+E(`B_I = ${BH}`)+', поэтому '+E('NI = 2R·B/μ₀ = 0.19·3.0·10⁻⁵/(4π·10⁻⁷) ≈ 4.5 A')+'. один виток с '+E('4.5 A')+', или 3 витка с '+E('1.5 A')+'.'],
+ ['q6','Почему не измеряют при углах больше 60°?',['Там δ(tanα) = δα/cos²α быстро растёт: малая ошибка угла даёт большую ошибку тангенса','Стрелка застревает на 60°','Формула tanα = B_I/B_E|| неверна выше 45°','Поле катушки ослабевает при больших углах'],'при '+E('δα = 1°')+': От'+E('30°')+' '+E('δ(tanα) ≈ 0.023')+', От'+E('60°')+' '+E('0.070')+', и в'+E('80°')+' уже '+E('0.58')+'.'],
+ ['q7','Почему с цифровым амперметром предпочтителен вариант (i): задавать углы и подбирать ток?',['Потому что угол читают только на делении, а ток читают прибором с гораздо лучшей относительной разрешающей способностью','Потому что так ток меньше и катушка не нагревается','Потому что в варианте (ii) нельзя вычислить тангенс','Потому что в варианте (i) не нужны два направления тока'],'И в варианте (i) каждое измерение повторяют в двух направлениях тока. Со стрелочным амперметром, возможно, предпочтения нет.'],
+ ['q8','Почему каждое измерение повторяют в двух направлениях тока?',['Чтобы компенсировать малое отклонение в установке катушки или постороннее поле: тогда показания в две стороны различаются, а среднее исправляет','Чтобы охладить провод','Чтобы удвоить поле','Чтобы измерить вертикальную составляющую поля Земли'],'Не делают всю серию в одном направлении, а потом в другом: переключают сразу, не двигая движок.'],
+ ['q9','Почему разность двух значений B_E|| вычисляют относительно их среднего, а относительную погрешность — относительно ожидаемого значения?',['Потому что нет средства предпочесть одно из двух экспериментальных значений, а относительная погрешность проверяет согласие с ожидаемым значением','Потому что среднее всегда точнее','Потому что ожидаемое значение неизвестно','Причины нет, их можно поменять местами'],'Относительная разность: '+E('|B_А − B_Б|/среднее')+'. Относительная погрешность: '+E('|B_эксп. − B_ожид.|/B_ожид.')+'.'],
+ ['q10','Почему в части Б нужно заново калибровать компас после каждого витка?',['При намотке витка катушка немного сдвигается, и без тока стрелка уже не на 0°','Потому что число витков меняет поле Земли','Потому что ток меняется сам','Не нужно, достаточно откалибровать один раз'],'В части А катушке незачем сдвигаться. Это одна из причин, почему в части Б погрешность обычно больше.'],
+ ['q11','Ученик вычислил B_E|| по наклону, пользуясь B = μ₀I/(2πR) вместо μ₀NI/(2R). Что случилось с его результатом?',['Получился в π раз меньше','Получился в π раз больше','Получился правильным','Получился в 2 раза меньше'],E(`${BH} = μ₀N/(2R·k)`)+'. при '+E('π')+' лишнее в знаменателе, результат получается меньше в '+E('π')+'.'],
+ ['q12','Что будет, если часть витков намотана в обратном направлении?',['Их поля компенсируют друг друга, и полное поле мало','Поле увеличится, потому что витков больше','Изменений нет, важно только N','Ток в цепи обратится в нуль'],'Например, 4 витка в одном направлении и один обратный равносильны 3 виткам. Поэтому витки всегда добавляют в одном направлении намотки.']
+];
+
+/* ===== Отчёт ===== */
+function report(){const one=k=>{const r=res(k),S=st[k];if(!r)return '<p class="note">Часть ещё не закончена.</p>';const A=k==='A',R=S.rows,xl=A?(R[0].o==='i'?'I среднее (A)':'I (A)'):'N';
+  const nz=A?0:R.filter(q=>!q.z).length;
+  return table(k)+graph(r.pa,{xl,yl:'α (°)',curve:x=>deg(Math.atan(r.l.k*x+r.l.b)),title:'Угол'})+graph(r.p,{xl,yl:'tanα',line:true,title:'тангенс'})+`<p>${E(eqLine(r,A?'I':'N'))}. ${A?E(`${BH} = μ₀N/(2R·k) = 4π·10⁻⁷·${R[0].N}/(${f(st.hid.Dm,3)}·${f(r.l.k,3)}) = ${f(r.rB,2)}·10⁻⁵ T`):E(`${BH} = μ₀I/(2R·k) = 4π·10⁻⁷·${R[0].IB.toFixed(1)}/(${f(st.hid.Dm,3)}·${f(r.l.k,3)}) = ${f(r.rB,2)}·10⁻⁵ T`)}.</p>${nz?`<p class="note">${nz} измерений записаны без повторной калибровки после добавления витка.</p>`:''}`;};
+ const c=cmpVals(),optT=st.A.rows[0]?(st.A.rows[0].o==='i'?'вариант (i): углы заданы заранее, подбирают ток':'вариант (ii): токи заданы заранее, читают угол'):'ещё не выбрано';
+ return reportHead()+`<div class="card"><h2>Опыт: измерение горизонтальной составляющей магнитного поля Земли с помощью тонкой катушки</h2><p><b>Цель:</b> исследовать магнитное поле в центре тонкой катушки в зависимости от тока и числа витков и получить из него ${BH}. <b>Модель:</b> ${E('B_I = μ₀NI/(2R)')}, и в установке, при которой ${E('B_I')} перпендикулярен ${BH}: ${E(`tanα = B_I/${BH}`)}.</p>
+ <p><b>Установка:</b> диаметр кольца ${E('2R = '+Dcm()+' cm')}; место катушки: ${st.spot?SPOTS[st.spot]:'не выбрано'}; Часть А: ${optT}; каждое измерение в двух направлениях тока. Обнаруженные источники поля: ${ITEMS.filter(([k])=>st.src[k]).map(x=>x[1]).join(', ')||'не отмечены'}.</p></div>
+ <div class="card"><h3>Часть А: ${st.A.rows[0]?E('N = '+st.A.rows[0].N):''} постоянно, ток меняется</h3>${one('A')}</div><div class="card"><h3>Часть Б: ${st.B.rows[0]?E('I = '+st.B.rows[0].IB.toFixed(1)+' A'):'Ток'} постоянен, число витков меняется</h3>${one('B')}</div>
+ <div class="card"><h3>Сравнение (задание 8б)</h3>${c?`<table class="v"><tr><th></th><th>${BH} (${E('10⁻⁵ T')})</th><th>Относительная погрешность по сравнению с ожидаемым</th></tr><tr><td>Часть А</td><td>${E(f(c.a,2))}</td><td>${E(f(c.ea,1)+'%')}</td></tr><tr><td>Часть Б</td><td>${E(f(c.b,2))}</td><td>${E(f(c.eb,1)+'%')}</td></tr><tr><td>Ожидаемое (NOAA)</td><td>${E(f(c.e,2))}</td><td></td></tr></table><p>Относительная разность двух частей: ${E('|'+f(c.a,2)+' − '+f(c.b,2)+'| / '+f((c.a+c.b)/2,3)+' × 100% = '+f(c.d,1)+'%')}.</p>`:'<p class="note">Сравнение появится после обеих частей.</p>'}</div>
+ <div class="card"><h3>Выводы</h3>${c?`<p>${E('tanα')} прямо пропорционален току и числу витков, поэтому поле в центре катушки прямо пропорционально произведению ${E('NI')}, как в гипотезе. Из двух частей получились значения ${BH} ${c.d<8?'близкие друг к другу':'отличающиеся друг от друга'} (${E(f(c.d,1)+'%')}).</p>`:'<p class="note">Выводы появятся после обеих частей.</p>'}
+ <p><b>Источники различия и погрешности:</b> разрешающая способность компаса и толщина стрелки; неточная установка катушки (частично компенсируется двумя направлениями тока); посторонние поля${st.spot&&st.spot!=='far'?' (Катушка была поставлена '+SPOTS[st.spot]+')':''}; в части Б: мало точек из-за длины провода, повторная калибровка после каждого витка, углы между делениями, потому что ${E('N')} дискретно, и неплотные витки.</p></div>`;}
+
+/* ===== Рисование страницы ===== */
+function draw(keep){cancelAnimationFrame(raf);const y=scrollY,P=$('page');tabsBar(TABS);const go=t=>()=>{tab=t;st.I=0;st.sg=1;st.B.on=false;draw();};
+ if(tab==='T'){P.innerHTML=theory();$('start').onclick=go('S');}
+ else if(tab==='S'){P.innerHTML=prep();tableDraw();
+  document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{st.probe=b.dataset.pr||null;draw(true);});
+  document.querySelectorAll('[data-src]').forEach(b=>b.onchange=()=>{st.src[b.dataset.src]=b.checked;st.srcChk=false;save();});
+  $('srcc').onclick=()=>{st.srcChk=true;draw(true);};
+  document.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{st.spot=b.dataset.spot;draw(true);});
+  $('expv').oninput=e=>{st.exp=e.target.value;save();};
+  if($('dm'))$('dm').onclick=()=>{st.Dok=true;draw(true);};
+  if(st.Dok)bindNQ('bi5',T5(MU*5/st.hid.Dm),.03,E('B_I = μ₀NI/(2R) = 4π·10⁻⁷·1·5/'+f(st.hid.Dm,3))+'. Это значение почти равно полю Земли.','В формуле центра катушки '+E('B_I = μ₀NI/(2R)')+' Без '+E('π')+'. Подставьте '+E('2R')+' В метрах.');
+  $('nx').onclick=go('O');}
+ else if(tab==='O'){P.innerHTML=plan();ndl=0;compass();settle();
+  const mark=()=>{const s=st.seen[st.ori]=st.seen[st.ori]||{};if(st.oI<1)s.lo=true;if(st.oI>=4.9)s.hi=true;};mark();
+  document.querySelectorAll('[data-ori]').forEach(b=>b.onclick=()=>{st.ori=+b.dataset.ori;st.oI=0;draw(true);});
+  $('oI').oninput=e=>{st.oI=+e.target.value;const was=JSON.stringify(st.seen[st.ori]);mark();settle();if(JSON.stringify(st.seen[st.ori])!==was&&st.seen[st.ori].lo&&st.seen[st.ori].hi){save();}};
+  $('oI').onchange=()=>draw(true);
+  document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{st.opt=b.dataset.opt;draw(true);});
+  $('nx').onclick=go('A');}
+ else if(tab==='A'||tab==='B'){const k=tab,S=st[k];P.innerHTML=lab(k);if($('gos')){$('gos').onclick=go(!st.Dok||!st.spot?'S':'O');bindMC();save();scrollTo(0,keep?y:0);return;}
+  compass();settle();
+  const msg=t=>{$('msg').innerHTML=`<div class="fb no">${t}</div>`;},busy=()=>st.A.rows.length||st.B.rows.length||st.A.part||st.B.part;
+  if($('phi')){$('phi').disabled=!!busy();$('phi').oninput=e=>{st.phi=+e.target.value;$('phio').textContent=st.phi+'°';settle();};$('phi').onchange=()=>draw(true);}
+  document.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{if(st.B.on)return msg('Сначала выключите ток: калибровку проверяют без тока.');st.B.rot+=+b.dataset.rot;draw(true);});
+  document.querySelectorAll('[data-na]').forEach(b=>b.onclick=()=>{st.NA=+b.dataset.na;draw(true);});
+  document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{st.tgt=+b.dataset.tg;draw(true);});
+  if($('I')){$('I').oninput=e=>{st.I=+e.target.value;settle();};$('I').onchange=()=>draw(true);}
+  document.querySelectorAll('[data-di]').forEach(b=>b.onclick=()=>{st.I=Math.max(0,Math.min(5,Math.round((st.I+ +b.dataset.di)*100)/100));draw(true);});
+  if($('IB'))$('IB').oninput=e=>{st.B.IB=+e.target.value;$('IBo').textContent=st.B.IB.toFixed(1)+' A';save();settle();};
+  if($('tn'))$('tn').onclick=()=>{st.B.on=false;st.B.N++;st.B.shift+=gauss()*1.2;draw(true);};
+  if($('on'))$('on').onchange=e=>{st.B.on=e.target.checked;draw(true);};
+  if($('restB'))$('restB').onclick=()=>{Object.assign(st.B,{rows:[],part:null,N:1,on:false,shift:0,rot:0});['bB','dB','cB'].forEach(i=>{delete st.comp[i];});draw(true);};
+  $('rev').onclick=()=>{st.sg=-st.sg;draw(true);};$('vec').onchange=e=>{st.vec=e.target.checked;save();compass();};
+  $('undo').onclick=()=>{if(S.part)S.part=null;else S.rows.pop();['b'+k,'dif','erA','erB'].forEach(i=>delete st.comp[i]);draw(true);};
+  $('rec').onclick=()=>{const d=shown(),side=st.sg>0?'p':'m',R=S.rows,Pt=S.part;
+   if(k==='A'){const o=R[0]?R[0].o:st.opt;
+    if(Math.abs(d)>AMAX)return msg('Угол больше 60°. По плану (задание 4е) при таких углах не измеряют: уменьшите ток.');
+    if(o==='ii'){if(Math.abs(d)<5)return msg('Ток слишком мал: стрелка почти не двигается.');
+     if(Pt){if(Math.abs(Pt.I-st.I)>0.004)return msg('Между двумя направлениями движок не двигают. Верните ток к $'+E(Pt.I.toFixed(2)+' A')+'.');if(Pt[side]!=null)return msg('В этом направлении вы уже записали. Измените направление тока.');Pt[side]=Math.abs(d);}
+     else{if(R.length>=10)return msg('Десяти измерений достаточно.');if(R.some(q=>Math.abs(ang(q)-Math.abs(d))<3))return msg('Вы уже измеряли при очень близком угле. Измените ток.');S.part={o,N:st.NA,I:+st.I.toFixed(2),p:null,m:null};S.part[side]=Math.abs(d);}}
+    else{if(Math.abs(d)!==st.tgt)return msg(`Стрелка показывает ${E(Math.abs(d)+'°')}, а не ${E(st.tgt+'°')}. Подстройте ток (и кнопками ${E('0.01 A')}) пока стрелка не дойдёт точно до деления.`);
+     if(Pt){if(Pt.a!==st.tgt)return msg('Сначала закончите угол $ '+E(Pt.a+'°')+' в другом направлении.');if(Pt[side]!=null)return msg('В этом направлении вы уже записали. Измените направление тока.');Pt[side]=+st.I.toFixed(2);}
+     else{if(R.length>=10)return msg('Десяти измерений достаточно.');if(R.some(q=>q.a===st.tgt))return msg('При этом угле вы уже измеряли. Выберите другой угол.');S.part={o,N:st.NA,a:st.tgt,p:null,m:null};S.part[side]=+st.I.toFixed(2);}}}
+   else{if(!st.B.on)return msg('Сначала включите ток.');if(Math.abs(d)>AMAX)return msg('Угол больше 60°. По плану здесь не измеряют. Можно ограничиться уже измеренным числом витков или начать часть Б заново с меньшим током. Если первое направление уже записано, нажмите «Удалить последнее».');
+    if(R.some(q=>q.N===st.B.N))return msg('Вы уже измеряли с $ '+E('N = '+st.B.N)+'. Добавьте виток.');
+    if(Pt){if(Pt[side]!=null)return msg('В этом направлении вы уже записали. Измените направление тока.');Pt[side]=Math.abs(d);}
+    else{S.part={N:st.B.N,IB:st.B.IB,p:null,m:null,z:aligned('B')};S.part[side]=Math.abs(d);}}
+   const Q=S.part;if(Q.p!=null&&Q.m!=null){if(k==='A')Q.pend=!R.length;R.push(Q);S.part=null;R.sort((a,b)=>xof(k,a)-xof(k,b));}
+   st.pn=gauss()*(k==='A'?0.35:0.5);draw(true);};
+  if($('achk')){const r=S.rows.find(r=>r.pend),v0=tn(r),fin=()=>{r.pend=false;draw(true);};$('ashow').onclick=fin;$('achk').onclick=()=>{const x=parseFloat($('ain').value.replace(',','.'));if(Math.abs(x-v0)<=Math.max(.004,v0*.015))fin();else $('afb').innerHTML=`<div class="fb no">${isNaN(x)?'Введите число.':Math.abs(x-Math.tan(ang(r)))<.01?'Калькулятор в радианах. Переведите его в градусы (DEG).':'Угол равен '+E(f(ang(r),1)+'°')+'. Теперь нажмите '+E('tan')+' на калькуляторе.'}</div>`;};$('ain').onkeydown=e=>{if(e.key==='Enter')$('achk').click();};}
+  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{st['ax'+k]=b.dataset.ax;draw(true);});
+  if(k==='B')bindNQ('nmx',NMAX(),.001,'Каждый виток '+E('2πR ≈ '+f(Math.PI*st.hid.Dm,2)+' m')+', и остаются '+E((WIRE-2*LEAD).toFixed(1)+' m')+': '+E(((WIRE-2*LEAD)/(Math.PI*st.hid.Dm)).toFixed(1))+', то есть '+NMAX()+' целые витки.','Длина одного витка равна '+E('2πR = πD')+'. Разделите длину провода, оставшуюся после подключения, на длину витка и округлите вниз.');
+  const r=res(k);if(r)bindNQ('b'+k,r.rB,.02,E(k==='A'?`${BH} = μ₀N/(2R·k)`:`${BH} = μ₀I/(2R·k)`)+'.','Из модели: наклон '+E(k==='A'?`k = μ₀N/(2R·${BH})`:`k = μ₀I/(2R·${BH})`)+', поэтому '+E(k==='A'?`${BH} = μ₀N/(2R·k)`:`${BH} = μ₀I/(2R·k)`)+'. Подставьте '+E('2R')+' в метрах и без '+E('π')+' лишнего.');
+  $('nx').onclick=go(k==='A'?'B':'C');}
+ else if(tab==='C'){P.innerHTML=cmp();if($('gos'))$('gos').onclick=go(res('A')?'B':'A');else{const c=cmpVals();
+  $('expok').onclick=()=>{st.exp=$('expv').value;['erA','erB'].forEach(i=>delete st.comp[i]);draw(true);};
+  nq2('dif',c.d,.04,.15,'Нет причины предпочесть одно из значений, поэтому делят на среднее.','Разность значений (по модулю), делённая на их среднее, умножить на 100%.');
+  nq2('erA',c.ea,.04,.15,'','|B<sub>а</sub> − B<sub>ожидаемое</sub>| делённое на B<sub>ожидаемое</sub>, умножить на 100%. Ожидаемое значение: '+E(f(c.e,2)+'·10⁻⁵ T')+'.');
+  nq2('erB',c.eb,.04,.15,'','|B<sub>б</sub> − B<sub>ожидаемое</sub>| делённое на B<sub>ожидаемое</sub>, умножить на 100%. Ожидаемое значение: '+E(f(c.e,2)+'·10⁻⁵ T')+'.');
+  $('nx').onclick=go('Q');}}
+ else if(tab==='Q')questionsTab(QN);
+ else{P.innerHTML=report();bindReport(NEW);}
+ bindMC();save();scrollTo(0,keep?y:0);}
+draw();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="galvanometer_virtual_lab.html" data-label="עב" defer></script>
+</body>
+</html>
