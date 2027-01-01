@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учебный блок: равномерное движение по окружности</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--c:#CA8A04}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;display:flex;flex-direction:column}
+/* top */
+.top{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:1.25rem;font-weight:800}
+.top a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem}
+.prog{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:.88rem;color:#cbd5e1}
+.prog .bar{width:120px;height:8px;background:#334155;border-radius:999px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:#22c55e;width:0;transition:width .3s}
+/* steps nav */
+nav.steps{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:6px;padding:8px 10px;overflow-x:auto;position:sticky;top:0;z-index:5}
+.st{flex:1 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;cursor:pointer;font:inherit;color:var(--ink);min-width:130px}
+.st .n{width:28px;height:28px;border-radius:50%;background:#e2e8f0;color:#334155;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.st b{display:block;font-size:.98rem;line-height:1.1}
+.st small{color:var(--mute);font-size:.75rem}
+.st.on{border-color:var(--sc);box-shadow:0 0 0 2px var(--sc) inset}
+.st.on .n{background:var(--sc);color:#fff}
+.st.done .n{background:#22c55e;color:#fff}
+.st.done .n::after{content:'✓'}
+.st.done .n span{display:none}
+/* main */
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.head{padding:12px 18px 6px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.head h2{margin:0;font-size:1.35rem;color:var(--sc)}
+.head p{margin:3px 0 0;color:#334155;line-height:1.55;max-width:900px}
+.subs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 18px 8px}
+.subs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 13px;font:700 .86rem Rubik;cursor:pointer;color:var(--ink)}
+.subs button.on{background:var(--sc);border-color:var(--sc);color:#fff}
+.subs button.first::after{content:' ★'}
+.frame{flex:1;min-height:70vh;margin:0 12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.frame iframe{flex:1;width:100%;border:0;min-height:70vh}
+.frame .pane{padding:18px;overflow:auto}
+.ext{padding:4px 18px 0;font-size:.85rem}
+.ext a{color:var(--mute)}
+.foot{display:flex;justify-content:space-between;gap:8px;padding:10px 12px 14px;flex-wrap:wrap}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.b.main{background:var(--sc);color:#fff;border-color:var(--sc)}
+button.b:disabled{opacity:.35;cursor:default}
+/* videos */
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.vid{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f8fafc}
+.vid .t{padding:8px 12px;font-weight:700}
+.vid iframe{width:100%;aspect-ratio:16/9;border:0;display:block;min-height:0}
+.vid .soon{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:.95rem;background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 10px,#e2e8f0 10px,#e2e8f0 20px)}
+.vid a.go{position:relative;display:flex;aspect-ratio:16/9;align-items:center;justify-content:center;font-size:2.4rem;text-decoration:none;background:#0f172a;color:#fff;overflow:hidden}
+.vid a.go img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vid a.go .play{position:relative;background:rgba(220,38,38,.92);border-radius:14px;padding:2px 18px;font-size:1.8rem}
+.vids:has(.vid.tt){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.vid.tt a.go{aspect-ratio:9/16}
+.vid .len{float:left;font-weight:500;color:var(--mute);font-size:.85rem}
+.vg{margin:18px 2px 8px;font-size:1.05rem}.vg:first-child{margin-top:0}
+.ext a.yt{color:#dc2626;font-weight:700}
+/* welcome */
+.welcome{max-width:820px;margin:0 auto;line-height:1.7}
+.welcome ol{padding-inline-start:22px}
+.welcome li{margin:4px 0}
+.welcome .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:700px){.st{min-width:auto}.st small{display:none}.top h1{font-size:1.05rem}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../../index.html">← Все модули</a>
+  <h1>Учебный блок: равномерное движение по окружности</h1>
+  <div class="prog"><span id="progTxt"></span><div class="bar"><i id="progBar"></i></div></div>
+</div>
+<nav class="steps" id="steps"></nav>
+<main>
+  <div class="head"><div><h2 id="sTitle"></h2><p id="sDesc"></p></div></div>
+  <div class="subs" id="subs"></div>
+  <div class="frame" id="frame"></div>
+  <div class="ext" id="ext"></div>
+  <div class="foot">
+    <button class="b" id="prev">→ Предыдущий этап</button>
+    <button class="b main" id="next">Готово, к следующему этапу →</button>
+  </div>
+</main>
+
+<script>
+'use strict';
+/* ===== Видео с канала youtube.com/@IlyaVinokur. Можно добавлять и заменять: g = группа, title = название, url = ссылка, len = длина. ===== */
+const VIDEOS = [
+  {g:'Основные понятия', title:'Введение в движение по окружности', url:'https://www.youtube.com/watch?v=PfqTEqa8gWI', len:'48:08'},
+  {g:'Основные понятия', title:'Движение по окружности: краткий конспект', url:'https://www.youtube.com/watch?v=5qZ54uGufUM', len:'10:17'},
+  {g:'Основные понятия', title:'Понятия движения по окружности', url:'https://www.youtube.com/watch?v=LItXNwc_fi0', len:'43:04'},
+  {g:'Основные понятия', title:'Введение: машина на круговой развязке', url:'https://www.youtube.com/watch?v=uuORG9EsO0I', len:'46:37'},
+  {g:'Основные понятия', title:'Радиальное ускорение', url:'https://www.youtube.com/watch?v=g9ecw8fysgE', len:'50:40'},
+  {g:'Основные понятия', title:'Измерение в Tracker', url:'https://www.youtube.com/watch?v=vSTwXmnleWs', len:'3:27'},
+  {g:'Основные понятия', title:'Движение по окружности, часть 1', url:'https://www.youtube.com/watch?v=l6io0XW3v8o', len:'17:34'},
+  {g:'Основные понятия', title:'Движение по окружности, часть 2', url:'https://www.youtube.com/watch?v=uk-jsAnd7s4', len:'20:11'},
+  {g:'Тренировка и повторение', title:'Четыре типа задач', url:'https://www.youtube.com/watch?v=_4c7AeT9Hv0', len:'46:31'},
+  {g:'Тренировка и повторение', title:'Задачи', url:'https://www.youtube.com/watch?v=0Z7mQOqdjEQ', len:'25:22'},
+  {g:'Тренировка и повторение', title:'Задачи: полный урок', url:'https://www.youtube.com/watch?v=dF2c86Z1BLM', len:'1:00:00'},
+  {g:'Тренировка и повторение', title:'Конический маятник и график', url:'https://www.youtube.com/watch?v=GYF4x1GIt38', len:'40:24'},
+  {g:'Тренировка и повторение', title:'Минимальная и максимальная частота', url:'https://www.youtube.com/watch?v=oidpRCIg4Yk', len:'58:58'},
+  {g:'Тренировка и повторение', title:'Наклонная дорога: сложная задача', url:'https://www.youtube.com/watch?v=nUMcY7y7ZBc', len:'1:01:20'},
+  {g:'Тренировка и повторение', title:'Перевёрнутый конус', url:'https://www.youtube.com/watch?v=qVmazVZX0qE', len:'4:15'},
+  {g:'Тренировка и повторение', title:'Повторение', url:'https://www.youtube.com/watch?v=bIP_mf-unwI', len:'18:50'},
+  {g:'Тренировка и повторение', title:'Решение контрольной', url:'https://www.youtube.com/watch?v=ZqEoDAG7fsg', len:'42:16'},
+  {g:'Тренировка и повторение', title:'Движение по окружности с пружиной', url:'https://www.youtube.com/watch?v=LHVTcvG90eg', len:'47:46'},
+  {g:'Тренировка и повторение', title:'Шарик внутри чаши', url:'https://www.youtube.com/watch?v=3Lww18hQhw4', len:'17:50'},
+  {g:'Тренировка и повторение', title:'Фиктивная сила', url:'https://www.youtube.com/watch?v=x5tqy6T_uVk', len:'27:10'},
+  {g:'Тренировка и повторение', title:'Эфир: тело на теле на горизонтальной окружности', url:'https://www.youtube.com/watch?v=YVgVekUMEys', len:'1:48:04'},
+  {g:'Вертикальная окружность', title:'Вертикальная окружность, часть 1', url:'https://www.youtube.com/watch?v=Ms-Ni0-3iFk', len:'14:44'},
+  {g:'Вертикальная окружность', title:'Вертикальная окружность и энергия', url:'https://www.youtube.com/watch?v=_BYYwcIt40E', len:'19:31'},
+  {g:'Вертикальная окружность', title:'Вертикальная окружность: задачи', url:'https://www.youtube.com/watch?v=NtBzBvlOBbc', len:'1:07:34'},
+  {g:'Вертикальная окружность', title:'Отрыв от дорожки', url:'https://www.youtube.com/watch?v=v57d_OsKig4', len:'27:16'},
+  {g:'Решения задач багрута', title:'Обзор задач багрута на движение по окружности', url:'https://www.youtube.com/watch?v=DebLwmBhoBQ', len:'47:55'},
+  {g:'Решения задач багрута', title:'Багрут 1992, вопрос 4', url:'https://www.youtube.com/watch?v=xP0DSVYQD7o', len:'22:59'},
+  {g:'Решения задач багрута', title:'Багрут 1991 (вопрос 4) и 1997 (вопрос 2)', url:'https://www.youtube.com/watch?v=dDi83AoZbs0', len:'42:14'},
+  {g:'Решения задач багрута', title:'Багрут 1997, вопрос 2', url:'https://www.youtube.com/watch?v=qgvJ6OY1Zk4', len:'18:04'},
+  {g:'Решения задач багрута', title:'Багрут 2004, вопрос 3', url:'https://www.youtube.com/watch?v=jQAKUkPG57w', len:'13:50'},
+  {g:'Решения задач багрута', title:'Багрут 2009, вопрос 3', url:'https://www.youtube.com/watch?v=an3sMYQALP8', len:'33:51'},
+  {g:'Решения задач багрута', title:'Багрут 2016: окружность', url:'https://www.youtube.com/watch?v=Z_U9SknRvGk', len:'31:45'},
+  {g:'Решения задач багрута', title:'Багрут 2016, вопрос 3 (реформа): горизонтальная окружность', url:'https://www.youtube.com/watch?v=ZpKY463-KWE', len:'11:49'},
+  {g:'Решения задач багрута', title:'Багрут 2019: окружность', url:'https://www.youtube.com/watch?v=Q3r4LbVpGV8', len:'26:09'},
+  {g:'Короткие видео из TikTok', title:'Перевёрнутый конус', url:'https://www.tiktok.com/@vinokur_ilya/video/7715880982133394708'},
+  {g:'Короткие видео из TikTok', title:'Выпуклый мост', url:'https://www.tiktok.com/@vinokur_ilya/video/7714356380156874005'},
+  {g:'Короткие видео из TikTok', title:'Выпуклый мост, части 2 и 3', url:'https://www.tiktok.com/@vinokur_ilya/video/7714429986182040850'},
+];
+
+const STEPS = [
+ {key:'learn',name:'Понимаем',hint:'Объяснения и видео',c:'#0F6E56',
+  desc:'Изучаем материал. Начинаем с «Основных понятий»: Все 17 правил с вопросами для самопроверки. Затем видео, конспект для печати и лист формул. Для повторения — карточки, всего 55: переворачиваете, отмечаете "знаю" или "не знаю", и то, что не запомнилось, повторяется чаще.',
+  subs:[{l:'Основные понятия',src:'circular_concepts_ru.html'},
+        {l:'Карточки для повторения',src:'circular_flashcards_ru.html'},
+        {l:'Видео YouTube (на иврите)',videos:'yt'},
+        {l:'Видео TikTok (на иврите)',videos:'tt'},
+        {l:'Конспект: 17 правил',src:'summaries/sum_circular.html'},
+        {l:'Конспект: типы задач',src:'summaries/sum_types.html'},
+        {l:'Лист формул (механика) (на иврите)',src:'../01_1_kinematics/summaries/sum_formulas.html'},
+        {l:'Советы и рекомендации',src:'circular_tips_ru.html'}]},
+ {key:'play',name:'Игры',hint:'Виртуальная лаборатория',c:'#1D4ED8',
+  desc:'Меняете скорость, радиус, угол и трение и смотрите, как меняются силы: диск, конический маятник, дорога с виражом, велосипед и вертикальная окружность. Потом отвечаете на 8 вопросов и проверяете каждый в симуляции.',
+  subs:[{l:'Симуляция',src:'circular_motion_dynamics_ru.html'},
+        {l:'3D',src:'circular_3d_ru.html'},
+        {l:'вопросов к симуляции',src:'circular_sim_questions_ru.html'}]},
+ {key:'check',name:'Проверяем',hint:'Тест на время',c:'#B91C1C',
+  desc:'55 Вопросы-ловушки по всем понятиям, среди них 11 вопросов по графикам и таблицам. Выбираете часть (величины и радиальное ускорение, равнодействующая, дороги и конический маятник, неравномерное движение и вертикальная окружность) или полный тест с ограничением по времени. В конце — оценка по каждой части и объяснение к каждому вопросу. Оценка ниже 70? Вернитесь к «Основным понятиям» и попробуйте снова, порядок изменится.',
+  subs:[{l:'Тест',src:'circular_test_ru.html'},{l:'Верю / не верю',src:'../../believe/index.html?t=circ'}]},
+ {key:'together',name:'Решаем вместе',hint:'Конструктор решения',c:'#6D28D9',
+  desc:'Решаете полную задачу шаг за шагом: выбираете формулу из листа, строите выражение и подставляете. 5 конструкторов, по одному на каждый тип задачи багрута по движению по окружности, и в каждом есть пункт на чтение графика и пункт по таблице измерений. При каждом нажатии на "Новая задача" появляются новые числа.',
+  subs:[{l:'Горизонтальная дорога',src:'circular_builder_flat_ru.html'},
+        {l:'Наклонная дорога',src:'circular_builder_bank_ru.html'},
+        {l:'Конический маятник',src:'circular_builder_cone_ru.html'},
+        {l:'Вращающийся стол',src:'circular_builder_table_ru.html'},
+        {l:'Вертикальная окружность',src:'circular_builder_loop_ru.html'}]},
+ {key:'alone',name:'Сами',hint:'Самостоятельная тренировка',c:'#CA8A04',
+  desc:'52 Упражнения трёх уровней, среди них 10 с графиками и таблицами. Решаете в тетради, вводите ответ и проверяете. Есть подсказки и полное решение. Прогресс сохраняется. В генераторе (🎲) ещё 50 упражнений пяти уровней, числа каждый раз новые.',
+  subs:[{l:'Задачи',src:'circular_practice_ru.html'},
+        {l:'🎲 Генератор: 50 задач с новыми числами',src:'circular_practice_generator_ru.html'}]},
+ {key:'bagrut',name:'Багрут',hint:'Задачи багрута',c:'#0F172A',
+  desc:'Все 33 вопроса багрута по движению по окружности (1983–2024) с оригинальной страницей и полным решением каждого пункта, с фильтром по уровню. 16 вопросов требуют также сохранения энергии, они отмечены. У 6 вопросов есть ссылка на видеорешение, ещё видео на этапе 1 во вкладке "Видео YouTube (на иврите)".',
+  subs:[{l:'Все багруты: полные решения',src:'circular_bagrut_solutions.html'}]},
+];
+
+const KEY='circ-unit-v1';
+let st=JSON.parse(localStorage.getItem(KEY)||'{"done":{},"step":0,"sub":{}}');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
+const $=id=>document.getElementById(id);
+let cur=-1;   // -1 = welcome screen
+
+function navHtml(){
+  $('steps').innerHTML=STEPS.map((s,i)=>`<button class="st ${i===cur?'on':''} ${st.done[s.key]?'done':''}" style="--sc:${s.c}" data-i="${i}">
+    <span class="n"><span>${i+1}</span></span><span><b>${s.name}</b><small>${s.hint}</small></span></button>`).join('');
+  $('steps').querySelectorAll('.st').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+  const on=$('steps').querySelector('.st.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+  const d=STEPS.filter(s=>st.done[s.key]).length;
+  $('progTxt').textContent=`Пройдено ${d} из ${STEPS.length} этапов`;$('progBar').style.width=(100*d/STEPS.length)+'%';
+}
+
+function welcome(){
+  cur=-1;navHtml();document.documentElement.style.setProperty('--sc','#CA8A04');
+  $('sTitle').textContent='Добро пожаловать в модуль';$('sDesc').textContent='';$('subs').innerHTML='';$('ext').innerHTML='';
+  $('frame').innerHTML=`<div class="pane"><div class="welcome">
+    <p>В этом блоке изучают равномерное движение по окружности с самого начала и до задач багрута. Блок состоит из шести этапов:</p>
+    <ol>${STEPS.map(s=>`<li><b>${s.name}</b>: ${s.desc.split('.')[0]}.</li>`).join('')}</ol>
+    <p>Советуем идти по порядку, но можно в любой момент перейти на любой этап кнопками сверху. Закончив этап, нажмите "Готово", и этап отметится знаком ✓.</p>
+    <p><b>Темы:</b> Период, частота, линейная и угловая скорость, радиальное ускорение, равнодействующая как центростремительная сила, горизонтальная и наклонная дорога, конический маятник, диск и ротор, вращающийся стол, неравномерное движение по окружности и вертикальная окружность.</p>
+    <div class="cta"><button class="b main" style="--sc:#0F6E56" onclick="go(0)">Начинаем с этапа 1 →</button>
+    ${Object.keys(st.done).length||st.step?`<button class="b" onclick="go(${st.step||0})">Продолжить с того места, где остановился (этап ${(st.step||0)+1})</button>`:''}</div>
+  </div></div>`;
+  $('prev').disabled=true;$('next').textContent='Начинаем →';$('next').disabled=false;
+}
+
+function go(i,sub){
+  cur=i;st.step=i;save();const s=STEPS[i];
+  document.documentElement.style.setProperty('--sc',s.c);
+  if(sub===undefined)sub=st.sub[s.key]||0;
+  st.sub[s.key]=sub;save();
+  navHtml();
+  $('sTitle').textContent=`Этап ${i+1}: ${s.name}`;$('sDesc').textContent=s.desc;
+  $('subs').innerHTML=s.subs.length>1?s.subs.map((x,j)=>`<button class="${j===sub?'on':''} ${i===5&&j===0?'first':''}" data-j="${j}">${x.l}</button>`).join(''):'';
+  $('subs').querySelectorAll('button').forEach(b=>b.onclick=()=>go(i,+b.dataset.j));
+  const x=s.subs[sub];
+  if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
+    $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
+  else{
+    $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
+    $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">Открыть в отдельном окне ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ Решение задачи в видео (на иврите)</a>`:'');
+    const f=$('frame').querySelector('iframe');
+    f.onload=()=>{try{const d=f.contentDocument;if(!d)return;const sty=d.createElement('style');
+      sty.textContent='a[href="index_ru.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);}catch(e){}};
+  }
+  $('prev').disabled=i===0;
+  $('next').textContent=i===STEPS.length-1?'Я закончил модуль ✓':'Готово, к следующему этапу →';
+  window.scrollTo(0,0);
+}
+
+function ytId(u){const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:null;}
+const CAN_EMBED=location.protocol==='https:'&&/github\.io$/.test(location.hostname);
+function videoCard(v){
+  const tt=(v.url||'').match(/tiktok\.com\/.*\/(?:video|photo)\/(\d+)/);
+  if(tt)return `<div class="vid tt"><a class="go" href="${v.url}" target="_blank" rel="noopener"><img src="../../thumbs/${tt[1]}.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="play">▶</span></a><div class="t">${v.title}${v.len?`<span class="len">${v.len}</span>`:''}</div></div>`;
+  if(!v.url)return `<div class="vid"><div class="soon">🎬 Видео скоро появится</div><div class="t">${v.title}</div></div>`;
+  const id=ytId(v.url),len=v.len?`<span class="len">${v.len}</span>`:'';
+  if(id&&CAN_EMBED)return `<div class="vid"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe><div class="t">${v.title}${len}</div></div>`;
+  const img=id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:'';
+  return `<div class="vid"><a class="go" href="${v.url}" target="_blank" rel="noopener">${img}<span class="play">▶</span></a><div class="t">${v.title}${len}</div></div>`;
+}
+
+$('prev').onclick=()=>{if(cur>0)go(cur-1);};
+$('next').onclick=()=>{
+  if(cur<0){go(0);return;}
+  st.done[STEPS[cur].key]=1;save();
+  if(cur<STEPS.length-1)go(cur+1);else{navHtml();$('next').textContent='Модуль пройден! 🎉';}
+};
+/* Прямая ссылка из другого модуля на часть «Основных понятий», например ...learning_unit.html#concepts-B */
+function openHash(){
+  const h=location.hash.match(/^#concepts-([A-F])$/);if(!h)return false;
+  const s0=st.step,k=STEPS[0].key,b0=st.sub[k];
+  go(0,0);st.step=s0;if(b0===undefined)delete st.sub[k];else st.sub[k]=b0;save();
+  const f=$('frame').querySelector('iframe');if(!f)return true;
+  f.addEventListener('load',()=>{const j=()=>{try{f.contentDocument.getElementById(h[1]).scrollIntoView();}catch(e){}};j();setTimeout(j,700);});
+  f.src=STEPS[0].subs[0].src+'#'+h[1];
+  return true;
+}
+window.addEventListener('hashchange',openHash);
+if(!openHash())welcome();
+</script>
+<script src="../../brand/brand.js" defer></script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="circular_learning_unit.html" data-label="עב" defer></script>
+</body>
+</html>
