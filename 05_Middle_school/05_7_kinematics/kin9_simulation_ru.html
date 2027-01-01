@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симуляция: кинематика</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--k:#1D4ED8}*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.65}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:940px;margin:0 auto;padding:14px}.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+button{font:inherit;color:inherit}button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer}button.b.main{background:#1d2433;color:#fff;border-color:#1d2433}button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 15px;font-weight:700;cursor:pointer}.tabs button.on{background:var(--k);border-color:var(--k);color:#fff}
+.os{display:flex;flex-wrap:wrap;gap:8px}.os button{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;font-weight:500;min-height:44px}.os button:hover:enabled{border-color:var(--k)}.os button.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}.os button.no{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2}.fr i{font-style:normal;padding:0 4px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ctrl{padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.ctrl label{flex:1 1 190px;display:block}.ctrl input[type=range]{width:100%;accent-color:var(--k);height:28px;display:block}
+.pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pl button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font-weight:700;line-height:1.25}.pl button.on{background:var(--k);border-color:var(--k);color:#fff}
+.ca{color:#1D4ED8}.cb{color:#dc2626}.brk{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;font-size:1.1rem!important;padding:10px 26px!important}
+.scene svg{display:block;width:100%;height:auto}svg text{font-family:Rubik,sans-serif}.read{padding:10px 16px;font-weight:700;font-size:1.05rem;min-height:48px}.gm{font-weight:700}
+.qh{margin:22px 0 0;font-size:1.25rem}.qi{margin:2px 0 10px;color:#334155}.qc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}.qc p{margin:0 0 8px}.ex{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-top:8px}.try{margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Игры: машины на дороге</h1><a href="index_ru.html">← Назад к кинематике</a></header>
+<div class="wrap">
+ <div class="tabs" id="tabs"><button data-t="0">🚗 Две машины</button><button data-t="1">🚀 Разгон и торможение</button><button data-t="2">🚦 Игра на время реакции</button></div>
+ <div class="panel">
+  <div class="ctrl" id="ctrl"></div>
+  <div class="scene"><svg id="sv" viewBox="0 0 760 400" role="img" aria-label="Дорога и графики движения" direction="ltr"></svg></div>
+  <div class="read" id="read"></div>
+ </div>
+ <h2 class="qh">вопросов к симуляции</h2>
+ <p class="qi">Сначала угадайте и выберите ответ, потом нажмите "Попробовать в симуляции" и посмотрите, правы ли вы.</p>
+ <div id="qs"></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const TM0=20,TM1=10;          /* длительность движения в секундах на каждой вкладке */
+let S={t:0,xa:0,va:10,xb:200,vb:-10,tc:0,T:0,v0:0,a:2,kmh:90,wet:0,gs:'idle',rt:null,hist:[],run:false};
+const fmt=x=>{const r=Math.round(x*10)/10;return (Object.is(r,-0)?0:r).toLocaleString('en-US').replace('-','−');};
+function T(x,y,s,o){o=o||{};return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||15}" font-weight="${o.w||700}" fill="${o.f||'#0f172a'}" direction="${o.d||'rtl'}">${s}</text>`;}
+function axes(id,L,Tp,W,H,t1,y0,y1,tt,yt,xl,yl,ttl){   /* система координат с обрезкой (clip) */
+  const X=t=>+(L+t/t1*W).toFixed(1),Y=v=>+(Tp+(y1-v)/(y1-y0)*H).toFixed(1);
+  let s=`<rect x="${L-44}" y="${Tp-30}" width="${W+60}" height="${H+58}" rx="10" fill="#fff" stroke="#dbe2ea"/><clipPath id="${id}"><rect x="${L}" y="${Tp}" width="${W}" height="${H}"/></clipPath>`;
+  tt.forEach(t=>s+=`<line x1="${X(t)}" y1="${Tp}" x2="${X(t)}" y2="${Tp+H}" stroke="#e5e7eb"/>`+T(X(t),Tp+H+15,t,{s:12,w:500,d:'ltr'}));
+  yt.forEach(v=>s+=`<line x1="${L}" y1="${Y(v)}" x2="${L+W}" y2="${Y(v)}" stroke="#e5e7eb"/>`+T(L-5,Y(v)+4,String(v).replace('-','−'),{s:12,w:500,a:'end',d:'ltr'}));
+  const ya=(y0<=0&&y1>=0)?Y(0):Y(y0);
+  s+=`<line x1="${L}" y1="${ya}" x2="${L+W+4}" y2="${ya}" stroke="#0f172a" stroke-width="1.4"/><line x1="${L}" y1="${Tp+H}" x2="${L}" y2="${Tp-6}" stroke="#0f172a" stroke-width="1.4"/><polygon points="${L+W+8},${ya} ${L+W-2},${ya-4.5} ${L+W-2},${ya+4.5}" fill="#0f172a"/><polygon points="${L},${Tp-10} ${L-4.5},${Tp} ${L+4.5},${Tp}" fill="#0f172a"/>`;
+  s+=T(L+W,ya-5,xl,{s:12,a:'end',d:'ltr'})+T(L+4,Tp-10,yl,{s:12,a:'start',d:'ltr'})+T(L+W/2+20,Tp-12,ttl,{s:14,w:800});
+  return {s,X,Y,id};
+}
+const line=(g,p,c,w,d)=>`<polyline clip-path="url(#${g.id})" points="${p.map(([t,v])=>g.X(t)+','+g.Y(v)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w||3}" stroke-linejoin="round"${d?' stroke-dasharray="7 4"':''}/>`;
+function car(x,y,c,lab,dir){  /* маленькая машина; dir=-1 смотрит влево */
+  const f=dir<0?-1:1;return `<g transform="translate(${x},${y}) scale(${f},1)"><rect x="-22" y="-9" width="44" height="16" rx="6" fill="${c}"/><rect x="-12" y="-19" width="22" height="12" rx="4" fill="${c}" opacity=".75"/><rect x="2" y="-17" width="7" height="8" rx="2" fill="#e0f2fe"/><circle cx="-12" cy="8" r="5" fill="#111827"/><circle cx="12" cy="8" r="5" fill="#111827"/></g>`+T(x,y+3,lab,{s:11,f:'#fff',w:800});
+}
+/* ===== Вкладка 0: две машины в равномерном движении ===== */
+const posA=t=>S.xa+S.va*t,posB=t=>S.xb+S.vb*t;
+function meet(){if(S.va===S.vb)return S.xa===S.xb?{t:0,x:S.xa,same:1}:null;const t=(S.xb-S.xa)/(S.va-S.vb);if(t<=0||t>TM0)return null;return {t,x:posA(t)};}
+function draw0(){
+  const RX=m=>+(40+m/300*680).toFixed(1);let s=`<rect width="760" height="400" fill="#eef2f7"/><rect x="20" y="34" width="720" height="78" fill="#475569"/><line x1="20" y1="73" x2="740" y2="73" stroke="#f8fafc" stroke-width="2" stroke-dasharray="16 12"/>`;
+  for(let m=0;m<=300;m+=50)s+=`<line x1="${RX(m)}" y1="112" x2="${RX(m)}" y2="120" stroke="#334155" stroke-width="2"/>`+T(RX(m),134,m,{s:12,w:600,d:'ltr'});
+  s+=T(4,134,'x (m)',{s:12,a:'start',d:'ltr'})+`<line x1="${RX(0)}" y1="34" x2="${RX(0)}" y2="112" stroke="#facc15" stroke-width="2"/>`;
+  const m=meet(),met=m&&S.t>=m.t;
+  [[posA(S.t),S.va,'#1D4ED8','A',58],[posB(S.t),S.vb,'#dc2626','B',96]].forEach(([x,v,c,l,y])=>{
+    if(x>=-8&&x<=308)s+=car(RX(Math.max(0,Math.min(300,x))),y,c,l,v<0?-1:1);
+    else s+=T(x<0?40:720,y+4,(x<0?'◀ ':'')+l+' за пределами дороги'+(x>0?' ▶':''),{s:12,f:'#fde68a'});});
+  if(met&&m.x>=0&&m.x<=300)s+=`<circle cx="${RX(m.x)}" cy="73" r="9" fill="none" stroke="#facc15" stroke-width="3"/>`;
+  const g1=axes('c1',64,178,286,170,TM0,0,300,[0,5,10,15,20],[0,100,200,300],'t (s)','x (m)','График координата–время');
+  const g2=axes('c2',444,178,286,170,TM0,-20,20,[0,5,10,15,20],[-20,-10,0,10,20],'t (s)','v (m/s)','График скорость–время');
+  s+=g1.s+g2.s;
+  s+=line(g1,[[0,S.xa],[S.t,posA(S.t)]],'#1D4ED8',3.5)+line(g1,[[0,S.xb],[S.t,posB(S.t)]],'#dc2626',3.5,1);
+  s+=line(g2,[[0,S.va],[S.t,S.va]],'#1D4ED8',3.5)+line(g2,[[0,S.vb],[S.t,S.vb]],'#dc2626',3.5,1);
+  [[posA(S.t),S.va,'#1D4ED8'],[posB(S.t),S.vb,'#dc2626']].forEach(([x,v,c])=>{if(x>=0&&x<=300)s+=`<circle cx="${g1.X(S.t)}" cy="${g1.Y(x)}" r="5" fill="${c}"/>`;s+=`<circle cx="${g2.X(S.t)}" cy="${g2.Y(v)}" r="5" fill="${c}"/>`;});
+  if(met&&m.x>=0&&m.x<=300)s+=`<circle cx="${g1.X(m.t)}" cy="${g1.Y(m.x)}" r="8" fill="none" stroke="#f59e0b" stroke-width="3"/>`;
+  $('sv').innerHTML=s;
+}
+function read0(){const a=posA(S.t),b=posB(S.t),m=meet();let h=`<span class="eq">t = ${fmt(S.t)} s</span> &nbsp; <span class="ca">A: <span class="eq">x = ${fmt(a)} m</span></span> &nbsp; <span class="cb">B: <span class="eq">x = ${fmt(b)} m</span></span> &nbsp; `;
+  if(m&&S.t>=m.t)h+=m.same?'Машины едут вместе, в одном месте и с одной скоростью.':`Встретились! <span class="eq">t = ${fmt(m.t)} s</span>, вместо <span class="eq">x = ${fmt(m.x)} m</span>`;
+  else h+=`Расстояние между ними: <span class="eq">${fmt(Math.abs(b-a))} m</span>`;$('read').innerHTML=h;}
+/* ===== Вкладка 1: ускорение ===== */
+const tStop=()=>S.a<0?S.v0/(-S.a):Infinity;
+const vel=t=>Math.max(0,S.v0+S.a*Math.min(t,tStop()));
+const dist=t=>{const u=Math.min(t,tStop());return S.v0*u+S.a*u*u/2;};
+function draw1(){
+  const x=dist(S.T),off=-((x*6)%60);let s=`<rect width="760" height="400" fill="#eef2f7"/><rect x="20" y="40" width="720" height="70" fill="#475569"/><clipPath id="rd"><rect x="20" y="40" width="720" height="70"/></clipPath><g clip-path="url(#rd)">`;
+  for(let i=-1;i<14;i++)s+=`<line x1="${20+off+i*60}" y1="75" x2="${50+off+i*60}" y2="75" stroke="#f8fafc" stroke-width="3"/>`;
+  s+=`</g>`+car(380,82,'#1D4ED8','',1)+T(130,62,'Скорость: '+fmt(vel(S.T))+' m/s',{s:14,f:'#fff'})+T(640,62,'Путь: '+fmt(x)+' m',{s:14,f:'#fff'});
+  const g1=axes('c3',64,178,286,170,TM1,0,80,[0,2,4,6,8,10],[0,20,40,60,80],'t (s)','v (m/s)','График скорость–время');
+  let xm=0;for(let i=0;i<=50;i++)xm=Math.max(xm,dist(TM1*i/50));const top=Math.max(50,Math.ceil(xm/50)*50),st=top/5;
+  const g2=axes('c4',444,178,286,170,TM1,0,top,[0,2,4,6,8,10],[0,1,2,3,4,5].map(k=>k*st),'t (s)','x (m)','График координата–время');
+  s+=g1.s+g2.s;const n=40,pv=[],px=[];for(let i=0;i<=n;i++){const t=S.T*i/n;pv.push([t,vel(t)]);px.push([t,dist(t)]);}
+  s+=`<polygon clip-path="url(#c3)" points="${g1.X(0)},${g1.Y(0)} ${pv.map(([t,v])=>g1.X(t)+','+g1.Y(v)).join(' ')} ${g1.X(S.T)},${g1.Y(0)}" fill="#bfdbfe" opacity=".8"/>`;
+  s+=line(g1,pv,'#1D4ED8',3.5)+line(g2,px,'#1D4ED8',3.5)+`<circle cx="${g1.X(S.T)}" cy="${g1.Y(vel(S.T))}" r="5" fill="#1D4ED8"/><circle cx="${g2.X(S.T)}" cy="${g2.Y(x)}" r="5" fill="#1D4ED8"/>`;
+  $('sv').innerHTML=s;
+}
+function read1(){const v=vel(S.T),ts=tStop();let h=`<span class="eq">t = ${fmt(S.T)} s</span> &nbsp; <span class="eq">v = ${fmt(v)} m/s</span> &nbsp; Изменение скорости: <span class="eq">Δv = ${fmt(v-S.v0)} m/s</span> &nbsp; Путь (синяя площадь): <span class="eq">${fmt(dist(S.T))} m</span>`;
+  if(S.T>=ts)h+=`<br>Машина остановилась через <span class="eq">${fmt(ts)} s</span>.`;else if(S.a===0)h+='<br>Ускорение равно нулю: скорость постоянна, и график горизонтален.';$('read').innerHTML=h;}
+/* ===== Вкладка 2: игра на время реакции ===== */
+let tid=0,t0=0;
+const accel=()=>S.wet?4:7;
+function stopping(){const v=S.kmh/3.6,rt=S.rt===null?1:S.rt,dr=v*rt,db=v*v/(2*accel());return {v,rt,dr,db,tot:dr+db};}
+function draw2(){
+  const L=S.gs,R=L==='red'||L==='done'||L==='early',G=L==='wait';let s=`<rect width="760" height="400" fill="#eef2f7"/>`;
+  s+=`<rect x="58" y="24" width="84" height="214" rx="18" fill="#1f2937"/><rect x="94" y="238" width="12" height="120" fill="#374151"/>`;
+  s+=`<circle cx="100" cy="64" r="28" fill="${R?'#ef4444':'#4b1d1d'}"/><circle cx="100" cy="131" r="28" fill="#4a3b12"/><circle cx="100" cy="198" r="28" fill="${G?'#22c55e':'#123b22'}"/>`;
+  const msg={idle:'Нажмите "Начните", и смотрите на светофор',wait:'Ждите... когда светофор станет красным, нажмите "Тормозим!"',red:'Сейчас! Тормозим!',done:'Ваше время реакции: '+fmt3(S.rt)+' секунды',early:'Слишком рано! Вы нажали до красного. Попробуйте снова.'}[L];
+  s+=T(450,80,msg,{s:L==='red'?30:20,w:800,f:L==='red'||L==='early'?'#dc2626':'#0f172a'});
+  if(S.hist.length)s+=T(450,118,'Последние попытки: '+S.hist.map(fmt3).join(' , ')+' · Среднее: '+fmt3(S.hist.reduce((a,b)=>a+b,0)/S.hist.length)+' s',{s:14,w:500,f:'#334155'});
+  const r=stopping(),RX=m=>+(180+m/200*540).toFixed(1);
+  s+=`<rect x="170" y="270" width="570" height="60" fill="#475569"/><line x1="170" y1="300" x2="740" y2="300" stroke="#f8fafc" stroke-width="2" stroke-dasharray="14 10"/>`;
+  for(let m=0;m<=200;m+=50)s+=`<line x1="${RX(m)}" y1="330" x2="${RX(m)}" y2="338" stroke="#334155" stroke-width="2"/>`+T(RX(m),352,m,{s:12,w:600,d:'ltr'});s+=T(748,370,'(m)',{s:12,a:'end',d:'ltr'});
+  const e1=Math.min(200,r.dr),e2=Math.min(200,r.tot);
+  s+=`<rect x="${RX(0)}" y="252" width="${RX(e1)-RX(0)}" height="12" fill="#f59e0b"/><rect x="${RX(e1)}" y="252" width="${Math.max(0,RX(e2)-RX(e1))}" height="12" fill="#dc2626"/>`;
+  s+=T((RX(0)+RX(e1))/2,244,'реакция '+fmt(r.dr)+' m',{s:13,f:'#b45309'})+T(Math.min(690,(RX(e1)+RX(e2))/2+10),244,'торможение '+fmt(r.db)+' m',{s:13,f:'#b91c1c'});
+  s+=car(RX(e2)-24,296,'#1D4ED8','',1)+T(450,390,'Тормозной путь: '+fmt(r.tot)+' m'+(r.tot>200?' (больше всей дороги на рисунке!)':''),{s:15,w:800});
+  $('sv').innerHTML=s;
+}
+function fmt3(x){return x===null?'-':(+x.toFixed(2)).toString();}
+function read2(){const r=stopping();$('read').innerHTML=`<span class="eq">v = ${S.kmh} : 3.6 = ${fmt(r.v)} m/s</span> &nbsp; Время реакции: <span class="eq">${fmt3(r.rt)} s</span>${S.rt===null?' (для примера, пока вы не сыграете)':''}<br>Путь реакции: <span class="eq">${fmt(r.v)} · ${fmt3(r.rt)} = ${fmt(r.dr)} m</span> &nbsp; Путь торможения (${S.wet?'Мокрая дорога':'Сухая дорога'}): <span class="eq">${fmt(r.db)} m</span> &nbsp; Вместе: <span class="eq">${fmt(r.tot)} m</span>`;}
+function startGame(){clearTimeout(tid);S.gs='wait';draw2();tid=setTimeout(()=>{S.gs='red';t0=performance.now();draw2();},1500+Math.random()*2500);}
+function brake(){if(S.gs==='wait'){clearTimeout(tid);S.gs='early';}else if(S.gs==='red'){S.rt=(performance.now()-t0)/1000;S.hist=[...S.hist,S.rt].slice(-5);S.gs='done';}else return;draw2();read2();}
+/* ===== общее управление ===== */
+let raf=0,last=0;
+function draw(){if(S.tc===0){draw0();read0();}else if(S.tc===1){draw1();read1();}else{draw2();read2();}}
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(S.tc===0){S.t=Math.min(TM0,S.t+dt*2);if(S.t>=TM0)S.run=false;}else if(S.tc===1){S.T=Math.min(TM1,S.T+dt*1.5);if(S.T>=TM1)S.run=false;}
+  draw();btn();if(S.run)raf=requestAnimationFrame(loop);}
+function play(){if(S.tc===0&&S.t>=TM0)S.t=0;if(S.tc===1&&S.T>=TM1)S.T=0;S.run=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);btn();}
+function pause(){S.run=false;cancelAnimationFrame(raf);btn();}
+function btn(){const b=$('pp');if(b)b.textContent=S.run?'⏸ Стоп':'▶ Пуск';}
+function sl(id,lab,min,max,step,val,cls){return `<label class="${cls||''}">${lab}: <b><span id="${id}v">${String(val).replace('-','−')}</span></b><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;}
+function ctrl(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.t===S.tc));
+  const rb='<div class="pl"><button class="b main" id="pp">▶ Пуск</button><button class="b" id="rs">↺ Сначала</button></div>';
+  if(S.tc===0)$('ctrl').innerHTML=sl('xa','Начальное положение A (m)',0,300,10,S.xa,'ca')+sl('va','Скорость A (m/s)',-15,15,1,S.va,'ca')+sl('xb','Начальное положение B (m)',0,300,10,S.xb,'cb')+sl('vb','Скорость B (m/s)',-15,15,1,S.vb,'cb')+rb;
+  if(S.tc===1)$('ctrl').innerHTML=sl('v0','Начальная скорость (m/s)',0,30,1,S.v0)+sl('a','Ускорение (m/s²)',-5,5,.5,S.a)+rb;
+  if(S.tc===2)$('ctrl').innerHTML=sl('kmh','Скорость движения (км/ч)',30,120,10,S.kmh)+`<div class="pl"><button data-w="0" class="${S.wet?'':'on'}">Сухая дорога</button><button data-w="1" class="${S.wet?'on':''}">Мокрая дорога</button></div><div class="pl"><button class="b main" id="go">▶ Начните</button><button class="b brk" id="brk">🛑 Тормозим!</button></div>`;
+  ['xa','va','xb','vb','v0','a','kmh'].forEach(k=>{const r=$(k);if(r)r.oninput=()=>{S[k]=+r.value;$(k+'v').textContent=String(S[k]).replace('-','−');if(S.tc===0){S.t=0;pause();}if(S.tc===1){S.T=0;pause();}draw();};});
+  const pp=$('pp');if(pp)pp.onclick=()=>S.run?pause():play();
+  const rs=$('rs');if(rs)rs.onclick=()=>{pause();S.t=0;S.T=0;draw();};
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.wet=+b.dataset.w;ctrl();draw();});
+  const g=$('go');if(g)g.onclick=startGame;const k=$('brk');if(k)k.onclick=brake;
+  btn();
+}
+$('sv').addEventListener('pointerdown',()=>{if(S.tc===2)brake();});
+document.addEventListener('keydown',e=>{if(S.tc===2&&(e.key===' '||e.key==='Enter')&&S.gs!=='idle'&&S.gs!=='done'&&S.gs!=='early'){e.preventDefault();brake();}});
+window.__preset=o=>{pause();clearTimeout(tid);Object.assign(S,{t:0,T:0,gs:'idle'},o);ctrl();draw();if(S.tc!==2)play();$('tabs').scrollIntoView({behavior:'smooth'});};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{pause();clearTimeout(tid);if(S.gs==='wait'||S.gs==='red')S.gs='idle';S.tc=+b.dataset.t;ctrl();draw();});
+const Q=[
+{t:'Машина A выезжает из 0 со скоростью 10 м/с. Машина B выезжает из точки 200 метров со скоростью 10 м/с ей навстречу (скорость отрицательна). Когда они встретятся?',o:['Через 10 секунд','Через 20 секунд','Через 5 секунд'],c:0,e:'Каждую секунду расстояние между ними уменьшается на 20 метров: 200 : 20 = 10 секунд. Они встречаются посередине, в точке 100 метров.',s:{tc:0,xa:0,va:10,xb:200,vb:-10}},
+{t:'Машина A выезжает из 0 со скоростью 15 м/с и гонится за B, которая выезжает из точки 100 метров со скоростью 5 м/с в том же направлении. Когда A догонит B?',o:['Через 10 секунд','Через 5 секунд','Никогда'],c:0,e:'Каждую секунду A приближается на 15 − 5 = 10 метров. 100 : 10 = 10 секунд, в точке 150 метров.',s:{tc:0,xa:0,va:15,xb:100,vb:5}},
+{t:'Обе машины выезжают из 0. На графике «положение–время» линия A в 2 раза круче линии B. Что верно?',o:['A в 2 раза быстрее B','A ехала в 2 раза дольше','A едет в гору'],c:0,e:'Наклон графика «положение–время» — это скорость: 12 против 6 м/с.',s:{tc:0,xa:0,va:12,xb:0,vb:6}},
+{t:'Машина B стоит в точке 150 метров (скорость ноль). Как выглядит её линия на графике «положение–время»?',o:['Горизонтальная прямая','Поднимающаяся линия','Опускающаяся линия'],c:0,e:'Её положение не меняется, поэтому линия горизонтальна. На графике «скорость–время» она на линии нуля.',s:{tc:0,xa:50,va:10,xb:150,vb:0}},
+{t:'Машина A выезжает из точки 250 метров со скоростью минус 10 м/с. Что происходит?',o:['Она едет к началу отсчёта, и её линия на графике «положение–время» опускается','Она едет назад, но её линия поднимается','Она стоит, потому что отрицательная скорость меньше нуля'],c:0,e:'Знак минус — это направление: координата уменьшается на 10 метров каждую секунду. На графике «скорость–время» её линия ниже нуля.',s:{tc:0,xa:250,va:-10,xb:0,vb:0}},
+{t:'Машина трогается из состояния покоя с ускорением 2 метра в секунду за секунду. Какова её скорость через 5 секунд?',o:['10 метры в секунду','2 метры в секунду','25 метры в секунду'],c:0,e:'Каждую секунду скорость растёт на 2 м/с: 5 · 2 = 10. (25 метров — это пройденный путь, площадь под графиком.)',s:{tc:1,v0:0,a:2}},
+{t:'Машина, едущая со скоростью 20 м/с, тормозит с ускорением минус 4 метра в секунду за секунду. Через какое время она остановится и какой путь пройдёт до этого?',o:['5 секунд, 50 метров','5 секунд, 100 метров','80 секунд, 20 метров'],c:0,e:'20 : 4 = 5 секунд. Площадь — это треугольник: 20 · 5 : 2 = 50 метров.',s:{tc:1,v0:20,a:-4}},
+{t:'Едут со скоростью 90 км/ч, а время реакции — одна секунда. Сколько метров проедет машина, прежде чем нога вообще нажмёт на тормоз?',o:['25 Метр','90 Метр','9 Метр'],c:0,e:'90 км/ч — это 25 м/с. За секунду реакции: 25 метров.',s:{tc:2,kmh:90,wet:0,rt:null}},
+{t:'Скорость увеличивают с 50 до 100 км/ч на той же дороге. Во сколько раз вырастет путь торможения?',o:['В 2 раза','в 4 раза','Он не меняется'],c:1,e:'На сухой дороге: около 13.8 метра при 50 км/ч и около 55 метров при 100 км/ч. В 4 раза. Измените скорость и убедитесь сами.',s:{tc:2,kmh:100,wet:0,rt:null}},
+];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="qc" id="q${i}"><p><b>${i+1}.</b> ${q.t}</p><div class="os">${q.o.map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div><button class="b try" data-i="${i}">Проверьте в симуляции ↑</button></div>`).join('');
+document.querySelectorAll('.os button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j,q=Q[i],c=$('q'+i);c.querySelectorAll('.os button').forEach((x,k)=>{x.classList.remove('ok','no');if(k===j)x.classList.add(j===q.c?'ok':'no');});const e=c.querySelector('.ex');e.hidden=false;e.innerHTML=j===q.c?'<b>Верно.</b> '+q.e:'<b>Неточно.</b> Проверьте в симуляции и выберите снова.';});
+document.querySelectorAll('.try').forEach(b=>b.onclick=()=>window.__preset(Q[+b.dataset.i].s));
+ctrl();draw();
+</script>
+
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/langswitch.js" data-alt="kin9_simulation.html" data-label="עב" defer></script>
+</body>
+</html>
