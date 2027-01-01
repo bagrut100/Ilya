@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Shooting Range - Meta Quest 2</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #0b0f19;
+      color: #f3f4f6;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    #ui-overlay {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 10;
+      background: rgba(11, 15, 25, 0.85);
+      border: 1px solid #38bdf8;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+    }
+    #ui-overlay h1 {
+      margin: 0 0 6px 0;
+      font-size: 18px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="ui-overlay">
+    <h1>VR Shooting Range</h1>
+    <div>Quest 2: Жми <b>ENTER VR</b>, стреляй на курок (Trigger)</div>
+    <div>ПК: Клик мыши — выстрел, WASD + мышь — осмотреться</div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+    // Аудио движок (Web Audio API без внешних файлов)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'shoot') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } else if (type === 'hit') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+      } else if (type === 'miss') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      }
+    }
+
+    // Сцена, Камера, Рендерер
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060814);
+    scene.fog = new THREE.FogExp2(0x060814, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, 2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.xr.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    document.body.appendChild(VRButton.createButton(renderer));
+
+    // Свет
+    const ambientLight = new THREE.AmbientLight(0x1e293b, 1.2);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    sunLight.position.set(5, 15, 5);
+    scene.add(sunLight);
+
+    // Окружение: стрельбище
+    const floorGeo = new THREE.PlaneGeometry(60, 60);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(60, 60, 0x38bdf8, 0x1e293b);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // Стены стрельбища
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(40, 10, 1), wallMat);
+    backWall.position.set(0, 5, -25);
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1, 10, 50), wallMat);
+    leftWall.position.set(-20, 5, 0);
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(1, 10, 50), wallMat);
+    rightWall.position.set(20, 5, 0);
+    scene.add(rightWall);
+
+    // Игровое табло
+    const scoreCanvas = document.createElement('canvas');
+    scoreCanvas.width = 512;
+    scoreCanvas.height = 256;
+    const scoreCtx = scoreCanvas.getContext('2d');
+    const boardTexture = new THREE.CanvasTexture(scoreCanvas);
+    const boardMat = new THREE.MeshBasicMaterial({ map: boardTexture, side: THREE.DoubleSide });
+    const scoreboard = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.5), boardMat);
+    scoreboard.position.set(0, 4.2, -10);
+    scene.add(scoreboard);
+
+    let score = 0;
+    let shots = 0;
+    let accuracy = 100;
+
+    function updateScoreboard() {
+      scoreCtx.fillStyle = '#0b1329';
+      scoreCtx.fillRect(0, 0, 512, 256);
+      scoreCtx.strokeStyle = '#38bdf8';
+      scoreCtx.lineWidth = 6;
+      scoreCtx.strokeRect(5, 5, 502, 246);
+
+      scoreCtx.fillStyle = '#38bdf8';
+      scoreCtx.font = 'bold 36px monospace';
+      scoreCtx.fillText('SHOOTING RANGE', 100, 50);
+
+      scoreCtx.fillStyle = '#facc15';
+      scoreCtx.font = 'bold 44px monospace';
+      scoreCtx.fillText(`SCORE: ${score}`, 60, 120);
+
+      scoreCtx.fillStyle = '#34d399';
+      scoreCtx.font = '28px monospace';
+      scoreCtx.fillText(`SHOTS: ${shots}`, 60, 175);
+      scoreCtx.fillText(`ACCURACY: ${accuracy}%`, 60, 220);
+
+      boardTexture.needsUpdate = true;
+    }
+    updateScoreboard();
+
+    // Списки объектов
+    const targets = [];
+    const bullets = [];
+    const particles = [];
+
+    // Создание мишени
+    function createTarget(x, y, z, isMoving = false) {
+      const group = new THREE.Group();
+
+      // Круги мишени
+      const colors = [0xef4444, 0xffffff, 0xef4444, 0xffffff, 0x3b82f6];
+      const radii = [0.45, 0.36, 0.27, 0.18, 0.09];
+
+      for (let i = 0; i < radii.length; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(radii[i], radii[i], 0.04, 32),
+          new THREE.MeshStandardMaterial({
+            color: colors[i],
+            roughness: 0.4,
+            metalness: 0.1
+          })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.z = -0.01 * i;
+        group.add(ring);
+      }
+
+      // Стойка
+      const stand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, y, 8),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      stand.position.y = -y / 2;
+      group.add(stand);
+
+      group.position.set(x, y, z);
+      scene.add(group);
+
+      group.userData = {
+        radius: 0.45,
+        isMoving: isMoving,
+        speed: (Math.random() * 1.5 + 0.8) * (Math.random() > 0.5 ? 1 : -1),
+        minX: x - 4,
+        maxX: x + 4,
+        baseY: y,
+        hitTime: 0
+      };
+
+      targets.push(group);
+    }
+
+    // Инициализация мишеней
+    for (let i = 0; i < 5; i++) {
+      createTarget((i - 2) * 3, 1.6 + Math.random() * 0.8, -12 - Math.random() * 4, i % 2 === 1);
+    }
+
+    // Пистолет (модель для контроллера)
+    function createGunModel() {
+      const gun = new THREE.Group();
+      const grip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.12, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+      );
+      grip.position.set(0, -0.04, 0.02);
+      grip.rotation.x = -0.25;
+      gun.add(grip);
+
+      const barrel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.04, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 })
+      );
+      barrel.position.set(0, 0.02, -0.06);
+      gun.add(barrel);
+
+      const laser = new THREE.Mesh(
+        new THREE.BoxGeometry(0.002, 0.002, 10),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.4 })
+      );
+      laser.position.set(0, 0.02, -5);
+      gun.add(laser);
+
+      return gun;
+    }
+
+    // Эффект выстрела
+    function spawnParticles(pos, color = 0xfacc15) {
+      for (let i = 0; i < 15; i++) {
+        const p = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.04, 0.04),
+          new THREE.MeshBasicMaterial({ color: color })
+        );
+        p.position.copy(pos);
+        p.userData = {
+          vel: new THREE.Vector3(
+            (Math.random() - 0.5) * 4,
+            (Math.random() - 0.5) * 4 + 1,
+            (Math.random() - 0.5) * 4
+          ),
+          life: 0.6
+        };
+        scene.add(p);
+        particles.push(p);
+      }
+    }
+
+    // Выстрел
+    const bulletSpeed = 55;
+    function fire(origin, direction) {
+      playSound('shoot');
+      shots++;
+
+      const bullet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.2, 8),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      bullet.rotation.x = Math.PI / 2;
+      bullet.position.copy(origin);
+      bullet.userData = {
+        dir: direction.clone().normalize(),
+        life: 2.0
+      };
+      scene.add(bullet);
+      bullets.push(bullet);
+
+      updateScoreboard();
+    }
+
+    // Настройка контроллеров Quest 2
+    function setupController(index) {
+      const controller = renderer.xr.getController(index);
+      controller.addEventListener('selectstart', () => {
+        const origin = new THREE.Vector3();
+        origin.setFromMatrixPosition(controller.matrixWorld);
+
+        const direction = new THREE.Vector3(0, 0, -1);
+        direction.transformDirection(controller.matrixWorld);
+
+        fire(origin, direction);
+      });
+
+      const gun = createGunModel();
+      controller.add(gun);
+      scene.add(controller);
+    }
+
+    setupController(0);
+    setupController(1);
+
+    // Управление для ПК (клик мыши)
+    window.addEventListener('mousedown', (e) => {
+      if (renderer.xr.isPresenting) return;
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2(0, 0);
+      raycaster.setFromCamera(mouse, camera);
+
+      const origin = camera.position.clone();
+      const direction = raycaster.ray.direction;
+      fire(origin, direction);
+    });
+
+    // Изменение размера экрана
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Цикл игры
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = clock.getDelta();
+
+      // Движение мишеней
+      targets.forEach(t => {
+        if (t.userData.isMoving) {
+          t.position.x += t.userData.speed * dt;
+          if (t.position.x > t.userData.maxX || t.position.x < t.userData.minX) {
+            t.userData.speed *= -1;
+          }
+        }
+      });
+
+      // Логика пуль
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.position.addScaledVector(b.userData.dir, bulletSpeed * dt);
+        b.userData.life -= dt;
+
+        let hit = false;
+
+        // Проверка попадания по мишеням
+        for (let j = 0; j < targets.length; j++) {
+          const t = targets[j];
+          const distToTargetPlane = Math.abs(b.position.z - t.position.z);
+
+          if (distToTargetPlane < 0.3) {
+            const dx = b.position.x - t.position.x;
+            const dy = b.position.y - t.position.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist <= t.userData.radius) {
+              playSound('hit');
+              spawnParticles(b.position, 0xef4444);
+
+              // Расчёт очков по зонам
+              let points = 10;
+              if (dist < 0.1) points = 100;
+              else if (dist < 0.22) points = 50;
+              else if (dist < 0.35) points = 25;
+
+              score += points;
+
+              // Перемещение мишени в новое место
+              t.position.set(
+                (Math.random() - 0.5) * 12,
+                1.3 + Math.random() * 1.0,
+                -12 - Math.random() * 5
+              );
+              t.userData.minX = t.position.x - 4;
+              t.userData.maxX = t.position.x + 4;
+
+              hit = true;
+              break;
+            }
+          }
+        }
+
+        // Попадание в стену/пол или вылет пули
+        if (!hit && (b.position.z < -25 || b.position.y < 0 || b.userData.life <= 0)) {
+          if (b.position.z < -25) {
+            playSound('miss');
+            spawnParticles(b.position, 0x38bdf8);
+          }
+          hit = true;
+        }
+
+        if (hit) {
+          scene.remove(b);
+          bullets.splice(i, 1);
+          accuracy = shots > 0 ? Math.round((score / (shots * 50)) * 100) : 100;
+          if (accuracy > 100) accuracy = 100;
+          updateScoreboard();
+        }
+      }
+
+      // Частицы взрывов мишеней
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.position.addScaledVector(p.userData.vel, dt);
+        p.userData.vel.y -= 9.8 * dt; // гравитация
+        p.userData.life -= dt;
+
+        if (p.userData.life <= 0) {
+          scene.remove(p);
+          particles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
