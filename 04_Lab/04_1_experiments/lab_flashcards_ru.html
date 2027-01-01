@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карточки для повторения: лабораторные опыты</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#1D4ED8;--bg:#f1f5f9;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+header{background:#1d2433;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.15rem;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:.9rem;margin-inline-start:auto}
+.wrap{max-width:820px;margin:0 auto;padding:12px 14px 30px}
+.intro{color:#334155;font-size:.92rem;line-height:1.55;margin:2px 0 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.stat{display:flex;gap:12px;font-size:.88rem;font-weight:700}
+.stat span{display:flex;align-items:center;gap:5px}
+.stat i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar{flex:1;min-width:120px;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.modes{display:flex;gap:6px;margin-inline-start:auto}
+.modes button,.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem Rubik,sans-serif;cursor:pointer;color:var(--ink)}
+.modes button.on,.chips button.on{background:var(--c);border-color:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.scene{perspective:1400px}
+.card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;outline:none}
+.card.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:18px;box-shadow:0 8px 22px rgba(15,23,42,.10);padding:16px 20px 18px;display:flex;flex-direction:column;overflow:auto}
+.back{transform:rotateY(180deg);background:#fbfdff;border-top-color:#16a34a}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem}
+.meta .k{background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.back .meta .k{background:#16a34a}
+.meta .sec{color:var(--mute);font-weight:500}
+.tg{border-radius:999px;padding:2px 8px;font-weight:700}
+.tg.new{background:#e0f2fe;color:#075985}.tg.bad{background:#fee2e2;color:#991b1b}
+.txt{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:1.22rem;line-height:1.7;text-align:center;padding:14px 4px}
+.back .txt{font-size:1.08rem;text-align:start}
+.hint{text-align:center;color:#94a3b8;font-size:.8rem}
+.eq{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap;background:#f1f5f9;border-radius:6px;padding:0 5px}
+.txt ul,.txt ol{text-align:start;margin:4px 0;padding-inline-start:22px}
+.btns{display:none;gap:12px;margin-top:14px}
+.btns.show{display:flex}
+.btns button{flex:1;border:0;border-radius:14px;padding:12px 10px;font:800 1.08rem Rubik,sans-serif;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
+.btns small{font-weight:500;font-size:.76rem;opacity:.9}
+.btns .no{background:#dc2626}.btns .yes{background:#16a34a}
+.btns .no:hover{background:#b91c1c}.btns .yes:hover{background:#15803d}
+.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font:700 .95rem Rubik,sans-serif;cursor:pointer}
+.b.main{background:var(--c);color:#fff;border-color:var(--c)}
+.flipb{display:block;margin:12px auto 0}
+.btns.show+.flipb{display:none}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit}
+.end{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.end h3{margin:0 0 8px;font-size:1.3rem}
+.end .row{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:600px){.txt{font-size:1.08rem}.back .txt{font-size:1rem}.card{min-height:340px}.modes{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Карточки для повторения</h1><a id="back" href="index_ru.html">← Повторение лабораторных опытов</a></header>
+<div class="wrap">
+<p class="intro"><b id="cnt"></b> Карточки по всему модулю. Читаете вопрос, отвечаете про себя, переворачиваете карточку и честно отмечаете: <b>знаю</b> или <b>не знаю</b>. карточка, которую вы не знали, вернётся ещё в этом круге и снова завтра. Карточка, которую знали, вернётся через день, потом через 2, 4, 8 и 16 дней. Прогресс сохраняется в браузере.</p>
+<div class="top">
+  <div class="stat"><span><i style="background:#94a3b8"></i>Новые: <b id="sNew">0</b></span><span><i style="background:#f59e0b"></i>Учу: <b id="sLearn">0</b></span><span><i style="background:#16a34a"></i>Знаю: <b id="sKnow">0</b></span></div>
+  <div class="bar" id="sBar"></div>
+  <div class="modes"><button id="mSmart">Умное повторение</button><button id="mAll">Все карточки</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<div id="area"></div>
+<div class="foot"><span id="left"></span><span>Клавиатура: пробел = перевернуть, 1 = не знаю, 2 = знаю</span><button id="reset">Сбросить прогресс</button></div>
+</div>
+<script>
+window.FC = {"key": "lab", "title": "Лабораторные опыты", "back": "index_ru.html", "color": "#0F766E", "sections": ["А. Планирование опыта и переменные", "Б. Измерение, неопределённость и погрешности", "В. Таблица, график и обработка", "Г. Второй закон Ньютона", "Д. Столкновение в двух измерениях", "Е. ЭДС и напряжение на зажимах", "Ж. Тангенс-гальванометр", "З. Падение тел", "И. Сила упругости (пружина)", "К. Характеристики элементов", "Л. Магнит на алюминиевом рельсе"], "cards": [{"s": 0, "k": "Понятие", "q": "Чему равно <b>Независимая переменная<\/b>, и на какой оси её откладывают?", "a": "Величина, которую мы сами задаём и меняем. Обычно откладывается по горизонтальной оси."}, {"s": 0, "k": "Понятие", "q": "Чему равно <b>Зависимая переменная<\/b>, и на какой оси её откладывают?", "a": "Величина, которая меняется вслед за независимой переменной; её измеряют или вычисляют. Откладывается по вертикальной оси."}, {"s": 0, "k": "Понятие", "q": "Что такое <b>постоянные факторы<\/b> (контроль) в опыте?", "a": "Всё, что может влиять на зависимую переменную и что мы стараемся не менять в ходе серии измерений."}, {"s": 0, "k": "Ловушка", "q": "Верно или нет? «Постоянный фактор» и «независимая переменная» — одно и то же.", "a": "<b>Неверно.<\/b> Независимую переменную меняют намеренно; постоянный фактор оставляют без изменений."}, {"s": 0, "k": "Понятие", "q": "Чему равно <b>Изоляция переменных<\/b>, и почему это важно?", "a": "В каждой серии измерений меняют только один фактор. Если меняются два, нельзя узнать, какой из них повлиял на зависимую переменную."}, {"s": 0, "k": "опыт", "q": "Проверяют, как период маятника зависит от его длины. Какие переменные и какие постоянные?", "a": "Независимая: длина <span class=\"eq\">L<\/span>. Зависимая: <span class=\"eq\">T<\/span>. постоянные: масса, амплитуда (малая) и место (<span class=\"eq\">g<\/span>)."}, {"s": 0, "k": "Понятие", "q": "Сколько значений независимой переменной планируют и как их распределяют?", "a": "Не менее 5–6 значений в диапазоне настолько широком, насколько позволяет оборудование, с повторами, если есть разброс. Где зависимая переменная меняется быстро, измеряют больше точек."}, {"s": 0, "k": "Понятие", "q": "Как устроен устный экзамен по лаборатории и какие его части самые весомые?", "a": "Внешний экзаменатор спрашивает об одном опыте из 7, выбранном жребием; вес — 10% от 5 единиц. Самые весомые: установка и сбор данных, по 18%."}, {"s": 1, "k": "Понятие", "q": "Что такое <b>Разрешающая способность<\/b> измерительного прибора?", "a": "Наименьшее изменение, которое показывает прибор: у обычной линейки <span class=\"eq\">1 mm<\/span>, у цифрового прибора единица в последнем разряде."}, {"s": 1, "k": "Формула", "q": "Что такое <b>Относительная неопределённость<\/b>, и чему она равна при измерении <span class=\"eq\">20.0 ± 0.1 cm<\/span>?", "a": "<span class=\"eq\">Δx / x<\/span>, Без единиц, обычно в процентах. Здесь <span class=\"eq\">0.1/20.0 = 0.5%<\/span>."}, {"s": 1, "k": "Расчёт", "q": "Одно колебание измерено <span class=\"eq\">1.4 ± 0.2 s<\/span>, а десять колебаний <span class=\"eq\">14.0 ± 0.2 s<\/span>. Какова относительная неопределённость T в каждом способе?", "a": "<span class=\"eq\">0.2/1.4 ≈ 14%<\/span> по сравнению с <span class=\"eq\">0.2/14.0 ≈ 1.4%<\/span>: в 10 раз меньше. Измерение большей величины уменьшает относительную неопределённость."}, {"s": 1, "k": "Понятие", "q": "Что такое <b>Случайная погрешность<\/b>, и как её уменьшают?", "a": "Погрешность, которая то увеличивает результат, то уменьшает (время реакции, отсчёт на глаз). Повторения и среднее уменьшают её."}, {"s": 1, "k": "Понятие", "q": "Что такое <b>Систематическая погрешность<\/b>, и как с ней поступают?", "a": "Погрешность, всегда действующая в одну сторону (ненастроенный прибор, неучтённое трение). Среднее не помогает: исправляют метод или прибор."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Многократное повторение измерения и вычисление среднего исправляют и систематическую погрешность.", "a": "<b>Неверно.<\/b> Спешащие часы будут спешить и на сотом измерении. Среднее уменьшает только случайную погрешность."}, {"s": 1, "k": "Формула", "q": "Как вычисляют <b>Относительная погрешность<\/b> результата по сравнению с известным значением <span class=\"eq\">x₀<\/span>?", "a": "<span class=\"eq\">|x − x₀| / x₀ · 100%<\/span>: Разность с известным значением, делённая на известное значение."}, {"s": 1, "k": "Формула", "q": "Как сравнивают два результата, когда нет известного значения (<b>Относительная разность<\/b>)?", "a": "<span class=\"eq\">|x₁ − x₂| / x̄ · 100%<\/span>: Разность между ними, делённая на их среднее, потому что нет причины предпочесть один из них."}, {"s": 1, "k": "Ловушка", "q": "Верно или нет? Измерением секундомером получено <span class=\"eq\">a = 0.0983471 m/s²<\/span>, и так записывают результат.", "a": "<b>Неверно.<\/b> Не пишут больше цифр, чем позволяет измерение; лишние цифры не имеют смысла."}, {"s": 2, "k": "Понятие", "q": "Что пишут в заголовке каждого столбца таблицы измерений?", "a": "Обозначение и единицу, например <span class=\"eq\">t (s)<\/span>. внутри таблицы только числа, с одинаковым числом знаков после точки."}, {"s": 2, "k": "График", "q": "Как проводят <b>Линия тренда<\/b> на графике результатов опыта?", "a": "Плавная линия, проходящая близко ко всем точкам, часть выше неё, часть ниже. Точки не соединяют одну с другой."}, {"s": 2, "k": "Ловушка", "q": "Верно или нет? Прямая, не проходящая через начало координат, выражает прямую пропорциональность.", "a": "<b>Неверно.<\/b> Это линейная связь. Прямая пропорциональность — прямая, которая к тому же проходит через начало координат."}, {"s": 2, "k": "График", "q": "Как вычисляют наклон линии тренда и какова его единица?", "a": "<span class=\"eq\">Δy / Δx<\/span> По двум далёким точкам на прямой (не по строкам таблицы). Единица: единица y, делённая на единицу x."}, {"s": 2, "k": "Понятие", "q": "Что такое <b>замена переменной<\/b> (линеаризация) и как выбирают выражение?", "a": "Когда график криволинейный, строят его от другого выражения так, чтобы получилась прямая. Сравнивают формулу с<span class=\"eq\">y = kx + b<\/span> и определяют, что на каждой оси."}, {"s": 2, "k": "График", "q": "маятник: <span class=\"eq\">T = 2π√(L/g)<\/span>. Что строят, чтобы получить прямую, и каков наклон?", "a": "<span class=\"eq\">T²<\/span> напротив <span class=\"eq\">L<\/span>: прямая через начало координат, и наклон <span class=\"eq\">4π²/g<\/span>."}, {"s": 2, "k": "Расчёт", "q": "наклон на графике <span class=\"eq\">x (m)<\/span> напротив <span class=\"eq\">t² (s²)<\/span> равен 1.5, и тело начало из покоя. Чему равно ускорение?", "a": "<span class=\"eq\">x = ½a·t²<\/span>, поэтому <span class=\"eq\">½a = 1.5<\/span> и <span class=\"eq\">a = 3 m/s²<\/span>."}, {"s": 3, "k": "Формула", "q": "Чему равно ускорение тележки <span class=\"eq\">M<\/span> и подвешенного груза <span class=\"eq\">m<\/span> (без трения)?", "a": "<span class=\"eq\">a = mg / (m + M)<\/span>. силой <span class=\"eq\">mg<\/span> ускоряет оба тела вместе."}, {"s": 3, "k": "Ловушка", "q": "Верно или нет? На тележку в направлении движения действует сила <span class=\"eq\">mg<\/span>.", "a": "<b>Неверно.<\/b> На тележку действует натяжение <span class=\"eq\">T = Ma<\/span>, и оно меньше <span class=\"eq\">mg<\/span>."}, {"s": 3, "k": "опыт", "q": "В части А меняют <span class=\"eq\">mg<\/span>. Как поддерживают <span class=\"eq\">m + M<\/span> постоянной?", "a": "Переносят грузики с тележки на подвес. Если только добавлять грузики на подвес, меняются и сила, и полная масса."}, {"s": 3, "k": "График", "q": "Часть А: что строят, какова форма графика и чему равен наклон?", "a": "<span class=\"eq\">a<\/span> напротив <span class=\"eq\">mg<\/span>: прямая через начало координат, и наклон <span class=\"eq\">1/(m + M)<\/span>."}, {"s": 3, "k": "График", "q": "часть Б: <span class=\"eq\">mg<\/span> постоянна и добавляют массу на тележку. Какой график прямой и каков наклон?", "a": "<span class=\"eq\">a<\/span> напротив <span class=\"eq\">m + M<\/span> криволинейный; <span class=\"eq\">a<\/span> напротив <span class=\"eq\">1/(m + M)<\/span> прямой, и наклон равен силе <span class=\"eq\">mg<\/span>."}, {"s": 3, "k": "График", "q": "прямая графика <span class=\"eq\">a<\/span> напротив <span class=\"eq\">mg<\/span> пересекает ось <span class=\"eq\">mg<\/span> при положительном значении. Что это значит?", "a": "Есть трение: нужна минимальная сила, чтобы система сдвинулась. <span class=\"eq\">a = (mg − μMg)/(m + M)<\/span>; Прямая остаётся прямой, но не проходит через начало координат."}, {"s": 3, "k": "опыт", "q": "Как измеряют ускорение, когда тележка начинает из покоя?", "a": "Измеряют расстояние <span class=\"eq\">d<\/span> и время <span class=\"eq\">t<\/span>: <span class=\"eq\">a = 2d/t²<\/span>. Можно и датчиком движения: наклон <span class=\"eq\">v(t)<\/span>."}, {"s": 4, "k": "опыт", "q": "Почему в опыте со столкновением горизонтальное перемещение каждого шара представляет его скорость?", "a": "Оба шара вылетают горизонтально с одной высоты и поэтому находятся в воздухе одно время. Горизонтальное перемещение пропорционально горизонтальной скорости."}, {"s": 4, "k": "Формула", "q": "Как выглядит сохранение импульса при столкновении шаров равной массы?", "a": "<span class=\"eq\">v = u₁ + u₂<\/span>, Векторное сложение: параллелограмм двух перемещений должен давать <span class=\"eq\">CM<\/span>."}, {"s": 4, "k": "Ловушка", "q": "Верно или нет? При равных массах сумма величин <span class=\"eq\">u₁ + u₂<\/span> Равна <span class=\"eq\">v<\/span>.", "a": "<b>Неверно.<\/b> Сложение векторное: складывают по правилу параллелограмма, а не складывают числа."}, {"s": 4, "k": "опыт", "q": "Почему из расстояния вычитают один диаметр <span class=\"eq\">CP₂<\/span>?", "a": "В момент столкновения центр шара-мишени находится на расстоянии одного диаметра от центра налетающего шара, а не в точке C."}, {"s": 4, "k": "Расчёт", "q": "Равные массы, упругое столкновение, <span class=\"eq\">CM = 40 cm<\/span> и <span class=\"eq\">u₁ = 24 cm<\/span>. Чему равна <span class=\"eq\">u₂<\/span>?", "a": "При упругом столкновении равных масс угол между ними 90°: <span class=\"eq\">u₂ = √(40² − 24²) = 32 cm<\/span>."}, {"s": 5, "k": "Формула", "q": "Какова связь между напряжением на зажимах и током в источнике?", "a": "<span class=\"eq\">V = ε − I·r<\/span>. <span class=\"eq\">I·r<\/span> это падение напряжения внутри источника, на внутреннем сопротивлении."}, {"s": 5, "k": "График", "q": "На графике <span class=\"eq\">V<\/span> напротив <span class=\"eq\">I<\/span> источника: чему равны точки пересечения и наклон?", "a": "Убывающая прямая: пересечение с осью V равно <span class=\"eq\">ε<\/span>, Наклон <span class=\"eq\">−r<\/span>, а пересечение с осью I — ток короткого замыкания <span class=\"eq\">ε/r<\/span> (продолжением прямой, а не измерением)."}, {"s": 5, "k": "Ловушка", "q": "Верно или нет? Наклон графика <span class=\"eq\">V(I)<\/span> это <span class=\"eq\">−R<\/span> внешнего резистора.", "a": "<b>Неверно.<\/b> Наклон равен <span class=\"eq\">−r<\/span>. Внешнее сопротивление меняется от точки к точке, а наклон постоянен."}, {"s": 5, "k": "Расчёт", "q": "Вольтметр показывает <span class=\"eq\">1.5 V<\/span> в разомкнутой цепи и <span class=\"eq\">1.2 V<\/span> когда течёт <span class=\"eq\">0.5 A<\/span>. Чему равна <span class=\"eq\">r<\/span>?", "a": "<span class=\"eq\">r = (1.5 − 1.2)/0.5 = 0.6 Ω<\/span>."}, {"s": 5, "k": "опыт", "q": "Почему вольтметр подключают прямо к зажимам источника, а не к источнику и амперметру вместе?", "a": "Иначе вольтметр измеряет и напряжение на амперметре, <span class=\"eq\">I·R<sub>A<\/sub><\/span>, которым пренебречь нельзя, и наклон даёт <span class=\"eq\">r + R<sub>A<\/sub><\/span>. Ток в вольтметре пренебрежимо мал."}, {"s": 5, "k": "опыт", "q": "Почему измеряют напряжение в разомкнутой цепи и в конце опыта?", "a": "Контроль: если напряжение упало, источник разрядился за время измерений. Поэтому также измеряют быстро и отключают цепь между измерениями."}, {"s": 5, "k": "Расчёт", "q": "Чему равны ЭДС и внутреннее сопротивление двух одинаковых источников последовательно и параллельно?", "a": "Последовательно: <span class=\"eq\">2ε<\/span> и <span class=\"eq\">2r<\/span>. Параллельно: <span class=\"eq\">ε<\/span> и <span class=\"eq\">r/2<\/span>."}, {"s": 6, "k": "Формула", "q": "Каково магнитное поле в центре тонкой катушки и с какой формулой его путают?", "a": "<span class=\"eq\">B<sub>I<\/sub><\/span> = <span class=\"eq\">μ₀NI/(2r)<\/span>, перпендикулярно плоскости катушки. <span class=\"eq\">μ₀I/(2πr)<\/span> это поле возле длинного прямого провода."}, {"s": 6, "k": "опыт", "q": "Как ориентируют катушку в тангенс-гальванометре и почему?", "a": "Без тока плоскость катушки — север–юг (стрелка в плоскости катушки). Тогда <span class=\"eq\">B<sub>I<\/sub><\/span> перпендикулярно <span class=\"eq\">B<sub>E<\/sub><\/span>, и <span class=\"eq\">tanα = B<sub>I<\/sub>/B<sub>E<\/sub><\/span>."}, {"s": 6, "k": "График", "q": "Часть А (меняют I): что строят и как находят <span class=\"eq\">B<sub>E<\/sub><\/span>?", "a": "<span class=\"eq\">tanα<\/span> напротив <span class=\"eq\">I<\/span>: прямая через начало координат, наклон <span class=\"eq\">k = μ₀N/(2r·B<sub>E<\/sub>)<\/span>, поэтому <span class=\"eq\">B<sub>E<\/sub> = μ₀N/(2r·k)<\/span>, в Израиле около <span class=\"eq\">3·10⁻⁵ T<\/span>."}, {"s": 6, "k": "Ловушка", "q": "Верно или нет? Угол отклонения α прямо пропорционален току в катушке.", "a": "<b>Неверно.<\/b> Только <span class=\"eq\">tanα<\/span> прямо пропорционален току. График α от I загибается, и угол не превышает 90°."}, {"s": 6, "k": "Расчёт", "q": "При токе <span class=\"eq\">1 A<\/span> Стрелка отклонилась на 14°. Каким будет приближённо отклонение при <span class=\"eq\">4 A<\/span>?", "a": "<span class=\"eq\">tan14° ≈ 0.25<\/span>, в 4 раза, это 1.0, поэтому 45° (а не 56°)."}, {"s": 6, "k": "Понятие", "q": "Почему в тангенс-гальванометре не измеряют при углах больше 60°?", "a": "Там малая ошибка в отсчёте угла даёт большую ошибку в <span class=\"eq\">tanα<\/span>. Относительная погрешность мала при средних углах, около 45°."}, {"s": 6, "k": "опыт", "q": "Почему в каждом измерении гальванометром меняют направление тока?", "a": "Читают отклонение в обе стороны и берут среднее. Так компенсируют неточную ориентацию катушки."}, {"s": 7, "k": "опыт", "q": "Что делает регистратор времени и каков промежуток между соседними метками?", "a": "Он стучит 50 раз в секунду по бумажной ленте, привязанной к грузу, поэтому между соседними метками проходит <span class=\"eq\">T = 1/50 = 0.02 s<\/span>."}, {"s": 7, "k": "Формула", "q": "Как вычисляют мгновенную скорость в метке n по ленте?", "a": "<span class=\"eq\">vₙ = (xₙ₊₁ − xₙ₋₁)/(2T)<\/span>: Средняя скорость на симметричном промежутке вокруг метки. При постоянном ускорении это точно."}, {"s": 7, "k": "Ловушка", "q": "Верно или нет? Скорость в метке вычисляют по расстоянию между предыдущей и следующей метками, делённому на <span class=\"eq\">0.02 s<\/span>.", "a": "<b>Неверно.<\/b> Между предыдущей и следующей метками проходит <span class=\"eq\">2T = 0.04 s<\/span>."}, {"s": 7, "k": "Расчёт", "q": "Положения меток: <span class=\"eq\">x₁ = 2.0 cm<\/span>, <span class=\"eq\">x₃ = 7.1 cm<\/span>. чему равна скорость в метке 2?", "a": "<span class=\"eq\">v₂ = (0.071 − 0.020)/0.04 ≈ 1.28 m/s<\/span>."}, {"s": 7, "k": "опыт", "q": "Какую метку выбирают за <span class=\"eq\">t = 0<\/span> на ленте регистратора времени?", "a": "метка чуть дальше густого участка, потому что там промежутки намного больше неопределённости линейки (<span class=\"eq\">1 mm<\/span>). x измеряют относительно неё."}, {"s": 7, "k": "График", "q": "Какова форма графиков <span class=\"eq\">x(t)<\/span> и <span class=\"eq\">v(t)<\/span> падающего груза и что даёт наклон?", "a": "<span class=\"eq\">x(t)<\/span> криволинейный (парабола). <span class=\"eq\">v(t)<\/span> прямая, то есть ускорение постоянно, и её наклон равен <span class=\"eq\">a<\/span>."}, {"s": 7, "k": "Ловушка", "q": "Верно или нет? Прямая графика <span class=\"eq\">v(t)<\/span> в опыте с падением тел должна проходить через начало координат.", "a": "<b>Неверно.<\/b> Пересечение <span class=\"eq\">v₀ > 0<\/span>: в момент, выбранный за <span class=\"eq\">t = 0<\/span> Груз уже движется, потому что его отпустили раньше."}, {"s": 7, "k": "Расчёт", "q": "Груз <span class=\"eq\">0.100 kg<\/span> падал с ускорением <span class=\"eq\">9.3 m/s²<\/span>. Чему равна сила трения?", "a": "<span class=\"eq\">f = m(g − a) = 0.100·0.5 = 0.05 N<\/span>."}, {"s": 8, "k": "Формула", "q": "Что такое закон Гука и каковы смысл и единица <span class=\"eq\">k<\/span>?", "a": "<span class=\"eq\">F = k·ΔL<\/span>, в пределах упругости. <span class=\"eq\">k<\/span> это сила, удлиняющая пружину на единицу длины, в единицах <span class=\"eq\">N/m<\/span>."}, {"s": 8, "k": "График", "q": "На графике <span class=\"eq\">ΔL<\/span> в зависимости от<span class=\"eq\">F<\/span> пружины: чему равен наклон?", "a": "прямая через начало координат, и наклон <span class=\"eq\">1/k<\/span>. На обратном графике, <span class=\"eq\">F<\/span> в зависимости от<span class=\"eq\">ΔL<\/span>, Наклон равен <span class=\"eq\">k<\/span>."}, {"s": 8, "k": "Ловушка", "q": "Верно или нет? Сила, действующая на пружину, прямо пропорциональна длине пружины <span class=\"eq\">L<\/span>.", "a": "<b>Неверно.<\/b> Прямая пропорциональность — с удлинением <span class=\"eq\">ΔL = L − L₀<\/span>. График L пересекает ось в <span class=\"eq\">L₀<\/span>."}, {"s": 8, "k": "опыт", "q": "Почему сила, с которой действует пружина, равна <span class=\"eq\">mg<\/span> груза?", "a": "В покое равнодействующая на груз равна нулю (первый закон), а по третьему закону он тянет пружину с той же силой. Поэтому читают только в покое."}, {"s": 8, "k": "опыт", "q": "Почему в опыте с пружиной выбирают удлинения около 10 cm?", "a": "Линейка точна до <span class=\"eq\">1 mm<\/span>, поэтому при удлинении около 10 cm относительная погрешность около 1%. Максимальная масса ограничена пределом упругости."}, {"s": 8, "k": "Расчёт", "q": "Груз <span class=\"eq\">100 g<\/span> удлиняет пружину на <span class=\"eq\">4.0 cm<\/span>. на сколько её удлинит <span class=\"eq\">250 g<\/span>?", "a": "Прямая пропорциональность: сила в 2.5 раза больше, значит <span class=\"eq\">10.0 cm<\/span>. (жёсткость <span class=\"eq\">0.98/0.040 ≈ 25 N/m<\/span>.)"}, {"s": 8, "k": "Понятие", "q": "Чему равна жёсткость половины пружины и двух одинаковых пружин последовательно и параллельно?", "a": "Половина пружины: <span class=\"eq\">2k<\/span>. две последовательно: <span class=\"eq\">k/2<\/span> (мягче). Две параллельно: <span class=\"eq\">2k<\/span>."}, {"s": 9, "k": "Понятие", "q": "Чему равно <b>Характеристика<\/b> электрического элемента?", "a": "график тока <span class=\"eq\">I<\/span> в элементе в зависимости от напряжения <span class=\"eq\">V<\/span> на его выводах. Напряжение — независимая переменная."}, {"s": 9, "k": "опыт", "q": "Как подключён переменный резистор в опыте с характеристиками и с какого положения начинают?", "a": "Как делитель напряжения (потенциометр). Начинают с движком на конце, дающем нулевое напряжение на элементе, и повышают постепенно, чтобы не сжечь его."}, {"s": 9, "k": "опыт", "q": "Куда в опыте с характеристиками подключают вольтметр и почему?", "a": "Прямо к концам элемента. <span class=\"eq\">R<sub>V<\/sub> ≈ 10 MΩ<\/span> огромно по сравнению с элементом, а <span class=\"eq\">R<sub>A<\/sub> ≈ 1 Ω<\/span> не пренебрежимо по сравнению с элементом в несколько омов."}, {"s": 9, "k": "Расчёт", "q": "Наклон характеристики <span class=\"eq\">I(V)<\/span> резистора равен <span class=\"eq\">40 mA/V<\/span>. Чему равно сопротивление?", "a": "<span class=\"eq\">R = 1/наклон = 1/0.040 = 25 Ω<\/span>, а не 40 Ω и не 0.025 Ω."}, {"s": 9, "k": "Ловушка", "q": "Верно или нет? Сопротивление лампы в точке равно обратной величине наклона касательной к характеристике.", "a": "<b>Неверно.<\/b> Сопротивление в точке всегда равно <span class=\"eq\">R = V/I<\/span> этой точки."}, {"s": 9, "k": "Расчёт", "q": "У лампы <span class=\"eq\">6 V, 0.3 A<\/span> измерено <span class=\"eq\">1.0 V<\/span> Ток <span class=\"eq\">0.10 A<\/span>. Чему равно сопротивление и почему оно не 20 Ω?", "a": "<span class=\"eq\">R = 1.0/0.10 = 10 Ω<\/span>. При малом напряжении нить накала холоднее, а сопротивление металла растёт с температурой."}, {"s": 9, "k": "График", "q": "Как выглядит характеристика светодиода?", "a": "Нет тока в обратной полярности и нет тока ниже порогового напряжения (около 1.8–2 V); выше него ток резко растёт. Последовательно включают защитный резистор."}, {"s": 9, "k": "Формула", "q": "Как определяют, из какого материала сделана проволока в опыте с характеристиками?", "a": "<span class=\"eq\">R = 1/Наклон<\/span>, <span class=\"eq\">A = πd²/4<\/span> (d микрометром), <span class=\"eq\">ρ = RA/L<\/span>, и сравнивают с таблицей удельных сопротивлений."}, {"s": 10, "k": "опыт", "q": "Чем движение магнита по алюминиевому рельсу отличается от движения латунного цилиндра и почему?", "a": "Латунь ускоряется по всему рельсу; магнит движется медленно, с постоянной скоростью. Магнит наводит в рельсе токи, и они действуют на него силой <span class=\"eq\">F<sub>B<\/sub><\/span> которая его тормозит."}, {"s": 10, "k": "График", "q": "Часть I: что строят и как находят скорость магнита?", "a": "<span class=\"eq\">t<\/span> в зависимости от<span class=\"eq\">Δx<\/span>: прямая через начало координат, <span class=\"eq\">Δt = (1/v)·Δx<\/span>, поэтому <span class=\"eq\">v = 1/Наклон<\/span>."}, {"s": 10, "k": "Расчёт", "q": "Наклон графика <span class=\"eq\">t<\/span> напротив <span class=\"eq\">Δx<\/span> это <span class=\"eq\">0.25 s/cm<\/span>. Чему равна скорость магнита?", "a": "<span class=\"eq\">v = 1/0.25 = 4.0 cm/s<\/span>."}, {"s": 10, "k": "Формула", "q": "Магнит движется с постоянной скоростью (без трения). Чему равна <span class=\"eq\">F<sub>B<\/sub><\/span>?", "a": "Равнодействующая равна нулю: <span class=\"eq\">F<sub>B<\/sub> = mg·sinα = mg·h/L<\/span>, где L — длина от нулевой точки до основания."}, {"s": 10, "k": "Ловушка", "q": "Верно или нет? Магнит движется с постоянной скоростью уже с момента пуска.", "a": "<b>Неверно.<\/b> При пуске <span class=\"eq\">v = 0<\/span>, <span class=\"eq\">F<sub>B<\/sub> = 0<\/span> и <span class=\"eq\">a = g·sinα<\/span>. <span class=\"eq\">F<sub>B<\/sub><\/span> растёт со скоростью, пока ускорение не станет нулевым."}, {"s": 10, "k": "Ловушка", "q": "Верно или нет? В опыте с магнитом <span class=\"eq\">sinα = h/(v·t)<\/span>.", "a": "<b>Неверно.<\/b> В знаменателе постоянная длина L, а не участок, пройденный магнитом. Кто пишет так, ошибочно получает <span class=\"eq\">F<sub>B<\/sub> ∝ 1/v<\/span>."}, {"s": 10, "k": "График", "q": "Часть II: что показывает график <span class=\"eq\">v<\/span> напротив <span class=\"eq\">h<\/span>, и какой вывод делают о <span class=\"eq\">F<sub>B<\/sub><\/span>?", "a": "Прямая через начало координат: <span class=\"eq\">v ∝ h<\/span>. Поскольку<span class=\"eq\">F<sub>B<\/sub> = mg·h/L<\/span>, магнитная сила прямо пропорциональна скорости."}]};
+</script>
+<script>
+/* Карточки для повторения: общий движок для всех модулей.
+   Данные: window.FC = {key, title, back, color, sections:[...], cards:[{s,k,q,a}]}
+   простое интервальное повторение (метод Лейтнера): "не знаю" возвращает карточку в ячейку 0, и она появляется в этом же круге через несколько карточек,
+   "знаю" переводит на ячейку выше, и она вернётся только через 1, 2, 4, 8 или 16 дней. Прогресс сохраняется в браузере. */
+(function(){
+'use strict';
+const D=window.FC, DAY=864e5, INT=[0,1,2,4,8,16], SESSION=20, LKEY='fc-v1-'+D.key;
+const $=id=>document.getElementById(id);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+D.cards.forEach((c,i)=>{c.id=hash(c.q);c.i=i;});
+let S={};try{S=JSON.parse(localStorage.getItem(LKEY)||'{}')||{};}catch(e){S={};}
+const save=()=>{try{localStorage.setItem(LKEY,JSON.stringify(S));}catch(e){}};
+const st=c=>S[c.id]||(S[c.id]={b:0,due:0,n:0,w:0});
+let sec=-1, mode='smart', queue=[], cur=null, flipped=false, tally={k:0,u:0,seen:new Set()}, wrongNow=new Set();
+
+const pool=()=>D.cards.filter(c=>sec<0||c.s===sec);
+function level(c){const x=S[c.id];if(!x||!x.n)return 'new';return x.b>=3?'know':'learn';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function build(){
+  const now=Date.now(), p=pool();
+  let q;
+  if(mode==='all') q=shuffle(p.slice());
+  else{
+    const due=p.filter(c=>{const x=S[c.id];return x&&x.n&&x.due<=now;});
+    const wrong=shuffle(due.filter(c=>S[c.id].b===0)), rest=shuffle(due.filter(c=>S[c.id].b>0)).sort((a,b)=>S[a.id].b-S[b.id].b);
+    const fresh=p.filter(c=>!S[c.id]||!S[c.id].n);
+    q=[...wrong,...rest,...fresh].slice(0,SESSION);
+  }
+  queue=q;tally={k:0,u:0,seen:new Set()};wrongNow=new Set();next();
+}
+function next(){
+  flipped=false;cur=queue.shift()||null;render();
+}
+function answer(known){
+  if(!cur||!flipped)return;
+  const x=st(cur), now=Date.now();
+  x.n++;tally.seen.add(cur.id);
+  if(known){
+    tally.k++;
+    if(wrongNow.has(cur.id)){x.b=1;wrongNow.delete(cur.id);} else x.b=Math.min(x.b+1,5);
+    x.due=now+INT[x.b]*DAY;
+  }else{
+    tally.u++;x.w++;x.b=0;x.due=now;wrongNow.add(cur.id);
+    const pos=Math.min(queue.length,3+(Math.random()*3|0));   // Вернётся через 3-5 карточек
+    queue.splice(pos,0,cur);
+  }
+  save();next();
+}
+function flip(){if(!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);$('btns').classList.toggle('show',flipped);}
+
+function stats(){
+  const p=pool();let n=0,l=0,k=0,due=0;const now=Date.now();
+  p.forEach(c=>{const v=level(c);if(v==='new')n++;else if(v==='learn')l++;else k++;const x=S[c.id];if(x&&x.n&&x.due<=now)due++;});
+  $('sNew').textContent=n;$('sLearn').textContent=l;$('sKnow').textContent=k;
+  $('sBar').innerHTML=p.length?`<i style="width:${100*k/p.length}%;background:#16a34a"></i><i style="width:${100*l/p.length}%;background:#f59e0b"></i>`:'';
+  return {n,l,k,due,total:p.length};
+}
+function nextDue(){
+  const p=pool().filter(c=>S[c.id]&&S[c.id].n);if(!p.length)return null;
+  return Math.min(...p.map(c=>S[c.id].due));
+}
+function when(t){const d=Math.ceil((t-Date.now())/DAY);return d<=1?'завтра':`через ${d} дней`;}
+
+function render(){
+  const s=stats();
+  $('chips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sec));
+  $('mSmart').classList.toggle('on',mode==='smart');$('mAll').classList.toggle('on',mode==='all');
+  const area=$('area');
+  if(!cur){
+    const done=tally.k+tally.u>0, nd=nextDue();
+    let msg;
+    if(done) msg=`<h3>Круг закончен!</h3><p>Знали <b>${tally.k}</b> раз, не знали <b>${tally.u}</b> раз, в ${tally.seen.size} карточках.</p>`;
+    else if(mode==='smart'&&s.total) msg=`<h3>Сейчас нет карточек для повторения</h3><p>Всё выученное вы ещё помните.${nd?` Следующая карточка вернётся ${when(nd)}.`:''}</p>`;
+    else msg=`<h3>В этой части нет карточек</h3>`;
+    const more=mode==='smart'?(s.n+s.due>0?'<button class="b main" id="again">Следующий круг →</button>':'<button class="b main" id="allNow">Всё равно повторить все карточки</button>'):'<button class="b main" id="again">Ещё раз, в другом порядке →</button>';
+    area.innerHTML=`<div class="end">${msg}<div class="row">${more}</div></div>`;
+    const a=$('again');if(a)a.onclick=build;const b=$('allNow');if(b)b.onclick=()=>{mode='all';build();};
+    $('left').textContent='';return;
+  }
+  const x=S[cur.id], tag=!x||!x.n?'<span class="tg new">Новая</span>':(x.b===0?'<span class="tg bad">Повторение</span>':'');
+  area.innerHTML=`<div class="scene"><div class="card" id="card" tabindex="0" role="button" aria-label="Перевернуть карточку">
+    <div class="face front"><div class="meta"><span class="k">${cur.k||''}</span><span class="sec"><bdi>${D.sections[cur.s]||''}</bdi></span>${tag}</div>
+      <div class="txt"><div>${cur.q}</div></div><div class="hint">Нажмите на карточку, чтобы увидеть ответ</div></div>
+    <div class="face back"><div class="meta"><span class="k">Ответ</span></div><div class="txt"><div>${cur.a}</div></div></div>
+  </div></div>
+  <div class="btns" id="btns"><button class="no" id="bNo">✗ не знаю<small>вернётся совсем скоро</small></button><button class="yes" id="bYes">✓ знаю<small>${x&&x.b>=0&&!wrongNow.has(cur.id)?'вернётся '+when(Date.now()+INT[Math.min((x?x.b:0)+1,5)]*DAY):'вернётся завтра'}</small></button></div>
+  <button class="b flipb" id="bFlip">Перевернуть ↻</button>`;
+  $('card').onclick=flip;$('bFlip').onclick=flip;$('bNo').onclick=()=>answer(false);$('bYes').onclick=()=>answer(true);
+  $('left').textContent=`Осталось в круге: ${queue.length+1}`;
+}
+
+function init(){
+  document.title='Карточки для повторения: '+D.title;
+  document.documentElement.style.setProperty('--c',D.color||'#1D4ED8');
+  $('ttl').textContent='Карточки для повторения: '+D.title;
+  $('back').href=D.back||'index_ru.html';
+  $('cnt').textContent=D.cards.length;
+  $('chips').innerHTML=`<button data-s="-1">Все (${D.cards.length})</button>`+D.sections.map((t,i)=>`<button data-s="${i}"><bdi>${t}</bdi> (${D.cards.filter(c=>c.s===i).length})</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{sec=+b.dataset.s;build();});
+  $('mSmart').onclick=()=>{mode='smart';build();};$('mAll').onclick=()=>{mode='all';build();};
+  $('reset').onclick=()=>{if(confirm('Удалить весь прогресс по карточкам этого модуля?')){S={};save();build();}};
+  if(window.self!==window.top)$('back').style.display='none';
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('button:not(#card)')&&(e.key===' '||e.key==='Enter'))return;
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+    else if(flipped&&(e.key==='1'||e.key==='ArrowRight'))answer(false);
+    else if(flipped&&(e.key==='2'||e.key==='ArrowLeft'))answer(true);
+  });
+  build();
+}
+init();
+})();
+
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="lab_flashcards.html" data-label="עב" defer></script>
+</body>
+</html>
