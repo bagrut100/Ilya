@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Игры: вопросы к симуляции сохранения импульса</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--line:#e3e6ee;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:#f4f6fb;color:#1d2433;font-size:16px;line-height:1.6}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.intro,.q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.q h3{margin:0 0 6px;font-size:17px}
+.try{background:#eff6ff;border-left:4px solid #1D4ED8;border-radius:8px;padding:6px 10px;margin:6px 0 10px;font-size:15px}
+.try::before{content:"🧪 Попробуйте в симуляции: ";font-weight:800;color:#1D4ED8}
+.opt{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+.opt:hover{background:#f8fafc}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.exp{display:none;background:#f6f7fb;border-radius:10px;padding:8px 12px;margin-top:8px}
+.q.done .exp{display:block}
+.eq{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+#score{font-weight:800}
+a.sim{font-weight:700;color:#1D4ED8}
+</style>
+</head>
+<body>
+<header><h1>Играем: вопросы к симуляции</h1><a href="index_ru.html">← Назад к импульсу</a></header>
+<div class="wrap">
+<div class="intro">Откройте <a class="sim" href="momentum-conservation_ru.html" target="_blank" rel="noopener">симуляцию в отдельном окне ↗</a> (или во вкладке "Симуляция" вверху). Для каждого вопроса: сначала угадайте, потом проверьте в симуляции и только затем выберите ответ. После выбора появится объяснение.
+<div>Верно: <span id="score">0 из 8</span></div></div>
+<div id="qs"></div>
+</div>
+<script>
+'use strict';
+const Q=[
+{t:'Два тела равной массы упруго сталкиваются, тело 2 покоится. Что происходит после столкновения?',
+ tr:'Вкладка "Абсолютно упругое столкновение", Готовый режим "Равные массы, тело 2 покоится". Запустите и посмотрите на график скорости.',
+ o:['Тело 1 останавливается, а тело 2 движется со скоростью тела 1','Оба тела движутся вместе с половиной скорости','Тело 1 отскакивает назад с начальной скоростью'],c:0,e:'При равных массах в упругом столкновении тела <b>обмениваются скоростями</b>: <span class="eq">u₁ = 0</span>, <span class="eq">u₂ = v₁</span>.'},
+{t:'Лёгкое тело упруго ударяет очень тяжёлое покоящееся. Что происходит с лёгким?',
+ tr:'Готовый режим "Лёгкое тело бьёт тяжёлое". Сравните скорость тела 1 до и после.',
+ o:['Отскакивает назад почти с той же скоростью','Останавливается','Медленно продолжает вперёд'],c:0,e:'<span class="eq">u₁ = v₁(m₁ − m₂)/(m₁ + m₂)</span>. При m₂ ≫ m₁ получаем <span class="eq">u₁ ≈ −v₁</span>, Как мяч, отскакивающий от стены.'},
+{t:'Тяжёлое тело упруго ударяет лёгкое покоящееся. Какова скорость лёгкого после столкновения?',
+ tr:'Готовый режим "Тяжёлое тело бьёт лёгкое". Сравните u₂ с v₁.',
+ o:['Почти в 2 раза больше v₁','Равна v₁','Меньше v₁'],c:0,e:'<span class="eq">u₂ = 2m₁v₁/(m₁ + m₂)</span>. При m₁ ≫ m₂ получаем <span class="eq">u₂ ≈ 2v₁</span>.'},
+{t:'Как выглядят на графике сил при столкновении сила на тело 1 и сила на тело 2?',
+ tr:'Выберите любой режим с разными массами, нажмите "Крупно столкновение" и посмотрите на график силы.',
+ o:['Зеркально: равны по модулю и противоположны по направлению в каждый момент','Сила на лёгкое тело больше','Сила на тяжёлое тело больше'],c:0,e:'Третий закон Ньютона: <span class="eq">F₁₂ = −F₂₁</span> В каждый момент, независимо от масс. Поэтому и импульсы сил равны и противоположны.'},
+{t:'Что происходит с полным импульсом и полной кинетической энергией при абсолютно неупругом столкновении?',
+ tr:'Вкладка "Абсолютно неупругое столкновение". Посмотрите на графики полного импульса и энергии до и после.',
+ o:['Импульс сохраняется, кинетическая энергия уменьшается','Сохраняются оба','Обе уменьшаются'],c:0,e:'Импульс сохраняется, потому что нет внешней горизонтальной силы. Кинетическая энергия переходит в тепло и деформацию, и потеря наибольшая, когда тела слипаются.'},
+{t:'Два тела движутся навстречу с нулевым полным импульсом и слипаются. Какова общая скорость?',
+ tr:'Вкладка "Абсолютно неупругое столкновение". Задайте m₁ = 1, v₁ = 3, m₂ = 3, v₂ = −1 и запустите.',
+ o:['Ноль: тела останавливаются','1 m/s','2 m/s'],c:0,e:'<span class="eq">P = 1·3 + 3·(−1) = 0</span> ⇒ <span class="eq">u = 0</span>. Вся кинетическая энергия (6 J) переходит в тепло.'},
+{t:'Пуля входит в деревянный брусок. Что происходит с долей потерянной энергии, когда массу бруска увеличивают?',
+ tr:'Вкладка "Пуля пробивает деревянный брусок". Сравните готовые режимы "Пуля пробивает тяжёлый брусок" и «пуля пробивает лёгкий брусок» (Если пуля застревает).',
+ o:['Потерянная доля растёт','Потерянная доля уменьшается','Не меняется'],c:0,e:'Когда пуля застревает: <span class="eq">E<sub>после</sub>/E<sub>до</sub> = m/(m + M)</span>. брусок тяжелее ⇒ кинетической энергии остаётся меньше, а теряется большая доля.'},
+{t:'Быстрое тело догоняет медленное и ударяет его. Может ли после упругого столкновения первое тело двигаться быстрее второго?',
+ tr:'Готовый режим "Быстрое тело догоняет медленное". Сравните u₁ и u₂ после столкновения.',
+ o:['Нет: после столкновения второе тело всегда движется быстрее или с той же скоростью','Да, если первое тяжёлое','Да, всегда'],c:0,e:'После столкновения тела расходятся, поэтому <span class="eq">u₂ ≥ u₁</span>. При упругом столкновении относительная скорость меняет знак: <span class="eq">u₂ − u₁ = v₁ − v₂</span>.'}
+];
+// Перемешивание порядка ответов
+Q.forEach(q=>{const ok=q.o[q.c];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]];}q.c=q.o.indexOf(ok);});
+const box=document.getElementById('qs');let good=0;
+box.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><h3>${i+1}. ${q.t}</h3><div class="try">${q.tr}</div>`+
+ q.o.map((o,j)=>`<label class="opt" data-i="${i}" data-j="${j}">${'абв'[j]}. ${o}</label>`).join('')+`<div class="exp">${q.e}</div></div>`).join('');
+box.querySelectorAll('.opt').forEach(l=>l.onclick=()=>{const i=+l.dataset.i,j=+l.dataset.j,d=document.getElementById('q'+i);if(d.classList.contains('done'))return;
+ d.classList.add('done');const ok=j===Q[i].c;l.classList.add(ok?'ok':'no');if(!ok)d.querySelectorAll('.opt')[Q[i].c].classList.add('ok');if(ok)good++;
+ document.getElementById('score').textContent=good+' из '+Q.length;});
+</script>
+<script src="../../search/search.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="momentum_sim_questions.html" data-label="עב" defer></script>
+</body>
+</html>
