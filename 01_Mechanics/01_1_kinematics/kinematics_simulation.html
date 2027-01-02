@@ -90,6 +90,7 @@ th{color:var(--mute);font-weight:500}
       <div class="btns" style="margin-top:6px">
         <button class="b main" id="play">▶ הפעל</button>
         <button class="b" id="reset">⟲ התחלה</button>
+        <button class="b" id="simlink" data-board-hide title="קישור שיפתח את הסימולציה בדיוק במצב הזה (לתיאור של סרטון)">🎬 קישור למצב הזה</button>
         <label>מהירות הדמיה
           <select id="speed"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
         </label>
@@ -370,7 +371,7 @@ setMode('accel');
 .sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
 .sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
 </style>
-<section class="sqwrap" dir="rtl">
+<section class="sqwrap" dir="rtl" data-board-hide>
   <h2>שאלות לסימולציה</h2>
   <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה" ובדקו.</p>
   <div class="sqgrid" id="sqlist"></div>
@@ -420,7 +421,34 @@ renderSQ([
 ]);
 </script>
 
+<script src="../../lib/simlink.js"></script>
+<script>
+/* Preset link, e.g. kinematics_simulation.html?m=accel&x0=0&v0=-6&a=3&T=8&t=2&play=1
+   m = uniform|accel|avg|free|throw; x0, v0, a, T (s); t = moment on the time bar; t1, t2 for average velocity;
+   tan, area, avg, str = 1/0 for the check boxes; play=1 starts the motion. The address follows every change. */
+(function(){
+  const q=SimLink.get(),m=q.get('m');
+  if(m&&MODES[m]){const md=MODES[m],o={},cl=(v,r)=>Math.max(r[0],Math.min(r[1],v));
+    const num=k=>q.has(k)&&isFinite(+q.get(k))?+q.get(k):null;
+    if(num('x0')!==null)o.x0=cl(num('x0'),md.x0r);
+    if(num('v0')!==null&&!md.lockV)o.v0=cl(num('v0'),md.v0r);
+    if(num('a')!==null&&!md.lockA)o.a=cl(num('a'),md.ar);
+    if(num('T')!==null&&!md.vert)o.T=cl(num('T'),[2,15]);
+    KS(m,o);
+    ['tan','area','avg','str'].forEach(k=>{if(q.has(k)){S[k]=q.get(k)==='1';const c=document.getElementById('c-'+k);if(c)c.checked=S[k];}});
+    if(num('t1')!==null)S.t1=cl(num('t1'),[0,S.T]);if(num('t2')!==null)S.t2=cl(num('t2'),[0,S.T]);
+    syncAvg();
+    if(num('t')!==null){S.t=cl(num('t'),[0,S.T]);document.getElementById('s-t').value=S.t;}
+    buildFormulas();render();
+    if(q.get('play')==='1')setTimeout(()=>document.getElementById('play').click(),300);}
+  const draw0=render;
+  render=function(){draw0();SimLink.save({m:S.mode,x0:S.x0,v0:S.v0,a:MODES[S.mode].lockA?null:S.a,T:MODES[S.mode].vert?null:S.T,
+    t:S.t>0?+S.t.toFixed(2):null,t1:S.avg?S.t1:null,t2:S.avg?S.t2:null,tan:+S.tan,area:+S.area,avg:+S.avg,str:+S.str,play:null});};
+  SimLink.button(document.getElementById('simlink'));
+})();
+</script>
 <script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
 <script src="../../lib/langswitch.js" data-alt="kinematics_simulation_ru.html" data-label="RU" defer></script>
 </body>
 </html>

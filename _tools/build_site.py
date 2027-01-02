@@ -84,7 +84,7 @@ KINDS = [
 K = {k[0]: k for k in KINDS}
 SIMS = {'graphs_lab.html', 'newton_virtual_lab.html', 'collision_virtual_lab.html', 'emf_virtual_lab.html', 'galvanometer_virtual_lab.html',
         'falling_virtual_lab.html', 'spring_virtual_lab.html', 'characteristics_virtual_lab.html', 'magnet_virtual_lab.html',
-        'kinematics_simulation.html', 'forces_simulation.html', 'projectiles_simulation.html', 'circular_motion_dynamics.html',
+        'kinematics_simulation.html', 'kinematics_dirty_lab.html', 'forces_simulation.html', 'projectiles_simulation.html', 'circular_motion_dynamics.html',
         'work_energy_simulation.html', 'momentum-conservation.html', 'gravity_simulation.html'}
 B_FORCES = 'בונים את הפתרון צעד אחר צעד: תרשים כוחות, משוואות תנועה וחישוב.'
 B_PROJ = 'בונים את הפתרון צעד אחר צעד: רכיבי המהירות, משוואות התנועה וחישוב.'
@@ -334,6 +334,8 @@ META = {
  'lab_flashcards.html': ('כרטיסיות לחזרה: ניסויי מעבדה', '80 כרטיסיות שמתהפכות, עם יודע / לא יודע. מה שלא זוכרים חוזר יותר. ההתקדמות נשמרת.'),
  # simulations
  'kinematics_simulation.html': ('תנועה בקו ישר', 'חקר תנועה בקו ישר: גרפים של מקום-זמן, מהירות-זמן ותאוצה.'),
+ 'kinematics_dirty_lab.html': ('מעבדה: מדידות עם שגיאה וקו ישר', 'שלושה ניסויים עם רעש במדידות: מישור משופע, נפילה חופשית ובלימה. בוחרים משתנים לגרף קווי, משרטטים קו מגמה ומוצאים a או g מהשיפוע.'),
+ 'kinematics_mistakes.html': ('הטעויות הנפוצות שלי', 'איזה סוג טעות חוזר אצלכם בתרגול, במחולל ובמעבדה: סימן, יחידות, ½, נוסחה או גרף, עם עצה לכל אחת.'),
  'projectiles_simulation.html': ('תנועת גוף בשדה הכובד', 'סימולציה של תנועת גוף בשדה הכובד.'),
  'circular_motion_dynamics.html': ('תנועה מעגלית: דינמיקה', 'כוחות, שקול הכוחות, תאוצה ומהירות בתנועה מעגלית, עם ערכים בזמן אמת.'),
  'work_energy_simulation.html': ('עבודה ואנרגיה', 'המרות אנרגיה קינטית ופוטנציאלית ועבודת כוחות לא משמרים.'),
@@ -619,7 +621,7 @@ def kind_of(name, title):
         return 'path'
     if name.endswith('_test.html'):
         return 'test'
-    if 'practice' in name:
+    if 'practice' in name or name.endswith('_mistakes.html'):
         return 'practice'
     if name in SIMS or 'simulation' in name or name.endswith('_3d.html'):
         return 'sim'

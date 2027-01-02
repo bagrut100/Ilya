@@ -174,6 +174,7 @@
       <button class="btn" id="btnPause">עצור</button>
       <button class="btn" id="btnStep" title="התקדמות של 0.05 שניות">צעד</button>
       <button class="btn" id="btnReset">איפוס</button>
+      <button class="btn" id="simlink" data-board-hide title="קישור שיפתח את הסימולציה בדיוק במצב הזה (לתיאור של סרטון)">🎬 קישור למצב הזה</button>
     </div>
     <div class="row">
       <label for="speedRng">מהירות ההקרנה (הילוך איטי)</label>
@@ -1093,7 +1094,7 @@ if (typeof document !== 'undefined') {
 .sqfb{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.55}
 .sqfb.ok{background:#dcfce7}.sqfb.no{background:#fee2e2}.sqfb.h{display:none}
 </style>
-<section class="sqwrap" dir="rtl">
+<section class="sqwrap" dir="rtl" data-board-hide>
   <h2>שאלות לסימולציה</h2>
   <p>ענו קודם בעצמכם, אחר כך לחצו על "נסו בסימולציה" ובדקו.</p>
   <div class="sqgrid" id="sqlist"></div>
@@ -1138,7 +1139,29 @@ renderSQ([
 ]);
 </script>
 
+<script src="../../lib/simlink.js"></script>
+<script>
+/* Preset link, e.g. projectiles_simulation.html?v0=20&alpha=30&h0=0&hEnd=0&g=10&graph=vy&play=1
+   v0 (m/s), alpha (°), h0, hEnd (m), g = 10 or 9.8, graph = y|x|vy|vx, play=1 launches. The address follows every change. */
+(function(){
+  function go(){
+    const q=SimLink.get(),o={};
+    ['v0','alpha','h0','hEnd'].forEach(k=>{if(q.has(k)&&isFinite(+q.get(k)))o[k]=+q.get(k);});
+    if(q.get('g')==='9.8'||q.get('g')==='10')o.g=+q.get('g');
+    if(Object.keys(o).length)setParams(o,true);
+    const gb=q.get('graph')&&document.querySelector('[data-g="'+q.get('graph')+'"]');if(gb)gb.click();
+    if(q.get('play')==='1')setTimeout(()=>document.getElementById('btnLaunch').click(),300);
+    const sp0=setParams;
+    const put=()=>SimLink.save({v0:P.v0,alpha:P.alpha,h0:P.h0,hEnd:P.hEnd,g:P.g,graph:opts.graph,play:null});
+    setParams=function(){const r=sp0.apply(this,arguments);put();return r;};
+    document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>setTimeout(put,0)));
+    SimLink.button(document.getElementById('simlink'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
+</script>
 <script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
 <script src="../../lib/langswitch.js" data-alt="projectiles_simulation_ru.html" data-label="RU" defer></script>
 </body>
 </html>

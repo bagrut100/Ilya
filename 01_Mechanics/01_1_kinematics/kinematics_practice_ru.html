@@ -56,7 +56,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <a href="index_ru.html">← Назад к кинематике</a>
 </header>
 <div class="wrap">
-  <div class="intro">
+  <div class="intro" data-board-hide>
     <b>Как работать:</b> решайте в тетради, вводите окончательный ответ и нажимайте «Проверить». Застряли? Сначала подсказка, и только потом полное решение.
     Уровни: <span class="lv lv1">базовый</span> <span class="lv lv2">обычный</span> <span class="lv lv3">уровень багрута</span>.
     <div class="help">Число можно записать как <span class="eq">1.5</span>, <span class="eq">2e-6</span> или <span class="eq">2*10^-6</span>. Ответ засчитывается при отклонении не более 3%. Константы: <span class="eq">k = 9·10⁹ N·m²/C²</span>, <span class="eq">e = 1.6·10⁻¹⁹ C</span>, <span class="eq">mₑ = 9.11·10⁻³¹ kg</span>, <span class="eq">mₚ = 1.67·10⁻²⁷ kg</span>, <span class="eq">g = 10 m/s²</span>.</div>
@@ -82,10 +82,10 @@ const X=[
  s:'<span class="eq">v = 72/3.6 = 20 m/s</span>, <span class="eq">x = 20·15 = 300 m</span>.'},
 {id:'a2',tp:'A',lv:1,txt:'Тело движется по закону <span class="eq">x = −12 + 4t</span> (в единицах SI). Когда оно проходит через начало координат?',
  ans:3,u:'s',h:['В начале координат x = 0.'],s:'<span class="eq">0 = −12 + 4t</span> ⇒ <span class="eq">t = 3 s</span>.'},
-{id:'a3',tp:'A',lv:1,txt:'Пешеход прошёл 300 m на восток за 200 s, а затем 100 m на запад за 100 s. Чему равен модуль его средней скорости?',
+{id:'a3',w:[{v:4/3,tag:'formula'}],tp:'A',lv:1,txt:'Пешеход прошёл 300 m на восток за 200 s, а затем 100 m на запад за 100 s. Чему равен модуль его средней скорости?',
  ans:0.667,u:'m/s',h:['Средняя скорость = полное перемещение / полное время.','Полное перемещение: 300 − 100 = 200 m на восток.'],
  s:'<span class="eq">v̄ = 200/300 ≈ 0.67 m/s</span> на восток. 🪤 Не 400/300: это «путь, делённый на время».'},
-{id:'a4',tp:'A',lv:2,txt:'Автомобиль проехал половину пути со скоростью 40 км/ч, а вторую половину со скоростью 60 км/ч (в том же направлении). Чему равна его средняя скорость в км/ч?',
+{id:'a4',w:[{v:50,tag:'formula'}],tp:'A',lv:2,txt:'Автомобиль проехал половину пути со скоростью 40 км/ч, а вторую половину со скоростью 60 км/ч (в том же направлении). Чему равна его средняя скорость в км/ч?',
  ans:48,u:'km/h',h:['Выберите удобную длину пути, например 120 km, и найдите время на каждую половину.','Полное время: 60/40 + 60/60 = 2.5 h.'],
  s:'<span class="eq">v̄ = 120/2.5 = 48 km/h</span>. 🪤 Не 50: среднее берётся по времени, а не по пути.'},
 {id:'a5',tp:'A',lv:2,txt:'Автобус отъезжает от остановки A со скоростью 15 m/s. В тот же момент от остановки B, находящейся в 1200 m от A, навстречу ему выезжает автомобиль со скоростью 25 m/s. Через сколько времени они встретятся?',
@@ -249,7 +249,8 @@ function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$(
   else{let t='✘ Пока неверно. ';if(x.ans!==0){const r=v/x.ans;
       if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='Цифры верные, но порядок величины нет. Проверьте перевод единиц. ';
       else if(Math.abs(r+1)<0.03)t+='Модуль верный, но знак нет. ';}
-    fb.className='fb no';fb.textContent=t+'Попробуйте ещё раз или возьмите подсказку.';}
+    fb.className='fb no';fb.textContent=t+'Попробуйте ещё раз или возьмите подсказку.';
+    if(window.Mist){const tg=Mist.diagnose(v,x.ans,x.w);if(tg){Mist.record({task:x.id+': '+x.txt.replace(/<[^>]+>/g,'').slice(0,80),tag:tg,given:v,correct:x.ans,unit:x.u||''});fb.insertAdjacentHTML('beforeend',Mist.note(tg));}}}
 }
 const hc={};
 function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
@@ -259,6 +260,8 @@ $('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
 render();
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="kinematics_practice.html" data-label="עב" defer></script>
 </body>
 </html>

@@ -56,7 +56,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <a href="index.html">← חזרה לקינמטיקה</a>
 </header>
 <div class="wrap">
-  <div class="intro">
+  <div class="intro" data-board-hide>
     <b>איך עובדים:</b> פותרים במחברת, מקלידים את התוצאה הסופית ולוחצים "בדיקה". נתקעתם? קודם רמז, ורק אחר כך הפתרון המלא.
     רמות: <span class="lv lv1">בסיסי</span> <span class="lv lv2">רגיל</span> <span class="lv lv3">רמת בגרות</span>.
     <div class="help">אפשר לכתוב מספר כמו <span class="eq">1.5</span>, <span class="eq">2e-6</span> או <span class="eq">2*10^-6</span>. התשובה נחשבת נכונה בסטייה של עד 3%. קבועים: <span class="eq">k = 9·10⁹ N·m²/C²</span>, <span class="eq">e = 1.6·10⁻¹⁹ C</span>, <span class="eq">mₑ = 9.11·10⁻³¹ kg</span>, <span class="eq">mₚ = 1.67·10⁻²⁷ kg</span>, <span class="eq">g = 10 m/s²</span>.</div>
@@ -82,10 +82,10 @@ const X=[
  s:'<span class="eq">v = 72/3.6 = 20 m/s</span>, <span class="eq">x = 20·15 = 300 m</span>.'},
 {id:'a2',tp:'A',lv:1,txt:'גוף נע לפי המשוואה <span class="eq">x = −12 + 4t</span> (ביחידות SI). מתי הוא עובר בראשית הצירים?',
  ans:3,u:'s',h:['בראשית x = 0.'],s:'<span class="eq">0 = −12 + 4t</span> ⇒ <span class="eq">t = 3 s</span>.'},
-{id:'a3',tp:'A',lv:1,txt:'הולך רגל הלך 300 m מזרחה ב-200 s, ואחר כך 100 m מערבה ב-100 s. מה גודל המהירות הממוצעת שלו?',
+{id:'a3',w:[{v:4/3,tag:'formula'}],tp:'A',lv:1,txt:'הולך רגל הלך 300 m מזרחה ב-200 s, ואחר כך 100 m מערבה ב-100 s. מה גודל המהירות הממוצעת שלו?',
  ans:0.667,u:'m/s',h:['מהירות ממוצעת = העתק כולל / זמן כולל.','העתק כולל: 300 − 100 = 200 m מזרחה.'],
  s:'<span class="eq">v̄ = 200/300 ≈ 0.67 m/s</span> מזרחה. 🪤 לא 400/300: זו "דרך חלקי זמן".'},
-{id:'a4',tp:'A',lv:2,txt:'מכונית נסעה חצי מהדרך ב-40 קמ"ש ואת החצי השני ב-60 קמ"ש (באותו כיוון). מה המהירות הממוצעת שלה בקמ"ש?',
+{id:'a4',w:[{v:50,tag:'formula'}],tp:'A',lv:2,txt:'מכונית נסעה חצי מהדרך ב-40 קמ"ש ואת החצי השני ב-60 קמ"ש (באותו כיוון). מה המהירות הממוצעת שלה בקמ"ש?',
  ans:48,u:'km/h',h:['בחרו אורך דרך נוח, למשל 120 km, וחשבו את הזמן של כל חצי.','זמן כולל: 60/40 + 60/60 = 2.5 h.'],
  s:'<span class="eq">v̄ = 120/2.5 = 48 km/h</span>. 🪤 לא 50: הממוצע לפי זמן, לא לפי דרך.'},
 {id:'a5',tp:'A',lv:2,txt:'אוטובוס יוצא מתחנה A במהירות 15 m/s. באותו רגע יוצאת מכונית מתחנה B, שנמצאת 1200 m מ-A, לקראתו במהירות 25 m/s. כמה זמן עד שייפגשו?',
@@ -249,7 +249,8 @@ function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$(
   else{let t='✘ עדיין לא. ';if(x.ans!==0){const r=v/x.ans;
       if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='המספר נכון אבל הסדר גודל לא. בדקו המרת יחידות. ';
       else if(Math.abs(r+1)<0.03)t+='הגודל נכון, אבל הסימן לא. ';}
-    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';}
+    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';
+    if(window.Mist){const tg=Mist.diagnose(v,x.ans,x.w);if(tg){Mist.record({task:x.id+': '+x.txt.replace(/<[^>]+>/g,'').slice(0,80),tag:tg,given:v,correct:x.ans,unit:x.u||''});fb.insertAdjacentHTML('beforeend',Mist.note(tg));}}}
 }
 const hc={};
 function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
@@ -259,6 +260,8 @@ $('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
 render();
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="kinematics_practice_ru.html" data-label="RU" defer></script>
 </body>
 </html>

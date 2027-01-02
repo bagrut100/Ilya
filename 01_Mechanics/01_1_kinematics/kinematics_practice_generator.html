@@ -73,17 +73,17 @@ body.racing .wrap{display:none}
 </style>
 </head>
 <body>
-<header><h1>מחולל תרגול: תנועה בקו ישר</h1><a href="index.html">← חזרה לקינמטיקה</a></header>
+<header><h1>מחולל תרגול: תנועה בקו ישר</h1><a data-board-hide href="index.html">← חזרה לקינמטיקה</a></header>
 <div class="wrap">
-  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. בכל התרגילים <span class="m"><i>g</i> = 10 m/s²</span> ומזניחים את התנגדות האוויר. זריקה אופקית ומשופעת נמצאות במחולל נפרד.</div>
+  <div class="intro" data-board-hide>50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. בכל התרגילים <span class="m"><i>g</i> = 10 m/s²</span> ומזניחים את התנגדות האוויר. זריקה אופקית ומשופעת נמצאות במחולל נפרד.</div>
   <div class="levels" id="levels"></div>
-  <div class="bar">
+  <div class="bar" data-board-hide>
     <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
     <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
     <span class="score" id="score"></span>
   </div>
   <div id="list"></div>
-  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+  <div class="foot" data-board-hide>כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
 </div>
 <script>
 'use strict';
@@ -102,7 +102,7 @@ const V=(n,sub)=>`<i>${n}</i>${sub!==undefined?'<sub>'+sub+'</sub>':''}`;
 const deg=r=>r*180/Math.PI;
 const TRIG={30:[0.5,0.866],37:[0.6,0.8],45:[0.707,0.707],53:[0.8,0.6],60:[0.866,0.5]};
 const trigTxt=a=>m(`sin ${a}° = ${TRIG[a][0]}, cos ${a}° = ${TRIG[a][1]}`);
-const fld=(name,unit,val)=>({name,unit,val});
+const fld=(name,unit,val,w)=>({name,unit,val,w}); // w: answers from a known wrong method [{v,tag}] (lib/mistakes.js)
 
 /* ---------- SVG drawings ---------- */
 const SV=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="Heebo,Arial" font-size="13" direction="ltr">${body}</svg>`;
@@ -170,10 +170,10 @@ add(1,'המרת km/h ל-m/s',10,()=>{const v=R.pick([18,36,54,72,90,108]),t=R.in
 add(1,'מהירות ממוצעת בשני קטעים',10,()=>{const v1=R.pick([10,12,15,20]),t1=R.int(10,40),v2=R.pick([5,6,8,25,30]),t2=R.int(10,40),x=v1*t1+v2*t2,va=x/(t1+t2);
  return{text:`מכונית נוסעת ${m(t1+' s')} במהירות ${m(v1+' m/s')}, ואחר כך ${m(t2+' s')} באותו כיוון במהירות ${m(v2+' m/s')}.`,
  parts:[{q:'מה הדרך הכוללת?',f:[fld('Δx','m',x)],sol:`${m('Δx = '+v1+'·'+t1+' + '+v2+'·'+t2+' = '+x+' m')}.`},
- {q:'מה המהירות הממוצעת של המכונית?',f:[fld('v̄','m/s',va)],sol:`${m('v̄ = Δx/Δt = '+x+'/'+(t1+t2)+' = '+fmt(va)+' m/s')}. שימו לב: זו לא ממוצע המהירויות.`}]};});
+ {q:'מה המהירות הממוצעת של המכונית?',f:[fld('v̄','m/s',va,[{v:(v1+v2)/2,tag:'formula'}])],sol:`${m('v̄ = Δx/Δt = '+x+'/'+(t1+t2)+' = '+fmt(va)+' m/s')}. שימו לב: זו לא ממוצע המהירויות.`}]};});
 add(1,'מהירות ממוצעת בשני חצאי דרך',10,()=>{const [v1,v2]=R.pick([[40,60],[30,60],[60,90],[40,120],[50,75],[20,30],[60,120]]),va=2*v1*v2/(v1+v2);
  return{text:`רוכב עובר את מחצית הדרך במהירות קבועה ${m(v1+' km/h')} ואת המחצית השנייה במהירות קבועה ${m(v2+' km/h')}.`,
- parts:[{q:'מה המהירות הממוצעת שלו לאורך כל הדרך?',f:[fld('v̄','km/h',va)],sol:`נסמן את אורך כל הדרך ${m('2d')}. ${m('t = d/'+v1+' + d/'+v2)}, ולכן ${m('v̄ = 2d/t = 2·'+v1+'·'+v2+'/('+v1+'+'+v2+') = '+fmt(va)+' km/h')}.`}]};});
+ parts:[{q:'מה המהירות הממוצעת שלו לאורך כל הדרך?',f:[fld('v̄','km/h',va,[{v:(v1+v2)/2,tag:'formula'}])],sol:`נסמן את אורך כל הדרך ${m('2d')}. ${m('t = d/'+v1+' + d/'+v2)}, ולכן ${m('v̄ = 2d/t = 2·'+v1+'·'+v2+'/('+v1+'+'+v2+') = '+fmt(va)+' km/h')}.`}]};});
 add(1,'מפגש שתי מכוניות',10,()=>{const vA=R.int(12,25),vB=R.int(10,22),t=R.int(4,12),d=(vA+vB)*t;
  return{text:`שתי מכוניות A ו-B נמצאות במרחק ${m(d+' m')} זו מזו ונוסעות זו לקראת זו במהירויות קבועות ${m(V('v','A')+' = '+vA+' m/s')} ו-${m(V('v','B')+' = '+vB+' m/s')}. שתיהן יוצאות באותו רגע.`,
  fig:road([{x:60,lab:'A',col:'#2563eb',v:1,vl:'vA'},{x:420,lab:'B',col:'#dc2626',v:-1,vl:'vB'}],d+' m'),
@@ -186,7 +186,7 @@ add(1,'מרדף: יוצאת מאוחר יותר',10,()=>{const vA=R.pick([10,12,
  {q:'באיזה מרחק מ-O זה קורה?',f:[fld('x','m',x)],sol:`${m('x = '+vB+'·'+fmt(tB)+' = '+fmt(x)+' m')}.`}]};});
 add(1,'דרך לעומת העתק',10,()=>{const d1=R.pick([60,80,100,120,150]),d2=R.pick([20,30,40,50]),t1=R.pick([40,50,60]),t2=R.pick([20,25,30]),T=t1+t2;
  return{text:`ילד הולך ${m(d1+' m')} מזרחה במשך ${m(t1+' s')}, ואחר כך ${m(d2+' m')} מערבה במשך ${m(t2+' s')}.`,
- parts:[{q:'מה הדרך שעבר, ומה גודל ההעתק שלו?',f:[fld('s','m',d1+d2),fld('|Δx|','m',d1-d2)],sol:`דרך: ${m(d1+' + '+d2+' = '+(d1+d2)+' m')}. העתק: ${m(d1+' − '+d2+' = '+(d1-d2)+' m')} מזרחה.`},
+ parts:[{q:'מה הדרך שעבר, ומה גודל ההעתק שלו?',f:[fld('s','m',d1+d2,[{v:d1-d2,tag:'formula'}]),fld('|Δx|','m',d1-d2,[{v:d1+d2,tag:'formula'}])],sol:`דרך: ${m(d1+' + '+d2+' = '+(d1+d2)+' m')}. העתק: ${m(d1+' − '+d2+' = '+(d1-d2)+' m')} מזרחה.`},
  {q:'מה הגודל הממוצע של המהירות (דרך חלקי זמן), ומה גודל המהירות הממוצעת (העתק חלקי זמן)?',f:[fld('s/t','m/s',(d1+d2)/T),fld('|v̄|','m/s',(d1-d2)/T)],sol:`${m('s/t = '+(d1+d2)+'/'+T+' = '+fmt((d1+d2)/T)+' m/s')}, ${m('|v̄| = '+(d1-d2)+'/'+T+' = '+fmt((d1-d2)/T)+' m/s')}.`}]};});
 add(1,'משוואת מקום בתנועה קצובה',10,()=>{const v=R.pick([2,3,4,5,6,8]),k=R.int(2,8),x0=-v*k,t1=R.int(k+1,k+6),x1=x0+v*t1;
  return{text:`מקום של גוף נתון במשוואה ${m(V('x')+'(t) = '+fmt(x0)+' + '+v+'t')} (${m('x')} במטרים, ${m('t')} בשניות).`,
@@ -194,7 +194,7 @@ add(1,'משוואת מקום בתנועה קצובה',10,()=>{const v=R.pick([2,
  {q:'באיזה רגע עובר הגוף בראשית הצירים?',f:[fld('t','s',k)],sol:`${m('0 = '+fmt(x0)+' + '+v+'t ⇒ t = '+k+' s')}.`}]};});
 add(1,'רכבת חוצה גשר',10,()=>{const L=R.pick([100,120,150,200,250]),B=R.pick([300,400,500,600,750]),v=R.pick([10,15,20,25]),t=(L+B)/v;
  return{text:`רכבת שאורכה ${m(L+' m')} נוסעת במהירות קבועה ${m(v+' m/s')} ועוברת גשר שאורכו ${m(B+' m')}.`,
- parts:[{q:'כמה זמן עובר מהרגע שקטר הרכבת נכנס לגשר עד שהקרון האחרון יוצא ממנו?',f:[fld('t','s',t)],sol:`הקטר צריך לעבור את אורך הגשר ועוד את אורך הרכבת: ${m('t = ('+B+'+'+L+')/'+v+' = '+fmt(t)+' s')}.`}]};});
+ parts:[{q:'כמה זמן עובר מהרגע שקטר הרכבת נכנס לגשר עד שהקרון האחרון יוצא ממנו?',f:[fld('t','s',t,[{v:B/v,tag:'formula'},{v:L/v,tag:'formula'}])],sol:`הקטר צריך לעבור את אורך הגשר ועוד את אורך הרכבת: ${m('t = ('+B+'+'+L+')/'+v+' = '+fmt(t)+' s')}.`}]};});
 
 /* ===== Level 2: constant acceleration ===== */
 add(2,'תאוצה משינוי מהירות',10,()=>{const v1=R.pick([0,18,36,54]),v2=v1+R.pick([18,36,54]),t=R.pick([2,4,5,10]),a=(v2-v1)/3.6/t;
@@ -404,8 +404,8 @@ document.getElementById('list').addEventListener('click',e=>{const b=e.target.cl
  if(b.dataset.act==='new'){build(i);card.outerHTML=cardHTML(i);score();return;}
  const part=b.closest('.part'),j=+part.dataset.j,p=st.d.parts[j];
  if(b.dataset.act==='sol'){const s=part.querySelector('.sol');s.hidden=!s.hidden;b.textContent=s.hidden?'פתרון':'הסתר פתרון';return;}
- if(b.dataset.act==='check'){let all=true;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good)all=false;});
-  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'נכון! כל הכבוד':'לא מדויק, נסו שוב';
+ if(b.dataset.act==='check'){let all=true,tag=null;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good){all=false;const tg=window.Mist&&!isNaN(x)?Mist.diagnose(x,f.val,f.w):null;if(tg){Mist.record({task:T[i].title,tag:tg,given:x,correct:f.val,unit:f.unit});if(!tag)tag=tg;}}});
+  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'נכון! כל הכבוד':'לא מדויק, נסו שוב';let mn=part.querySelector('.mist-note');if(mn)mn.remove();if(!all&&tag)part.querySelector('.fields').insertAdjacentHTML('afterend',Mist.note(tag));
   if(all)st.solved.add(j);score();}});
 document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
 render();
@@ -474,7 +474,7 @@ function flash(t,cls){const fb=box.querySelector('#rF');fb.className='rfb '+cls;
 function answer(skip){if(busy||!cur)return;const x=skip?NaN:num(box.querySelector('#rIn').value);
  if(!skip&&isNaN(x)){box.querySelector('#rIn').focus();return;}busy=true;
  if(!skip&&ok(x,cur.f.val)){streak++;good++;const b=streak===3?50:streak===5?100:streak===10?200:0;sc+=100+b;flash('נכון! +100'+(b?` <b>בונוס רצף +${b}</b>`:''),'ok');}
- else{streak=0;mist.push({c:cur,x:skip?'דילוג':box.querySelector('#rIn').value});flash(`${skip?'דילגת.':'לא נכון.'} התשובה: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
+ else{streak=0;if(!skip&&window.Mist){const tg=Mist.diagnose(x,cur.f.val,cur.f.w);if(tg)Mist.record({page:'race',task:T[cur.i].title,tag:tg,given:x,correct:cur.f.val,unit:cur.f.unit});}mist.push({c:cur,x:skip?'דילוג':box.querySelector('#rIn').value});flash(`${skip?'דילגת.':'לא נכון.'} התשובה: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
  hud();setTimeout(next,skip?300:(box.querySelector('#rF').classList.contains('ok')?350:1300));}
 function start(){left=DUR;sc=0;good=0;streak=0;cnt=0;mist=[];last=-1;
  box.innerHTML=`<div class="rin"><div class="rhud"><div><small>זמן</small><b id="rT"></b></div><div><small>ניקוד</small><b id="rS"></b></div><div><small>נכונות</small><b id="rG"></b></div><div class="rk"><small>רצף</small><b id="rK"></b></div>
@@ -506,6 +506,8 @@ window.GEN_RACE={pool,start,end,get cur(){return cur;}};
 
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="kinematics_practice_generator_ru.html" data-label="RU" defer></script>
 </body>
 </html>

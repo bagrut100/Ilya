@@ -65,6 +65,8 @@ button.b:disabled{opacity:.35;cursor:default}
 .welcome ol{padding-inline-start:22px}
 .welcome li{margin:4px 0}
 .welcome .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+html.board-mode .top,html.board-mode nav.steps,html.board-mode .head,html.board-mode .ext,html.board-mode .foot{display:none!important}
+html.board-mode .subs{padding-top:8px}html.board-mode .frame{margin:0 6px 6px;min-height:calc(100vh - 60px)}html.board-mode .frame iframe{min-height:calc(100vh - 60px)}
 @media(max-width:700px){.st{min-width:auto}.st small{display:none}.top h1{font-size:1.05rem}}
 </style>
 </head>
@@ -179,9 +181,10 @@ const STEPS = [
         {l:'Лист формул (механика) (на иврите)',src:'summaries/sum_formulas.html'},
         {l:'Советы и рекомендации',src:'kinematics_tips_ru.html'}]},
  {key:'play',name:'Играем',hint:'виртуальная лаборатория',c:'#1D4ED8',
-  desc:'Меняйте скорость, ускорение и угол и смотрите, как меняются графики и траектория. В конце каждой симуляции есть вопросы: отвечайте и проверяйте в симуляции (6 вопросов по прямолинейному движению, 5 по броскам).',
+  desc:'Меняйте скорость, ускорение и угол и смотрите, как меняются графики и траектория. В конце каждой симуляции есть вопросы: отвечайте и проверяйте в симуляции (6 вопросов по прямолинейному движению, 5 по броскам). В лаборатории с погрешностью измерения «грязные», как в настоящем эксперименте: выбираете, что отложить по осям, проводите линию тренда и находите a или g из наклона.',
   subs:[{l:'Прямолинейное движение',src:'kinematics_simulation_ru.html'},
-        {l:'Броски',src:'../01_2_projectiles/projectiles_simulation_ru.html'}]},
+        {l:'Броски',src:'../01_2_projectiles/projectiles_simulation_ru.html'},
+        {l:'🔬 Лаборатория: измерения с погрешностью',src:'kinematics_dirty_lab_ru.html'}]},
  {key:'check',name:'Проверяем',hint:'контрольная на время',c:'#B91C1C',
   desc:'83 вопроса-ловушки по всем понятиям, из них 28 вопросов по графикам и таблицам. Выберите часть (равномерное движение, равноускоренное движение и графики, свободное падение и вертикальный бросок, горизонтальный бросок и бросок под углом) или полную контрольную с ограниченным временем. В конце вы получите оценку за каждую часть и объяснение к каждому вопросу. Оценка ниже 70? Вернитесь к «Основным понятиям» и попробуйте снова, порядок вопросов меняется.',
   subs:[{l:'Контрольная',src:'kinematics_test_ru.html'},{l:'Верю / не верю (на иврите)',src:'../../believe/index.html?t=kin'}]},
@@ -193,10 +196,11 @@ const STEPS = [
         {l:'Горизонтальный бросок',src:'kinematics_builder_horizontal_ru.html'},
         {l:'Бросок под углом к горизонту',src:'kinematics_builder_oblique_ru.html'}]},
  {key:'alone',name:'Сами',hint:'самостоятельная тренировка',c:'#CA8A04',
-  desc:'52 задачи трёх уровней, из них 16 задач с графиками и таблицами. Решайте в тетради, вводите ответ и проверяйте. Есть подсказки и полное решение. Прогресс сохраняется. В двух генераторах (🎲), по прямолинейному движению и по горизонтальному броску и броску под углом, ещё по 50 задач, и числа каждый раз меняются.',
+  desc:'52 задачи трёх уровней, из них 16 задач с графиками и таблицами. Решайте в тетради, вводите ответ и проверяйте. Есть подсказки и полное решение. Прогресс сохраняется. В двух генераторах (🎲), по прямолинейному движению и по горизонтальному броску и броску под углом, ещё по 50 задач, и числа каждый раз меняются. Неверный ответ показывает, какая это ошибка (знак, единицы, ½, формула), а страница «Мои ошибки» собирает их вместе.',
   subs:[{l:'Задачи',src:'kinematics_practice_ru.html'},
         {l:'🎲 Генератор: прямолинейное движение, 50 задач',src:'kinematics_practice_generator_ru.html'},
-        {l:'🎲 Генератор: горизонтальный бросок и бросок под углом, 50 задач',src:'projectiles_practice_generator_ru.html'}]},
+        {l:'🎲 Генератор: горизонтальный бросок и бросок под углом, 50 задач',src:'projectiles_practice_generator_ru.html'},
+        {l:'🔎 Мои ошибки',src:'kinematics_mistakes_ru.html'}]},
  {key:'bagrut',name:'Багрут',hint:'задачи багрута',c:'#0F172A',
   desc:'Все 40 задач багрута по кинематике (1990–2026) с оригинальной страницей и полным решением каждого пункта – на первой вкладке. На следующих вкладках: задачи со своим конструктором решения, от лёгких к трудным. У 11 задач есть ссылка на видеоразбор, и ещё видео есть на шаге 1, во вкладке «Видео YouTube». Материалы этого шага – на иврите.',
   subs:[{l:'Все багруты: полные решения (на иврите)',src:'kinematics_bagrut_solutions.html'},
@@ -219,6 +223,14 @@ const STEPS = [
         {l:'2026 · отскакивающий мяч (на иврите)',src:'kinematics_2026_q1.html'}]},
 ];
 
+/* Link into a tab with preset parameters, e.g. kinematics_learning_unit_ru.html?s=2&sub=1&m=accel&v0=-6&a=3
+   s = step (1–6), sub = tab in the step (1, 2, …); the other parameters go to the page in the frame. */
+const PRE=(()=>{const q=new URLSearchParams(location.search),s=+q.get('s')-1,sub=Math.max(0,(+q.get('sub')||1)-1);q.delete('s');q.delete('sub');q.delete('board');return{s:isFinite(s)?s:-1,sub,q:q.toString()};})();
+/* Board mode (lib/board.js): the unit hides its own bars and switches the page in the frame too */
+function boardFrame(){const f=document.querySelector('#frame iframe');if(!f)return;try{const w=f.contentWindow,d=f.contentDocument,on=document.documentElement.classList.contains('board-mode');
+  if(w.Board)w.Board.set(on,true);else{d.documentElement.classList.toggle('board-mode',on);if(!d.getElementById('bm-css')){const st=d.createElement('style');st.id='bm-css';
+   st.textContent='html.board-mode .brand-bar,html.board-mode .ss-fab,html.board-mode .ss-link,html.board-mode .lang-sw,html.board-mode [data-board-hide]{display:none!important}';d.head.appendChild(st);}}}catch(e){}}
+window.addEventListener('boardmode',boardFrame);
 const KEY='kin-unit-v1';
 let st=JSON.parse(localStorage.getItem(KEY)||'{"done":{},"step":0,"sub":{}}');
 const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
@@ -261,11 +273,12 @@ function go(i,sub){
   if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
     $('frame').innerHTML='<div class="pane">'+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
-    $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
+    const src=x.src+(i===PRE.s&&sub===PRE.sub&&PRE.q?(x.src.includes('?')?'&':'?')+PRE.q:'');
+    $('frame').innerHTML=`<iframe src="${src}" title="${x.l}"></iframe>`;
     $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">Открыть в отдельном окне ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ Видеоразбор задачи (на иврите)</a>`:'');
     const f=$('frame').querySelector('iframe');
     f.onload=()=>{try{const d=f.contentDocument;if(!d)return;const sty=d.createElement('style');
-      sty.textContent='a[href="index.html"],a[href$="/index.html"],a[href="index_ru.html"],a[href$="/index_ru.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);}catch(e){}};
+      sty.textContent='a[href="index.html"],a[href$="/index.html"],a[href="index_ru.html"],a[href$="/index_ru.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);boardFrame();}catch(e){}};
   }
   $('prev').disabled=i===0;
   $('next').textContent=i===STEPS.length-1?'Модуль пройден ✓':'Готово, к следующему шагу →';
@@ -301,9 +314,10 @@ function openHash(){
   return true;
 }
 window.addEventListener('hashchange',openHash);
-if(!openHash())welcome();
+if(!openHash()){if(PRE.s>=0&&PRE.s<STEPS.length&&STEPS[PRE.s].subs[PRE.sub])go(PRE.s,PRE.sub);else welcome();}
 </script>
 <script src="../../brand/brand.js" defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
 <script src="../../search/search.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="kinematics_learning_unit.html" data-label="עב" defer></script>
 </body>
