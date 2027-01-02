@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעבדה: מדידות עם שגיאה וקו ישר: כוחות וחוקי ניוטון</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#1D4ED8;--good:#15803d;--good-soft:#dcfce7;--bad:#b91c1c;--bad-soft:#fee2e2}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:1300px;margin:0 auto;padding:12px}
+.intro{background:#eef4ff;border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{border:1px solid var(--line);padding:8px 14px;border-radius:999px;background:#fff;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:12px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+h2{font-size:16px;margin:0 0 8px}
+.n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center;font-size:13px;margin-inline-end:6px}
+.story{margin:0 0 6px}
+.formula{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;font-size:18px;background:#f6f7fb;border-radius:10px;padding:6px 10px;display:inline-block;margin:4px 0}
+.m{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.row input[type=range]{width:100%}
+.val{direction:ltr;unicode-bidi:isolate;font-weight:700}
+.chk{display:flex;gap:6px;align-items:center;margin:6px 0;cursor:pointer}
+.note{color:var(--mute);font-size:13px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button.b{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font:inherit;cursor:pointer;font-weight:700;color:var(--ink)}
+button.b.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.b:disabled{opacity:.4;cursor:default}
+svg.app{width:100%;height:auto;display:block;margin:6px 0;color:#334155}
+table.dt{border-collapse:collapse;margin:4px 0;font-size:14.5px;direction:ltr}
+table.dt th,table.dt td{border:1px solid #cbd5e1;padding:4px 9px;text-align:center;white-space:nowrap}
+table.dt th{background:#f1f5f9;font-weight:700}
+table.dt td.dv{background:#fefce8}
+table.dt tr.outl td{color:#9a3412}
+.tscroll{overflow-x:auto}
+.pairs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.pairs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 12px;font:700 14px Heebo,system-ui;cursor:pointer;color:var(--ink)}
+.pairs button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+canvas#gr{width:100%;height:360px;display:block;direction:ltr;touch-action:none;border:1px solid var(--line);border-radius:10px;background:#fff}
+.hp{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:6px}
+.hp span{background:#f6f7fb;border-radius:8px;padding:3px 8px}
+.ask{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1}
+.fields{display:flex;flex-direction:column;gap:8px}
+.f{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.f input{width:120px;font:inherit;font-size:16px;padding:5px 8px;border:2px solid #cbd5e1;border-radius:8px;direction:ltr;text-align:center}
+.f input.ok{border-color:var(--good);background:var(--good-soft)}.f input.no{border-color:var(--bad);background:var(--bad-soft)}
+.f .u{direction:ltr;unicode-bidi:isolate;color:var(--mute);font-weight:700}
+.fb{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.fb .ok,.fb .no,.fb .inf{border-radius:10px;padding:7px 10px;font-size:14.5px}
+.fb .ok{background:var(--good-soft);color:#14532d}.fb .no{background:var(--bad-soft);color:#7f1d1d}.fb .inf{background:#eef4ff;color:#1e3a8a}
+.foot{color:var(--mute);font-size:13px;margin-top:12px}
+html.board-mode body{font-size:18px}
+html.board-mode canvas#gr{height:min(62vh,560px)}
+html.board-mode header h1{font-size:24px}
+html.board-mode .formula{font-size:22px}
+html.board-mode table.dt{font-size:18px}
+</style>
+</head>
+<body>
+<header><h1 id="h1"></h1><a href="index.html" id="back" data-board-hide></a></header>
+<div class="wrap">
+  <div class="intro" id="intro" data-board-hide></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <h2><span class="n">1</span><span id="t1"></span></h2>
+        <p class="story" id="story"></p>
+        <div class="formula" id="formula"></div>
+        <div id="app"></div>
+        <div id="ctl"></div>
+        <div class="btns"><button class="b main" id="newM"></button><button class="b" id="link" data-board-hide></button></div>
+        <div class="note" id="seedNote"></div>
+      </section>
+      <section class="card">
+        <h2><span class="n">2</span><span id="t2"></span></h2>
+        <div class="tscroll" id="table"></div>
+        <div class="note" id="tnote"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <h2><span class="n">3</span><span id="t3"></span></h2>
+        <div class="note" id="pairNote"></div>
+        <div class="pairs" id="pairs"></div>
+        <canvas id="gr"></canvas>
+        <div class="hp" id="hp"></div>
+        <div class="ask" id="ask"></div>
+        <div class="btns"><button class="b" id="resetLine"></button><button class="b" id="showFit" disabled></button></div>
+      </section>
+      <section class="card" id="calcCard">
+        <h2><span class="n">4</span><span id="t4"></span></h2>
+        <div class="fields" id="fields"></div>
+        <div class="btns"><button class="b main" id="check"></button></div>
+        <div class="fb" id="fb"></div>
+      </section>
+    </div>
+  </div>
+  <div class="foot" id="foot" data-board-hide></div>
+</div>
+<script src="../../lib/mistakes.js"></script>
+<script>
+'use strict';
+/* canvas text: numbers left-to-right, Hebrew right-to-left */
+(function(){var P=CanvasRenderingContext2D.prototype;if(P.__bidiFix)return;P.__bidiFix=1;['fillText','strokeText'].forEach(function(k){var f=P[k];P[k]=function(s,x,y,m){var d=this.direction;this.direction=/[\u0590-\u05FF]/.test(String(s))?'rtl':'ltr';var r=m===undefined?f.call(this,s,x,y):f.call(this,s,x,y,m);this.direction=d;return r;};});})();
+const RU=document.documentElement.lang==='ru';
+const PAGE=location.pathname.split('/').pop().replace(/\.html$/,'')||'dirty_lab';
+const $=id=>document.getElementById(id);
+const g=9.8;
+const T=RU?{
+ h1:'Лаборатория: «грязные» измерения и прямая',
+ back:'',
+ intro:'Как в лабораторной части багрута: данные с настоящей погрешностью. Проведите измерения, выберите, что отложить по осям, чтобы точки легли на прямую, проведите линию тренда (перетаскивайте две точки) и найдите физическую величину из наклона. Ползунок «погрешность» меняет разброс точек.',
+ t1:'Эксперимент',t2:'Таблица измерений',t3:'График и линия тренда',t4:'Вычисление из наклона',
+ newM:'🔬 Новые измерения',link:'🔗 Ссылка на этот эксперимент',copied:'Ссылка скопирована ✓',
+ seed:s=>`Набор данных № ${s}. Та же ссылка даёт те же числа (удобно для видео и урока).`,
+ noise:'Случайная погрешность',noiseV:(v,u)=>`σ ≈ ${v} ${u}`,delay:'Задержка запуска секундомера (систематическая)',angle:'Угол наклона θ',
+ outlier:'Одно измерение с грубой ошибкой (выброс)',rep:'Повторить каждое измерение 3 раза и усреднить',npts:'Число точек',
+ tnote:'Серые столбцы вычислены из измерений для выбранного графика.',avg:'среднее',
+ pairNote:'Что отложить по осям? Выберите пару величин:',
+ vs:(y,x)=>`<span class="m">${y}</span> от <span class="m">${x}</span>`,
+ P:(p,v)=>`Точка ${p} на прямой: ${v}`,
+ ask:'Лежат ли точки этого графика на прямой?',yes:'Да, почти на прямой',no:'Нет, они изгибаются',
+ askYesOk:'Верно. Теперь проведите линию тренда: перетаскивайте две синие точки.',
+ askNoOk:'Верно, график изогнут. Выберите другую пару величин: посмотрите на формулу.',
+ askYesBad:'Присмотритесь: точки ложатся на кривую, а не на прямую. Выберите другую пару.',
+ askNoBad:'Посмотрите ещё раз: кроме разброса из-за погрешности точки лежат на прямой.',
+ reset:'↺ Сбросить прямую',fit:'📈 Показать расчётную линию тренда',fitHide:'Скрыть расчётную линию',
+ slope:'Наклон вашей прямой',check:'Проверить',
+ needLin:'Сначала выберите график, на котором точки лежат на прямой, и ответьте на вопрос под графиком.',
+ empty:'Введите числа во все поля.',
+ slopeOk:'Наклон вычислен верно по двум точкам прямой.',
+ slopeInv:'Похоже, вы поделили Δx на Δy. Наклон = Δ(по вертикали) / Δ(по горизонтали).',
+ slopeBad:v=>`Наклон вашей прямой ≈ ${v}. Возьмите две точки на прямой (их координаты под графиком) и вычислите Δy/Δx.`,
+ fitOk:'Прямая хорошо проходит через точки.',
+ fitBad:'Прямая проходит не лучшим образом: точек сверху и снизу должно быть примерно поровну.',
+ fitOut:' Точку-выброс нужно игнорировать.',
+ qOk:(n)=>`${n}: верно по вашей прямой.`,
+ qBad:(n,v)=>`${n}: по вашей прямой должно получиться около ${v}.`,
+ truth:(n,v,t,p)=>`Настоящее значение ${n} в этом эксперименте: ${t}. У вас ${v}, отклонение ${p}%.`,
+ good:'Отличная работа: это точность настоящей лаборатории.',
+ foot:'',
+ origin:'Точка пересечения расчётной прямой с вертикальной осью:',
+}:{
+ h1:'מעבדה: מדידות "אמיתיות" וקו ישר',
+ back:'',
+ intro:'כמו בחלק המעבדה בבגרות: נתונים עם שגיאת מדידה אמיתית. מבצעים מדידות, בוחרים מה לשים על הצירים כדי שהנקודות יהיו על קו ישר, משרטטים קו מגמה (גוררים את שתי הנקודות הכחולות) ומחשבים מהשיפוע את הגודל הפיזיקלי. המחוון "שגיאה אקראית" משנה את פיזור הנקודות.',
+ t1:'הניסוי',t2:'טבלת המדידות',t3:'גרף וקו מגמה',t4:'חישוב מהשיפוע',
+ newM:'🔬 מדידות חדשות',link:'🔗 קישור לניסוי הזה',copied:'הקישור הועתק ✓',
+ seed:s=>`סדרת נתונים מס׳ ${s}. אותו קישור נותן את אותם מספרים (נוח לסרטון ולשיעור).`,
+ noise:'שגיאה אקראית',noiseV:(v,u)=>`σ ≈ ${v} ${u}`,delay:'עיכוב בהפעלת השעון (שגיאה שיטתית)',angle:'זווית השיפוע θ',
+ outlier:'מדידה אחת עם טעות גסה (נקודה חריגה)',rep:'לחזור על כל מדידה 3 פעמים ולמצע',npts:'מספר נקודות',
+ tnote:'העמודות האפורות מחושבות מהמדידות עבור הגרף שנבחר.',avg:'ממוצע',
+ pairNote:'מה לשים על הצירים? בחרו זוג גדלים:',
+ vs:(y,x)=>`<span class="m">${y}</span> כפונקציה של <span class="m">${x}</span>`,
+ P:(p,v)=>`נקודה ${p} על הקו: ${v}`,
+ ask:'האם הנקודות בגרף הזה נמצאות על קו ישר?',yes:'כן, בערך על קו ישר',no:'לא, הן מתעקמות',
+ askYesOk:'נכון. עכשיו שרטטו קו מגמה: גררו את שתי הנקודות הכחולות.',
+ askNoOk:'נכון, הגרף מתעקם. בחרו זוג גדלים אחר: הסתכלו בנוסחה.',
+ askYesBad:'הסתכלו שוב: הנקודות יושבות על עקומה, לא על קו ישר. בחרו זוג אחר.',
+ askNoBad:'הסתכלו שוב: חוץ מהפיזור של שגיאת המדידה, הנקודות על קו ישר.',
+ reset:'↺ איפוס הקו',fit:'📈 הצגת קו מגמה מחושב',fitHide:'הסתרת הקו המחושב',
+ slope:'השיפוע של הקו שלכם',check:'בדיקה',
+ needLin:'קודם בחרו גרף שבו הנקודות על קו ישר, וענו על השאלה מתחת לגרף.',
+ empty:'מלאו מספר בכל השדות.',
+ slopeOk:'השיפוע חושב נכון משתי נקודות על הקו.',
+ slopeInv:'נראה שחילקתם את Δx ב-Δy. שיפוע = Δ(ציר אנכי) / Δ(ציר אופקי).',
+ slopeBad:v=>`השיפוע של הקו שלכם ≈ ${v}. קחו שתי נקודות על הקו (הקואורדינטות מתחת לגרף) וחשבו Δy/Δx.`,
+ fitOk:'הקו עובר היטב בין הנקודות.',
+ fitBad:'הקו לא עובר בצורה הטובה ביותר: צריך בערך אותו מספר נקודות מעליו ומתחתיו.',
+ fitOut:' את הנקודה החריגה צריך להשאיר מחוץ לקו.',
+ qOk:(n)=>`${n}: נכון לפי הקו שלכם.`,
+ qBad:(n,v)=>`${n}: לפי הקו שלכם צריך לצאת בערך ${v}.`,
+ truth:(n,v,t,p)=>`הערך האמיתי של ${n} בניסוי הזה: ${t}. אצלכם ${v}, סטייה של ${p}%.`,
+ good:'עבודה מצוינת: זה הדיוק של מעבדה אמיתית.',
+ foot:'',
+ origin:'נקודת החיתוך של הקו המחושב עם הציר האנכי:',
+};
+/* ---------- numbers ---------- */
+function fmt(x,d){if(!isFinite(x))return '—';let s=(Math.abs(x)<1e-12?0:x).toFixed(d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');s=s==='-0'?'0':s;return s.replace('-','−');}
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+function sci(x,n){const e=Math.floor(Math.log10(Math.abs(x))),m=x/Math.pow(10,e);return fmt(m,n-1)+'·10'+String(e).split('').map(c=>SUP[c]).join('');}
+function sig(x,n=3){if(!isFinite(x))return '—';if(x===0)return '0';if(Math.abs(x)>=1e6||Math.abs(x)<1e-3)return sci(x,n);const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(x))));return fmt(x,Math.min(d,6));}
+function fix(x,d){return (Math.abs(x)<1e-12?0:x).toFixed(d).replace('-','−');}
+function num(s){s=String(s).trim().replace(',','.').replace(/[−–]/g,'-').replace(/\s/g,'').replace(/[*·×]10\^/,'e');if(s==='')return NaN;return Number(s);}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const sq=x=>x*x;
+/* ---------- experiments ---------- */
+const HR=(he,ru)=>RU?ru:he,PI=Math.PI,GG=6.67e-11,MS=t=>'<span class="m">'+t+'</span>';
+/* shared bits of the experiment drawings */
+const AH=(id,col)=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col||'currentColor'}"/></marker></defs>`;
+const META={back:['← חזרה לכוחות וחוקי ניוטון','← Назад к силам и законам Ньютона'],
+ foot:['הנתונים נוצרים באקראי לפי חוקי ניוטון, ומתווספת להם שגיאת מדידה. משתמשים ב-g = 9.8 m/s².','Данные создаются случайным образом по законам Ньютона с добавленной погрешностью. Используется g = 9.8 m/s².']};
+const EXPS={
+ newton2:{
+  name:HR('החוק השני: עגלה ומשקולת תלויה','Второй закон: тележка и подвешенный груз'),
+  story:HR('עגלה על מסילה אופקית קשורה בחוט, דרך גלגלת, למתלה עם משקולות שמסתן m. כדי שהמסה הכוללת M (עגלה + כל המשקולות) לא תשתנה, מעבירים משקולות מהעגלה אל המתלה. חיישן מודד את התאוצה a. מטרה: למצוא את המסה הכוללת M ואת כוח החיכוך f שפועל על העגלה.',
+   'Тележка на горизонтальном рельсе привязана нитью через блок к подвесу с грузами массой m. Чтобы общая масса M (тележка + все грузы) не менялась, грузы перекладывают с тележки на подвес. Датчик измеряет ускорение a. Цель: найти общую массу M и силу трения f, действующую на тележку.'),
+  formula:'a = (F − f)/M,  F = m·g',
+  xs:n=>Array.from({length:n},(_,i)=>30+20*i),  // g
+  hidden(r){return{M:0.8+0.6*r(),f:0.05+0.1*r()};},
+  truth(h){return{M:h.M,f:h.f};},
+  meas(x,tr,s,z){return (x/1000*g-tr.f)/tr.M+0.02*s.noise*z;},
+  sigma:s=>({v:fix(0.02*s.noise,2),u:'m/s²'}),
+  outl:0.12,dp:2,
+  cols:{x:{s:'m',u:'g'},y:{s:'a',u:'m/s²'}},
+  pairs:[
+   {id:'a_m',Y:'a',X:'m',lin:true,ku:'m/(s²·g)',q:[{n:'M',key:'M',u:'kg',f:k=>g/(1000*k),ex:k=>[{v:1/(1000*k),tag:'gfactor'},{v:g/k,tag:'units'}]}]},
+   {id:'a_F',Y:'a',X:'F',lin:true,ku:'1/kg',q:[{n:'M',key:'M',u:'kg',f:k=>1/k,ex:k=>[{v:k,tag:'meaning'}]},{n:'f',key:'f',u:'N',f:(k,b)=>-b/k,ex:(k,b)=>[{v:-b,tag:'meaning'}]}]},
+   {id:'a_1m',Y:'a',X:'1/m',lin:false},
+   {id:'a2_F',Y:'a²',X:'F',lin:false}],
+  colv:{m:['x',x=>x],a:['y',y=>y],F:['x',x=>x/1000*g],'1/m':['x',x=>1/x],'a²':['y',y=>y*y]},
+  units:{m:'g',a:'m/s²',F:'N','1/m':'1/g','a²':'m²/s⁴'},
+  tname:{M:HR('המסה הכוללת M','общей массы M'),f:HR('כוח החיכוך f','силы трения f')},
+  after(tr){return HR(`הקו של a כפונקציה של F לא עובר בראשית: העגלה מתחילה להאיץ רק כשהכוח F גדול מכוח החיכוך, כאן ${MS('f ≈ '+sig(tr.f)+' N')}. נקודת החיתוך עם הציר האופקי היא F = f, והשיפוע הוא 1/M.`,
+   `Прямая a(F) не проходит через начало координат: тележка начинает ускоряться, только когда F больше силы трения, здесь ${MS('f ≈ '+sig(tr.f)+' N')}. Пересечение с горизонтальной осью даёт F = f, а наклон равен 1/M.`);},
+  svg(){return `<svg class="app" viewBox="0 0 360 170">${AH('fa','#16a34a')}<rect x="10" y="70" width="290" height="10" fill="#94a3b8"/><rect x="290" y="80" width="10" height="85" fill="#cbd5e1"/>
+   <g transform="translate(90,44)"><rect width="70" height="22" rx="4" fill="#2563eb"/><circle cx="14" cy="24" r="5" fill="#0f172a"/><circle cx="56" cy="24" r="5" fill="#0f172a"/><rect x="18" y="-10" width="14" height="10" fill="#64748b"/><rect x="36" y="-10" width="14" height="10" fill="#64748b"/></g>
+   <circle cx="305" cy="66" r="11" fill="none" stroke="currentColor" stroke-width="2"/><line x1="160" y1="55" x2="305" y2="55" stroke="currentColor"/><line x1="316" y1="66" x2="316" y2="120" stroke="currentColor"/>
+   <rect x="306" y="120" width="20" height="30" fill="#64748b"/><text x="334" y="140" font-size="15" fill="currentColor" font-style="italic">m</text>
+   <line x1="170" y1="30" x2="230" y2="30" stroke="#16a34a" stroke-width="3" marker-end="url(#fa)"/><text x="186" y="22" font-size="15" fill="#16a34a" font-style="italic">a</text>
+   <text x="100" y="105" font-size="14" fill="currentColor">M = ${HR('עגלה + משקולות','тележка + грузы')}</text></svg>`;},
+ },
+ friction:{
+  name:HR('חיכוך קינטי: מד-כוח ותיבה','Трение скольжения: динамометр и брусок'),
+  story:HR('מושכים תיבת עץ על משטח אופקי במהירות קבועה בעזרת מד-כוח, ומוסיפים עליה משקולות. m היא המסה הכוללת של התיבה והמשקולות. במהירות קבועה מד-הכוח מראה כוח F ששווה לכוח החיכוך הקינטי. מטרה: למצוא את מקדם החיכוך הקינטי μ.',
+   'Деревянный брусок тянут по горизонтальной поверхности с постоянной скоростью динамометром и кладут на него грузы. m — общая масса бруска с грузами. При постоянной скорости динамометр показывает силу F, равную силе трения скольжения. Цель: найти коэффициент трения μ.'),
+  formula:'F = μ·N = μ·m·g',
+  ctl:[{k:'z',l:['שגיאת אפס של מד-הכוח (שיטתית)','Ошибка нуля динамометра (систематическая)'],min:0,max:0.5,step:0.1,def:0,u:'N'}],
+  xs:n=>Array.from({length:n},(_,i)=>200+100*i),  // g
+  hidden(r){return{mu:0.2+0.25*r()};},
+  truth(h){return{mu:h.mu};},
+  meas(x,tr,s,z){return tr.mu*x/1000*g+s.c.z+0.03*s.noise*z;},
+  sigma:s=>({v:fix(0.03*s.noise,2),u:'N'}),
+  outl:0.35,dp:2,
+  cols:{x:{s:'m',u:'g'},y:{s:'F',u:'N'}},
+  pairs:[
+   {id:'F_N',Y:'F',X:'N',lin:true,ku:'',q:[{n:'μ',key:'mu',u:'',f:k=>k,ex:k=>[{v:1/k,tag:'slope'}]}]},
+   {id:'F_m',Y:'F',X:'m',lin:true,ku:'N/g',q:[{n:'μ',key:'mu',u:'',f:k=>1000*k/g,ex:k=>[{v:k,tag:'meaning'},{v:1000*k,tag:'gfactor'},{v:k/g,tag:'units'}]}]},
+   {id:'F_1N',Y:'F',X:'1/N',lin:false},
+   {id:'F2_N',Y:'F²',X:'N',lin:false}],
+  colv:{m:['x',x=>x],F:['y',y=>y],N:['x',x=>x/1000*g],'1/N':['x',x=>1/(x/1000*g)],'F²':['y',y=>y*y]},
+  units:{m:'g',F:'N',N:'N','1/N':'1/N','F²':'N²'},
+  tname:{'μ':HR('מקדם החיכוך הקינטי μ','коэффициента трения μ')},
+  after(tr,s){if(s.c.z>0)return HR(`מד-הכוח הראה ${s.c.z} N גם בלי משיכה. זו שגיאה שיטתית: כל הקריאות גבוהות באותו שיעור, ולכן הקו זז למעלה ולא עובר בראשית, אבל השיפוע (ולכן μ) לא משתנה. זו הסיבה שמחשבים μ מהשיפוע ולא מנקודה אחת.`,
+   `Динамометр показывал ${s.c.z} N и без нагрузки. Это систематическая ошибка: все показания больше на одну и ту же величину, прямая сдвигается вверх и не проходит через начало координат, но наклон (а значит μ) не меняется. Поэтому μ находят по наклону, а не по одной точке.`);
+   return HR('נסו להפעיל שגיאת אפס במד-הכוח ולראות מה קורה לקו ולשיפוע.','Попробуйте включить ошибку нуля динамометра и посмотрите, что происходит с прямой и наклоном.');},
+  svg(){return `<svg class="app" viewBox="0 0 360 130">${AH('fb','#16a34a')}<rect x="10" y="90" width="340" height="10" fill="#94a3b8"/>
+   <rect x="60" y="56" width="80" height="34" rx="3" fill="#b45309"/><rect x="74" y="40" width="22" height="16" fill="#64748b"/><rect x="100" y="40" width="22" height="16" fill="#64748b"/>
+   <line x1="140" y1="73" x2="190" y2="73" stroke="currentColor"/><rect x="190" y="64" width="80" height="18" rx="9" fill="#e2e8f0" stroke="currentColor"/><text x="230" y="78" font-size="12" text-anchor="middle" fill="currentColor">F</text>
+   <line x1="270" y1="73" x2="320" y2="73" stroke="#16a34a" stroke-width="3" marker-end="url(#fb)"/><text x="292" y="64" font-size="13" fill="#16a34a">v = const</text>
+   <text x="70" y="118" font-size="14" fill="currentColor" font-style="italic">m</text></svg>`;},
+ },
+};
+T.back=META.back[RU?1:0];T.foot=META.foot[RU?1:0];
+/* ---------- state (kept in the address, so a link reproduces the same data) ---------- */
+const q0=new URLSearchParams(location.search);
+const EK=Object.keys(EXPS),q0e=EXPS[q0.get('exp')]?q0.get('exp'):EK[0];
+const S={exp:q0e,seed:+q0.get('seed')||1+Math.floor(Math.random()*99999),
+  noise:q0.has('noise')?Math.max(0,Math.min(5,+q0.get('noise'))):2,c:{},
+  out:q0.get('out')==='1',rep:q0.get('rep')==='1',n:+q0.get('n')||6,
+  pair:q0.get('p')||'',answered:null,showFit:false,line:null};
+function initC(useURL){const e=E();S.c={};(e.ctl||[]).forEach(c=>{let v=useURL&&q0.has(c.k)&&isFinite(+q0.get(c.k))?+q0.get(c.k):c.def;S.c[c.k]=Math.max(c.min,Math.min(c.max,v));});
+  S.n=Math.max(e.nmin||5,Math.min(e.nmax||8,S.n));}
+let D=null; // generated data
+function saveURL(){const u=new URL(location.href),p=u.searchParams;
+  [['exp',S.exp],['seed',S.seed],['noise',S.noise],['n',S.n]].forEach(([k,v])=>p.set(k,v));
+  EK.forEach(k=>(EXPS[k].ctl||[]).forEach(c=>p.delete(c.k)));(E().ctl||[]).forEach(c=>p.set(c.k,S.c[c.k]));
+  if(S.out)p.set('out','1');else p.delete('out');if(S.rep)p.set('rep','1');else p.delete('rep');
+  if(S.pair)p.set('p',S.pair);else p.delete('p');
+  try{history.replaceState(null,'',u.href);}catch(e){}}
+function E(){return EXPS[S.exp];}
+function generate(){const e=E(),r=mulberry(S.seed*7919+EK.indexOf(S.exp)+1);
+  const hid=e.hidden(r),tr=e.truth(hid,S),xs=e.xs(S.n);
+  const Z=[];for(let i=0;i<8;i++){Z.push([gauss(r),gauss(r),gauss(r)]);}
+  const oi=1+Math.floor(r()*(S.n-2)),osg=r()<0.5?-1:1;
+  const rows=xs.map((x,i)=>{const reps=(S.rep?[0,1,2]:[0]).map(j=>{let y=e.meas(x,tr,S,Z[i][j]);if(S.out&&i===oi&&j===0)y+=osg*e.outl;return +y.toFixed(e.dp);});
+    const y=reps.reduce((a,b)=>a+b,0)/reps.length;return{x,reps,y,out:S.out&&i===oi};});
+  D={tr,rows,oi:S.out?oi:-1};}
+/* ---------- UI: tabs, controls ---------- */
+function setTexts(){['h1','intro','t1','t2','t3','t4','foot'].forEach(k=>$(k).textContent=T[k]);$('back').textContent=T.back;
+  $('newM').textContent=T.newM;$('link').textContent=T.link;$('resetLine').textContent=T.reset;$('check').textContent=T.check;}
+function tabs(){$('tabs').innerHTML=Object.keys(EXPS).map(k=>`<button class="tab ${k===S.exp?'on':''}" data-k="${k}">${EXPS[k].name}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S.exp=b.dataset.k;S.pair='';S.answered=null;S.line=null;S.showFit=false;initC(false);full();});}
+function appSVG(){return E().svg(S);}
+function controls(){const e=E(),sgm=e.sigma(S);let h='';
+ (e.ctl||[]).forEach(c=>{h+=`<div class="row"><label><span>${RU?c.l[1]:c.l[0]}</span><span class="val" id="v-${c.k}">${c.f?c.f(S.c[c.k]):S.c[c.k]+' '+(c.u||'')}</span></label><input type="range" id="c-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${S.c[c.k]}"></div>`;});
+ h+=`<div class="row"><label><span>${T.noise}</span><span class="val" id="v-noise">${T.noiseV(sgm.v,sgm.u)}</span></label><input type="range" id="c-noise" min="0" max="5" step="1" value="${S.noise}"></div>`;
+ h+=`<div class="row"><label><span>${T.npts}</span><span class="val" id="v-n">${S.n}</span></label><input type="range" id="c-n" min="${e.nmin||5}" max="${e.nmax||8}" step="1" value="${S.n}"></div>`;
+ h+=`<label class="chk"><input type="checkbox" id="c-out" ${S.out?'checked':''}>${T.outlier}</label><label class="chk"><input type="checkbox" id="c-rep" ${S.rep?'checked':''}>${T.rep}</label>`;
+ $('ctl').innerHTML=h;
+ const on=(id,set)=>{const el=$(id);if(!el)return;el.addEventListener(el.type==='checkbox'?'change':'input',()=>{set(el.type==='checkbox'?el.checked:+el.value);S.answered=S.answered&&S.answered.lin?S.answered:null;labels();dataChanged();});};
+ (e.ctl||[]).forEach(c=>on('c-'+c.k,v=>S.c[c.k]=v));
+ on('c-noise',v=>S.noise=v);on('c-n',v=>S.n=v);on('c-out',v=>S.out=v);on('c-rep',v=>S.rep=v);}
+/* ---------- table ---------- */
+function curPair(){return E().pairs.find(p=>p.id===S.pair)||null;}
+function fmtY(y){return fix(y,E().dp);}
+function table(){const e=E(),c=e.cols,p=curPair();const xh=`${c.x.s} (${c.x.u})`;
+ let hd=`<th>#</th><th>${xh}</th>`;
+ if(S.rep)hd+=[1,2,3].map(j=>`<th>${c.y.s}<sub>${j}</sub> (${c.y.u})</th>`).join('')+`<th>${c.y.s}̄ (${c.y.u})</th>`;else hd+=`<th>${c.y.s} (${c.y.u})</th>`;
+ const der=[];if(p){if(p.X!==c.x.s&&p.X!==c.y.s)der.push(p.X);if(p.Y!==c.x.s&&p.Y!==c.y.s)der.push(p.Y);}
+ hd+=der.map(d=>`<th>${d} (${e.units[d]})</th>`).join('');
+ const rows=D.rows.map((r,i)=>{let t=`<td>${i+1}</td><td>${fix(r.x,e.xdp||0)}</td>`;
+  if(S.rep)t+=r.reps.map(v=>`<td>${fmtY(v)}</td>`).join('')+`<td>${fix(r.y,e.dp+1)}</td>`;else t+=`<td>${fmtY(r.y)}</td>`;
+  t+=der.map(d=>`<td class="dv">${sig(valOf(d,r),3)}</td>`).join('');return `<tr>${t}</tr>`;}).join('');
+ $('table').innerHTML=`<table class="dt"><tr>${hd}</tr>${rows}</table>`;$('tnote').textContent=der.length?T.tnote:'';}
+function valOf(name,r){const f=E().colv[name];return f[1](f[0]==='x'?r.x:r.y);}
+/* ---------- graph ---------- */
+const cv=$('gr');let G=null,drag=-1;
+function nice(r){if(r<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(r))),f=r/e;return (f<1.5?1:f<3?2:f<7?5:10)*e;}
+function pts(){const p=curPair();if(!p)return [];return D.rows.map((r,i)=>({X:valOf(p.X,r),Y:valOf(p.Y,r),out:r.out,i}));}
+function lsq(P){const n=P.length;if(n<2)return null;let sx=0,sy=0,sxx=0,sxy=0;P.forEach(p=>{sx+=p.X;sy+=p.Y;sxx+=p.X*p.X;sxy+=p.X*p.Y;});
+ const d=n*sxx-sx*sx;if(Math.abs(d)<1e-15)return null;const k=(n*sxy-sx*sy)/d,b=(sy-k*sx)/n;let ss=0;P.forEach(p=>ss+=sq(p.Y-k*p.X-b));
+ const s=Math.sqrt(ss/Math.max(1,n-2)),se=s*Math.sqrt(n/d);const xm=sx/n,ym=sy/n;let st=0;P.forEach(p=>st+=sq(p.Y-ym));return{k,b,se,s,xm,ym,r2:st>0?1-ss/st:1};}
+function setup(){const d=window.devicePixelRatio||1,r=cv.getBoundingClientRect();const W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);return{c,w:r.width,h:r.height};}
+function defaultLine(P){const xM=Math.max(...P.map(p=>p.X)),ym=P.reduce((a,p)=>a+p.Y,0)/P.length;return[{X:0.15*xM,Y:ym},{X:0.9*xM,Y:ym}];}
+function draw(){const P=pts(),{c,w,h}=setup();const p=curPair();
+ if(!p){c.fillStyle='#64748b';c.font='16px Heebo,system-ui';c.textAlign='center';c.fillText(T.pairNote,w/2,h/2);G=null;return;}
+ const xM=Math.max(...P.map(q=>q.X))*1.12,yM=Math.max(...P.map(q=>q.Y))*1.12;
+ const L=58,R=18,Tp=16,B=46;const X=v=>L+(w-L-R)*v/xM,Y=v=>h-B-(h-Tp-B)*v/yM,iX=px=>(px-L)*xM/(w-L-R),iY=py=>(h-B-py)*yM/(h-Tp-B);
+ G={X,Y,iX,iY,xM,yM,L,R,Tp,B,w,h};
+ // grid + ticks
+ const sxs=nice(xM/8),sys=nice(yM/7);c.font='12px system-ui';c.lineWidth=1;
+ for(let v=0;v<=xM+1e-9;v+=sxs){c.strokeStyle='#eef1f6';c.beginPath();c.moveTo(X(v),Tp);c.lineTo(X(v),h-B);c.stroke();c.fillStyle='#475569';c.textAlign='center';c.fillText(sig(v,3),X(v),h-B+16);}
+ for(let v=0;v<=yM+1e-9;v+=sys){c.strokeStyle='#eef1f6';c.beginPath();c.moveTo(L,Y(v));c.lineTo(w-R,Y(v));c.stroke();c.fillStyle='#475569';c.textAlign='right';c.fillText(sig(v,3),L-6,Y(v)+4);}
+ c.strokeStyle='#1e293b';c.lineWidth=1.6;c.beginPath();c.moveTo(L,Tp-4);c.lineTo(L,h-B);c.lineTo(w-R+6,h-B);c.stroke();
+ c.fillStyle='#1e293b';c.beginPath();c.moveTo(w-R+10,h-B);c.lineTo(w-R,h-B-4.5);c.lineTo(w-R,h-B+4.5);c.fill();c.beginPath();c.moveTo(L,Tp-8);c.lineTo(L-4.5,Tp+2);c.lineTo(L+4.5,Tp+2);c.fill();
+ const e=E();c.font='bold 14px system-ui';c.textAlign='center';c.fillText(`${p.X} (${e.units[p.X]})`,L+(w-L-R)/2,h-8);
+ c.save();c.translate(16,Tp+(h-Tp-B)/2);c.rotate(-Math.PI/2);c.fillText(`${p.Y} (${e.units[p.Y]})`,0,0);c.restore();
+ // computed fit
+ const good=P.filter(q=>!q.out),F=lsq(good);
+ if(S.showFit&&F){c.save();c.strokeStyle='#16a34a';c.setLineDash([7,5]);c.lineWidth=2;c.beginPath();c.moveTo(X(0),Y(F.b));c.lineTo(X(xM),Y(F.b+F.k*xM));c.stroke();c.restore();}
+ // points
+ P.forEach(q=>{c.fillStyle=q.out?'#ea580c':'#0f172a';c.beginPath();c.arc(X(q.X),Y(q.Y),4.5,0,7);c.fill();});
+ // user line
+ if(S.answered&&S.answered.lin&&S.answered.ok){if(!S.line)S.line=defaultLine(P);const [a,b]=S.line;const k=(b.Y-a.Y)/(b.X-a.X||1e-12);
+  c.save();c.beginPath();c.rect(L,Tp,w-L-R,h-Tp-B);c.clip();c.strokeStyle='#2563eb';c.lineWidth=2.5;c.beginPath();c.moveTo(X(0),Y(a.Y-k*a.X));c.lineTo(X(xM),Y(a.Y+k*(xM-a.X)));c.stroke();c.restore();
+  [a,b].forEach((q,j)=>{c.fillStyle='#fff';c.strokeStyle='#2563eb';c.lineWidth=3;c.beginPath();c.arc(X(q.X),Y(q.Y),9,0,7);c.fill();c.stroke();c.fillStyle='#2563eb';c.font='bold 12px system-ui';c.textAlign='center';c.fillText(j?'B':'A',X(q.X),Y(q.Y)+4);});
+  const cu=`(${sig(a.X,3)} ${e.units[p.X]}, ${sig(a.Y,3)} ${e.units[p.Y]})`,cu2=`(${sig(b.X,3)} ${e.units[p.X]}, ${sig(b.Y,3)} ${e.units[p.Y]})`;
+  $('hp').innerHTML=`<span>${T.P('A','<span class="m">'+cu+'</span>')}</span><span>${T.P('B','<span class="m">'+cu2+'</span>')}</span>`;}
+ else $('hp').innerHTML='';
+ if(S.showFit&&F)$('hp').insertAdjacentHTML('beforeend',`<span style="color:#15803d">${T.origin} <span class="m">${sig(F.b,3)} ${e.units[p.Y]}</span> · k = <span class="m">${sig(F.k,3)} ${p.ku||''}</span></span>`);}
+function pos(ev){const r=cv.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};}
+cv.addEventListener('pointerdown',ev=>{if(!G||!S.line||!(S.answered&&S.answered.ok))return;const m=pos(ev);let best=-1,bd=26;
+ S.line.forEach((q,j)=>{const d=Math.hypot(G.X(q.X)-m.x,G.Y(q.Y)-m.y);if(d<bd){bd=d;best=j;}});if(best<0)return;drag=best;cv.setPointerCapture(ev.pointerId);ev.preventDefault();});
+cv.addEventListener('pointermove',ev=>{if(drag<0||!G)return;const m=pos(ev);const q=S.line[drag];
+ q.X=Math.max(0,Math.min(G.xM,G.iX(m.x)));q.Y=Math.max(0,Math.min(G.yM,G.iY(m.y)));const o=S.line[1-drag];if(Math.abs(q.X-o.X)<G.xM*0.03)q.X=o.X+(drag?1:-1)*G.xM*0.03;draw();});
+cv.addEventListener('pointerup',()=>{drag=-1;});cv.addEventListener('pointercancel',()=>{drag=-1;});
+window.addEventListener('resize',()=>draw());
+/* ---------- pair choice + "is it straight?" ---------- */
+function pairsUI(){const e=E();$('pairNote').textContent=T.pairNote;
+ $('pairs').innerHTML=e.pairs.map(p=>`<button class="${p.id===S.pair?'on':''}" data-p="${p.id}">${T.vs(p.Y,p.X)}</button>`).join('');
+ $('pairs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.pair=b.dataset.p;S.answered=null;S.line=null;S.showFit=false;refresh();});
+ const p=curPair();
+ if(!p){$('ask').innerHTML='';}
+ else if(!S.answered){$('ask').innerHTML=`<b>${T.ask}</b><div class="btns"><button class="b" data-a="1">${T.yes}</button><button class="b" data-a="0">${T.no}</button></div>`;
+  $('ask').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const said=b.dataset.a==='1',ok=said===p.lin;S.answered={lin:p.lin,ok,said};
+   if(!ok)Mist.record({page:PAGE,task:E().name+' · '+p.Y+' / '+p.X,tag:'linear'});refresh();});}
+ else{const a=S.answered;const msg=a.ok?(a.lin?T.askYesOk:T.askNoOk):(a.said?T.askYesBad:T.askNoBad);
+  $('ask').innerHTML=`<div class="fb"><div class="${a.ok?'ok':'no'}">${msg}</div>${!a.ok?Mist.note('linear'):''}</div>`;}
+ $('showFit').disabled=!(S.answered&&S.answered.lin&&S.answered.ok&&S.checked);$('showFit').textContent=S.showFit?T.fitHide:T.fit;}
+/* ---------- calculation ---------- */
+function fieldsUI(){const p=curPair();
+ if(!p||!(S.answered&&S.answered.lin&&S.answered.ok)){$('fields').innerHTML=`<div class="note">${T.needLin}</div>`;$('check').disabled=true;return;}
+ $('check').disabled=false;
+ const e=E();let h=`<label class="f"><span>${T.slope}: <span class="m">k =</span></span><input id="in-k" inputmode="decimal"><span class="u">${p.ku}</span></label>`;
+ p.q.forEach((q,j)=>{h+=`<label class="f"><span class="m">${q.n} =</span><input id="in-q${j}" inputmode="decimal"><span class="u">${q.u}</span></label>`;});
+ $('fields').innerHTML=h;$('fields').querySelectorAll('input').forEach(i=>i.onkeydown=ev=>{if(ev.key==='Enter')check();});}
+function check(){const p=curPair(),e=E();if(!p||!S.line)return;const fb=[];const rec=tag=>Mist.record({page:PAGE,task:e.name,tag});
+ const [A,B]=S.line,ku=(B.Y-A.Y)/(B.X-A.X),bu=A.Y-ku*A.X;
+ const ks=num($('in-k').value),qs=p.q.map((q,j)=>num($('in-q'+j).value));
+ if(!isFinite(ks)||qs.some(v=>!isFinite(v))){$('fb').innerHTML=`<div class="no">${T.empty}</div>`;return;}
+ // 1. slope from the two points on the line
+ const kOk=Math.abs(ks-ku)<=0.04*Math.abs(ku);$('in-k').className=kOk?'ok':'no';
+ if(kOk)fb.push(`<div class="ok">✔ ${T.slopeOk}</div>`);
+ else{const inv=Math.abs(ks-1/ku)<=0.05*Math.abs(1/ku);const tg=inv?'slope':(Mist.diagnose(ks,ku)||'slope');rec(tg==='other'||tg==='close'?'slope':tg);
+  fb.push(`<div class="no">✘ ${inv?T.slopeInv:T.slopeBad(sig(ku,3)+' '+p.ku)}</div>`+Mist.note(tg==='other'||tg==='close'?'slope':tg));}
+ // 2. quality of the trend line against least squares without the outlier
+ const P=pts(),good=P.filter(q=>!q.out),F=lsq(good);
+ if(F){const tolK=Math.max(0.08,2.5*F.se/Math.abs(F.k)),yr=Math.max(...good.map(q=>q.Y))-Math.min(...good.map(q=>q.Y));
+  const okK=Math.abs(ku-F.k)<=tolK*Math.abs(F.k),okM=Math.abs(ku*F.xm+bu-F.ym)<=Math.max(0.05*yr,2.5*F.s/Math.sqrt(good.length));
+  if(okK&&okM)fb.push(`<div class="ok">✔ ${T.fitOk}</div>`);else{rec('fit');fb.push(`<div class="no">✘ ${T.fitBad}${S.out?T.fitOut:''}</div>`+Mist.note('fit'));}}
+ // 3. the physical quantities from the slope (and intercept)
+ const kb=kOk?ks:ku;let allQ=true;
+ p.q.forEach((q,j)=>{const want=q.f(kb,bu,S),x=qs[j],ok=Math.abs(x-want)<=0.03*Math.abs(want)+1e-9;$('in-q'+j).className=ok?'ok':'no';
+  if(ok)fb.push(`<div class="ok">✔ ${T.qOk('<span class="m">'+q.n+'</span>')}</div>`);
+  else{allQ=false;let tg=Mist.diagnose(x,want,q.ex?q.ex(kb,bu,S):null)||'other';rec(tg);fb.push(`<div class="no">✘ ${T.qBad('<span class="m">'+q.n+'</span>','<span class="m">'+sig(want,3)+' '+q.u+'</span>')}</div>`+Mist.note(tg));}});
+ // 4. compare with the true value
+ if(allQ){const tr=D.tr;p.q.forEach((q,j)=>{const key=q.key||q.n,tv=tr[key];if(tv===undefined)return;const pc=Math.abs(qs[j]-tv)/Math.abs(tv)*100;
+   fb.push(`<div class="inf">${T.truth(e.tname[q.n]||q.n,'<span class="m">'+sig(qs[j],3)+' '+q.u+'</span>','<span class="m">'+sig(tv,3)+' '+q.u+'</span>',fmt(pc,1))}${pc<=5?' '+T.good:''}</div>`);});
+  fb.push(`<div class="inf">${e.after(tr,S)}</div>`);}
+ S.checked=true;$('fb').innerHTML=fb.join('');$('showFit').disabled=false;}
+$('check').onclick=check;
+$('showFit').onclick=()=>{S.showFit=!S.showFit;$('showFit').textContent=S.showFit?T.fitHide:T.fit;draw();};
+$('resetLine').onclick=()=>{S.line=null;draw();};
+$('newM').onclick=()=>{S.seed=1+Math.floor(Math.random()*99999);S.line=null;S.showFit=false;refresh();};
+$('link').onclick=()=>{saveURL();const t=location.href;const done=()=>{const b=$('link'),o=b.textContent;b.textContent=T.copied;setTimeout(()=>b.textContent=o,1600);};
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>prompt('',t));else prompt('',t);};
+/* ---------- render ---------- */
+function labels(){const e=E(),sg=e.sigma(S),set=(id,t)=>{const el=$(id);if(el)el.textContent=t;};
+ (e.ctl||[]).forEach(c=>set('v-'+c.k,c.f?c.f(S.c[c.k]):S.c[c.k]+' '+(c.u||'')));set('v-noise',T.noiseV(sg.v,sg.u));set('v-n',S.n);}
+function dataChanged(){generate();$('app').innerHTML=appSVG();table();S.checked=false;pairsUI();$('fb').innerHTML='';
+ $('fields').querySelectorAll('input').forEach(i=>i.className='');draw();saveURL();}
+function refresh(){generate();const e=E();$('story').innerHTML=typeof e.story==='function'?e.story(S):e.story;$('formula').textContent=e.formula;$('app').innerHTML=appSVG();
+ controls();$('seedNote').textContent=T.seed(S.seed);table();S.checked=false;pairsUI();fieldsUI();$('fb').innerHTML='';draw();saveURL();}
+function full(){tabs();refresh();}
+initC(true);setTexts();full();
+window.addEventListener('boardmode',()=>setTimeout(draw,60));
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
+<script src="../../lib/langswitch.js" data-alt="forces_dirty_lab_ru.html" data-label="RU" defer></script>
+</body>
+</html>

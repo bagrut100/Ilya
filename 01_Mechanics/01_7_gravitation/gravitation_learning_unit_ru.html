@@ -66,6 +66,8 @@ button.b:disabled{opacity:.35;cursor:default}
 .welcome ol{padding-inline-start:22px}
 .welcome li{margin:4px 0}
 .welcome .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+html.board-mode .top,html.board-mode nav.steps,html.board-mode .head,html.board-mode .ext,html.board-mode .foot{display:none!important}
+html.board-mode .subs{padding-top:8px}html.board-mode .frame{margin:0 6px 6px;min-height:calc(100vh - 60px)}html.board-mode .frame iframe{min-height:calc(100vh - 60px)}
 @media(max-width:700px){.st{min-width:auto}.st small{display:none}.top h1{font-size:1.05rem}}
 </style>
 </head>
@@ -135,7 +137,8 @@ const STEPS = [
   desc:'Лаборатория тяготения: законы Кеплера, закон всемирного тяготения, спутники и энергия. Меняете массу, расстояние и скорость и видите, что происходит. Потом отвечаете на 10 вопросов и проверяете каждый в симуляции.',
   subs:[{l:'Симуляция',src:'gravity_simulation_ru.html'},
         {l:'Спутники в 3D',src:'satellites_3d_ru.html'},
-        {l:'вопросов к симуляции',src:'gravitation_sim_questions_ru.html'}]},
+        {l:'вопросов к симуляции',src:'gravitation_sim_questions_ru.html'},
+        {l:'🔬 Лаборатория: измерения с погрешностью',src:'gravitation_dirty_lab_ru.html'}]},
  {key:'check',name:'Проверяем',hint:'Тест на время',c:'#B91C1C',
   desc:'53 Вопросы-ловушки по всем понятиям, среди них 10 вопросов по графикам и таблицам. Выбираете часть (законы Кеплера, закон всемирного тяготения, поле тяготения и вес, спутник на круговой орбите, энергия тяготения) или полный тест с ограничением по времени. В конце оценка по каждой части и объяснение к каждому вопросу. Оценка ниже 70? Вернитесь к «Основным понятиям» и попробуйте снова, порядок изменится.',
   subs:[{l:'Тест',src:'gravitation_test_ru.html'},{l:'Верю / не верю',src:'../../believe/index.html?t=grav'}]},
@@ -149,12 +152,21 @@ const STEPS = [
  {key:'alone',name:'Сами',hint:'Самостоятельная тренировка',c:'#CA8A04',
   desc:'44 Упражнения трёх уровней, среди них 6 с графиками и таблицами. Решаете в тетради, вводите ответ и проверяете. Есть подсказки и полное решение. Прогресс сохраняется. В генераторе 50 упражнений с новыми числами каждый раз.',
   subs:[{l:'Задачи',src:'gravitation_practice_ru.html'},
-        {l:'🎲 Генератор: 50 задач с новыми числами',src:'gravitation_practice_generator_ru.html'}]},
+        {l:'🎲 Генератор: 50 задач с новыми числами',src:'gravitation_practice_generator_ru.html'},
+        {l:'🔎 Мои ошибки',src:'gravitation_mistakes_ru.html'}]},
  {key:'bagrut',name:'Багрут',hint:'Задачи багрута',c:'#0F172A',
   desc:'Все 32 задачи багрута по тяготению (1982–2024) с оригинальным листом и полным решением каждого пункта, с фильтром по уровню. У 6 задач есть ссылка на видеорешение, а ещё видео — на этапе 1, во вкладке "Видео YouTube (на иврите)".',
   subs:[{l:'Все багруты: полные решения',src:'gravitation_bagrut_solutions.html'}]},
 ];
 
+/* Link into a tab with preset parameters, e.g. gravitation_learning_unit_ru.html?s=2&sub=1&<simulation parameters>
+   s = step (1–6), sub = tab in the step (1, 2, …); the other parameters go to the page in the frame. */
+const PRE=(()=>{const q=new URLSearchParams(location.search),s=+q.get('s')-1,sub=Math.max(0,(+q.get('sub')||1)-1);q.delete('s');q.delete('sub');q.delete('board');return{s:isFinite(s)?s:-1,sub,q:q.toString()};})();
+/* Board mode (lib/board.js): the unit hides its own bars and switches the page in the frame too */
+function boardFrame(){const f=document.querySelector('#frame iframe');if(!f)return;try{const w=f.contentWindow,d=f.contentDocument,on=document.documentElement.classList.contains('board-mode');
+  if(w.Board)w.Board.set(on,true);else{d.documentElement.classList.toggle('board-mode',on);if(!d.getElementById('bm-css')){const st=d.createElement('style');st.id='bm-css';
+   st.textContent='html.board-mode .brand-bar,html.board-mode .ss-fab,html.board-mode .ss-link,html.board-mode .lang-sw,html.board-mode [data-board-hide]{display:none!important}';d.head.appendChild(st);}}}catch(e){}}
+window.addEventListener('boardmode',boardFrame);
 const KEY='grav-unit-v1';
 let st=JSON.parse(localStorage.getItem(KEY)||'{"done":{},"step":0,"sub":{}}');
 const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
@@ -197,11 +209,12 @@ function go(i,sub){
   if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
     $('frame').innerHTML='<div class="pane">'+(list.length?'':'<p class="vnone">Роликов в TikTok о тяготении пока нет. Все короткие видео на канале: <a href="https://www.tiktok.com/@vinokur_ilya" target="_blank" rel="noopener">@vinokur_ilya</a></p>')+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
-    $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
+    const src=x.src+(i===PRE.s&&sub===PRE.sub&&PRE.q?(x.src.includes('?')?'&':'?')+PRE.q:'');
+    $('frame').innerHTML=`<iframe src="${src}" title="${x.l}"></iframe>`;
     $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">Открыть в отдельном окне ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ Решение задачи в видео (на иврите)</a>`:'');
     const f=$('frame').querySelector('iframe');
     f.onload=()=>{try{const d=f.contentDocument;if(!d)return;const sty=d.createElement('style');
-      sty.textContent='a[href="index_ru.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);}catch(e){}};
+      sty.textContent='a[href="index_ru.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);boardFrame();}catch(e){}};
   }
   $('prev').disabled=i===0;
   $('next').textContent=i===STEPS.length-1?'Я закончил модуль ✓':'Готово, к следующему этапу →';
@@ -237,9 +250,10 @@ function openHash(){
   return true;
 }
 window.addEventListener('hashchange',openHash);
-if(!openHash())welcome();
+if(!openHash()){if(PRE.s>=0&&PRE.s<STEPS.length&&STEPS[PRE.s].subs[PRE.sub])go(PRE.s,PRE.sub);else welcome();}
 </script>
 <script src="../../brand/brand.js" defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
 <script src="../../search/search.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="gravitation_learning_unit.html" data-label="עב" defer></script>
 </body>

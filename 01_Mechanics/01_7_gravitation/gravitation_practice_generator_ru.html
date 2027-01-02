@@ -10,17 +10,17 @@
 <link rel="stylesheet" href="../../gen/engine.css">
 </head>
 <body>
-<header><h1>Генератор упражнений: тяготение</h1><a href="index_ru.html">← Назад к тяготению</a></header>
+<header><h1>Генератор упражнений: тяготение</h1><a data-board-hide href="index_ru.html">← Назад к тяготению</a></header>
 <div class="wrap">
-  <div class="intro">50 Упражнения пяти уровней. При каждом нажатии на "Новые числа" вы получаете другие данные. Решаете в тетради, вводите результат и нажимаете "Проверить". Ответ считается верным при отклонении до 2%. Большие числа вводят так: 6.4e6 вместо 6.4·10⁶.</div>
+  <div class="intro" data-board-hide>50 Упражнения пяти уровней. При каждом нажатии на "Новые числа" вы получаете другие данные. Решаете в тетради, вводите результат и нажимаете "Проверить". Ответ считается верным при отклонении до 2%. Большие числа вводят так: 6.4e6 вместо 6.4·10⁶.</div>
   <div class="levels" id="levels"></div>
-  <div class="bar">
+  <div class="bar" data-board-hide>
     <input id="sname" placeholder="Имя ученика (необязательно)">
     <button class="btn ghost" id="allnew">Новые числа во всех упражнениях</button>
     <span class="score" id="score"></span>
   </div>
   <div id="list"></div>
-  <div class="foot">Все числа выбираются случайно. Можно писать число вида 1.5, 1,5 или ‎2e3.</div>
+  <div class="foot" data-board-hide>Все числа выбираются случайно. Можно писать число вида 1.5, 1,5 или ‎2e3.</div>
 </div>
 <script src="../../gen/engine_ru.js"></script>
 <script>
@@ -38,7 +38,7 @@ add(1,'Земля и Луна',10,()=>{const Mm=7.3e22,d=R.pick([3.8e8,3.84e8,4e
  parts:[{q:'Какова сила притяжения между ними?',f:[fld('F','N',F)],sol:`${m('F = GM_E M_m/d² = '+sci(F)+' N')}.`}]};});
 add(1,'Изменение расстояния',10,()=>{const k=R.pick([2,3,4,0.5]),F=R.pick([36,72,144,400]);
  return{text:`Сила притяжения между двумя телами равна ${m(F+' N')}. Расстояние между ними меняется в ${m(k)}.`,
- parts:[{q:'Какова новая сила?',f:[fld('F','N',F/(k*k))],sol:`${m('F ∝ 1/d²')}, поэтому ${m("F' = "+F+'/'+fmt(k*k)+' = '+fmt(F/(k*k))+' N')}.`}]};});
+ parts:[{q:'Какова новая сила?',f:[fld('F','N',F/(k*k),[{v:F/k,tag:'square'}])],sol:`${m('F ∝ 1/d²')}, поэтому ${m("F' = "+F+'/'+fmt(k*k)+' = '+fmt(F/(k*k))+' N')}.`}]};});
 add(1,'Ускорение падения на Марсе',10,()=>{const M=6.4e23,Rr=3.4e6,g=GG*M/Rr/Rr,mm=R.pick([50,100,900]);
  return{text:`Масса Марса ${m('6.4·10²³ kg')} а радиус ${m('3.4·10⁶ m')}. ${GT}.`,
  parts:[{q:'Каково ускорение падения на поверхности Марса?',f:[fld('g','m/s²',g)],sol:`${m('g = GM/R² = '+fmt(g)+' m/s²')}.`},{q:`Каков там вес машины массой ${m(mm+' kg')}?`,f:[fld('W','N',mm*g)],sol:`${m('W = mg = '+fmt(mm*g)+' N')}.`}]};});
@@ -140,7 +140,7 @@ add(4,'Скорость убегания с планеты',10,()=>{const [M,Rr]
  parts:[{q:'Какова скорость убегания с неё?',f:[fld('v','m/s',v)],sol:`${m('v = √(2GM/R) = '+fmt(v)+' m/s')}.`}]};});
 add(4,'Энергии спутника',15,()=>{const mm=R.pick([500,1000]),k=R.pick([2,3,4]),r=k*RE,Ek=GG*ME*mm/(2*r);
  return{text:`Спутник массой ${m(mm+' kg')} на круговой орбите радиуса ${m(k+'R_E')}. ${EARTH}. ${GT}.`,
- parts:[{q:'Чему равна кинетическая энергия?',f:[fld('E_k','J',Ek)],sol:`${m('E_k = GMm/2r = '+sci(Ek)+' J')}.`},{q:'Чему равны потенциальная и полная энергии?',f:[fld('U','J',-2*Ek),fld('E','J',-Ek)],sol:`${m('U = −2E_k = '+sci(-2*Ek)+' J')}, ${m('E = −E_k = '+sci(-Ek)+' J')}.`}]};});
+ parts:[{q:'Чему равна кинетическая энергия?',f:[fld('E_k','J',Ek)],sol:`${m('E_k = GMm/2r = '+sci(Ek)+' J')}.`},{q:'Чему равны потенциальная и полная энергии?',f:[fld('U','J',-2*Ek),fld('E','J',-Ek,[{v:Ek,tag:'sign'},{v:-3*Ek,tag:'formula'}])],sol:`${m('U = −2E_k = '+sci(-2*Ek)+' J')}, ${m('E = −E_k = '+sci(-Ek)+' J')}.`}]};});
 add(4,'Максимальная высота при вертикальном пуске',15,()=>{const v=R.pick([3000,5000,7000]),inv=1/RE-v*v/(2*GG*ME),rmax=1/inv;
  return{text:`Ракету запускают с Земли вертикально со скоростью ${m(v+' m/s')} (без сопротивления воздуха). ${EARTH}. ${GT}.`,
  parts:[{q:'До какой высоты над землёй она поднимется?',f:[fld('h','m',rmax-RE)],sol:`${m('½mv² − GMm/R = −GMm/r')} ⇒ ${m('r = '+sci(rmax)+' m')}, ${m('h = '+sci(rmax-RE)+' m')}. Формула ${m('v²/2g')} даёт меньше.`}]};});
@@ -192,6 +192,8 @@ add(5,'Орбита Луны по g',25,()=>{const T=27.3*86400,r=Math.cbrt(10*R
 GEN_START(['Закон тяготения','Круговые орбиты','Законы Кеплера','Энергия в поле тяготения','Багрут']);
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="gravitation_practice_generator.html" data-label="עב" defer></script>
 </body>
 </html>

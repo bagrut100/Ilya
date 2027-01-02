@@ -56,7 +56,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <a href="index.html">← חזרה לתנועה הרמונית</a>
 </header>
 <div class="wrap">
-  <div class="intro">
+  <div class="intro" data-board-hide>
     <b>איך עובדים:</b> פותרים במחברת, מקלידים את התוצאה הסופית ולוחצים "בדיקה". נתקעתם? קודם רמז, ורק אחר כך הפתרון המלא.
     רמות: <span class="lv lv1">בסיסי</span> <span class="lv lv2">רגיל</span> <span class="lv lv3">רמת בגרות</span>.
     <div class="help">אפשר לכתוב מספר כמו <span class="eq">1.5</span>, <span class="eq">2e-3</span> או <span class="eq">2*10^-3</span>. התשובה נחשבת נכונה בסטייה של עד 3%. בכל התרגילים <span class="eq">g = 10 m/s²</span>, אלא אם כתוב אחרת. שימו לב ליחידה שליד שדה התשובה.</div>
@@ -154,7 +154,8 @@ function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$(
   else{let t='✘ עדיין לא. ';if(x.ans!==0){const r=v/x.ans;
       if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='המספר נכון אבל הסדר גודל לא. בדקו המרת יחידות. ';
       else if(Math.abs(r+1)<0.03)t+='הגודל נכון, אבל הסימן לא. ';}
-    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';}
+    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';
+    if(window.Mist){const tg=Mist.diagnose(v,x.ans,x.w);if(tg){if(tg!=='units'&&tg!=='sign')fb.textContent=fb.textContent.replace(t,t.split('. ')[0]+'. ');Mist.record({task:x.id+': '+x.txt.replace(/<[^>]+>/g,'').slice(0,80),tag:tg,given:v,correct:x.ans,unit:x.u||''});fb.insertAdjacentHTML('beforeend',Mist.note(tg));}}}
 }
 const hc={};
 function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
@@ -164,6 +165,8 @@ $('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
 render();
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="harmonic_practice_ru.html" data-label="RU" defer></script>
 </body>
 </html>

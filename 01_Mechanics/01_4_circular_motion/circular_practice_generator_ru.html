@@ -10,17 +10,17 @@
 <link rel="stylesheet" href="../../gen/engine.css">
 </head>
 <body>
-<header><h1>Генератор упражнений: движение по окружности</h1><a href="index_ru.html">← Назад к движению по окружности</a></header>
+<header><h1>Генератор упражнений: движение по окружности</h1><a data-board-hide href="index_ru.html">← Назад к движению по окружности</a></header>
 <div class="wrap">
-  <div class="intro">50 Упражнения пяти уровней. При каждом нажатии на "Новые числа" вы получаете другие данные. Решаете в тетради, вводите результат и нажимаете "Проверить". Ответ считается верным при отклонении до 2%. Во всех упражнениях <span class="m"><i>g</i> = 10 m/s²</span>.</div>
+  <div class="intro" data-board-hide>50 Упражнения пяти уровней. При каждом нажатии на "Новые числа" вы получаете другие данные. Решаете в тетради, вводите результат и нажимаете "Проверить". Ответ считается верным при отклонении до 2%. Во всех упражнениях <span class="m"><i>g</i> = 10 m/s²</span>.</div>
   <div class="levels" id="levels"></div>
-  <div class="bar">
+  <div class="bar" data-board-hide>
     <input id="sname" placeholder="Имя ученика (необязательно)">
     <button class="btn ghost" id="allnew">Новые числа во всех упражнениях</button>
     <span class="score" id="score"></span>
   </div>
   <div id="list"></div>
-  <div class="foot">Все числа выбираются случайно. Можно писать число вида 1.5, 1,5 или ‎2e3.</div>
+  <div class="foot" data-board-hide>Все числа выбираются случайно. Можно писать число вида 1.5, 1,5 или ‎2e3.</div>
 </div>
 <script src="../../gen/engine_ru.js"></script>
 <script>
@@ -29,7 +29,7 @@ const PI=Math.PI,TP=2*Math.PI;
 /* ===== Level 1: kinematics of circular motion ===== */
 add(1,'Период и частота',10,()=>{const n=R.pick([10,20,30,40,50,60]),t=R.pick([5,10,15,20,30,60]);
  return{text:`Тело делает ${m(n)} оборотов за ${m(t+' s')}.`,
- parts:[{q:'Чему равны период и частота?',f:[fld('T','s',t/n),fld('f','Hz',n/t)],sol:`${m('T = '+t+'/'+n+' = '+fmt(t/n)+' s')}, ${m('f = 1/T = '+fmt(n/t)+' Hz')}.`}]};});
+ parts:[{q:'Чему равны период и частота?',f:[fld('T','s',t/n,[{v:n/t,tag:'formula'}]),fld('f','Hz',n/t)],sol:`${m('T = '+t+'/'+n+' = '+fmt(t/n)+' s')}, ${m('f = 1/T = '+fmt(n/t)+' Hz')}.`}]};});
 add(1,'Линейная скорость',10,()=>{const r=R.pick([0.2,0.5,1,2,5]),T=R.pick([0.5,1,2,4]),v=TP*r/T;
  return{text:`Тело движется по окружности радиусом ${m(r+' m')} с периодом ${m(T+' s')}.`,fig:circleFig({r:r+' m'}),
  parts:[{q:'Чему равна линейная скорость?',f:[fld('v','m/s',v)],sol:`${m('v = 2πr/T = 2π·'+r+'/'+T+' = '+fmt(v)+' m/s')}.`}]};});
@@ -110,11 +110,11 @@ add(3,'Натяжение в нижней точке',10,()=>{const mm=R.pick([0
  parts:[{q:'Чему равно натяжение нити в нижней точке?',f:[fld('T','N',T)],sol:`${m('T − mg = mv²/r ⇒ T = '+mm+'·('+fmt(v*v/r)+' + 10) = '+fmt(T)+' N')}.`}]};});
 add(3,'Машина на холме',10,()=>{const mm=R.pick([800,1000,1200]),r=R.pick([20,40,50,80]),v=R.pick([5,8,10,12].filter(x=>x*x<10*r)),N=mm*(10-v*v/r);
  return{text:`Машина массой ${m(mm+' kg')} проезжает со скоростью ${m(v+' m/s')} вершину холма с радиусом кривизны ${m(r+' m')}.`,fig:hillFig({v:v+' m/s'}),
- parts:[{q:'Чему равна сила реакции на машину на вершине?',f:[fld('N','N',N)],sol:`${m('mg − N = mv²/r ⇒ N = '+mm+'·(10 − '+fmt(v*v/r)+') = '+fmt(N)+' N')}.`},
+ parts:[{q:'Чему равна сила реакции на машину на вершине?',f:[fld('N','N',N,[{v:mm*10,tag:'formula'},{v:mm*10+(mm*10-N),tag:'sign'}])],sol:`${m('mg − N = mv²/r ⇒ N = '+mm+'·(10 − '+fmt(v*v/r)+') = '+fmt(N)+' N')}.`},
  {q:'При какой скорости машина теряет контакт с дорогой?',f:[fld('v','m/s',Math.sqrt(10*r))],sol:`${m('N = 0 ⇒ v = √(gr) = '+fmt(Math.sqrt(10*r))+' m/s')}.`}]};});
 add(3,'Машина во впадине',10,()=>{const mm=R.pick([800,1000,1200]),r=R.pick([20,40,50,80]),v=R.pick([5,10,15,20]);
  return{text:`Машина массой ${m(mm+' kg')} проезжает со скоростью ${m(v+' m/s')} на дне впадины дороги с радиусом кривизны ${m(r+' m')}.`,fig:hillFig({dip:true,v:v+' m/s'}),
- parts:[{q:'Чему равна сила реакции на машину?',f:[fld('N','N',mm*(10+v*v/r))],sol:`${m('N − mg = mv²/r ⇒ N = '+mm+'·(10 + '+fmt(v*v/r)+') = '+fmt(mm*(10+v*v/r))+' N')}.`}]};});
+ parts:[{q:'Чему равна сила реакции на машину?',f:[fld('N','N',mm*(10+v*v/r),[{v:mm*10,tag:'formula'},{v:mm*(10-v*v/r),tag:'sign'},{v:mm*v*v/r,tag:'formula'}])],sol:`${m('N − mg = mv²/r ⇒ N = '+mm+'·(10 + '+fmt(v*v/r)+') = '+fmt(mm*(10+v*v/r))+' N')}.`}]};});
 add(3,'Американские горки: верхняя точка',10,()=>{const mm=R.pick([50,60,70]),r=R.pick([5,8,10]),v=Math.round(Math.sqrt(10*r))+R.pick([2,3,4]),N=mm*(v*v/r-10);
  return{text:`Пассажир массой ${m(mm+' kg')} в вагонетке американских горок проходит верхнюю точку петли радиусом ${m(r+' m')} со скоростью ${m(v+' m/s')}. Пассажир вниз головой.`,fig:loopFig({r:r+' m',ball:'top'}),
  parts:[{q:'С какой силой сиденье действует на пассажира?',f:[fld('N','N',N)],sol:`${m('N + mg = mv²/r ⇒ N = '+mm+'·('+fmt(v*v/r)+' − 10) = '+fmt(N)+' N')}.`}]};});
@@ -216,6 +216,8 @@ add(5,'Заскользит ли машина на повороте?',20,()=>{co
 GEN_START(['Период, скорость и ускорение','Горизонтальная окружность','Вертикальная окружность','Конус, вираж и барабаны','Багрут']);
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="circular_practice_generator.html" data-label="עב" defer></script>
 </body>
 </html>

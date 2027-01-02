@@ -67,7 +67,7 @@ window.addEventListener('load',function(){run();new MutationObserver(function(){
   <a href="index_ru.html">← Назад к работе и энергии</a>
 </header>
 <div class="wrap">
-  <div class="intro">
+  <div class="intro" data-board-hide>
     <b>Как работать:</b> Решаете в тетради, вводите конечный результат и нажимаете "Проверить". Застряли? Сначала подсказка, и только потом полное решение.
     Уровни: <span class="lv lv1">Базовый</span> <span class="lv lv2">Обычный</span> <span class="lv lv3">Уровень багрута</span>.
     <div class="help">Можно писать число вида <span class="eq">1.5</span>, <span class="eq">2e-6</span> или <span class="eq">2*10^-6</span>. Ответ считается верным при отклонении до 3%. Ускорение свободного падения: <span class="eq">g = 10 m/s²</span>.</div>
@@ -193,7 +193,8 @@ function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$(
   else{let t='✘ Пока нет. ';if(x.ans!==0){const r=v/x.ans;
       if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='Число верное, а порядок величины нет. Проверьте перевод единиц. ';
       else if(Math.abs(r+1)<0.03)t+='Модуль верный, а знак нет. ';}
-    fb.className='fb no';fb.textContent=t+'Попробуйте ещё раз или возьмите подсказку.';}
+    fb.className='fb no';fb.textContent=t+'Попробуйте ещё раз или возьмите подсказку.';
+    if(window.Mist){const tg=Mist.diagnose(v,x.ans,x.w);if(tg){if(tg!=='units'&&tg!=='sign')fb.textContent=fb.textContent.replace(t,t.split('. ')[0]+'. ');Mist.record({task:x.id+': '+x.txt.replace(/<[^>]+>/g,'').slice(0,80),tag:tg,given:v,correct:x.ans,unit:x.u||''});fb.insertAdjacentHTML('beforeend',Mist.note(tg));}}}
 }
 const hc={};
 function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
@@ -203,6 +204,8 @@ $('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
 render();
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="energy_practice.html" data-label="עב" defer></script>
 </body>
 </html>

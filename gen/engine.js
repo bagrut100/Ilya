@@ -17,7 +17,7 @@ const V=(n,sub)=>`<i>${n}</i>${sub!==undefined?'<sub>'+sub+'</sub>':''}`;
 const deg=r=>r*180/Math.PI;
 const TRIG={30:[0.5,0.866],37:[0.6,0.8],45:[0.707,0.707],53:[0.8,0.6],60:[0.866,0.5]};
 const trigTxt=a=>m(`sin ${a}° = ${TRIG[a][0]}, cos ${a}° = ${TRIG[a][1]}`);
-const fld=(name,unit,val)=>({name,unit,val});
+const fld=(name,unit,val,w)=>({name,unit,val,w}); // w: answers from a known wrong method [{v,tag}] (lib/mistakes.js)
 
 /* ---------- SVG drawings ---------- */
 const SV=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="Heebo,Arial" font-size="13" direction="ltr">${body}</svg>`;
@@ -98,8 +98,8 @@ document.getElementById('list').addEventListener('click',e=>{const b=e.target.cl
  if(b.dataset.act==='new'){build(i);card.outerHTML=cardHTML(i);score();return;}
  const part=b.closest('.part'),j=+part.dataset.j,p=st.d.parts[j];
  if(b.dataset.act==='sol'){const s=part.querySelector('.sol');s.hidden=!s.hidden;b.textContent=s.hidden?'פתרון':'הסתר פתרון';return;}
- if(b.dataset.act==='check'){let all=true;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good)all=false;});
-  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'נכון! כל הכבוד':'לא מדויק, נסו שוב';
+ if(b.dataset.act==='check'){let all=true,tag=null;part.querySelectorAll('input').forEach(inp=>{const f=p.f[+inp.dataset.k],x=num(inp.value),good=!isNaN(x)&&ok(x,f.val);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(!good){all=false;const tg=window.Mist&&!isNaN(x)?Mist.diagnose(x,f.val,f.w):null;if(tg){Mist.record({task:T[i].title,tag:tg,given:x,correct:f.val,unit:f.unit});if(!tag)tag=tg;}}});
+  const msg=part.querySelector('.msg');msg.className='msg '+(all?'ok':'no');msg.textContent=all?'נכון! כל הכבוד':'לא מדויק, נסו שוב';let mn=part.querySelector('.mist-note');if(mn)mn.remove();if(!all&&tag)part.querySelector('.fields').insertAdjacentHTML('afterend',Mist.note(tag));
   if(all)st.solved.add(j);score();}});
 document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.closest('.part').querySelector('[data-act="check"]').click();}});
 render();
@@ -170,7 +170,7 @@ function flash(t,cls){const fb=box.querySelector('#rF');fb.className='rfb '+cls;
 function answer(skip){if(busy||!cur)return;const x=skip?NaN:num(box.querySelector('#rIn').value);
  if(!skip&&isNaN(x)){box.querySelector('#rIn').focus();return;}busy=true;
  if(!skip&&ok(x,cur.f.val)){streak++;good++;const b=streak===3?50:streak===5?100:streak===10?200:0;sc+=100+b;flash('נכון! +100'+(b?` <b>בונוס רצף +${b}</b>`:''),'ok');}
- else{streak=0;mist.push({c:cur,x:skip?'דילוג':box.querySelector('#rIn').value});flash(`${skip?'דילגת.':'לא נכון.'} התשובה: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
+ else{streak=0;if(!skip&&window.Mist){const tg=Mist.diagnose(x,cur.f.val,cur.f.w);if(tg)Mist.record({page:'race',task:T[cur.i].title,tag:tg,given:x,correct:cur.f.val,unit:cur.f.unit});}mist.push({c:cur,x:skip?'דילוג':box.querySelector('#rIn').value});flash(`${skip?'דילגת.':'לא נכון.'} התשובה: <span class="m">${fmt(cur.f.val)} ${cur.f.unit}</span>`,'no');}
  hud();setTimeout(next,skip?300:(box.querySelector('#rF').classList.contains('ok')?350:1300));}
 function start(){left=DUR;sc=0;good=0;streak=0;cnt=0;mist=[];last=-1;
  box.innerHTML=`<div class="rin"><div class="rhud"><div><small>זמן</small><b id="rT"></b></div><div><small>ניקוד</small><b id="rS"></b></div><div><small>נכונות</small><b id="rG"></b></div><div class="rk"><small>רצף</small><b id="rK"></b></div>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הטעויות הנפוצות שלי: כבידה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--ink:#1d2433;--mute:#5b6478;--line:#e3e6ee;--acc:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+header{padding:12px 18px;background:#1d2433;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0;font-weight:800}
+header a{color:#fde68a;text-decoration:none;font-weight:700;font-size:14px}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+.intro{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.bar button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font:700 14px Heebo,system-ui;cursor:pointer;color:var(--ink)}
+.bar button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.bar .sp{flex:1}
+.tags{display:grid;gap:10px}
+.tg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.tg h3{margin:0;font-size:16px;display:flex;gap:10px;align-items:center}
+.tg .cnt{background:var(--acc);color:#fff;border-radius:999px;padding:0 10px;font-size:14px}
+.tg .meter{height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden;margin:6px 0}
+.tg .meter i{display:block;height:100%;background:#f59e0b}
+.tg p{margin:4px 0 0;color:#334155}
+.tg .where{color:var(--mute);font-size:13px;margin-top:4px}
+.empty{background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:18px;text-align:center;color:var(--mute)}
+h2{font-size:17px;margin:18px 0 8px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.n{direction:ltr;unicode-bidi:isolate;font-family:"Cambria Math","Times New Roman",serif;white-space:nowrap}
+@media print{.bar,header a,.no-print{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1 id="h1"></h1><a href="index.html" id="back" data-board-hide></a></header>
+<div class="wrap">
+  <div class="intro" id="intro"></div>
+  <div class="bar"><button data-r="7" id="r7"></button><button data-r="0" id="r0"></button><span class="sp"></span><button id="scope"></button><button id="print"></button><button id="clear"></button></div>
+  <div class="tags" id="tags"></div>
+  <h2 id="lastH"></h2>
+  <div id="last"></div>
+</div>
+<script src="../../lib/mistakes.js" data-topic="gravitation"></script>
+<script>
+'use strict';
+const RU=document.documentElement.lang==='ru',$=id=>document.getElementById(id);
+const T=RU?{h1:'Мои типичные ошибки: тяготение',back:'← Назад к тяготению',scopeT:'Только эта тема',scopeA:'Вся механика',
+ intro:'Здесь собраны ошибки, которые вы сделали в тренировке, генераторе задач и лаборатории: не просто «неверно», а какая именно ошибка (знак, единицы, потерянная ½, формула, график). Чаще всего встречающаяся ошибка сверху: с неё и начните повторение. Данные хранятся только в этом браузере.',
+ r7:'Последние 7 дней',r0:'Всё время',print:'🖨 Печать',clear:'Очистить',ask:'Удалить все записи об ошибках?',
+ times:n=>n===1?'1 раз':`${n} раз`,where:'Где: ',empty:'Пока ошибок не записано. Решайте задачи в тренировке, генераторе или лаборатории: если ответ неверный, здесь появится, какая ошибка была.',
+ lastH:'Последние ошибки',cols:['Когда','Где','Задача','Ошибка','Ваш ответ / верный'],
+ pages:{generator:'Генератор задач',practice:'Тренировка',dirty_lab:'Лаборатория',race:'Гонка 2 минуты'}}
+:{h1:'הטעויות הנפוצות שלי: כבידה',back:'← חזרה לכבידה',scopeT:'רק הנושא הזה',scopeA:'כל המכניקה',
+ intro:'כאן נאספות הטעויות שעשיתם בתרגול, במחולל ובמעבדה: לא רק "לא נכון", אלא איזו טעות בדיוק (סימן, יחידות, ½ שנשכח, נוסחה, גרף). הטעות השכיחה ביותר למעלה: ממנה כדאי להתחיל לחזור. הנתונים נשמרים רק בדפדפן הזה.',
+ r7:'7 הימים האחרונים',r0:'כל הזמן',print:'🖨 הדפסה',clear:'מחיקה',ask:'למחוק את כל רישומי הטעויות?',
+ times:n=>n===1?'פעם אחת':`${n} פעמים`,where:'איפה: ',empty:'עדיין לא נרשמו טעויות. פתרו בתרגול, במחולל או במעבדה: אם תשובה לא נכונה, כאן יופיע איזו טעות זו הייתה.',
+ lastH:'הטעויות האחרונות',cols:['מתי','איפה','תרגיל','טעות','התשובה שלכם / הנכונה'],
+ pages:{generator:'מחולל תרגול',practice:'תרגול עצמי',dirty_lab:'מעבדה',race:'מרוץ 2 דקות'}};
+['h1','intro','r7','r0','print','clear','lastH'].forEach(k=>$(k).textContent=T[k]);$('back').textContent=T.back;document.title=T.h1;
+let range=7,all=false;
+const TOP={kinematics:RU?'кинематика':'קינמטיקה',forces:RU?'силы':'כוחות',circular:RU?'окружность':'תנועה מעגלית',energy:RU?'энергия':'אנרגיה',momentum:RU?'импульс':'תנע',gravitation:RU?'тяготение':'כבידה',harmonic:RU?'колебания':'תנועה הרמונית'};
+function pageName(r){const p=String(r.page||'');const k=p==='race'?'race':/generator/.test(p)?'generator':/dirty_lab/.test(p)?'dirty_lab':/practice/.test(p)?'practice':'';
+ return (k?T.pages[k]:p)+(/_ru$/.test(p)?' (RU)':'')+(all?' · '+(TOP[Mist.topicOf(r)]||''):'');}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=x=>typeof x==='number'&&isFinite(x)?String(+x.toPrecision(4)).replace('-','−'):esc(x);
+function render(){
+ document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===range));
+ $('scope').textContent=all?T.scopeT:T.scopeA;
+ const since=range?Date.now()-range*864e5:0,A=Mist.all(all?null:'gravitation').filter(r=>r.t>=since);
+ if(!A.length){$('tags').innerHTML=`<div class="empty">${T.empty}</div>`;$('last').innerHTML='';return;}
+ const by={};A.forEach(r=>{(by[r.tag]=by[r.tag]||{n:0,pages:{}}).n++;by[r.tag].pages[pageName(r)]=1;});
+ const keys=Object.keys(by).sort((a,b)=>by[b].n-by[a].n),max=by[keys[0]].n;
+ $('tags').innerHTML=keys.map(k=>`<div class="tg"><h3><span>${esc(Mist.name(k))}</span><span class="cnt">${T.times(by[k].n)}</span></h3>
+  <div class="meter"><i style="width:${100*by[k].n/max}%"></i></div><p>${esc(Mist.advice(k,'gravitation'))}</p>
+  <div class="where">${T.where}${Object.keys(by[k].pages).map(esc).join(' · ')}</div></div>`).join('');
+ const L=A.slice(-30).reverse();
+ $('last').innerHTML=`<table><tr>${T.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${L.map(r=>`<tr><td>${new Date(r.t).toLocaleString(RU?'ru-RU':'he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+  <td>${esc(pageName(r))}</td><td>${esc(r.task)}</td><td>${esc(Mist.name(r.tag))}</td><td>${r.given!==undefined?`<span class="n">${nf(r.given)} / ${nf(r.correct)} ${esc(r.unit)}</span>`:''}</td></tr>`).join('')}</table>`;}
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;render();});
+$('scope').onclick=()=>{all=!all;render();};
+$('print').onclick=()=>window.print();
+$('clear').onclick=()=>{if(confirm(T.ask)){Mist.clear();render();}};
+render();
+</script>
+<script src="../../search/search.js" data-link-only defer></script>
+<script src="../../lib/board.js" defer></script>
+<script src="../../lib/langswitch.js" data-alt="gravitation_mistakes_ru.html" data-label="RU" defer></script>
+</body>
+</html>

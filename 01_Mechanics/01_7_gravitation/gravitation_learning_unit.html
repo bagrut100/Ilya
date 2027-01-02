@@ -66,6 +66,8 @@ button.b:disabled{opacity:.35;cursor:default}
 .welcome ol{padding-inline-start:22px}
 .welcome li{margin:4px 0}
 .welcome .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+html.board-mode .top,html.board-mode nav.steps,html.board-mode .head,html.board-mode .ext,html.board-mode .foot{display:none!important}
+html.board-mode .subs{padding-top:8px}html.board-mode .frame{margin:0 6px 6px;min-height:calc(100vh - 60px)}html.board-mode .frame iframe{min-height:calc(100vh - 60px)}
 @media(max-width:700px){.st{min-width:auto}.st small{display:none}.top h1{font-size:1.05rem}}
 </style>
 </head>
@@ -135,7 +137,8 @@ const STEPS = [
   desc:'מעבדת כבידה: חוקי קפלר, חוק הכבידה העולמי, לוויינים ואנרגיה. משנים מסה, מרחק ומהירות ורואים מה קורה. אחר כך עונים על 10 שאלות ובודקים כל אחת בסימולציה.',
   subs:[{l:'סימולציה',src:'gravity_simulation.html'},
         {l:'לוויינים בתלת-ממד',src:'satellites_3d.html'},
-        {l:'שאלות לסימולציה',src:'gravitation_sim_questions.html'}]},
+        {l:'שאלות לסימולציה',src:'gravitation_sim_questions.html'},
+        {l:'🔬 מעבדה: מדידות עם שגיאה',src:'gravitation_dirty_lab.html'}]},
  {key:'check',name:'בודקים',hint:'מבחן בזמן',c:'#B91C1C',
   desc:'53 שאלות מלכודת על כל המושגים, ובהן 10 שאלות על גרפים וטבלאות. בוחרים חלק (חוקי קפלר, חוק הכבידה העולמי, שדה כבידה ומשקל, לוויין במסלול מעגלי, אנרגיית כבידה) או מבחן מלא, עם זמן מוגבל. בסוף מקבלים ציון לכל חלק והסבר לכל שאלה. ציון מתחת ל-70? חזרו ל"מושגי יסוד" ונסו שוב, הסדר משתנה.',
   subs:[{l:'מבחן',src:'gravitation_test.html'},{l:'מאמין / לא מאמין',src:'../../believe/index.html?t=grav'}]},
@@ -149,12 +152,21 @@ const STEPS = [
  {key:'alone',name:'לבד',hint:'תרגול עצמי',c:'#CA8A04',
   desc:'44 תרגילים בשלוש רמות, ובהם 6 תרגילים עם גרפים וטבלאות. פותרים במחברת, מקלידים תשובה ובודקים. יש רמזים ופתרון מלא. ההתקדמות נשמרת. במחולל יש 50 תרגילים עם מספרים חדשים בכל פעם.',
   subs:[{l:'תרגילים',src:'gravitation_practice.html'},
-        {l:'🎲 מחולל: 50 תרגילים עם מספרים חדשים',src:'gravitation_practice_generator.html'}]},
+        {l:'🎲 מחולל: 50 תרגילים עם מספרים חדשים',src:'gravitation_practice_generator.html'},
+        {l:'🔎 הטעויות שלי',src:'gravitation_mistakes.html'}]},
  {key:'bagrut',name:'בגרות',hint:'שאלות בגרות',c:'#0F172A',
   desc:'כל 32 שאלות הבגרות בכבידה (1982–2024) עם הדף המקורי ופתרון מלא לכל סעיף, ומסנן לפי רמה. ליד 6 שאלות יש קישור לפתרון בסרטון, ועוד סרטונים בשלב 1, בלשונית "סרטוני YouTube".',
   subs:[{l:'כל הבגרויות: פתרונות מלאים',src:'gravitation_bagrut_solutions.html'}]},
 ];
 
+/* Link into a tab with preset parameters, e.g. gravitation_learning_unit.html?s=2&sub=1&<simulation parameters>
+   s = step (1–6), sub = tab in the step (1, 2, …); the other parameters go to the page in the frame. */
+const PRE=(()=>{const q=new URLSearchParams(location.search),s=+q.get('s')-1,sub=Math.max(0,(+q.get('sub')||1)-1);q.delete('s');q.delete('sub');q.delete('board');return{s:isFinite(s)?s:-1,sub,q:q.toString()};})();
+/* Board mode (lib/board.js): the unit hides its own bars and switches the page in the frame too */
+function boardFrame(){const f=document.querySelector('#frame iframe');if(!f)return;try{const w=f.contentWindow,d=f.contentDocument,on=document.documentElement.classList.contains('board-mode');
+  if(w.Board)w.Board.set(on,true);else{d.documentElement.classList.toggle('board-mode',on);if(!d.getElementById('bm-css')){const st=d.createElement('style');st.id='bm-css';
+   st.textContent='html.board-mode .brand-bar,html.board-mode .ss-fab,html.board-mode .ss-link,html.board-mode .lang-sw,html.board-mode [data-board-hide]{display:none!important}';d.head.appendChild(st);}}}catch(e){}}
+window.addEventListener('boardmode',boardFrame);
 const KEY='grav-unit-v1';
 let st=JSON.parse(localStorage.getItem(KEY)||'{"done":{},"step":0,"sub":{}}');
 const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
@@ -197,11 +209,12 @@ function go(i,sub){
   if(x.videos){const list=VIDEOS.filter(v=>/tiktok\.com/.test(v.url||'')===(x.videos==='tt'));const gs=[...new Set(list.map(v=>v.g||''))];
     $('frame').innerHTML='<div class="pane">'+(list.length?'':'<p class="vnone">עדיין אין סרטוני טיקטוק על כבידה. כל הסרטונים הקצרים בערוץ: <a href="https://www.tiktok.com/@vinokur_ilya" target="_blank" rel="noopener">@vinokur_ilya</a></p>')+gs.map(g=>(g?'<h3 class="vg">'+g+'</h3>':'')+'<div class="vids">'+list.filter(v=>(v.g||'')===g).map(videoCard).join('')+'</div>').join('')+'</div>';$('ext').innerHTML='';}
   else{
-    $('frame').innerHTML=`<iframe src="${x.src}" title="${x.l}"></iframe>`;
+    const src=x.src+(i===PRE.s&&sub===PRE.sub&&PRE.q?(x.src.includes('?')?'&':'?')+PRE.q:'');
+    $('frame').innerHTML=`<iframe src="${src}" title="${x.l}"></iframe>`;
     $('ext').innerHTML=`<a href="${x.src}" target="_blank" rel="noopener">פתיחה בחלון נפרד ↗</a>`+(x.vid?` · <a class="yt" href="https://www.youtube.com/watch?v=${x.vid}" target="_blank" rel="noopener">▶ פתרון השאלה בסרטון</a>`:'');
     const f=$('frame').querySelector('iframe');
     f.onload=()=>{try{const d=f.contentDocument;if(!d)return;const sty=d.createElement('style');
-      sty.textContent='a[href="index.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);}catch(e){}};
+      sty.textContent='a[href="index.html"],a[href$="/index.html"],a[href$="catalog.html"]{display:none!important}';d.head.appendChild(sty);boardFrame();}catch(e){}};
   }
   $('prev').disabled=i===0;
   $('next').textContent=i===STEPS.length-1?'סיימתי את היחידה ✓':'סיימתי, לשלב הבא ←';
@@ -237,9 +250,10 @@ function openHash(){
   return true;
 }
 window.addEventListener('hashchange',openHash);
-if(!openHash())welcome();
+if(!openHash()){if(PRE.s>=0&&PRE.s<STEPS.length&&STEPS[PRE.s].subs[PRE.sub])go(PRE.s,PRE.sub);else welcome();}
 </script>
 <script src="../../brand/brand.js" defer></script>
+<script src="../../lib/board.js" data-zoom="1" defer></script>
 <script src="../../search/search.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="gravitation_learning_unit_ru.html" data-label="RU" defer></script>
 </body>

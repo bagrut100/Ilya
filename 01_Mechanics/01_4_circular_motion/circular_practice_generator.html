@@ -10,17 +10,17 @@
 <link rel="stylesheet" href="../../gen/engine.css">
 </head>
 <body>
-<header><h1>מחולל תרגול: תנועה מעגלית</h1><a href="index.html">← חזרה לתנועה מעגלית</a></header>
+<header><h1>מחולל תרגול: תנועה מעגלית</h1><a data-board-hide href="index.html">← חזרה לתנועה מעגלית</a></header>
 <div class="wrap">
-  <div class="intro">50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. בכל התרגילים <span class="m"><i>g</i> = 10 m/s²</span>.</div>
+  <div class="intro" data-board-hide>50 תרגילים בחמש רמות. בכל לחיצה על "מספרים חדשים" מקבלים נתונים אחרים. פותרים במחברת, מקלידים את התוצאה ולוחצים "בדוק". התשובה נחשבת נכונה בסטייה של עד 2%. בכל התרגילים <span class="m"><i>g</i> = 10 m/s²</span>.</div>
   <div class="levels" id="levels"></div>
-  <div class="bar">
+  <div class="bar" data-board-hide>
     <input id="sname" placeholder="שם התלמיד/ה (לא חובה)">
     <button class="btn ghost" id="allnew">מספרים חדשים לכל התרגילים</button>
     <span class="score" id="score"></span>
   </div>
   <div id="list"></div>
-  <div class="foot">כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
+  <div class="foot" data-board-hide>כל המספרים נבחרים באקראי. אפשר להקליד מספר כמו 1.5 או 1,5 או ‎2e3.</div>
 </div>
 <script src="../../gen/engine.js"></script>
 <script>
@@ -29,7 +29,7 @@ const PI=Math.PI,TP=2*Math.PI;
 /* ===== Level 1: kinematics of circular motion ===== */
 add(1,'זמן מחזור ותדירות',10,()=>{const n=R.pick([10,20,30,40,50,60]),t=R.pick([5,10,15,20,30,60]);
  return{text:`גוף משלים ${m(n)} סיבובים ב-${m(t+' s')}.`,
- parts:[{q:'מה זמן המחזור ומה התדירות?',f:[fld('T','s',t/n),fld('f','Hz',n/t)],sol:`${m('T = '+t+'/'+n+' = '+fmt(t/n)+' s')}, ${m('f = 1/T = '+fmt(n/t)+' Hz')}.`}]};});
+ parts:[{q:'מה זמן המחזור ומה התדירות?',f:[fld('T','s',t/n,[{v:n/t,tag:'formula'}]),fld('f','Hz',n/t)],sol:`${m('T = '+t+'/'+n+' = '+fmt(t/n)+' s')}, ${m('f = 1/T = '+fmt(n/t)+' Hz')}.`}]};});
 add(1,'מהירות קווית',10,()=>{const r=R.pick([0.2,0.5,1,2,5]),T=R.pick([0.5,1,2,4]),v=TP*r/T;
  return{text:`גוף נע במעגל שרדיוסו ${m(r+' m')} בזמן מחזור ${m(T+' s')}.`,fig:circleFig({r:r+' m'}),
  parts:[{q:'מה המהירות הקווית?',f:[fld('v','m/s',v)],sol:`${m('v = 2πr/T = 2π·'+r+'/'+T+' = '+fmt(v)+' m/s')}.`}]};});
@@ -110,11 +110,11 @@ add(3,'מתיחות בנקודה התחתונה',10,()=>{const mm=R.pick([0.2,0.
  parts:[{q:'מה המתיחות בחוט בנקודה התחתונה?',f:[fld('T','N',T)],sol:`${m('T − mg = mv²/r ⇒ T = '+mm+'·('+fmt(v*v/r)+' + 10) = '+fmt(T)+' N')}.`}]};});
 add(3,'מכונית על גבעה',10,()=>{const mm=R.pick([800,1000,1200]),r=R.pick([20,40,50,80]),v=R.pick([5,8,10,12].filter(x=>x*x<10*r)),N=mm*(10-v*v/r);
  return{text:`מכונית שמסתה ${m(mm+' kg')} עוברת במהירות ${m(v+' m/s')} על ראש גבעה שרדיוס העקמומיות שלה ${m(r+' m')}.`,fig:hillFig({v:v+' m/s'}),
- parts:[{q:'מה הכוח הנורמלי על המכונית בראש הגבעה?',f:[fld('N','N',N)],sol:`${m('mg − N = mv²/r ⇒ N = '+mm+'·(10 − '+fmt(v*v/r)+') = '+fmt(N)+' N')}.`},
+ parts:[{q:'מה הכוח הנורמלי על המכונית בראש הגבעה?',f:[fld('N','N',N,[{v:mm*10,tag:'formula'},{v:mm*10+(mm*10-N),tag:'sign'}])],sol:`${m('mg − N = mv²/r ⇒ N = '+mm+'·(10 − '+fmt(v*v/r)+') = '+fmt(N)+' N')}.`},
  {q:'באיזו מהירות המכונית מאבדת מגע עם הכביש?',f:[fld('v','m/s',Math.sqrt(10*r))],sol:`${m('N = 0 ⇒ v = √(gr) = '+fmt(Math.sqrt(10*r))+' m/s')}.`}]};});
 add(3,'מכונית בשקע',10,()=>{const mm=R.pick([800,1000,1200]),r=R.pick([20,40,50,80]),v=R.pick([5,10,15,20]);
  return{text:`מכונית שמסתה ${m(mm+' kg')} עוברת במהירות ${m(v+' m/s')} בתחתית שקע בכביש שרדיוס העקמומיות שלו ${m(r+' m')}.`,fig:hillFig({dip:true,v:v+' m/s'}),
- parts:[{q:'מה הכוח הנורמלי על המכונית?',f:[fld('N','N',mm*(10+v*v/r))],sol:`${m('N − mg = mv²/r ⇒ N = '+mm+'·(10 + '+fmt(v*v/r)+') = '+fmt(mm*(10+v*v/r))+' N')}.`}]};});
+ parts:[{q:'מה הכוח הנורמלי על המכונית?',f:[fld('N','N',mm*(10+v*v/r),[{v:mm*10,tag:'formula'},{v:mm*(10-v*v/r),tag:'sign'},{v:mm*v*v/r,tag:'formula'}])],sol:`${m('N − mg = mv²/r ⇒ N = '+mm+'·(10 + '+fmt(v*v/r)+') = '+fmt(mm*(10+v*v/r))+' N')}.`}]};});
 add(3,'רכבת הרים: נקודה עליונה',10,()=>{const mm=R.pick([50,60,70]),r=R.pick([5,8,10]),v=Math.round(Math.sqrt(10*r))+R.pick([2,3,4]),N=mm*(v*v/r-10);
  return{text:`נוסע שמסתו ${m(mm+' kg')} בקרונית של רכבת הרים עובר בנקודה העליונה של לולאה שרדיוסה ${m(r+' m')} במהירות ${m(v+' m/s')}. הנוסע הפוך.`,fig:loopFig({r:r+' m',ball:'top'}),
  parts:[{q:'מה הכוח שהמושב מפעיל על הנוסע?',f:[fld('N','N',N)],sol:`${m('N + mg = mv²/r ⇒ N = '+mm+'·('+fmt(v*v/r)+' − 10) = '+fmt(N)+' N')}.`}]};});
@@ -216,6 +216,8 @@ add(5,'האם המכונית תחליק בסיבוב?',20,()=>{const r=R.pick([4
 GEN_START(['זמן מחזור, מהירות ותאוצה','מעגל אופקי','מעגל אנכי','חרוט, שיפוע ותופים','בגרות']);
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="circular_practice_generator_ru.html" data-label="RU" defer></script>
 </body>
 </html>

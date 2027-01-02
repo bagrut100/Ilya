@@ -56,7 +56,7 @@ table.dt th{background:#f1f5f9;white-space:nowrap}
   <a href="index.html">← חזרה לכבידה</a>
 </header>
 <div class="wrap">
-  <div class="intro">
+  <div class="intro" data-board-hide>
     <b>איך עובדים:</b> פותרים במחברת, מקלידים את התוצאה הסופית ולוחצים "בדיקה". נתקעתם? קודם רמז, ורק אחר כך הפתרון המלא.
     רמות: <span class="lv lv1">בסיסי</span> <span class="lv lv2">רגיל</span> <span class="lv lv3">רמת בגרות</span>.
     <div class="help">אפשר לכתוב מספר כמו <span class="eq">1.5</span>, <span class="eq">6e24</span> או <span class="eq">6*10^24</span>. התשובה נחשבת נכונה בסטייה של עד 3%. קבועים: <span class="eq">G = 6.67·10⁻¹¹ N·m²/kg²</span>; כדור הארץ: <span class="eq">M = 5.97·10²⁴ kg</span>, <span class="eq">R = 6.37·10⁶ m</span>, <span class="eq">g₀ = 9.81 m/s²</span>; הירח: <span class="eq">M = 7.35·10²² kg</span>, <span class="eq">R = 1.74·10⁶ m</span>; יממה <span class="eq">86400 s</span>. כשהתשובה בלי יחידות (יחס), מקלידים רק את המספר. אנרגיה שלילית מקלידים עם הסימן.</div>
@@ -155,7 +155,8 @@ function check(id){const x=X.find(q=>q.id===id),v=parse($('in_'+id).value),fb=$(
   else{let t='✘ עדיין לא. ';if(x.ans!==0){const r=v/x.ans;
       if(Math.abs(Math.log10(Math.abs(r))-Math.round(Math.log10(Math.abs(r))))<0.02&&Math.round(Math.log10(Math.abs(r)))!==0)t+='המספר נכון אבל הסדר גודל לא. בדקו המרת יחידות. ';
       else if(Math.abs(r+1)<0.03)t+='הגודל נכון, אבל הסימן לא. ';}
-    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';}
+    fb.className='fb no';fb.textContent=t+'נסו שוב או קחו רמז.';
+    if(window.Mist){const tg=Mist.diagnose(v,x.ans,x.w);if(tg){if(tg!=='units'&&tg!=='sign')fb.textContent=fb.textContent.replace(t,t.split('. ')[0]+'. ');Mist.record({task:x.id+': '+x.txt.replace(/<[^>]+>/g,'').slice(0,80),tag:tg,given:v,correct:x.ans,unit:x.u||''});fb.insertAdjacentHTML('beforeend',Mist.note(tg));}}}
 }
 const hc={};
 function hint(id){const x=X.find(q=>q.id===id);hc[id]=(hc[id]||0);if(hc[id]>=x.h.length)return;
@@ -165,6 +166,8 @@ $('reset').onclick=()=>{solved={};localStorage.removeItem(KEY);render();};
 render();
 </script>
 <script src="../../search/search.js" defer></script>
+<script src="../../lib/mistakes.js"></script>
+<script src="../../lib/board.js" defer></script>
 <script src="../../lib/langswitch.js" data-alt="gravitation_practice_ru.html" data-label="RU" defer></script>
 </body>
 </html>
